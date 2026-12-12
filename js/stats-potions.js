@@ -1,0 +1,283 @@
+"use strict";
+/* 물약: 종류별(체력/공격력/공속)로 소·중·대 중 하나만 장착 → 1·2·3번 칸 */
+var potCD = { hp: 0, at: 0, sp: 0 },
+  PCD = { hp: 10000, at: 800, sp: 800 },
+  PK = ["hp", "at", "sp"],
+  PKN = { hp: "체력 물약", at: "공격력 물약", sp: "공격 속도 물약" };
+function pmsg(t) {
+  fx.push({ x: P.x, y: P.y - 30, t: 0.9, s: t, c: "#ccc" });
+}
+function usePotion(id) {
+  var it = ITEMS[id],
+    now = performance.now();
+  if (!it || !P.inv[id] || P.dead) return false;
+  if (now < potCD[it.k]) {
+    pmsg("다시 마시려면 " + Math.ceil((potCD[it.k] - now) / 1000) + "초");
+    return false;
+  }
+  if (it.k === "hp") {
+    if (P.hp >= P.max) {
+      pmsg("체력이 가득해요");
+      return false;
+    }
+    var h = Math.round(P.max * it.val * healMul());
+    P.hp = Math.min(P.max, P.hp + h);
+    fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
+  } else {
+    if (P.buf[it.k]) {
+      pmsg("이미 효과가 있어요");
+      return false;
+    }
+    P.buf[it.k] = { m: 1 + it.val, t: 60 };
+    fx.push({
+      x: P.x,
+      y: P.y - 30,
+      t: 1.2,
+      s: (it.k === "at" ? "공격력" : "공격 속도") + " +" + Math.round(it.val * 100) + "%",
+      c: "#ffb347",
+    });
+  }
+  P.inv[id]--;
+  if (P.inv[id] <= 0) delete P.inv[id];
+  potCD[it.k] = now + PCD[it.k];
+  return true;
+}
+var pqB = [],
+  pqEl = $("pq");
+(function () {
+  var h = "";
+  PK.forEach(function (k, i) {
+    h +=
+      '<button class="k-' +
+      k +
+      '" data-q="' +
+      i +
+      '" title="' +
+      PKN[k] +
+      " [" +
+      (i + 1) +
+      ']" aria-label="' +
+      PKN[k] +
+      '"><img src="' +
+      SPR["p_" + k + "1"] +
+      '" alt=""><small>' +
+      (i + 1) +
+      '</small><b></b><i class="cdm"></i></button>';
+  });
+  pqEl.innerHTML = h;
+  pqB = [].slice.call(pqEl.children);
+})();
+pqEl.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("button") : null;
+  if (!b) return;
+  quickPotion(+b.getAttribute("data-q"));
+  b.blur();
+});
+function quickPotion(i) {
+  var k = PK[i],
+    id = P.peq[k];
+  if (!k || P.dead) return;
+  if (!id) {
+    pmsg("가방에서 " + PKN[k] + "을 장착하세요");
+    return;
+  }
+  if (!P.inv[id]) {
+    pmsg("물약이 없어요");
+    return;
+  }
+  usePotion(id);
+}
+function updPQ() {
+  var now = performance.now();
+  pqEl.className = P.job ? "" : "nosk";
+  pqB.forEach(function (b, i) {
+    var k = PK[i],
+      id = P.peq[k],
+      c = id ? P.inv[id] | 0 : 0,
+      key = (id || "") + "|" + c;
+    if (b._k !== key) {
+      b._k = key;
+      b.querySelector("img").src = SPR[id || "p_" + k + "1"];
+      b.querySelector("b").textContent = c || "";
+      b.title = (id ? ITEMS[id].n : PKN[k] + " (장착 안 됨)") + " [" + (i + 1) + "]";
+    }
+    b.classList.toggle("e", !c);
+    var cd = now < potCD[k] && PCD[k] > 1000;
+    b.classList.toggle("cd", cd);
+    var tx = cd ? Math.ceil((potCD[k] - now) / 1000) : "";
+    var ci = b.querySelector("i");
+    if (ci._t !== tx) {
+      ci._t = tx;
+      ci.textContent = tx;
+    }
+  });
+}
+/* 능력치: 레벨업마다 1포인트 (만렙 500 → 499포인트) */
+var STAT = {
+    hp: { n: "체력", ic: "i_hp", cap: 0 },
+    mp: { n: "마나", ic: "i_mp", cap: 0 },
+    spd: { n: "이동속도", ic: "i_spd", cap: 100 },
+    reg: { n: "재생력", ic: "i_reg", cap: 100 },
+  },
+  STATK = ["hp", "mp", "spd", "reg"];
+var UIC = {
+  i_hp: "img/i_hp.png",
+  i_mp: "img/i_mp.png",
+  i_spd: "img/i_spd.png",
+  i_reg: "img/i_reg.png",
+  reset: "img/reset.png",
+};
+function statUsed() {
+  return P.st.hp + P.st.mp + P.st.spd + P.st.reg;
+}
+function statAvail() {
+  return Math.max(0, P.lv - 1 - statUsed());
+}
+function recalc() {
+  P.max = 50 + 15 * P.st.hp;
+  P.mm = 60 + 8 * P.st.mp;
+  if (P.hp > P.max) P.hp = P.max;
+  if (P.mp > P.mm) P.mp = P.mm;
+}
+function spdMul() {
+  return 1 + 0.003 * P.st.spd;
+}
+function regenRate() {
+  return 0.02 + 0.0003 * P.st.reg;
+}
+function skCost() {
+  return Math.round(20 + P.lv * 0.4);
+}
+function resetCost() {
+  return P.lv * 30;
+}
+function loadStats(sv) {
+  var o = { hp: 0, mp: 0, spd: 0, reg: 0 },
+    s2 = sv.st;
+  if (s2 && typeof s2 === "object")
+    STATK.forEach(function (k) {
+      o[k] = Math.max(0, s2[k] | 0);
+      if (STAT[k].cap) o[k] = Math.min(STAT[k].cap, o[k]);
+    });
+  P.st = o;
+  if (statUsed() > P.lv - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+  var pe = { hp: null, at: null, sp: null };
+  if (sv.peq)
+    PK.forEach(function (k) {
+      var id = sv.peq[k];
+      if (id && ITEMS[id] && ITEMS[id].t === "p" && ITEMS[id].k === k) pe[k] = id;
+    });
+  PK.forEach(function (k) {
+    if (!pe[k])
+      for (var n = 1; n <= 3; n++)
+        if (P.inv["p_" + k + n]) {
+          pe[k] = "p_" + k + n;
+          break;
+        }
+  });
+  P.peq = pe;
+}
+function statAdd(k, n) {
+  n = Math.min(n, statAvail());
+  if (STAT[k].cap) n = Math.min(n, STAT[k].cap - P.st[k]);
+  if (n <= 0) return;
+  var hr = P.hp / P.max,
+    mr2 = P.mp / P.mm;
+  P.st[k] += n;
+  recalc();
+  if (k === "hp") P.hp = Math.round(P.max * hr + 15 * n);
+  if (k === "mp") P.mp = Math.round(P.mm * mr2 + 8 * n);
+  P.hp = Math.min(P.hp, P.max);
+  P.mp = Math.min(P.mp, P.mm);
+  renderStat();
+}
+function statVal(k) {
+  var v = P.st[k];
+  if (k === "hp") return "최대 체력 <b>" + P.max + "</b> · 포인트당 +15";
+  if (k === "mp")
+    return (
+      "최대 마나 <b>" + P.mm + "</b> · 초당 회복 " + (3 + P.mm * 0.015).toFixed(1) + " · 스킬 1회 " + skCost()
+    );
+  if (k === "spd") return "이동속도 <b>×" + spdMul().toFixed(2) + "</b> (최대 ×1.30)";
+  return "초당 체력 회복 <b>" + (regenRate() * 100).toFixed(1) + "%</b> (최대 5%) · 피해 없이 5초 뒤부터";
+}
+function renderStat() {
+  var a = statAvail(),
+    h =
+      '<div class="stp"><span>Lv.' +
+      P.lv +
+      " · 사용 " +
+      statUsed() +
+      "/" +
+      (P.lv - 1) +
+      "</span><span>남은 포인트 <b>" +
+      a +
+      "</b></span></div>";
+  STATK.forEach(function (k) {
+    var S = STAT[k],
+      v = P.st[k],
+      full = S.cap && v >= S.cap;
+    h +=
+      '<div class="str"><img src="' +
+      UIC[S.ic] +
+      '" alt=""><div><div class="nm">' +
+      S.n +
+      "<i>" +
+      v +
+      (S.cap ? " / " + S.cap : "") +
+      '</i></div><div class="vl">' +
+      statVal(k) +
+      "</div>" +
+      (S.cap ? '<div class="sbar"><i style="width:' + (v / S.cap) * 100 + '%"></i></div>' : "") +
+      "</div>" +
+      '<div class="sbs"><button class="sb" data-s="' +
+      k +
+      '" data-n="1"' +
+      (a && !full ? "" : " disabled") +
+      '>+1</button><button class="sb" data-s="' +
+      k +
+      '" data-n="10"' +
+      (a && !full ? "" : " disabled") +
+      ">+10</button></div></div>";
+  });
+  var rc = resetCost();
+  h +=
+    '<div class="stf"><span>레벨이 오를 때마다 포인트 1개 · 만렙 500</span><button id="streset"' +
+    (statUsed() && P.gold >= rc ? "" : " disabled") +
+    '><img src="' +
+    UIC.reset +
+    '" alt="">초기화 ' +
+    rc +
+    "G</button></div>";
+  $("stbody").innerHTML = h;
+}
+function toggleStat() {
+  var e = $("stat"),
+    on = e.style.display !== "block";
+  e.style.display = on ? "block" : "none";
+  if (on) renderStat();
+}
+$("statbtn").addEventListener("click", function () {
+  this.blur();
+  toggleStat();
+});
+$("stclose").addEventListener("click", function () {
+  $("stat").style.display = "none";
+});
+$("stbody").addEventListener("click", function (e) {
+  var b = e.target.closest("button");
+  if (!b) return;
+  b.blur();
+  if (b.id === "streset") {
+    var rc = resetCost();
+    if (!statUsed() || P.gold < rc) return;
+    if (!confirm(rc + "G를 내고 능력치를 모두 초기화할까요?")) return;
+    P.gold -= rc;
+    P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+    recalc();
+    renderStat();
+    return;
+  }
+  var k = b.getAttribute("data-s");
+  if (k) statAdd(k, +b.getAttribute("data-n"));
+});

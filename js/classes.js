@@ -1,0 +1,49 @@
+"use strict";
+/* 직업별 기본 공격: dm=피해 배율, cd=공격 간격(초), R=근접 사거리, n=한 번에 때리는 적 수, cone=정면 판정 폭(-1 전방위 ~ 1 정면만) */
+var CLS = {
+  "": { dm: 1, cd: 0.4, R: 66, n: 1, cone: -0.2 },
+  war: { dm: 1.45, cd: 0.6, R: 74, n: 1, cone: -0.2 },
+  ass: { dm: 1.2, cd: 0.4, R: 46, n: 1, cone: 0.3 },
+  arc: { dm: 0.95, cd: 0.42, R: 66, n: 1, cone: -0.2 },
+  mag: { dm: 0.65, cd: 0.28, R: 66, n: 1, cone: -0.2 },
+  hea: { dm: 0.75, cd: 0.6, R: 84, n: 99, cone: -1 },
+};
+function clsOf() {
+  return CLS[P.job] || CLS[""];
+}
+/* 힐러 기본 공격: 내 주변 원형 마법 (골렘 땅찍기처럼 범위 안 모든 적에게 약한 피해) */
+function heaPulse() {
+  var R = clsOf().R,
+    dm = baseDmg();
+  P.swing = 0.25;
+  rings.push({ x: P.x, y: P.y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
+  rings.push({ x: P.x, y: P.y + 10, r: R * 0.55, t: 0.3, T: 0.3, c: "255,240,160" });
+  mobs.forEach(function (m) {
+    if (m.dead || m.hide) return;
+    var rr = R + m.r * 0.6;
+    if (inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) hitMob(m, dm, 8);
+  });
+  mobs = mobs.filter(function (m) {
+    return !m.dead;
+  });
+}
+/* 힐러 스킬: 반경 HEALR 안의 나 + 동료 모두 회복 (동료는 멀티플레이 연결 시 others 목록) */
+var HEALR = 200;
+function healAura() {
+  var h = Math.round(P.max * 0.4 * healMul()),
+    n = 0;
+  P.hp = Math.min(P.max, P.hp + h);
+  fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
+  sfx.push({ k: "fx_heal", x: P.x, y: P.y, t: 0.6, T: 0.6, sc: 1 });
+  rings.push({ x: P.x, y: P.y + 10, r: HEALR, t: 0.8, T: 0.8, c: "120,255,150" });
+  Object.keys(others).forEach(function (k) {
+    var o = others[k];
+    if (Math.hypot(o.x - P.x, o.y - P.y) > HEALR) return;
+    n++;
+    var ha = o.max ? Math.round(o.max * 0.4 * healMul()) : 0;
+    if (o.max) o.hp = Math.min(o.max, (o.hp || 0) + ha);
+    fx.push({ x: o.x, y: o.y - 30, t: 1, s: ha ? "+" + ha : "치유!", c: "#7fe08a" });
+    sfx.push({ k: "fx_heal", x: o.x, y: o.y, t: 0.6, T: 0.6, sc: 0.8 });
+  });
+  if (n) fx.push({ x: P.x, y: P.y - 48, t: 1.2, s: "동료 " + n + "명 치유", c: "#bff5c8" });
+}
