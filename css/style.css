@@ -2182,7 +2182,7 @@ canvas {
   inset: 0;
   margin: auto;
   z-index: 10;
-  height: min(600px, 88vh);
+  height: min(470px, 78vh);
   aspect-ratio: 466 / 500;
   max-width: 96vw;
   background: url(../img/ui_qscroll.png) center / 100% 100% no-repeat;
