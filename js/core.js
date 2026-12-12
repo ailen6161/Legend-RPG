@@ -267,7 +267,7 @@ var SZ = {
   e: { x: 4990, y: 40, w: 740, h: 752 },
 };
 // prettier-ignore
-var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:6000,g:1500,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:10,hp:2800,xp:1200,g:150,dmg:26,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:3600,g:600,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:4500,xp:2400,g:350,dmg:40,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1}};
+var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:6000,g:1500,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:10,hp:2800,xp:1200,g:150,dmg:26,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:3600,g:600,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:30,hp:36000,xp:3600,g:800,dmg:120,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:26,hp:900,xp:60,g:0,dmg:30,sp:85,ad:9999,th:30,r:14,z:'gb',nor:1}};
 var SKX = 1390,
   SKY = 420,
   LKX = 3248,
@@ -1015,8 +1015,8 @@ function rollDrops(m) {
     });
     gr = [9, 9];
   } else if (m.type === "gbk") {
-    [2, 3].forEach(function (g) {
-      if (Math.random() < (g === 2 ? 0.5 : 0.25)) {
+    [3, 4].forEach(function (g) {
+      if (Math.random() < (g === 3 ? 0.5 : 0.1)) {
         var pl = GEN[g];
         list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
       }
@@ -2603,7 +2603,7 @@ function hubLabel() {
           : "보스방 통로"
         : z.id === "b"
           ? P.y >= 960
-            ? "고블린 족장의 전쟁터 (보스 Lv.20)"
+            ? "고블린 족장의 전쟁터 (보스 Lv.30 · 파티 권장)"
             : "보스방 통로"
           : "마을";
 }
@@ -4041,7 +4041,7 @@ $("treplay").addEventListener("click", function () {
       mk("bkill", "보스 처치") +
       "<br>골렘 패턴: " +
       mk("gw", "대지 가르기") +
-      "<h4>고블린 족장 (Lv.20)</h4>" +
+      "<h4>고블린 족장 (Lv.30 · 5인)</h4>" +
       mk("gspawn", "소환/초기화") +
       mk("g50", "체력 49% (분노)") +
       mk("gkill", "처치") +

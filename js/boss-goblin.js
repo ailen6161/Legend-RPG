@@ -1,5 +1,5 @@
 "use strict";
-/* ===== 고블린 족장 · 피도끼 그론 (Lv.20 보스) =====
+/* ===== 고블린 족장 · 피도끼 그론 (Lv.30 파티 보스: Lv.28 전후 5인 기준) =====
    고블린 숲 남쪽 통로(x2400–2528)로 이어지는 전쟁터. 패턴: 내려찍기 / 돌진 / 전쟁의 함성 / 도끼 투척
    그림: img/gb_atlas.webp (원본 assets-src/goblin-boss-sheet.webp, 자르는 스크립트 tools/slice-goblin-boss.py)
    GBF 값: [아틀라스 x, y, w, h, 기준점 x, 기준점 y(발밑)] — 원본 그림은 오른쪽을 보고 있음 */
@@ -222,7 +222,7 @@ function gbSummon(m) {
   var alive = mobs.filter(function (q) {
       return q.type === "gbmin" && !q.dead;
     }).length,
-    n = Math.min(m.enr ? 3 : 2, 4 - alive);
+    n = Math.min(m.enr ? 4 : 3, 6 - alive);
   for (var i = 0; i < n; i++) {
     var a = (i / Math.max(1, n)) * 6.28 + 0.7,
       x = m.x + Math.cos(a) * 90,
