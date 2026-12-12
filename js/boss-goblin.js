@@ -109,10 +109,11 @@ function gbInit(m) {
   m.tm = 0;
   m.tT = 1;
   m.cdC = 1.5;
-  m.cdD = 5;
+  m.cdD = 6;
   m.cdR = 9;
-  m.cdA = 3.5;
+  m.cdA = 0;
   m.gcd = 1.4;
+  m.open = true;
   m.enr = false;
   m.fc = -1;
   m.ca = 0; // 이번 공격의 방향(라디안)
@@ -135,6 +136,11 @@ function gbPick(m, d) {
     var f = gbForce;
     gbForce = "";
     return f;
+  }
+  if (m.open) {
+    /* 입장 직후 첫 공격: 가까우면 내려찍기, 멀면 도끼 투척 */
+    m.open = false;
+    return d < 170 ? "c" : "a";
   }
   var L = [];
   if (m.cdC <= 0 && d < 230) L.push(["c", d < 170 ? 5 : 2]);
@@ -253,8 +259,15 @@ function gbAI(m, dt, pin, d, dx, dy) {
   m.vx = 0;
   m.vy = 0;
   if (!pin) {
-    /* 플레이어가 방을 나가면 제자리로 돌아가며 회복 */
+    /* 플레이어가 방을 나가면 제자리로 돌아가며 회복.
+       다시 들어왔을 때 돌진부터 박지 않게 쿨타임을 첫 등장 값으로 되돌림 (첫 공격은 도끼 투척) */
     m.st = "idle";
+    m.cdC = 1.5;
+    m.cdD = 6;
+    m.cdR = 9;
+    m.cdA = 0;
+    m.gcd = 1.2;
+    m.open = true;
     m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt);
     if (m.hp >= m.max) m.enr = false;
     var hx = GBX - m.x,

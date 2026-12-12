@@ -113,6 +113,7 @@ canvas {
 #npcbtn,
 #trbtn,
 #ptbtn,
+#sitbtn,
 #smbtn,
 #jobbtn,
 #innbtn {
@@ -2304,4 +2305,32 @@ canvas {
   font: 800 18px/24px sans-serif;
   padding: 0;
   cursor: pointer;
+}
+/* 음식점 간판 (js/restaurant.js) */
+#rsban {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  transform: translate(-50%, -12px);
+  opacity: 0;
+  pointer-events: none;
+  padding: 6px 22px;
+  border: 2px solid #3b2412;
+  border-radius: 6px;
+  background: linear-gradient(#8a5a30, #5e3a1c);
+  color: #ffe9a8;
+  font:
+    800 16px "Noto Sans KR",
+    sans-serif;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #2a150a;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+  z-index: 5;
+}
+#rsban.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
