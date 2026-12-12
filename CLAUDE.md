@@ -24,6 +24,8 @@ js/settings.js      설정 창(음량, 음소거, 화면 흔들림, 도움말, �
 js/boss-slime.js    킹 슬라임 (Lv.20 파티 보스, Lv.18 5인 기준) — 초원 동쪽 둥지
 js/boss-lich.js     해골 왕 (Lv.30) — 스켈레톤 던전 남쪽 왕좌의 방
 js/boss-goblin.js   고블린 족장 (Lv.20) — 고블린 숲 남쪽 전쟁터
+js/pfx-data.js      pixelfx 이펙트 시트 정보 (tools/build-pfx.py가 만듦, 직접 고치지 않음)
+js/pfx.js           pixelfx 이펙트 재생: pfx(이름, x, y, {a, fy, sc, sp, follow, oy})
 js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼, 배경 img/ui_qscroll.png)
 js/restaurant.js    음식점: 주인 NPC(바 위로 상체만), 위쪽 간판, 의자·벤치·스툴에 앉기(E)
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
@@ -105,6 +107,13 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 ### 골렘 유적 사냥터 배치
 - 무작위 배치(장애물 42개 + 바닥 바위 40개)를 손으로 정한 배치로 바꿈: 석주 6 · 수정 5 · 바위 5 + 바닥 자갈 8.
   귀환 포탈(3852,400) 위 석순은 삭제. 동쪽 보스방 통로 앞(y360~472)은 비워 둔다.
+
+## pixelfx 이펙트 (MIT, licenses/ 참고)
+- `tools/build-pfx.py`가 pixelfx 저장소(`../pixelfx` 또는 `PIXELFX=경로`)의 이펙트를 스프라이트 시트로 뽑아
+  `img/pfx_<이름>.webp` + `js/pfx-data.js`를 만든다. 이펙트 추가 = 그 파일의 `FX` 표에 한 줄 추가 후 실행.
+- 지금 쓰는 곳: slash(검사 기본 공격) · dslash(암살자 기본 공격) · spark(피격) · crit(치명타, `pfxCrit`) ·
+  heal(힐러 스킬) · blast(마법사 화염 폭발) · lvup(레벨 업) · poof(몬스터 처치).
+- pixelfx 그림은 옆에서 본 시점이라, 회전하는 베기는 `oy`로 축을 몸 가운데로 옮겨 돌린다.
 
 ## 아이템 그림
 - 아이템 아이콘 시트: `assets-src/items-sheet1~3.webp` (검은 배경 + 이름표). `tools/cut-items.py`의 표(칸 좌표·파일 이름·회전)로 잘라 `img/`에 저장.

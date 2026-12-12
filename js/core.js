@@ -1432,6 +1432,12 @@ function hitMob(m, dmg, kb) {
   m.hp -= dmg;
   m.flash = 0.12;
   fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
+  /* pixelfx 피격 불꽃 / 치명타 */
+  var ha = Math.atan2(m.y - P.y, m.x - P.x),
+    big = MT[m.type].boss ? 1.3 : 1;
+  if (pfxCrit) pfx("crit", m.x, m.y + 12, { sc: 0.7 * big, sp: 1.2 });
+  else pfx("spark", m.x - Math.cos(ha) * m.r * 0.6, m.y - 8, { a: ha, sc: 0.7 * big, sp: 1.2 });
+  pfxCrit = false;
   if (kb && !MT[m.type].boss) {
     var d = Math.hypot(m.x - P.x, m.y - P.y) || 1;
     move(m, ((m.x - P.x) / d) * kb, ((m.y - P.y) / d) * kb, true);
@@ -1442,6 +1448,7 @@ function hitMob(m, dmg, kb) {
     fx.push({ x: m.x, y: m.y - 26, t: 1, s: "+" + m.xp + " EXP", c: "#f2c94c" });
     fx.push({ x: m.x, y: m.y - 42, t: 1, s: "+" + m.g + "G", c: "#ffd84d" });
     m.dead = true;
+    pfx("poof", m.x, m.y + 14, { sc: MT[m.type].boss ? 1.6 : 0.75, sp: 1.3 });
     if (m.type === "boss") {
       fx.push({ x: m.x, y: m.y - 100, t: 2.6, s: "수호자 처치!", c: "#9fe8ff" });
       shk = 14;
@@ -1460,11 +1467,13 @@ function hitMob(m, dmg, kb) {
       );
   }
 }
+var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
 function baseDmg() {
   var d = (rnd(7, 10) + atkB()) * atkMul() * clsOf().dm;
   if (P.crit > 0) {
     d *= 2;
     P.crit--;
+    pfxCrit = true;
   }
   return Math.round(DEV.ohk ? 999999 : d);
 }
@@ -1519,17 +1528,13 @@ function attack() {
   if (P.job === "war") {
     var sa = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
-    sfx.push({
-      k: "fx_slash",
-      x: P.x + Math.cos(sa) * 28,
-      y: P.y - 6 + Math.sin(sa) * 28,
-      t: 0.22,
-      T: 0.22,
-      a: sa,
-      sc: 1,
-      grow: 1,
-      fy: P.wc,
-    });
+    /* pixelfx 칼 베기 (예전 fx_slash) */
+    pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sp: 1.3 });
+  }
+  if (P.job === "ass") {
+    var sa2 = Math.atan2(P.face.y, P.face.x);
+    P.wc = !P.wc;
+    pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.8, sp: 1.6 });
   }
   mobs.sort(function (a, b) {
     return Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y);
@@ -1731,6 +1736,7 @@ function tickPlayer(dt) {
       c.t = 0.5;
       c.T = 0.5;
       sfx.push({ k: "fx_mag_b", x: c.x, y: c.y, t: 0.55, T: 0.55, g: 1 });
+      pfx("blast", c.x, c.y + 14, { sc: 0.8, sp: 1.2 });
       mobs.forEach(function (m) {
         if (m.dead) return;
         if (Math.hypot(m.x - c.x, m.y - c.y) < c.R + m.r * 0.5)
@@ -1972,6 +1978,10 @@ function gainXp(n) {
     P.mp = P.mm;
     need = 45 * P.lv;
     fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: "레벨 업! 능력치 +1 (O)", c: "#7fd67f" });
+    if (!pfxList.some(function (e) {
+      return e.k === "pfx_lvup";
+    }))
+      pfx("lvup", P.x, P.y + 12, { follow: 1 });
   }
 }
 function die() {
@@ -2003,6 +2013,7 @@ function update(dt) {
   IMG.brzB = IMG["gy_brz" + (1 - _f)];
   shk = Math.max(0, shk - dt * 20);
   quakeTick(dt);
+  pfxTick(dt);
   skTick(dt);
   lkTick(dt);
   gbTick(dt);
@@ -2435,6 +2446,7 @@ function draw() {
     g.fillText("Lv." + o.lv + " " + o.name, o.dx, o.dy - 26);
   });
   drawSfx();
+  drawPfx();
   fx.forEach(function (f) {
     g.globalAlpha = Math.min(1, f.t * 2);
     g.fillStyle = f.c;

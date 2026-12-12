@@ -35,6 +35,7 @@ function healAura() {
   P.hp = Math.min(P.max, P.hp + h);
   fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
   sfx.push({ k: "fx_heal", x: P.x, y: P.y, t: 0.6, T: 0.6, sc: 1 });
+  pfx("heal", P.x, P.y + 12, { follow: 1, sc: 1.1 });
   rings.push({ x: P.x, y: P.y + 10, r: HEALR, t: 0.8, T: 0.8, c: "120,255,150" });
   Object.keys(others).forEach(function (k) {
     var o = others[k];
@@ -44,6 +45,7 @@ function healAura() {
     if (o.max) o.hp = Math.min(o.max, (o.hp || 0) + ha);
     fx.push({ x: o.x, y: o.y - 30, t: 1, s: ha ? "+" + ha : "치유!", c: "#7fe08a" });
     sfx.push({ k: "fx_heal", x: o.x, y: o.y, t: 0.6, T: 0.6, sc: 0.8 });
+    pfx("heal", o.x, o.y + 12, {});
   });
   if (n) fx.push({ x: P.x, y: P.y - 48, t: 1.2, s: "동료 " + n + "명 치유", c: "#bff5c8" });
 }
