@@ -3739,7 +3739,7 @@ var SM_BASE = { 1: "slime_jelly", 2: "coin_goblin", 3: "bone_shard", 4: "moss_st
   SM_BOSS = { 1: "king_crown", 2: "king_crown", 3: "gb_helm", 4: "lich_skull", 5: "boss_crystal" },
   SM_JOB = { war: "goblin_tooth", arc: "arrowhead", hea: "slime_core", ass: "goblin_leather", mag: "wraith_dust" },
   // 단계:      +1 +2 +3 +4  +5  +6  +7  +8  +9 +10
-  SM_Q = { b: [3, 5, 8, 10, 12, 15, 15, 20, 25, 30], j: [0, 0, 0, 2, 3, 5, 6, 8, 10, 15], r: [0, 0, 0, 0, 0, 0, 2, 3, 5, 8] };
+  SM_Q = { b: [1, 2, 3, 3, 4, 5, 5, 7, 8, 10], j: [0, 0, 0, 1, 1, 2, 2, 3, 3, 5], r: [0, 0, 0, 0, 0, 0, 1, 1, 2, 3] };
 function smMats(it, n) {
   var r = Math.max(1, Math.min(5, it.r | 0)),
     m = {},
