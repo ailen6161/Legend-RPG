@@ -366,7 +366,7 @@ var nearShop = false,
   nearTravel = false,
   nearPortal = false;
 // prettier-ignore
-var NEWSPR={"w_arc1": "img/w_arc1.png", "w_arc2": "img/w_arc2.png", "w_arc3": "img/w_arc3.png", "w_arc4": "img/w_arc4.png", "w_arc5": "img/w_arc5.png", "w_hea1": "img/w_hea1.png", "w_hea2": "img/w_hea2.png", "w_hea3": "img/w_hea3.png", "w_hea4": "img/w_hea4.png", "w_hea5": "img/w_hea5.png", "w_war1": "img/w_war1.png", "w_war2": "img/w_war2.png", "w_war3": "img/w_war3.png", "w_war4": "img/w_war4.png", "w_war5": "img/w_war5.png", "w_ass1": "img/w_war1.png", "w_ass2": "img/w_war2.png", "w_ass3": "img/w_war3.png", "w_ass4": "img/w_war4.png", "w_ass5": "img/w_war5.png", "i_head1": "img/i_head1.png", "i_head2": "img/i_head2.png", "i_head3": "img/i_head3.png", "i_head4": "img/i_head4.png", "i_head5": "img/i_head5.png", "i_body1": "img/i_body1.png", "i_body2": "img/i_body2.png", "i_body3": "img/i_body3.png", "i_body4": "img/i_body4.png", "i_body5": "img/i_body5.png", "i_feet1": "img/i_feet1.png", "i_feet2": "img/i_feet2.png", "i_feet3": "img/i_feet3.png", "i_feet4": "img/i_feet4.png", "i_feet5": "img/i_feet5.png", "i_ring1": "img/i_ring1.png", "i_ring2": "img/i_ring2.png", "i_ring3": "img/i_ring3.png", "i_ring4": "img/i_ring4.png", "i_ring5": "img/i_ring5.png", "i_neck1": "img/i_neck1.png", "i_neck2": "img/i_neck2.png", "i_neck3": "img/i_neck3.png", "i_neck4": "img/i_neck4.png", "i_neck5": "img/i_neck5.png", "smithy": "img/smithy.png", "p_hp1": "img/p_hp1.png", "p_hp2": "img/p_hp2.png", "p_hp3": "img/p_hp3.png", "p_at1": "img/p_at1.png", "p_at2": "img/p_at2.png", "p_at3": "img/p_at3.png", "p_sp1": "img/p_sp1.png", "p_sp2": "img/p_sp2.png", "p_sp3": "img/p_sp3.png", "anvil": "img/anvil.png", "btn_up": "img/btn_up.png", "btn_resp": "img/asset4.png", "fire": "img/fire.png", "master": "img/master.png", "fx_spin": "img/fx_spin.png", "fx_fan": "img/fx_fan.png", "fx_heal": "img/fx_heal.png", "fx_shadow": "img/fx_shadow.png", "fx_dbl": "img/fx_dbl.png", "c_war_front": "img/c_war_front.png", "c_war_front2": "img/c_war_front2.png", "c_war_right": "img/c_war_right.png", "c_war_right_w1": "img/c_war_right.png", "c_war_right_w2": "img/c_war_right_w2.png", "c_war_left": "img/c_war_left.png", "c_war_left_w1": "img/c_war_left.png", "c_war_left_w2": "img/c_war_left_w2.png", "c_war_back": "img/c_war_back.png", "c_war_back2": "img/c_war_back2.png", "c_arc_front": "img/c_arc_front.png", "c_arc_front2": "img/c_arc_front2.png", "c_arc_right": "img/c_arc_right.png", "c_arc_right_w1": "img/c_arc_right.png", "c_arc_right_w2": "img/c_arc_right_w2.png", "c_arc_left": "img/c_arc_left.png", "c_arc_left_w1": "img/c_arc_left.png", "c_arc_left_w2": "img/c_arc_left_w2.png", "c_arc_back": "img/c_arc_back.png", "c_arc_back2": "img/c_arc_back2.png", "c_hea_front": "img/c_hea_front.png", "c_hea_front2": "img/c_hea_front2.png", "c_hea_right": "img/c_hea_right.png", "c_hea_right_w1": "img/c_hea_right.png", "c_hea_right_w2": "img/c_hea_right_w2.png", "c_hea_left": "img/c_hea_left.png", "c_hea_left_w1": "img/c_hea_left.png", "c_hea_left_w2": "img/c_hea_left_w2.png", "c_hea_back": "img/c_hea_back.png", "c_hea_back2": "img/c_hea_back2.png", "c_ass_front": "img/c_ass_front.png", "c_ass_front2": "img/c_ass_front2.png", "c_ass_right": "img/c_ass_right.png", "c_ass_right_w1": "img/c_ass_right.png", "c_ass_right_w2": "img/c_ass_right_w2.png", "c_ass_left": "img/c_ass_left.png", "c_ass_left_w1": "img/c_ass_left.png", "c_ass_left_w2": "img/c_ass_left_w2.png", "c_ass_back": "img/c_ass_back.png", "c_ass_back2": "img/c_ass_back2.png"}; // prettier-ignore
+var NEWSPR={"w_arc1": "img/w_arc1.png", "w_arc2": "img/w_arc2.png", "w_arc3": "img/w_arc3.png", "w_arc4": "img/w_arc4.png", "w_arc5": "img/w_arc5.png", "w_hea1": "img/w_hea1.png", "w_hea2": "img/w_hea2.png", "w_hea3": "img/w_hea3.png", "w_hea4": "img/w_hea4.png", "w_hea5": "img/w_hea5.png", "w_war1": "img/w_war1.png", "w_war2": "img/w_war2.png", "w_war3": "img/w_war3.png", "w_war4": "img/w_war4.png", "w_war5": "img/w_war5.png", "w_ass1": "img/w_ass1.png", "w_ass2": "img/w_ass2.png", "w_ass3": "img/w_war3.png", "w_ass4": "img/w_war4.png", "w_ass5": "img/w_war5.png", "i_head1": "img/i_head1.png", "i_head2": "img/i_head2.png", "i_head3": "img/i_head3.png", "i_head4": "img/i_head4.png", "i_head5": "img/i_head5.png", "i_body1": "img/i_body1.png", "i_body2": "img/i_body2.png", "i_body3": "img/i_body3.png", "i_body4": "img/i_body4.png", "i_body5": "img/i_body5.png", "i_feet1": "img/i_feet1.png", "i_feet2": "img/i_feet2.png", "i_feet3": "img/i_feet3.png", "i_feet4": "img/i_feet4.png", "i_feet5": "img/i_feet5.png", "i_ring1": "img/i_ring1.png", "i_ring2": "img/i_ring2.png", "i_ring3": "img/i_ring3.png", "i_ring4": "img/i_ring4.png", "i_ring5": "img/i_ring5.png", "i_neck1": "img/i_neck1.png", "i_neck2": "img/i_neck2.png", "i_neck3": "img/i_neck3.png", "i_neck4": "img/i_neck4.png", "i_neck5": "img/i_neck5.png", "smithy": "img/smithy.png", "p_hp1": "img/p_hp1.png", "p_hp2": "img/p_hp2.png", "p_hp3": "img/p_hp3.png", "p_at1": "img/p_at1.png", "p_at2": "img/p_at2.png", "p_at3": "img/p_at3.png", "p_sp1": "img/p_sp1.png", "p_sp2": "img/p_sp2.png", "p_sp3": "img/p_sp3.png", "anvil": "img/anvil.png", "btn_up": "img/btn_up.png", "btn_resp": "img/asset4.png", "fire": "img/fire.png", "master": "img/master.png", "fx_spin": "img/fx_spin.png", "fx_fan": "img/fx_fan.png", "fx_heal": "img/fx_heal.png", "fx_shadow": "img/fx_shadow.png", "fx_dbl": "img/fx_dbl.png", "c_war_front": "img/c_war_front.png", "c_war_front2": "img/c_war_front2.png", "c_war_right": "img/c_war_right.png", "c_war_right_w1": "img/c_war_right.png", "c_war_right_w2": "img/c_war_right_w2.png", "c_war_left": "img/c_war_left.png", "c_war_left_w1": "img/c_war_left.png", "c_war_left_w2": "img/c_war_left_w2.png", "c_war_back": "img/c_war_back.png", "c_war_back2": "img/c_war_back2.png", "c_arc_front": "img/c_arc_front.png", "c_arc_front2": "img/c_arc_front2.png", "c_arc_right": "img/c_arc_right.png", "c_arc_right_w1": "img/c_arc_right.png", "c_arc_right_w2": "img/c_arc_right_w2.png", "c_arc_left": "img/c_arc_left.png", "c_arc_left_w1": "img/c_arc_left.png", "c_arc_left_w2": "img/c_arc_left_w2.png", "c_arc_back": "img/c_arc_back.png", "c_arc_back2": "img/c_arc_back2.png", "c_hea_front": "img/c_hea_front.png", "c_hea_front2": "img/c_hea_front2.png", "c_hea_right": "img/c_hea_right.png", "c_hea_right_w1": "img/c_hea_right.png", "c_hea_right_w2": "img/c_hea_right_w2.png", "c_hea_left": "img/c_hea_left.png", "c_hea_left_w1": "img/c_hea_left.png", "c_hea_left_w2": "img/c_hea_left_w2.png", "c_hea_back": "img/c_hea_back.png", "c_hea_back2": "img/c_hea_back2.png", "c_ass_front": "img/c_ass_front.png", "c_ass_front2": "img/c_ass_front2.png", "c_ass_right": "img/c_ass_right.png", "c_ass_right_w1": "img/c_ass_right.png", "c_ass_right_w2": "img/c_ass_right_w2.png", "c_ass_left": "img/c_ass_left.png", "c_ass_left_w1": "img/c_ass_left.png", "c_ass_left_w2": "img/c_ass_left_w2.png", "c_ass_back": "img/c_ass_back.png", "c_ass_back2": "img/c_ass_back2.png"}; // prettier-ignore
 var SPR = {
   leo_front: "img/leo_front.png",
   leo_back: "img/leo_back.png",
@@ -625,6 +625,10 @@ SPR.ic_lich = "img/ic_lich.png";
 SPR.gb_atlas = "img/gb_atlas.webp";
 SPR.gb_axe = "img/gb_axe.png";
 SPR.ic_gb_helm = "img/ic_gb_helm.png";
+/* 몬스터별 추가 드랍 아이템 그림 (assets-src/items-sheet1~3.webp → tools/cut-items.py) */
+["ic_boots_slime", "ic_ring_jelly", "ic_jelly_rainbow", "wp_sling", "ic_neck_shaman", "ic_boots_goblin", "ic_coin_goblin", "ic_boots_skel", "wp_mace_grave", "ic_tomb_shard", "wp_bow_wraith", "ic_hood_archer", "wp_hammer_granite", "ic_boots_moss", "wp_dagger_obsidian", "wp_staff_rune", "ic_neck_rune", "ic_crown_jelly", "ic_helm_chief", "wp_staff_dead", "ic_ring_lich", "ic_armor_guardian"].forEach(function (k) {
+  SPR[k] = "img/" + k + ".png";
+});
 for (var _i = 1; _i <= 5; _i++) SPR["w_mag" + _i] = SPR["w_hea" + _i];
 Object.keys(SPR).forEach(function (k) {
   var im = new Image();
@@ -764,6 +768,47 @@ ITEMS.gb_helm = {
   from: "고블린 족장 (보스)",
   d: "고블린 족장이 쓰던 검은 강철 뿔 투구. 숲의 고블린들이 두려워하던 상징이에요.",
 };
+/* ===== 몬스터별 추가 드랍 아이템 =====
+   능력치는 같은 등급의 기존 아이템 수치에 맞춤. 확률은 DROPS 끝에 추가 */
+// prettier-ignore
+var NEWITEMS={
+ boots_slime:{n:'끈적이 장화',t:'a',slot:'feet',r:1,v:30,df:1,i:'ic_boots_slime',from:'슬라임',d:'젤리가 흘러내리는 낡은 가죽 장화.'},
+ ring_jelly:{n:'젤리 반지',t:'x',slot:'ring',r:1,v:40,ak:2,mr:5,i:'ic_ring_jelly',from:'슬라임',d:'푸른 젤리가 굳어 보석처럼 박힌 반지.'},
+ jelly_rainbow:{n:'무지개 젤리',t:'m',r:2,v:150,i:'ic_jelly_rainbow',from:'슬라임 (아주 드묾)',d:'무지갯빛으로 반짝이는 희귀한 젤리. 상점에 비싸게 팔 수 있어요.'},
+ sling_goblin:{n:'고블린 새총',t:'w',r:2,v:120,b:9,s:'wp_sling',cls:'arc',from:'고블린',d:'나뭇가지와 질긴 끈으로 만든 새총.'},
+ neck_shaman:{n:'주술사 뼈 목걸이',t:'x',slot:'neck',r:2,v:140,hl:10,mr:10,i:'ic_neck_shaman',from:'고블린',d:'고블린 주술사가 걸던 해골과 송곳니 목걸이.'},
+ boots_goblin:{n:'고블린 장화',t:'a',slot:'feet',r:1,v:60,df:1,i:'ic_boots_goblin',from:'고블린',d:'발목을 접어 신는 투박한 가죽 장화.'},
+ coin_goblin:{n:'녹슨 고블린 금화',t:'m',r:1,v:15,i:'ic_coin_goblin',from:'고블린',d:'고블린 얼굴이 새겨진 녹슨 금화. 상점에 팔 수 있어요.'},
+ boots_skel:{n:'해골 장화',t:'a',slot:'feet',r:2,v:160,df:3,i:'ic_boots_skel',from:'스켈레톤 병사',d:'해골 장식이 박힌 검은 쇠 장화. 해골 투구·흉갑과 한 벌이에요.'},
+ mace_grave:{n:'녹슨 묘지기 메이스',t:'w',r:2,v:140,b:9,s:'wp_mace_grave',cls:'hea',from:'스켈레톤 병사',d:'묘지기가 쓰던 가시 철퇴. 힐러가 쓸 수 있어요.'},
+ tomb_shard:{n:'묘비 조각',t:'m',r:1,v:14,i:'ic_tomb_shard',from:'스켈레톤 병사',d:'십자가가 새겨진 깨진 묘비 조각.'},
+ bow_wraith:{n:'망령의 장궁',t:'w',r:3,v:320,b:17,s:'wp_bow_wraith',cls:'arc',from:'스켈레톤 궁수',d:'보랏빛 영기가 타오르는 뼈 장궁.'},
+ hood_archer:{n:'궁수의 해진 두건',t:'a',slot:'head',r:2,v:150,df:3,i:'ic_hood_archer',from:'스켈레톤 궁수',d:'끝이 찢어진 보라색 두건.'},
+ hammer_granite:{n:'화강암 망치',t:'w',r:4,v:700,b:30,s:'wp_hammer_granite',cls:'war',from:'이끼 낀 화강암 골렘',d:'골렘의 몸에서 떨어진 화강암으로 만든 거대한 망치.'},
+ boots_moss:{n:'이끼 바위 장화',t:'a',slot:'feet',r:4,v:600,df:6,i:'ic_boots_moss',from:'이끼 낀 화강암 골렘',d:'이끼 낀 바위로 된 무거운 장화.'},
+ dagger_obsidian:{n:'흑요석 단검',t:'w',r:4,v:800,b:27,s:'wp_dagger_obsidian',cls:'ass',from:'과부하된 흑요석 룬 골렘',d:'흑요석을 깎아 만든 검은 단검.'},
+ staff_rune:{n:'과부하 룬 지팡이',t:'w',r:4,v:800,b:26,s:'wp_staff_rune',cls:'mag',from:'과부하된 흑요석 룬 골렘',d:'보랏빛 룬 핵이 박혀 지지직거리는 지팡이.'},
+ neck_rune:{n:'룬 각인 목걸이',t:'x',slot:'neck',r:4,v:900,hl:24,mr:22,i:'ic_neck_rune',from:'과부하된 흑요석 룬 골렘',d:'푸른 룬이 새겨진 수정 목걸이.'},
+ crown_jelly:{n:'끈적한 왕관',t:'a',slot:'head',r:3,v:300,df:4,i:'ic_crown_jelly',from:'킹 슬라임 (보스)',d:'보랏빛 젤리가 흘러내리는 킹 슬라임의 왕관. 머리에 쓸 수 있어요.'},
+ helm_chief:{n:'족장의 뿔 투구',t:'a',slot:'head',r:3,v:400,df:5,i:'ic_helm_chief',from:'고블린 족장 (보스)',d:'굽은 뿔이 달린 해골 투구.'},
+ staff_dead:{n:'망자의 지팡이',t:'w',r:4,v:1000,b:28,s:'wp_staff_dead',cls:'mag',from:'해골 왕 (보스)',d:'보랏빛 불꽃 해골이 달린 해골 왕의 지팡이.'},
+ ring_lich:{n:'해골 왕의 인장 반지',t:'x',slot:'ring',r:4,v:1000,ak:11,mr:22,i:'ic_ring_lich',from:'해골 왕 (보스)',d:'해골 왕의 문장이 새겨진 인장 반지.'},
+ armor_guardian:{n:'수호자의 핵 갑옷',t:'a',slot:'body',r:5,v:3000,df:17,i:'ic_armor_guardian',from:'고대 룬 골렘 (보스)',d:'푸른 룬 핵이 박힌 고대 수호자의 갑옷.'}
+};
+Object.keys(NEWITEMS).forEach(function (k) {
+  ITEMS[k] = NEWITEMS[k];
+});
+// prettier-ignore
+[['slime','boots_slime',.03],['slime','ring_jelly',.02],['slime','jelly_rainbow',.005],
+ ['goblin','sling_goblin',.025],['goblin','neck_shaman',.02],['goblin','boots_goblin',.04],['goblin','coin_goblin',.3],
+ ['skel','boots_skel',.03],['skel','mace_grave',.02],['skel','tomb_shard',.35],
+ ['archer','bow_wraith',.02],['archer','hood_archer',.03],
+ ['golem1','hammer_granite',.015],['golem1','boots_moss',.02],
+ ['golem2','dagger_obsidian',.015],['golem2','staff_rune',.015],['golem2','neck_rune',.015],
+ ['sking','crown_jelly',.2],['gbk','helm_chief',.2],['lich','staff_dead',.12],['lich','ring_lich',.12],['boss','armor_guardian',.08]
+].forEach(function (d) {
+  DROPS[d[0]].push([d[1], d[2]]);
+});
 ITEMS.king_crown = {
   n: "킹 슬라임의 왕관",
   t: "m",
