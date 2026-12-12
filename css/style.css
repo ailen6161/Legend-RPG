@@ -2108,3 +2108,22 @@ canvas {
   font: 700 10px monospace;
   color: #3b2314;
 }
+/* 고블린 족장 보스바 / 등장 문구 */
+#bossbar.gbk b {
+  color: #ffd9b0;
+}
+#bossbar.gbk .bf {
+  border-color: #6a3a1c;
+  box-shadow:
+    0 0 0 2px #160a04,
+    0 0 14px rgba(255, 120, 50, 0.45);
+}
+#bossbar.gbk #bbi {
+  background: linear-gradient(#ff9a5a, #a8381a);
+}
+#bossintro.gbk {
+  color: #ffe6cc;
+  text-shadow:
+    0 0 18px rgba(255, 110, 40, 0.9),
+    3px 3px 0 #000;
+}

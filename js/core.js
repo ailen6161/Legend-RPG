@@ -255,9 +255,10 @@ function rnd(a, b) {
   return a + Math.random() * (b - a);
 }
 // prettier-ignore
-var ZONES=[{id:'a',x:0,y:0,w:1728,h:832,i:0,walk:[{x:0,y:0,w:928,h:832},{x:868,y:384,w:280,h:104},{x:1090,y:56,w:600,h:720}]},{id:'b',x:1792,y:0,w:928,h:832,i:32},{id:'c',x:2784,y:0,w:928,h:1728,i:0,walk:[{x:2816,y:32,w:864,h:768},{x:3456,y:768,w:128,h:224},{x:2848,y:960,w:800,h:736}]},{id:'d',x:3776,y:0,w:1984,h:832,i:32,walk:[{x:3808,y:32,w:864,h:768},{x:4600,y:360,w:450,h:112},{x:4990,y:40,w:740,h:752}]},{"id":"h","x":0,"y":940,"w":1800,"h":2100,"i":0,"walk":[{"x":1252,"y":2052,"w":546,"h":96},{"x":2,"y":2052,"w":546,"h":96},{"x":852,"y":2452,"w":96,"h":556},{"x":852,"y":1352,"w":96,"h":416},{"x":852,"y":1352,"w":216,"h":96},{"x":972,"y":1212,"w":96,"h":236},{"x":732,"y":1212,"w":336,"h":96},{"x":732,"y":1072,"w":96,"h":236},{"x":732,"y":1072,"w":216,"h":96},{"x":852,"y":952,"w":96,"h":216}],"disc":[{"x":900,"y":2100,"r":476}]},{"id":"r","x":0,"y":3200,"w":1152,"h":832,"i":0,"walk":[{"x":56,"y":3354,"w":1040,"h":638},{"x":500,"y":3900,"w":152,"h":126}]}];
+var ZONES=[{id:'a',x:0,y:0,w:1728,h:832,i:0,walk:[{x:0,y:0,w:928,h:832},{x:868,y:384,w:280,h:104},{x:1090,y:56,w:600,h:720}]},{id:'b',x:1792,y:0,w:928,h:1728,i:0,walk:[{x:1824,y:32,w:864,h:768},{x:2400,y:768,w:128,h:224},{x:1856,y:960,w:800,h:736}]},{id:'c',x:2784,y:0,w:928,h:1728,i:0,walk:[{x:2816,y:32,w:864,h:768},{x:3456,y:768,w:128,h:224},{x:2848,y:960,w:800,h:736}]},{id:'d',x:3776,y:0,w:1984,h:832,i:32,walk:[{x:3808,y:32,w:864,h:768},{x:4600,y:360,w:450,h:112},{x:4990,y:40,w:740,h:752}]},{"id":"h","x":0,"y":940,"w":1800,"h":2100,"i":0,"walk":[{"x":1252,"y":2052,"w":546,"h":96},{"x":2,"y":2052,"w":546,"h":96},{"x":852,"y":2452,"w":96,"h":556},{"x":852,"y":1352,"w":96,"h":416},{"x":852,"y":1352,"w":216,"h":96},{"x":972,"y":1212,"w":96,"h":236},{"x":732,"y":1212,"w":336,"h":96},{"x":732,"y":1072,"w":96,"h":236},{"x":732,"y":1072,"w":216,"h":96},{"x":852,"y":952,"w":96,"h":216}],"disc":[{"x":900,"y":2100,"r":476}]},{"id":"r","x":0,"y":3200,"w":1152,"h":832,"i":0,"walk":[{"x":56,"y":3354,"w":1040,"h":638},{"x":500,"y":3900,"w":152,"h":126}]}];
 var SZ = {
   lk: { x: 2848, y: 960, w: 800, h: 736 },
+  gb: { x: 1856, y: 960, w: 800, h: 736 },
   sk: { x: 1090, y: 56, w: 600, h: 720 },
   a: FIELD,
   b: { x: 1840, y: 48, w: 832, h: 736 },
@@ -266,11 +267,13 @@ var SZ = {
   e: { x: 4990, y: 40, w: 740, h: 752 },
 };
 // prettier-ignore
-var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:6000,g:1500,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:10,hp:2800,xp:1200,g:150,dmg:26,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:3600,g:600,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'}};
+var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:6000,g:1500,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:10,hp:2800,xp:1200,g:150,dmg:26,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:3600,g:600,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:4500,xp:2400,g:350,dmg:40,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1}};
 var SKX = 1390,
   SKY = 420,
   LKX = 3248,
-  LKY = 1290;
+  LKY = 1290,
+  GBX = 2256,
+  GBY = 1330;
 var shots = [],
   rings = [];
 function applySlow(s) {
@@ -305,6 +308,10 @@ function spawn(type) {
     if (type === "lich") {
       x = LKX;
       y = LKY;
+    }
+    if (type === "gbk") {
+      x = GBX;
+      y = GBY;
     }
     n++;
   } while (n < 30 && mobBlocked(x, y, t.r + 4));
@@ -344,6 +351,7 @@ function spawn(type) {
   }
   if (type === "sking") skInit(mobs[mobs.length - 1]);
   if (type === "lich") lkInit(mobs[mobs.length - 1]);
+  if (type === "gbk") gbInit(mobs[mobs.length - 1]);
 }
 
 var WEAPONS = [
@@ -614,6 +622,9 @@ SPR.lk_atlas = "img/lk_atlas.webp";
 SPR.lk_floor = "img/lk_floor.webp";
 SPR.portal = "img/portal.png";
 SPR.ic_lich = "img/ic_lich.png";
+SPR.gb_atlas = "img/gb_atlas.webp";
+SPR.gb_axe = "img/gb_axe.png";
+SPR.ic_gb_helm = "img/ic_gb_helm.png";
 for (var _i = 1; _i <= 5; _i++) SPR["w_mag" + _i] = SPR["w_hea" + _i];
 Object.keys(SPR).forEach(function (k) {
   var im = new Image();
@@ -689,6 +700,7 @@ var ITEMS={
 // prettier-ignore
 var DROPS={
  lich:[['lich_skull',1],['wraith_dust',1],['wraith_dust',.7],['bone_shard',1],['bowstring',.5],['sword_bone',.08],['blade_spirit',.08]],
+ gbk:[['gb_helm',1],['goblin_tooth',1],['goblin_tooth',.7],['goblin_leather',1],['goblin_leather',.6],['helm_goblin',.25],['armor_goblin',.15],['dagger_goblin',.12]],
  sking:[['king_crown',1],['slime_core',1],['slime_core',.6],['slime_jelly',1],['slime_jelly',.8],['hood_slime',.25],['club_jelly',.12]],
  slime:[['slime_jelly',.45],['slime_core',.08],['club_jelly',.02],['hood_slime',.03]],
  goblin:[['goblin_tooth',.40],['goblin_leather',.22],['dagger_goblin',.025],['helm_goblin',.04],['armor_goblin',.025]],
@@ -742,6 +754,15 @@ ITEMS.lich_skull = {
   i: "ic_lich",
   from: "해골 왕 (보스)",
   d: "망자의 군주에게서 떨어진, 보랏빛 불꽃이 꺼지지 않는 해골.",
+};
+ITEMS.gb_helm = {
+  n: "피도끼 그론의 뿔 투구",
+  t: "m",
+  r: 3,
+  v: 500,
+  i: "ic_gb_helm",
+  from: "고블린 족장 (보스)",
+  d: "고블린 족장이 쓰던 검은 강철 뿔 투구. 숲의 고블린들이 두려워하던 상징이에요.",
 };
 ITEMS.king_crown = {
   n: "킹 슬라임의 왕관",
@@ -973,7 +994,7 @@ function healMul() {
   return 1 + accSum("hl");
 }
 function rollDrops(m) {
-  if (m.type === "skmin") return;
+  if (m.type === "skmin" || m.type === "gbmin") return;
   var list = (DROPS[m.type] || []).slice(),
     n = 0,
     gr = ZG[m.type] || [1, 2];
@@ -988,6 +1009,14 @@ function rollDrops(m) {
   } else if (m.type === "lich") {
     [3, 4].forEach(function (g) {
       if (Math.random() < (g === 3 ? 0.4 : 0.08)) {
+        var pl = GEN[g];
+        list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
+      }
+    });
+    gr = [9, 9];
+  } else if (m.type === "gbk") {
+    [2, 3].forEach(function (g) {
+      if (Math.random() < (g === 2 ? 0.5 : 0.25)) {
         var pl = GEN[g];
         list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
       }
@@ -1347,6 +1376,7 @@ function hitMob(m, dmg, kb) {
     }
     if (m.type === "sking") skDie(m);
     if (m.type === "lich") lkDie(m);
+    if (m.type === "gbk") gbDie(m);
     questKill(m.type);
     rollDrops(m);
     if (!MT[m.type].nor)
@@ -1354,7 +1384,7 @@ function hitMob(m, dmg, kb) {
         function () {
           spawn(m.type);
         },
-        m.type === "boss" ? 3600000 : m.type === "sking" ? 300000 : m.type === "lich" ? 600000 : 5000,
+        m.type === "boss" ? 3600000 : m.type === "sking" ? 300000 : m.type === "lich" ? 600000 : m.type === "gbk" ? 450000 : 5000,
       );
   }
 }
@@ -1903,6 +1933,7 @@ function update(dt) {
   quakeTick(dt);
   skTick(dt);
   lkTick(dt);
+  gbTick(dt);
   tickPlayer(dt);
   var ix = 0,
     iy = 0;
@@ -1961,6 +1992,10 @@ function update(dt) {
     }
     if (m.type === "lich") {
       lkAI(m, dt, pin, d, dx, dy);
+      return;
+    }
+    if (m.type === "gbk") {
+      gbAI(m, dt, pin, d, dx, dy);
       return;
     }
     if (m.type === "boss") {
@@ -2068,6 +2103,7 @@ function update(dt) {
         { t: "boss", x0: 4990, x1: 5730, y0: 40, y1: 792 },
         { t: "sking", x0: 1090, x1: 1690, y0: 56, y1: 776 },
         { t: "lich", x0: 2848, x1: 3648, y0: 960, y1: 1696 },
+        { t: "gbk", x0: 1856, x1: 2656, y0: 960, y1: 1696 },
       ];
     if (!P.dead)
       BR.forEach(function (r) {
@@ -2091,6 +2127,7 @@ function update(dt) {
         bi.classList.remove("on");
         bi.classList.toggle("sking", bm.type === "sking");
         bi.classList.toggle("lich", bm.type === "lich");
+        bi.classList.toggle("gbk", bm.type === "gbk");
         void bi.offsetWidth;
         bi.classList.add("on");
       }
@@ -2099,10 +2136,12 @@ function update(dt) {
     } else if (bb.style.display !== "none") bb.style.display = "none";
   })();
   var zk =
-      P.y >= 900 && zoneOf(P.x, P.y).id !== "c"
-        ? "a"
-        : P.y >= 900
-          ? "c"
+      P.y >= 900 && zoneOf(P.x, P.y).id === "b"
+        ? "b"
+        : P.y >= 900 && zoneOf(P.x, P.y).id !== "c"
+          ? "a"
+          : P.y >= 900
+            ? "c"
           : P.x >= 3776
             ? "d"
             : P.x >= 2784
@@ -2234,6 +2273,10 @@ function draw() {
       drawLK(m);
       return;
     }
+    if (m.type === "gbk") {
+      drawGB(m);
+      return;
+    }
     g.fillStyle = "rgba(0,0,0,.2)";
     g.beginPath();
     g.ellipse(m.x, m.y + 11, 13, 5, 0, 0, 6.28);
@@ -2285,6 +2328,7 @@ function draw() {
   });
   drawSKTop();
   drawLKTop();
+  drawGBTop();
   Object.keys(others).forEach(function (k) {
     var o = others[k];
     o.dx += (o.x - o.dx) * 0.25;
@@ -2557,7 +2601,11 @@ function hubLabel() {
         ? P.y >= 960
           ? "해골 왕의 왕좌 (보스 Lv.30)"
           : "보스방 통로"
-        : "마을";
+        : z.id === "b"
+          ? P.y >= 960
+            ? "고블린 족장의 전쟁터 (보스 Lv.20)"
+            : "보스방 통로"
+          : "마을";
 }
 function drawHubFx(t) {
   var z = zoneOf(P.x, P.y);
@@ -2985,7 +3033,7 @@ function drawMob(m) {
       if (mv) gbob = Math.abs(Math.sin(t / 160)) * 3;
     }
   } else if (ty === "slime") im = IMG["sl" + [0, 1, 2, 1][Math.floor(t / 200 + m.x / 16) & 3]];
-  else if (ty === "goblin") {
+  else if (ty === "goblin" || ty === "gbmin") {
     if (m.atk > 0) im = IMG.ga;
     else if (mv && Math.abs(m.vx) > Math.abs(m.vy)) {
       im = IMG["gl" + f];
@@ -3030,6 +3078,7 @@ function drawExtras() {
   drawHubFx(t);
   drawSKFx(t);
   drawLKFx(t);
+  drawGBFx(t);
   rings.forEach(function (r) {
     var p = 1 - r.t / r.T;
     g.strokeStyle = "rgba(" + r.c + "," + (1 - p) * 0.9 + ")";
@@ -3080,7 +3129,7 @@ function drawZone(z, cx, cy, vw, vh) {
       var px = tx * 32,
         py = ty * 32,
         ring =
-          z.id === "c"
+          z.id === "c" || z.id === "b"
             ? !z.walk.some(function (Wk) {
                 return px >= Wk.x && px + 32 <= Wk.x + Wk.w && py >= Wk.y && py + 32 <= Wk.y + Wk.h;
               })
@@ -3115,6 +3164,7 @@ function drawZone(z, cx, cy, vw, vh) {
   if (z.id === "d") drawBossRoom(cx, vw);
   if (z.id === "c" && cy + vh > 960 && IMG.lk_floor && IMG.lk_floor.complete)
     g.drawImage(IMG.lk_floor, 2848, 960);
+  if (b && cy + vh > 800) drawGBFloor(cx, cy, vw, vh);
 }
 var ZDEST = [
   { n: "슬라임 초원", r: "Lv.1~9", lv: 1, x: 60, y: 400 },
@@ -3983,12 +4033,23 @@ $("treplay").addEventListener("click", function () {
       mk("t7", "킹 슬라임 둥지") +
       mk("t8", "해골 왕 통로") +
       mk("t9", "해골 왕 보스방") +
+      mk("t11", "고블린 족장 통로") +
+      mk("t12", "고블린 족장 보스방") +
       "<h4>골렘 보스 (Lv.50)</h4>" +
       mk("bspawn", "보스 소환/초기화") +
       mk("b50", "체력 49% (분노)") +
       mk("bkill", "보스 처치") +
       "<br>골렘 패턴: " +
       mk("gw", "대지 가르기") +
+      "<h4>고블린 족장 (Lv.20)</h4>" +
+      mk("gspawn", "소환/초기화") +
+      mk("g50", "체력 49% (분노)") +
+      mk("gkill", "처치") +
+      "<br>패턴: " +
+      mk("gc", "내려찍기") +
+      mk("gd", "돌진") +
+      mk("gr", "전쟁의 함성") +
+      mk("ga", "도끼 투척") +
       "<h4>해골 왕 (Lv.30)</h4>" +
       mk("lspawn", "소환/초기화") +
       mk("l50", "체력 49% (분노)") +
@@ -4038,6 +4099,8 @@ $("treplay").addEventListener("click", function () {
     [3520, 880, "해골 왕 통로"],
     [3248, 1560, "해골 왕 보스방"],
     [576, 3900, "음식점"],
+    [2464, 880, "고블린 족장 통로"],
+    [2256, 1560, "고블린 족장 보스방"],
   ];
   function skOf() {
     return mobs.filter(function (m) {
@@ -4134,6 +4197,27 @@ $("treplay").addEventListener("click", function () {
         gb.cd4 = 0;
         gb.st = "idle";
       }
+    } else if (a === "gspawn") {
+      mobs = mobs.filter(function (m) {
+        return m.type !== "gbk" && m.type !== "gbmin";
+      });
+      gbClear();
+      spawn("gbk");
+    } else if (a === "g50") {
+      var gm = gbOf();
+      if (gm) gm.hp = Math.min(gm.hp, gm.max * 0.49);
+    } else if (a === "gkill") {
+      var gk = gbOf();
+      if (gk) {
+        hitMob(gk, gk.hp + 1, 0);
+        mobs = mobs.filter(function (m) {
+          return !m.dead;
+        });
+      }
+    } else if (/^g[cdra]$/.test(a)) {
+      gbForce = a.charAt(1);
+      var gf = gbOf();
+      if (gf && gf.st === "idle") gf.gcd = 0;
     } else if (a === "lspawn") {
       mobs = mobs.filter(function (m) {
         return m.type !== "lich" && m.type !== "skmin";
@@ -4246,7 +4330,7 @@ Object.keys(MUS).forEach(function (k) {
 });
 function wantTrack() {
   if (!started) return "title";
-  if (P.y >= 900) return zoneOf(P.x, P.y).id === "c" ? null : "plaza";
+  if (P.y >= 900) return /^[bc]$/.test(zoneOf(P.x, P.y).id) ? null : "plaza";
   if (P.x >= 940 && P.x < 1740) return "sking";
   if (P.x < 1792) return "slime";
   return null;

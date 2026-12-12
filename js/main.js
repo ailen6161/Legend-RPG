@@ -9,5 +9,6 @@ for (i = 0; i < 4; i++) spawn("golem2");
 spawn("boss");
 spawn("sking");
 spawn("lich");
+spawn("gbk");
 
 requestAnimationFrame(loop);
