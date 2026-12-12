@@ -145,13 +145,39 @@ var CAMPS = {
   A(3870, 210, "rn_crys", 10);
   A(3880, 640, "rn_crys", 10);
   A(3950, 700, "rn_rock", 10);
-  A(3860, 420, "rn_stal", 10);
-  var i2,
-    ks = ["rn_rock", "rn_rock2", "rn_crys", "rn_stal"];
-  for (i2 = 0; i2 < 16; i2++) A(4110 + rr() * 520, 90 + rr() * 660, i2 % 3 ? "rn_pil2" : "rn_pil", 14);
-  for (i2 = 0; i2 < 12; i2++) A(4090 + rr() * 540, 90 + rr() * 660, i2 % 2 ? "rn_crys" : "rn_stal", 10);
-  for (i2 = 0; i2 < 14; i2++) A(4090 + rr() * 540, 90 + rr() * 660, i2 % 2 ? "rn_rock" : "rn_rock2", 11);
-  for (i2 = 0; i2 < 40; i2++) DEC.push([4060 + rr() * 590, 80 + rr() * 680, ks[i2 % 2]]);
+  /* 사냥터(x4060~4650): 무너진 석주 3쌍 + 수정 무더기 + 바위 — 사냥 동선이 막히지 않게 가장자리 위주로 배치.
+     동쪽 보스방 통로(y360~472) 앞은 비워 둠 */
+  [
+    [4170, 150, "rn_pil"],
+    [4170, 690, "rn_pil2"],
+    [4410, 120, "rn_pil2"],
+    [4410, 720, "rn_pil"],
+    [4610, 200, "rn_pil"],
+    [4610, 650, "rn_pil2"],
+  ].forEach(function (q) {
+    A(q[0], q[1], q[2], 14);
+  });
+  [
+    [4300, 260, "rn_crys"],
+    [4540, 300, "rn_stal"],
+    [4260, 580, "rn_stal"],
+    [4500, 570, "rn_crys"],
+    [4120, 420, "rn_crys"],
+  ].forEach(function (q) {
+    A(q[0], q[1], q[2], 10);
+  });
+  [
+    [4090, 230, "rn_rock"],
+    [4330, 760, "rn_rock2"],
+    [4560, 90, "rn_rock2"],
+    [4640, 760, "rn_rock"],
+    [4100, 620, "rn_rock2"],
+  ].forEach(function (q) {
+    A(q[0], q[1], q[2], 11);
+  });
+  /* 바닥 자갈(충돌 없음) */
+  var ks = ["rn_rock", "rn_rock2"];
+  for (var i2 = 0; i2 < 8; i2++) DEC.push([4080 + rr() * 560, 90 + rr() * 660, ks[i2 % 2]]);
 })();
 (function () {
   function out(t) {
@@ -2464,8 +2490,12 @@ window.addEventListener("keydown", function (e) {
     toggleInv();
     return;
   }
+  if (e.code === "KeyP") {
+    toggleQLog();
+    return;
+  }
   if (e.code === "Escape") {
-    var anyOpen = ["stat", "inv", "smith", "job", "shop", "quest", "travel"].some(function (id) {
+    var anyOpen = ["stat", "inv", "smith", "job", "shop", "quest", "travel", "qlog"].some(function (id) {
       return $(id).style.display === "block";
     });
     if (!anyOpen) {
@@ -2480,6 +2510,7 @@ window.addEventListener("keydown", function (e) {
     shop.style.display = "none";
     quest.style.display = "none";
     travel.style.display = "none";
+    toggleQLog(false);
   }
   var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   keys[k] = true;
@@ -2725,12 +2756,40 @@ function inEll(px, py, cx, cy, rx, ry) {
     b = (py - cy) / (ry + 3);
   return a * a + b * b < 1;
 }
-function bossMove(m, dt) {
-  var z = m.z,
+/* 보스 이동: 막히면 옆으로 비켜 돌아감(장애물·담장에 끼지 않게) */
+function bossMove(m, dt, noSlide) {
+  var z = m.z;
+  function ok(x, y) {
+    return x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h && !mobBlocked(x, y, m.r);
+  }
+  var ox = m.x,
+    oy = m.y,
     nx = m.x + m.vx * dt,
     ny = m.y + m.vy * dt;
-  if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, m.r)) m.x = nx;
-  if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, m.r)) m.y = ny;
+  if (ok(nx, m.y)) m.x = nx;
+  if (ok(m.x, ny)) m.y = ny;
+  var want = Math.hypot(m.vx, m.vy) * dt;
+  if (noSlide || want < 0.01 || Math.hypot(m.x - ox, m.y - oy) > want * 0.35) return;
+  /* 거의 못 움직였으면: 진행 방향을 조금씩 틀어 빠져나갈 길을 찾음 (지난번 방향 우선) */
+  var a0 = Math.atan2(m.vy, m.vx),
+    sd = m.slide || 1,
+    angs = [0.6, 1.1, 1.6, 2.2];
+  for (var i = 0; i < angs.length * 2; i++) {
+    var s = (i % 2 ? -sd : sd) * angs[i >> 1],
+      tx = ox + Math.cos(a0 + s) * want,
+      ty = oy + Math.sin(a0 + s) * want;
+    if (ok(tx, ty)) {
+      m.x = tx;
+      m.y = ty;
+      m.slide = s > 0 ? 1 : -1;
+      return;
+    }
+  }
+  /* 이미 장애물과 겹친 상태면(드문 경우) 겹친 것을 무시하고 밀어냄 */
+  if (mobBlocked(ox, oy, m.r) && nx > z.x && nx < z.x + z.w && ny > z.y && ny < z.y + z.h) {
+    m.x = nx;
+    m.y = ny;
+  }
 }
 function bossAI(m, dt, pin, d, dx, dy) {
   if (m.hp < m.max * 0.5 && !m.enr) {
@@ -2845,7 +2904,9 @@ function bossAI(m, dt, pin, d, dx, dy) {
   } else if (m.st === "rec" && m.tm <= 0) m.st = "idle";
 }
 /* 골렘: 땅을 찍으면 사방으로 뻗어나가는 충격파 */
-var gw = [];
+var gw = [],
+  GW_HIT = 40, // 수정 충격파 맞는 반경 (예전 28)
+  GW_SC = 1.15; // 수정 그림 크기 배율 (예전 0.55)
 function gWaves(m, off, delay, n) {
   m.wa = off;
   for (var i = 0; i < n; i++) {
@@ -2875,7 +2936,7 @@ function gwTick(dt) {
       w.fade = 0.35;
       return;
     }
-    if (!w.hit && !P.dead && Math.hypot(P.x - x, (P.y + 12 - y) / 0.7) < 28) {
+    if (!w.hit && !P.dead && Math.hypot(P.x - x, (P.y + 12 - y) / 0.7) < GW_HIT) {
       w.hit = true;
       hurt(w.dmg);
       if (!P.dead) applySlow(1.5);
@@ -2985,22 +3046,22 @@ function drawBossFx(t) {
       y = w.oy + Math.sin(w.a) * w.d * 0.62,
       al = w.done ? Math.max(0, w.fade / 0.35) : 1;
     g.strokeStyle = "rgba(20,30,40," + 0.55 * al + ")";
-    g.lineWidth = 5;
+    g.lineWidth = 9;
     g.beginPath();
     g.moveTo(w.ox, w.oy);
     g.lineTo(x, y);
     g.stroke();
     g.strokeStyle = "rgba(120,240,255," + 0.7 * al + ")";
-    g.lineWidth = 2;
+    g.lineWidth = 4;
     g.stroke();
     var im = IMG.rn_crys;
     if (im && im.complete && !w.done) {
-      var s = 0.55 + 0.1 * Math.sin(t / 40 + w.a * 3);
+      var s = GW_SC + 0.12 * Math.sin(t / 40 + w.a * 3);
       g.globalAlpha = al;
       g.drawImage(
         im,
         Math.round(x - (im.width * s) / 2),
-        Math.round(y - im.height * s + 6),
+        Math.round(y - im.height * s + 10),
         Math.round(im.width * s),
         Math.round(im.height * s),
       );

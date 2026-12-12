@@ -326,7 +326,7 @@ function gbAI(m, dt, pin, d, dx, dy) {
       oy = m.y;
     m.vx = Math.cos(m.ca) * 600;
     m.vy = Math.sin(m.ca) * 600;
-    bossMove(m, dt);
+    bossMove(m, dt, 1);
     var moved = Math.hypot(m.x - ox, m.y - oy);
     m.dd -= moved;
     if (Math.random() < 0.6) gbDust.push({ x: m.x - Math.cos(m.ca) * 20, y: m.y + 12, t: 0.4, T: 0.4, R: 16 });

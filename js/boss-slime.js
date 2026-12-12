@@ -272,7 +272,7 @@ function skAI(m, dt, pin, d, dx, dy) {
       oy = m.y;
     m.vx = m.ddx * sp;
     m.vy = m.ddy * sp;
-    bossMove(m, dt);
+    bossMove(m, dt, 1);
     var mvd = Math.hypot(m.x - ox, m.y - oy);
     m.tr -= dt;
     if (m.tr <= 0) {

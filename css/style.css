@@ -2127,3 +2127,181 @@ canvas {
     0 0 18px rgba(255, 110, 40, 0.9),
     3px 3px 0 #000;
 }
+/* ===== 퀘스트 목록 (P) — js/quest-log.js ===== */
+#qlbtn {
+  position: absolute;
+  right: 10px;
+  top: calc(50% + 100px);
+  width: 56px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 6;
+}
+#qlbtn img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
+}
+#qlbtn small {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font: 700 11px monospace;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+#qlbtn em {
+  display: none;
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: #e0412f;
+  border: 2px solid #fff;
+  box-sizing: border-box;
+  color: #fff;
+  font: 700 12px/16px monospace;
+  font-style: normal;
+  text-align: center;
+  animation: spulse 0.7s infinite alternate;
+}
+#qlbtn.has em {
+  display: block;
+}
+#qlog {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 10;
+  height: min(600px, 88vh);
+  aspect-ratio: 466 / 500;
+  max-width: 96vw;
+  background: url(../img/ui_qscroll.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+}
+#qlog .qlin {
+  position: absolute;
+  left: 17%;
+  right: 21%;
+  top: 22%;
+  bottom: 22%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(246, 226, 180, 0.72);
+  box-shadow: 0 0 10px 6px rgba(246, 226, 180, 0.55);
+  display: flex;
+  flex-direction: column;
+  font-family: "Noto Sans KR", sans-serif;
+  color: #3b2412;
+  image-rendering: auto;
+}
+#qlog h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #5a2f12;
+}
+#qlsum {
+  text-align: center;
+  font-size: 11px;
+  color: #7a5030;
+  margin: 1px 0 4px;
+  border-bottom: 2px dashed rgba(90, 47, 18, 0.35);
+  padding-bottom: 4px;
+}
+#qlbody {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #8a5a30 transparent;
+}
+.qlq {
+  padding: 6px 2px 7px;
+  border-bottom: 1px solid rgba(90, 47, 18, 0.25);
+}
+.qlq:last-child {
+  border-bottom: 0;
+}
+.qlt {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+.qlt b {
+  font-size: 13px;
+  color: #4a220c;
+}
+.qlt small {
+  font-size: 10px;
+  color: #8a5a30;
+  white-space: nowrap;
+}
+.qlq p {
+  margin: 2px 0;
+  font-size: 11px;
+}
+.qlbar {
+  position: relative;
+  height: 13px;
+  margin: 3px 0;
+  background: rgba(60, 30, 10, 0.25);
+  border: 1px solid #6b3c18;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.qlbar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#e0a640, #b06d1c);
+}
+.qlq.ok .qlbar i {
+  background: linear-gradient(#8fd45a, #4c9a2a);
+}
+.qlbar span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font: 700 10px/12px monospace;
+  color: #fff;
+  text-shadow: 1px 1px 0 #3b2412;
+}
+.qlq .qlr {
+  color: #7a5030;
+  font-size: 10px;
+}
+.qlq .qlgo {
+  color: #2f7a1c;
+  font-weight: 700;
+}
+.qlnone {
+  text-align: center;
+  margin-top: 30px;
+  font-size: 12px;
+}
+#qlclose {
+  position: absolute;
+  right: 9%;
+  top: 4%;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #3b2412;
+  border-radius: 50%;
+  background: #c9883e;
+  color: #3b2412;
+  font: 800 18px/24px sans-serif;
+  padding: 0;
+  cursor: pointer;
+}
