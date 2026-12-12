@@ -5,6 +5,8 @@ UI 문구는 모두 **한국어**로 작성한다.
 
 ## 실행
 
+- 친구 배포용 한 파일: `python3 tools/build-single.py` → `dist/legend-rpg.html` (이미지·음악·코드 전부 포함, 약 19MB).
+
 - `index.html`을 브라우저로 바로 열면 된다 (`file://`에서도 동작하도록 classic `<script>`만 사용).
 - 로컬 서버가 편하면: `python3 -m http.server 8000` 또는 `npx serve .` → http://localhost:8000
 - 개발자 모드: 게임 중 **F2** 또는 **`** 키 (텔레포트, 레벨 설정, 보스 소환/패턴 강제, 무적 등).
@@ -25,7 +27,8 @@ js/boss-goblin.js   고블린 족장 (Lv.20) — 고블린 숲 남쪽 전쟁터
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
 img/  audio/        스프라이트·UI·배경·BGM (코드는 SPR 객체 등에서 경로로 참조)
 assets-src/         원본 스프라이트 시트·UI 키트 (다시 자를 때 사용)
-tools/              시트 자르기 스크립트 (slice-goblin-boss.py)
+tools/              시트 자르기(slice-goblin-boss.py), 배포용 HTML 한 파일 만들기(build-single.py)
+dist/               build-single.py 결과물 (git에 넣지 않음)
 ```
 
 - 모든 JS는 **전역 스코프를 공유**하는 classic script다. 파일마다 `"use strict"`.
