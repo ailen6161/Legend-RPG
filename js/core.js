@@ -3731,17 +3731,40 @@ $("items").addEventListener("click", function (e) {
   fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: it.n + " 구매!", c: FXC[it.r] });
   renderShop();
 });
-var SMN = {
-  7: { slime_core: 5, goblin_tooth: 10 },
-  8: { goblin_leather: 10, bone_shard: 10 },
-  9: { wraith_dust: 8, bowstring: 5, rune_shard: 5 },
-  10: { wraith_dust: 15, bowstring: 10, bone_shard: 20, obsidian_core: 3 },
-};
+/* ===== 강화 재료 =====
+   무기마다 [등급 기본 재료] + [직업 재료] + [등급 귀한 재료] + (+10) [보스 전리품]으로 정해진다.
+   SM_BASE/SM_RARE/SM_BOSS: 무기 등급(1~5)별, SM_JOB: 직업별, SM_Q: 단계(+1~+10)별 개수 */
+var SM_BASE = { 1: "slime_jelly", 2: "coin_goblin", 3: "bone_shard", 4: "moss_stone", 5: "rune_shard" },
+  SM_RARE = { 1: "slime_core", 2: "bowstring", 3: "wraith_dust", 4: "obsidian_core", 5: "obsidian_core" },
+  SM_BOSS = { 1: "king_crown", 2: "king_crown", 3: "gb_helm", 4: "lich_skull", 5: "boss_crystal" },
+  SM_JOB = { war: "goblin_tooth", arc: "arrowhead", hea: "slime_core", ass: "goblin_leather", mag: "wraith_dust" },
+  // 단계:      +1 +2 +3 +4  +5  +6  +7  +8  +9 +10
+  SM_Q = { b: [3, 5, 8, 10, 12, 15, 15, 20, 25, 30], j: [0, 0, 0, 2, 3, 5, 6, 8, 10, 15], r: [0, 0, 0, 0, 0, 0, 2, 3, 5, 8] };
+function smMats(it, n) {
+  var r = Math.max(1, Math.min(5, it.r | 0)),
+    m = {},
+    i = n - 1;
+  function add(k, c) {
+    if (c > 0) m[k] = (m[k] || 0) + c;
+  }
+  add(SM_BASE[r], SM_Q.b[i]);
+  add(SM_JOB[it.cls || "war"], SM_Q.j[i]);
+  add(SM_RARE[r], SM_Q.r[i]);
+  if (n === 10) add(SM_BOSS[r], 1);
+  return m;
+}
 function smInfo() {
   var id = P.eqW,
     l = id ? P.enh[id] | 0 : 0,
     n = l + 1;
-  return { id: id, l: l, n: n, cost: 100 + 50 * (n - 1), ch: 110 - 10 * n, mats: SMN[n] || {} };
+  return {
+    id: id,
+    l: l,
+    n: n,
+    cost: 100 + 50 * (n - 1),
+    ch: 110 - 10 * n,
+    mats: id && n <= 10 ? smMats(ITEMS[id], n) : {},
+  };
 }
 function renderSmith() {
   var q = smInfo(),
