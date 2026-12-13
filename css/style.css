@@ -114,6 +114,7 @@ canvas {
 #trbtn,
 #ptbtn,
 #sitbtn,
+#lzbtn,
 #smbtn,
 #jobbtn,
 #innbtn {
@@ -359,22 +360,8 @@ canvas {
   background-image: url(../img/ui_s_skel.png);
 }
 .s-sl {
-  aspect-ratio: 420/174;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  border: 4px solid #2b1a0e;
-  border-radius: 3px;
-  background: linear-gradient(#63ad52, #3f7a33);
-  box-shadow:
-    inset 0 0 0 4px #7b4d22,
-    0 3px 0 #2b1a0e;
-  font:
-    700 22px/1 Georgia,
-    serif;
-  letter-spacing: 1px;
-  color: #f3e2b0;
-  text-shadow: 2px 2px 0 #2b1a0e;
+  aspect-ratio: 480/190;
+  background-image: url(../img/ui_s_slime.webp);
 }
 .dm {
   display: flex;
@@ -2333,4 +2320,92 @@ canvas {
 #rsban.on {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+/* 용암 드래곤 보스바 / 등장 문구 (js/lava-zone.js) */
+#bossbar.ldr b {
+  color: #ffd27a;
+}
+#bossbar.ldr .bf {
+  border-color: #7a2a10;
+  box-shadow:
+    0 0 0 2px #1a0604,
+    0 0 16px rgba(255, 90, 20, 0.6);
+}
+#bossbar.ldr #bbi {
+  background: linear-gradient(#ffcf60, #ff8a1a 40%, #d0300a);
+}
+#bossintro.ldr {
+  color: #ffe2b0;
+  text-shadow:
+    0 0 20px rgba(255, 90, 20, 0.95),
+    3px 3px 0 #000;
+}
+/* 여행 안내인: 슬라임 초원·용암 지대 간판(img/ui_s_slime·ui_s_lava, 입장 ui_e_slime·ui_e_lava) */
+.sign.s-sl,
+.sign.s-lava {
+  width: calc(100% + 16px);
+  margin: -4px -8px -2px;
+}
+.s-lava {
+  aspect-ratio: 480/184;
+  background-image: url(../img/ui_s_lava.webp);
+}
+.ent.e-sl,
+.ent.e-lava {
+  width: 92px;
+  height: 58px;
+  margin-right: -6px;
+}
+.ent.e-sl {
+  background-image: url(../img/ui_e_slime.webp);
+}
+.ent.e-lava {
+  height: 64px;
+  background-image: url(../img/ui_e_lava.webp);
+  filter: drop-shadow(0 0 6px rgba(255, 110, 30, 0.55));
+}
+.ent.e-lava:hover {
+  filter: brightness(1.12) drop-shadow(0 0 9px rgba(255, 140, 40, 0.85));
+}
+.dimh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+  font:
+    700 13px "Noto Sans KR",
+    sans-serif;
+  letter-spacing: 3px;
+  color: #a8380c;
+  text-shadow: 0 1px 0 #f6e3b4;
+}
+.dimh::before,
+.dimh::after {
+  content: "";
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #d0581a, #ffb040, #d0581a, transparent);
+  border-radius: 2px;
+}
+.dr.dlava {
+  border-top: 0;
+  margin: 2px -6px 0;
+  padding: 10px 6px 10px;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 30% 100%, rgba(255, 100, 20, 0.35), transparent 60%),
+    linear-gradient(#3a1a12, #1e0d0a);
+  box-shadow:
+    inset 0 0 0 2px #6a2a10,
+    inset 0 0 18px rgba(255, 90, 20, 0.35);
+  color: #ffd9b0;
+}
+.dr.dlava .dng {
+  color: #ff7a4a;
+}
+.dimt {
+  color: #ffb040;
+}
+.dr.dlava .dd {
+  color: #ffe2c4;
 }

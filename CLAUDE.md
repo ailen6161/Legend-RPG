@@ -24,6 +24,7 @@ js/settings.js      설정 창(음량, 음소거, 화면 흔들림, 도움말, �
 js/boss-slime.js    킹 슬라임 (Lv.20 파티 보스, Lv.18 5인 기준) — 초원 동쪽 둥지
 js/boss-lich.js     해골 왕 (Lv.30) — 스켈레톤 던전 남쪽 왕좌의 방
 js/boss-goblin.js   고블린 족장 (Lv.20) — 고블린 숲 남쪽 전쟁터
+js/lava-zone.js     용암 지대(세 번째 차원): 스테이지·성화 제단·봉인된 문·용암 드래곤(보스 ldr, Lv.60)
 js/pfx-data.js      pixelfx 이펙트 시트 정보 (tools/build-pfx.py가 만듦, 직접 고치지 않음)
 js/pfx.js           pixelfx 이펙트 재생: pfx(이름, x, y, {a, fy, sc, sp, follow, oy})
 js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼, 배경 img/ui_qscroll.png)
@@ -49,6 +50,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   - `c` 스켈레톤 던전 x2784–3712, y0–832 → 남쪽 통로 → **해골 왕 왕좌의 방**(y960–1696)
   - `d` 골렘 유적 x3776–5760 (동쪽 끝 골렘 보스방)
   - `h` 마을 광장 (중심 900,2100, 반경 ~476 원형, 다리 4개) · `r` 음식점 x0–634, y3200–3658
+  · `l` 용암 지대 x2000–3056, y2200–3960 (js/lava-zone.js, `LZX/LZY`)
     (배경 `img/restbg.webp` = `tools/build-restaurant.py`가 원본 `assets-src/restbg-orig.webp`를 0.55배로 줄인 것. 원본 가구가 너무 커서 줄였고, 0.5배는 너무 작다고 해서 0.55배)
 - `SZ`: 몬스터 종류별 활동 범위. `CAMPS`: 안전지대(몬스터 접근 불가).
 - 광장 건물: `HB`(위치) + `HSOL`(충돌) + `SHOPX/INNX/...`(대화 위치) — 물가를 따라 원형 배치.
@@ -141,3 +143,19 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 이미지 파일명 대부분은 코드의 키 이름과 같다. `img/asset1~6.png`은 이름을 못 붙인 UI 조각(참조 위치는 grep으로 확인).
 - 큰 데이터 배열은 `// prettier-ignore`로 한 줄 유지 중. 포맷터: `npx prettier --print-width 110 --write js/*.js`.
 - 콘솔에서 테스트 코드를 돌릴 때 `var R=...`처럼 기존 전역 이름을 덮어쓰지 않게 조심.
+
+## 용암 지대 · 세 번째 차원 (js/lava-zone.js)
+- 원본: 친구가 준 `최종장 스테이지 테스트` HTML의 모듈(코드만 `assets-src/final-stage-module.txt`에 보관). 독립 좌표 0~1056×0~1760을
+  월드 (`LZX`=2000, `LZY`=2200)로 옮겨 `ZONES`에 `l` 구역(walk 사각형 + disc 원)으로 넣는다. 그림 `img/lava_*.webp`, 음악 `audio/lava.mp3`(112kbps로 다시 인코딩).
+- 남쪽 원형 제단의 성화를 E(또는 `#lzbtn`)로 밝히면 북쪽 문(`LZ.gate`)이 열린다. 성화 상태는 저장하지 않는다(새로 켜면 다시 꺼져 있음).
+- 용암 드래곤 `ldr`: 체력은 `mobs`의 몹이 기준이고, 움직임·패턴은 `lzD` 상태가 한다. `lzTick`이 매 프레임 서로 맞춘다(m.x/y, 잠복 중 `m.hide`).
+  - 패턴: 밟기(원) · 꼬리(반원) · 브레스(직선, 0.2초마다) · 화염 폭발(플레이어 위치 3/분노 5) · 잠복 기습(따라오다 솟구침). 체력 50% 미만 분노.
+  - 피해 = 몹 피해 150 × `LZ_MUL`(밟기 1.2 · 꼬리 1.0 · 폭발 1.13 · 브레스 0.3 · 잠복 1.47). 체력 20000 · 경험치 10000 · 골드 2500 · 재등장 15분.
+  - 둥지에 아무도 없으면 제자리로 돌아가고, 플레이어가 용암 지대를 떠나 있으면 체력이 초당 5% 회복된다.
+- 음악: 드래곤 둥지 안에서만 `MUS.lava`, 나머지 용암 지대는 조용함(원본 모듈과 같음).
+- 여행 안내인 창: 슬라임 초원·용암 지대 간판/입장 버튼은 `assets-src/travel-banners-src.webp`에서 자른 `img/ui_s_slime·ui_e_slime·ui_s_lava·ui_e_lava.webp`.
+  용암 지대는 맨 아래 "새로운 차원" 구분선 아래에 어두운 용암 카드로 나온다.
+
+## 마법사 스프라이트
+- 앞·오른쪽 = `assets-src/mage-sheet-src.webp`의 Idle·Walk(3/4 정면)를 `tools/cut-mage-front.py`로 잘라 만든 것, 왼쪽 = 좌우 반전, 뒤 = 예전 뒷모습(`c_mag_back*.png`).
+  공격·시전(`c_mag_atk*`, `c_mag_cast*`)은 아직 예전 뒷모습 그림.

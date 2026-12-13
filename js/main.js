@@ -10,5 +10,6 @@ spawn("boss");
 spawn("sking");
 spawn("lich");
 spawn("gbk");
+spawn("ldr");
 
 requestAnimationFrame(loop);

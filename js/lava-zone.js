@@ -1,0 +1,663 @@
+"use strict";
+/* ===== 용암 지대 (세 번째 차원) — 최종장 스테이지 모듈(assets-src/final-stage-module.txt)을 게임에 붙인 것 =====
+   원본은 독립 좌표 0,0~1056,1760. 여기서는 월드 (LZX, LZY)에 그대로 옮겨 놓는다.
+   - 성화 제단(E)으로 불을 붙이면 북쪽 문이 열리고, 원형 둥지에 용암 드래곤(보스 ldr)이 있다.
+   - 드래곤 체력은 몹(mobs의 ldr)이 기준. 움직임·패턴은 아래 lzD 상태가 하고, 매 프레임 서로 맞춘다. */
+var LZX = 2000,
+  LZY = 2200;
+// prettier-ignore
+var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x":480,"y":780,"w":96,"h":280},{"x":480,"y":1540,"w":96,"h":220}],"walkCircles":[{"x":528,"y":440,"r":392},{"x":528,"y":1300,"r":288}],"blockRects":[{"x":462,"y":1721,"w":16,"h":14},{"x":584,"y":1721,"w":16,"h":14},{"x":432,"y":1308,"w":192,"h":50}],"blockCircles":[{"x":278,"y":270,"r":54},{"x":778,"y":270,"r":54},{"x":218,"y":520,"r":46},{"x":838,"y":520,"r":46},{"x":564,"y":97,"r":16},{"x":377,"y":130,"r":16},{"x":740,"y":168,"r":16},{"x":235,"y":257,"r":16},{"x":852,"y":322,"r":16},{"x":183,"y":440,"r":16},{"x":852,"y":558,"r":16},{"x":235,"y":623,"r":16},{"x":740,"y":712,"r":16},{"x":377,"y":750,"r":16},{"x":410,"y":1104,"r":20},{"x":646,"y":1104,"r":20},{"x":763,"y":1308,"r":20},{"x":293,"y":1308,"r":20},{"x":646,"y":1512,"r":20},{"x":411,"y":1512,"r":20}],"dragonRoom":{"x":528,"y":440,"r":392,"spawn":{"x":528,"y":320},"entry":{"x":528,"y":830}},"gate":{"x":480,"y":836,"w":96,"h":44,"open":false,"requiresFlame":true},"flameSlot":{"x":528,"y":1300,"r":46},"entry":{"x":480,"y":1746,"w":96,"h":14},"playerStart":{"x":528,"y":1700},"dragon":{"img":"img/lava_dragon.webp","scale":1.2,"anim":{"idle":[0,1,2,3,4],"walk":[5,6,7,8,9],"stomp":[15,16,17,18,19],"tail":[20,21,22,23,24],"death":[25,26,27,28,29],"roar":[10,11],"breath":[12],"blast":[14]},"frames":[[0.0,20,307.2,191,153.6,186],[307.2,20,307.2,191,153.6,186],[614.4,20,307.2,191,153.6,186],[921.6,20,307.2,191,153.6,186],[1228.8,20,307.2,191,153.6,186],[0.0,235,307.2,148,153.6,142],[307.2,235,307.2,148,153.6,142],[614.4,235,307.2,148,153.6,142],[921.6,235,307.2,148,153.6,142],[1228.8,235,307.2,148,153.6,142],[0.0,394,307.2,159,153.6,154],[307.2,394,307.2,159,153.6,154],[614.4,394,307.2,159,153.6,154],[921.6,394,307.2,159,153.6,154],[1228.8,394,307.2,159,153.6,154],[0.0,553,307.2,175,153.6,170],[307.2,553,307.2,175,153.6,170],[614.4,553,307.2,175,153.6,170],[921.6,553,307.2,175,153.6,170],[1228.8,553,307.2,175,153.6,170],[0.0,733,307.2,157,153.6,151],[307.2,733,307.2,157,153.6,151],[614.4,733,307.2,157,153.6,151],[921.6,733,307.2,157,153.6,151],[1228.8,733,307.2,157,153.6,151],[0.0,890,307.2,134,153.6,119],[307.2,890,307.2,134,153.6,119],[614.4,890,307.2,134,153.6,119],[921.6,890,307.2,134,153.6,119],[1228.8,890,307.2,134,153.6,119]],"fx":{"fire":[866,400,400,140],"blast":[1285,395,239,154]},"mouth":[116,-108],"head":[176,40,108,88]},"flame":{"x":528,"y":1300,"footY":1360,"w":227,"h":211,"ax":113.5,"ay":204,"interactR":130,"lit":false,"gateLinked":true,"litImg":"img/lava_flame_lit.webp","ruinImg":"img/lava_flame_ruin.webp"}};
+(function () {
+  /* 스테이지 좌표 → 월드 좌표 */
+  function o(q) {
+    if (q.x !== undefined) q.x += LZX;
+    if (q.y !== undefined) q.y += LZY;
+    if (q.footY !== undefined) q.footY += LZY;
+  }
+  ["walkRects", "walkCircles", "blockRects", "blockCircles"].forEach(function (k) {
+    LZ[k].forEach(o);
+  });
+  [LZ.dragonRoom, LZ.dragonRoom.spawn, LZ.dragonRoom.entry, LZ.gate, LZ.flameSlot, LZ.entry, LZ.playerStart, LZ.flame].forEach(o);
+  ZONES.push({ id: "l", x: LZX, y: LZY, w: LZ.w, h: LZ.h, i: 0, walk: LZ.walkRects, disc: LZ.walkCircles });
+  var R = LZ.dragonRoom;
+  SZ.ld = { x: R.x - R.r, y: R.y - R.r, w: R.r * 2, h: R.r * 2 };
+  MT.ldr = { name: "용암 드래곤 · 불꽃의 군주", lv: 60, hp: 20000, xp: 10000, g: 2500, dmg: 150, sp: 75, ad: 9999, th: 200, r: 60, z: "ld", boss: 1 };
+  BHB.ldr = [94, 80, 74];
+  PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [900, 2300, "마을 광장"] });
+})();
+var LZI = {
+  bg: new Image(),
+  dr: new Image(),
+  lit: new Image(),
+  ruin: new Image(),
+};
+LZI.bg.src = LZ.bg;
+LZI.dr.src = LZ.dragon.img;
+LZI.lit.src = LZ.flame.litImg;
+LZI.ruin.src = LZ.flame.ruinImg;
+
+/* 패턴별 피해 배율 (몹 피해 150 기준. 원본: 밟기 180 · 꼬리 150 · 폭발 170 · 브레스 45/0.2초 · 잠복 220) */
+var LZ_MUL = { stomp: 1.2, tail: 1.0, blast: 1.13, breath: 0.3, burrow: 1.47 };
+var LZ_CFG = { speed: 75, cd: [2.0, 3.0], enrageAt: 0.5, stompR: 250, tailR: 200, blastR: 85, burrowR: 160, fireLen: 400, fireHalf: 44, roomLimit: 300 };
+var LZ_SC = LZ.dragon.scale,
+  lzD = null,
+  lzEm = [],
+  lzIg = -1,
+  lzT = 0;
+
+function lzIn() {
+  return zoneOf(P.x, P.y).id === "l";
+}
+function lzInRoom(x, y) {
+  var Q = LZ.dragonRoom;
+  return Math.hypot(x - Q.x, y - Q.y) <= Q.r;
+}
+/* blocked()에서 부름: 닫힌 문, 기둥·용암 웅덩이·바위 */
+function lzBlocked(x, y, r) {
+  if (x < LZX || y < LZY || x > LZX + LZ.w || y > LZY + LZ.h) return false;
+  var Q, i;
+  if (!LZ.gate.open) {
+    Q = LZ.gate;
+    if (x > Q.x - r && x < Q.x + Q.w + r && y > Q.y - r && y < Q.y + Q.h + r) return true;
+  }
+  var rs = r * 0.55;
+  for (i = 0; i < LZ.blockRects.length; i++) {
+    Q = LZ.blockRects[i];
+    if (x > Q.x - rs && x < Q.x + Q.w + rs && y > Q.y - rs && y < Q.y + Q.h + rs) return true;
+  }
+  for (i = 0; i < LZ.blockCircles.length; i++) {
+    Q = LZ.blockCircles[i];
+    if (Math.hypot(x - Q.x, y - Q.y) < Q.r + rs) return true;
+  }
+  return false;
+}
+function drawLZGround(z, cx, cy, vw, vh) {
+  var im = LZI.bg;
+  if (!im.complete || !im.naturalWidth) return;
+  var x0 = Math.max(z.x, Math.floor(cx)),
+    y0 = Math.max(z.y, Math.floor(cy)),
+    x1 = Math.min(z.x + z.w, Math.ceil(cx + vw)),
+    y1 = Math.min(z.y + z.h, Math.ceil(cy + vh));
+  if (x1 > x0 && y1 > y0) g.drawImage(im, x0 - z.x, y0 - z.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+}
+
+/* ----- 성화 제단 ----- */
+function lzNearFlame() {
+  var F = LZ.flame;
+  return !F.lit && !P.dead && Math.hypot(P.x - F.x, P.y - (F.footY - 20)) < F.interactR;
+}
+function lzLight() {
+  var F = LZ.flame;
+  if (F.lit) return false;
+  F.lit = true;
+  lzIg = 0;
+  LZ.gate.open = true;
+  fx.push({ x: F.x, y: F.footY - F.ay - 10, t: 2.2, s: "성화가 타오른다! 북쪽 문이 열렸다", c: "#ffb060" });
+  shk = Math.max(shk, 6);
+  return true;
+}
+function lzKey() {
+  if (!lzNearFlame()) return false;
+  lzLight();
+  return true;
+}
+
+/* ----- 용암 드래곤 ----- */
+function ldOf() {
+  for (var i = 0; i < mobs.length; i++) if (mobs[i].type === "ldr" && !mobs[i].dead) return mobs[i];
+  return null;
+}
+function ldInit(m) {
+  var s = LZ.dragonRoom.spawn;
+  m.x = s.x;
+  m.y = s.y;
+  lzD = { x: s.x, y: s.y, hp: m.hp, max: m.max, face: 1, atk: null, cd: 2.5, anim: 0, flash: 0, dead: false, dt: 0, en: false, moving: false, blasts: [], ring: null, last: "", pref: 170, back: 0, want: null };
+}
+function ldDie(m) {
+  var d = lzD;
+  if (!d) return;
+  d.dead = true;
+  d.dt = 0;
+  d.atk = null;
+  d.ring = null;
+  d.blasts = [];
+  fx.push({ x: m.x, y: m.y - 140, t: 2.8, s: "용암 드래곤 처치!", c: "#ffb060" });
+  shk = 14;
+}
+function lzMouth() {
+  var d = lzD;
+  return [d.x + d.face * LZ.dragon.mouth[0] * LZ_SC, d.y + LZ.dragon.mouth[1] * LZ_SC];
+}
+function lzClamp(v, a, b) {
+  return Math.max(a, Math.min(b, v));
+}
+function lzAim() {
+  var m = lzMouth();
+  return lzClamp(Math.atan2(P.y - m[1], (P.x - m[0]) * lzD.face), -1.2, 1.2);
+}
+function lzInFire(ang) {
+  var m = lzMouth(),
+    d = lzD,
+    dx = d.face * Math.cos(ang),
+    dy = Math.sin(ang),
+    rx = P.x - m[0],
+    ry = P.y - m[1],
+    al = rx * dx + ry * dy,
+    pp = -rx * dy + ry * dx;
+  return al > 20 && al < LZ_CFG.fireLen * LZ_SC + P.r && Math.abs(pp) < LZ_CFG.fireHalf * LZ_SC + P.r * 0.5;
+}
+function lzHit(k) {
+  if (P.dead) return;
+  var m = ldOf();
+  hurt(Math.round((m ? m.dmg : MT.ldr.dmg) * LZ_MUL[k]));
+  if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
+}
+function lzStart(k) {
+  var d = lzD,
+    w = d.en ? 0.8 : 1,
+    A = { k: k, t: 0, hit: false };
+  d.face = P.x >= d.x ? 1 : -1;
+  if (k === "stomp") A.wu = 1.4 * (d.en ? 0.9 : 1);
+  else if (k === "tail") A.wu = 0.7 * w;
+  else if (k === "breath") {
+    A.wu = 0.95 * w;
+    A.dur = d.en ? 1.9 : 1.4;
+    A.tick = 0;
+    A.ang = lzAim();
+  } else if (k === "burrow") {
+    A.ph = 0;
+    A.pt = 0;
+    A.r = 0;
+    A.rounds = d.en ? 2 : 1;
+    A.track = 1.1;
+    A.lock = 1.1;
+    A.mx = d.x;
+    A.my = d.y;
+    A.wu = 0;
+  } else {
+    A.wu = 0.8 * w;
+    A.n = d.en ? 5 : 3;
+    A.sp = 0;
+    A.nextT = A.wu;
+  }
+  d.atk = A;
+  d.last = k;
+}
+function lzEnd() {
+  var d = lzD;
+  d.atk = null;
+  d.ring = null;
+  d.cd = rnd(LZ_CFG.cd[0], LZ_CFG.cd[1]) * (d.en ? 0.7 : 1);
+  d.pref = [150, 260, 340][(Math.random() * 3) | 0];
+}
+function lzChoose() {
+  var d = lzD,
+    dist = Math.hypot(P.x - d.x, P.y - d.y),
+    r = Math.random(),
+    k,
+    forced = d.want;
+  d.want = null;
+  if (dist < 250) k = r < 0.28 ? "stomp" : r < 0.48 ? "tail" : r < 0.63 ? "breath" : r < 0.78 ? "blast" : "burrow";
+  else k = r < 0.35 ? "breath" : r < 0.65 ? "blast" : "burrow";
+  if (k === d.last && Math.random() < 0.7) k = k === "stomp" ? "tail" : k === "tail" ? "stomp" : k === "breath" ? "blast" : "breath";
+  d.face = P.x >= d.x ? 1 : -1;
+  if (forced) k = forced;
+  if (k === "breath") {
+    var mm = lzMouth();
+    if (Math.abs(Math.atan2(P.y - mm[1], (P.x - mm[0]) * d.face)) > 1.0) {
+      if (!forced) {
+        d.back = 1.1;
+        d.want = "breath";
+        d.cd = 0.05;
+        return;
+      }
+      k = "blast";
+    }
+  }
+  lzStart(k);
+}
+function lzStep(dt) {
+  var d = lzD,
+    A = d.atk,
+    t = (A.t += dt),
+    k = A.k,
+    dist,
+    dx,
+    dy;
+  if (k === "stomp") {
+    if (!A.hit && t >= A.wu) {
+      A.hit = true;
+      d.ring = { t: 0 };
+      if (Math.hypot(P.x - d.x, P.y - d.y) < LZ_CFG.stompR + P.r * 0.5) lzHit("stomp");
+    }
+    if (t >= A.wu + 1) lzEnd();
+  } else if (k === "tail") {
+    if (!A.hit && t >= A.wu + 0.15) {
+      A.hit = true;
+      dx = P.x - d.x;
+      dy = P.y - d.y;
+      dist = Math.hypot(dx, dy);
+      if (dist < LZ_CFG.tailR + P.r * 0.5 && (dx * d.face) / (dist || 1) > -0.25) lzHit("tail");
+    }
+    if (t >= A.wu + 0.9) lzEnd();
+  } else if (k === "breath") {
+    if (t < A.wu - 0.35) A.ang += lzClamp(lzAim() - A.ang, -2 * dt, 2 * dt);
+    if (t >= A.wu && t < A.wu + A.dur) {
+      A.tick -= dt;
+      if (A.tick <= 0) {
+        A.tick = 0.2;
+        if (lzInFire(A.ang)) lzHit("breath");
+      }
+    }
+    if (t >= A.wu + A.dur + 0.6) lzEnd();
+  } else if (k === "burrow") {
+    A.pt += dt;
+    var Q = LZ.dragonRoom;
+    if (A.ph === 0) {
+      if (A.pt >= 0.6) {
+        A.ph = 1;
+        A.pt = 0;
+        A.mx = d.x;
+        A.my = d.y;
+      }
+    } else if (A.ph === 1) {
+      var ddx = P.x - A.mx,
+        ddy = P.y - A.my,
+        dl = Math.hypot(ddx, ddy) || 1,
+        sp = 95 * dt * (d.en ? 1.25 : 1);
+      if (dl > sp) {
+        A.mx += (ddx / dl) * sp;
+        A.my += (ddy / dl) * sp;
+      }
+      var cx = A.mx - Q.x,
+        cy = A.my - Q.y,
+        cl = Math.hypot(cx, cy);
+      if (cl > 340) {
+        A.mx = Q.x + (cx / cl) * 340;
+        A.my = Q.y + (cy / cl) * 340;
+      }
+      if (A.pt >= A.track) {
+        A.ph = 2;
+        A.pt = 0;
+      }
+    } else if (A.ph === 2) {
+      if (A.pt >= A.lock) {
+        A.ph = 3;
+        A.pt = 0;
+        d.x = A.mx;
+        d.y = A.my;
+        d.face = P.x >= d.x ? 1 : -1;
+        d.ring = { t: 0, R: LZ_CFG.burrowR + 30 };
+        if (Math.hypot(P.x - A.mx, P.y - A.my) < LZ_CFG.burrowR + P.r * 0.5) lzHit("burrow");
+      }
+    } else if (A.ph === 3) {
+      if (A.pt >= 0.55) {
+        A.ph = 4;
+        A.pt = 0;
+      }
+    } else if (A.pt >= 0.45) {
+      if (++A.r < A.rounds) {
+        A.ph = 0;
+        A.pt = 0;
+      } else lzEnd();
+    }
+  } else {
+    while (A.sp < A.n && t >= A.nextT) {
+      A.sp++;
+      A.nextT += 0.45;
+      d.blasts.push({ x: P.x + rnd(-30, 30), y: P.y + rnd(-30, 30), t: 0, fuse: 1, done: false });
+    }
+    if (A.sp >= A.n && t > A.nextT + 0.35) lzEnd();
+  }
+}
+function lzFrame() {
+  var d = lzD,
+    A = d.atk,
+    t = A ? A.t : 0;
+  if (d.dead) return 25 + Math.min(4, (d.dt / 0.14) | 0);
+  if (!A) return d.moving ? 5 + ((d.anim * 8) | 0) % 5 : ((d.anim * 7) | 0) % 5;
+  if (A.k === "stomp") return t < A.wu ? 15 : t < A.wu + 0.5 ? 16 + Math.min(3, ((t - A.wu) / 0.125) | 0) : 0;
+  if (A.k === "tail") return t < A.wu ? 9 : t < A.wu + 0.5 ? 20 + Math.min(4, ((t - A.wu) / 0.1) | 0) : 0;
+  if (A.k === "breath") return t < A.wu + A.dur ? 10 : 11;
+  if (A.k === "burrow") return A.ph === 0 ? 25 + Math.min(4, (A.pt / 0.12) | 0) : A.ph === 1 || A.ph === 2 ? -1 : A.ph === 3 ? 29 - Math.min(4, (A.pt / 0.11) | 0) : 0;
+  return t < A.wu ? 10 : 11;
+}
+/* update()에서 매 프레임 */
+function lzTick(dt) {
+  lzT += dt;
+  /* 성화 불씨 */
+  var F = LZ.flame,
+    i;
+  if (lzIg >= 0) {
+    lzIg += dt;
+    if (lzIg > 1.2) lzIg = -1;
+  }
+  if (F.lit && Math.random() < dt * 14)
+    lzEm.push({ x: F.x + (Math.random() - 0.5) * F.w * 0.28, y: F.footY - F.ay + F.h * 0.38, vx: (Math.random() - 0.5) * 14, vy: -(30 + Math.random() * 30), t: 0 });
+  for (i = lzEm.length - 1; i >= 0; i--) {
+    var e = lzEm[i];
+    e.t += dt;
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    if (e.t > 1.3) lzEm.splice(i, 1);
+  }
+  var btn = $("lzbtn"),
+    nf = lzNearFlame();
+  if (btn && btn._on !== nf) {
+    btn._on = nf;
+    btn.style.display = nf ? "block" : "none";
+  }
+  var d = lzD;
+  if (!d) return;
+  var m = ldOf();
+  if (m) {
+    d.hp = m.hp;
+    d.max = m.max;
+    if (m.flash > 0.06) d.flash = 0.08;
+  }
+  d.anim += dt;
+  if (d.flash > 0) d.flash -= dt;
+  for (i = d.blasts.length - 1; i >= 0; i--) {
+    var b = d.blasts[i];
+    b.t += dt;
+    if (!b.done && b.t >= b.fuse) {
+      b.done = true;
+      if (Math.hypot(P.x - b.x, P.y - b.y) < LZ_CFG.blastR + P.r * 0.5) lzHit("blast");
+    }
+    if (b.t > b.fuse + 0.55) d.blasts.splice(i, 1);
+  }
+  if (d.ring) {
+    d.ring.t += dt;
+    if (d.ring.t > 0.5) d.ring = null;
+  }
+  if (d.dead || !m) {
+    d.dt += dt;
+    return;
+  }
+  var aggro = !P.dead && lzInRoom(P.x, P.y);
+  d.moving = false;
+  d.en = d.hp < d.max * LZ_CFG.enrageAt;
+  if (!aggro) {
+    if (d.atk) lzEnd();
+    /* 아무도 없으면 천천히 제자리로, 체력도 회복 */
+    var s = LZ.dragonRoom.spawn,
+      hx = s.x - d.x,
+      hy = s.y - d.y,
+      hl = Math.hypot(hx, hy);
+    if (hl > 4) {
+      d.x += (hx / hl) * LZ_CFG.speed * dt;
+      d.y += (hy / hl) * LZ_CFG.speed * dt;
+      d.moving = true;
+      d.face = hx >= 0 ? 1 : -1;
+    }
+    if (!P.dead && !lzIn()) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
+  } else if (d.atk) lzStep(dt);
+  else {
+    var R = LZ.dragonRoom,
+      dx = P.x - d.x,
+      dy = P.y - d.y,
+      dist = Math.hypot(dx, dy) || 1,
+      k = d.en ? 1.3 : 1;
+    d.face = dx >= 0 ? 1 : -1;
+    if (d.back > 0) {
+      d.back -= dt;
+      var bx = d.x - (dx / dist) * LZ_CFG.speed * 1.3 * k * dt,
+        by = d.y - (dy / dist) * LZ_CFG.speed * 1.3 * k * dt;
+      if (Math.hypot(bx - R.x, by - R.y) < LZ_CFG.roomLimit) {
+        d.x = bx;
+        d.y = by;
+      }
+      d.moving = true;
+    } else {
+      if (dist > d.pref) {
+        var nx = d.x + (dx / dist) * LZ_CFG.speed * k * dt,
+          ny = d.y + (dy / dist) * LZ_CFG.speed * k * dt;
+        if (Math.hypot(nx - R.x, ny - R.y) < LZ_CFG.roomLimit) {
+          d.x = nx;
+          d.y = ny;
+          d.moving = true;
+        }
+      }
+      d.cd -= dt * k;
+      if (d.cd <= 0) lzChoose();
+    }
+  }
+  m.x = d.x;
+  m.y = d.y;
+  m.hide = !!(d.atk && d.atk.k === "burrow" && (d.atk.ph === 1 || d.atk.ph === 2));
+}
+
+/* ----- 그리기 ----- */
+function lzSprite(i, x, y, face) {
+  var f = LZ.dragon.frames[i];
+  g.save();
+  g.translate(x, y);
+  g.scale(face * LZ_SC, LZ_SC);
+  g.drawImage(LZI.dr, f[0], f[1], f[2], f[3], -f[4], -f[5], f[2], f[3]);
+  g.restore();
+}
+function drawLZDragon() {
+  var d = lzD;
+  if (!d || !LZI.dr.complete) return;
+  var fade = d.dead ? Math.max(0, 1 - Math.max(0, d.dt - 3) / 1.5) : 1;
+  if (fade <= 0) return;
+  var A = d.atk,
+    t = A ? A.t : 0,
+    i,
+    b,
+    m,
+    fi = lzFrame(),
+    C = LZ_CFG;
+  g.save();
+  if (A && t < A.wu) {
+    var p = t / A.wu;
+    g.fillStyle = "rgba(255,60,20," + (0.1 + 0.14 * p) + ")";
+    g.strokeStyle = "rgba(255,90,40,.85)";
+    g.lineWidth = 2;
+    if (A.k === "stomp") {
+      g.beginPath();
+      g.arc(d.x, d.y, C.stompR, 0, 6.283);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.arc(d.x, d.y, C.stompR * p, 0, 6.283);
+      g.stroke();
+    } else if (A.k === "tail") {
+      var c = d.face > 0 ? 0 : Math.PI,
+        s = 1.83;
+      g.beginPath();
+      g.moveTo(d.x, d.y);
+      g.arc(d.x, d.y, C.tailR, c - s, c + s);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (A.k === "breath") {
+      m = lzMouth();
+      g.save();
+      g.translate(m[0], m[1]);
+      g.scale(d.face, 1);
+      g.rotate(A.ang);
+      g.fillRect(0, -C.fireHalf * LZ_SC, C.fireLen * LZ_SC, C.fireHalf * 2 * LZ_SC);
+      g.strokeRect(0, -C.fireHalf * LZ_SC, C.fireLen * LZ_SC, C.fireHalf * 2 * LZ_SC);
+      g.restore();
+    }
+  }
+  for (i = 0; i < d.blasts.length; i++) {
+    b = d.blasts[i];
+    if (!b.done) {
+      var q = b.t / b.fuse;
+      g.fillStyle = "rgba(255,60,20," + (0.1 + 0.2 * q) + ")";
+      g.strokeStyle = "rgba(255,120,40,.9)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(b.x, b.y, C.blastR, 0, 6.283);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.arc(b.x, b.y, C.blastR * q, 0, 6.283);
+      g.stroke();
+    }
+  }
+  if (d.ring) {
+    g.strokeStyle = "rgba(255,190,90," + (1 - d.ring.t / 0.5) + ")";
+    g.lineWidth = 6;
+    g.beginPath();
+    g.arc(d.x, d.y, (d.ring.R || C.stompR) * Math.min(1, d.ring.t / 0.35), 0, 6.283);
+    g.stroke();
+  }
+  g.globalAlpha = fade;
+  if (fi >= 0) {
+    g.fillStyle = "rgba(0,0,0,.35)";
+    g.beginPath();
+    g.ellipse(d.x, d.y + 4, 70 * LZ_SC, 16 * LZ_SC, 0, 0, 6.283);
+    g.fill();
+    lzSprite(fi, d.x, d.y, d.face);
+  }
+  g.globalAlpha = 1;
+  if (A && A.k === "burrow") {
+    if (A.ph === 1 || A.ph === 2) {
+      var q2 = A.ph === 2 ? A.pt / A.lock : 0;
+      g.fillStyle = "rgba(30,16,12,.6)";
+      g.beginPath();
+      g.ellipse(A.mx, A.my, 46, 18, 0, 0, 6.283);
+      g.fill();
+      g.strokeStyle = "rgba(255,120,40,.9)";
+      g.lineWidth = 2;
+      for (i = 0; i < 6; i++) {
+        var an = i * 1.047 + A.pt * 2;
+        g.beginPath();
+        g.moveTo(A.mx + Math.cos(an) * 14, A.my + Math.sin(an) * 6);
+        g.lineTo(A.mx + Math.cos(an) * 44, A.my + Math.sin(an) * 18);
+        g.stroke();
+      }
+      if (A.ph === 2) {
+        g.fillStyle = "rgba(255,60,20," + (0.12 + 0.2 * q2) + ")";
+        g.strokeStyle = "rgba(255,90,40,.9)";
+        g.beginPath();
+        g.arc(A.mx, A.my, C.burrowR, 0, 6.283);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.arc(A.mx, A.my, C.burrowR * q2, 0, 6.283);
+        g.stroke();
+      }
+    } else if (A.ph === 3 && A.pt < 0.5) {
+      var e2 = A.pt / 0.5,
+        fb2 = LZ.dragon.fx.blast,
+        bs = C.burrowR / 94;
+      g.globalAlpha = Math.max(0, 1 - e2 * e2);
+      g.drawImage(LZI.dr, fb2[0], fb2[1], fb2[2], fb2[3], A.mx - (fb2[2] * bs) / 2, A.my - fb2[3] * bs * 0.8, fb2[2] * bs, fb2[3] * bs);
+      g.globalAlpha = 1;
+    }
+  }
+  if (fi >= 0 && d.flash > 0) {
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = 0.5;
+    lzSprite(fi, d.x, d.y, d.face);
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = 1;
+  }
+  if (A && A.k === "breath" && t >= A.wu && t < A.wu + A.dur) {
+    m = lzMouth();
+    var ext = Math.min(1, (t - A.wu) / 0.15),
+      fx2 = LZ.dragon.fx.fire,
+      fl = 1 + 0.07 * Math.sin(t * 40);
+    g.save();
+    g.translate(m[0], m[1]);
+    g.scale(d.face, 1);
+    g.rotate(A.ang);
+    g.scale(LZ_SC * ext, LZ_SC * fl);
+    g.drawImage(LZI.dr, fx2[0], fx2[1], fx2[2], fx2[3], 0, -fx2[3] / 2, fx2[2], fx2[3]);
+    g.restore();
+  }
+  for (i = 0; i < d.blasts.length; i++) {
+    b = d.blasts[i];
+    if (b.done) {
+      var e = (b.t - b.fuse) / 0.55,
+        fb = LZ.dragon.fx.blast;
+      g.globalAlpha = Math.max(0, 1 - e * e);
+      g.drawImage(LZI.dr, fb[0], fb[1], fb[2], fb[3], b.x - fb[2] * 0.45, b.y - fb[3] * 0.8, fb[2] * 0.9, fb[3] * 0.9);
+      g.globalAlpha = 1;
+    }
+  }
+  g.restore();
+}
+function drawLZFlame() {
+  var F = LZ.flame,
+    im = F.lit ? LZI.lit : LZI.ruin;
+  if (!im.complete) return;
+  var top = F.footY - F.ay,
+    fy = top + F.h * 0.36,
+    fl = 0.5 + 0.5 * Math.sin(lzT * 9) + 0.25 * Math.sin(lzT * 23),
+    i;
+  g.save();
+  g.fillStyle = "rgba(0,0,0,.35)";
+  g.beginPath();
+  g.ellipse(F.x, F.footY - 4, F.w * 0.42, F.w * 0.09, 0, 0, 6.283);
+  g.fill();
+  if (F.lit) {
+    var r = 130 + 10 * fl,
+      gr = g.createRadialGradient(F.x, fy, 8, F.x, fy, r);
+    gr.addColorStop(0, "rgba(255,170,60," + (0.38 + 0.06 * fl) + ")");
+    gr.addColorStop(1, "rgba(255,90,20,0)");
+    g.fillStyle = gr;
+    g.fillRect(F.x - r, fy - r, r * 2, r * 2);
+  }
+  g.drawImage(im, F.x - F.ax, top, F.w, F.h);
+  if (F.lit) {
+    for (i = 0; i < lzEm.length; i++) {
+      var e = lzEm[i];
+      g.globalAlpha = Math.max(0, 1 - e.t / 1.3);
+      g.fillStyle = i % 2 ? "#ffb040" : "#ffe070";
+      g.fillRect(e.x, e.y, 2, 2);
+    }
+    g.globalAlpha = 1;
+  }
+  if (lzIg >= 0) {
+    var q = lzIg / 1.2;
+    g.strokeStyle = "rgba(255,200,90," + (1 - q) + ")";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(F.x, fy, 40 + 260 * q, 0, 6.283);
+    g.stroke();
+  }
+  g.restore();
+}
+/* draw(): 플레이어보다 뒤(낮은 y)에 있는 것 */
+function drawLZLow() {
+  if (!lzIn()) return;
+  if (P.y > LZ.flame.footY - 30) drawLZFlame();
+  if (lzD && P.y >= lzD.y) drawLZDragon();
+}
+/* draw(): 플레이어보다 앞에 있는 것 + 문 + 안내 */
+function drawLZTop() {
+  if (!lzIn()) return;
+  if (P.y <= LZ.flame.footY - 30) drawLZFlame();
+  if (lzD && P.y < lzD.y) drawLZDragon();
+  if (!LZ.gate.open) {
+    var G = LZ.gate,
+      a = 0.45 + 0.12 * Math.sin(lzT * 4);
+    g.fillStyle = "rgba(255,120,40," + a + ")";
+    g.fillRect(G.x, G.y, G.w, G.h);
+    g.font = "700 11px sans-serif";
+    g.textAlign = "center";
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(0,0,0,.7)";
+    g.strokeText("봉인된 문 · 성화를 밝혀라", G.x + G.w / 2, G.y + G.h + 16);
+    g.fillStyle = "#ffd9a8";
+    g.fillText("봉인된 문 · 성화를 밝혀라", G.x + G.w / 2, G.y + G.h + 16);
+  }
+  if (lzNearFlame()) {
+    var F = LZ.flame;
+    g.font = "bold 13px sans-serif";
+    g.textAlign = "center";
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(0,0,0,.7)";
+    g.strokeText("E : 성화 점화", F.x, F.footY - F.ay - 6);
+    g.fillStyle = "#ffd24a";
+    g.fillText("E : 성화 점화", F.x, F.footY - F.ay - 6);
+  }
+}
+document.getElementById("lzbtn").addEventListener("click", function () {
+  lzKey();
+});

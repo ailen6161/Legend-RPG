@@ -339,6 +339,11 @@ function spawn(type) {
       x = GBX;
       y = GBY;
     }
+    if (type === "ldr") {
+      x = LZ.dragonRoom.spawn.x;
+      y = LZ.dragonRoom.spawn.y;
+      break;
+    }
     n++;
   } while (n < 30 && mobBlocked(x, y, t.r + 4));
   mobs.push({
@@ -378,6 +383,7 @@ function spawn(type) {
   if (type === "sking") skInit(mobs[mobs.length - 1]);
   if (type === "lich") lkInit(mobs[mobs.length - 1]);
   if (type === "gbk") gbInit(mobs[mobs.length - 1]);
+  if (type === "ldr") ldInit(mobs[mobs.length - 1]);
 }
 
 var WEAPONS = [
@@ -623,13 +629,14 @@ SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
 SPR.fx_mag_b = "img/fx_mag_b.png";
 SPR.fx_mag = "img/fx_mag.png";
+/* 마법사: 앞·오른쪽 = 정면 3/4 그림(assets-src 시트에서 자름), 왼쪽 = 그 좌우 반전, 뒤 = 예전 뒷모습 */
 SPR.c_mag_front = "img/c_mag_front.png";
-SPR.c_mag_back = "img/c_mag_front.png";
-SPR.c_mag_right = "img/c_mag_front.png";
+SPR.c_mag_back = "img/c_mag_back.png";
+SPR.c_mag_right = "img/c_mag_right.png";
 SPR.c_mag_left = "img/c_mag_left.png";
 SPR.c_mag_front2 = "img/c_mag_front2.png";
-SPR.c_mag_back2 = "img/c_mag_front2.png";
-SPR.c_mag_right_w1 = "img/c_mag_front2.png";
+SPR.c_mag_back2 = "img/c_mag_back2.png";
+SPR.c_mag_right_w1 = "img/c_mag_right_w1.png";
 SPR.c_mag_right_w2 = "img/c_mag_right_w2.png";
 SPR.c_mag_left_w1 = "img/c_mag_left_w1.png";
 SPR.c_mag_left_w2 = "img/c_mag_left_w2.png";
@@ -1086,6 +1093,14 @@ function rollDrops(m) {
       }
     });
     gr = [9, 9];
+  } else if (m.type === "ldr") {
+    [4, 5].forEach(function (g) {
+      if (Math.random() < (g === 4 ? 0.6 : 0.2)) {
+        var pl = GEN[g];
+        list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
+      }
+    });
+    gr = [9, 9];
   } else if (m.type === "gbk") {
     [2, 3].forEach(function (g) {
       if (Math.random() < (g === 2 ? 0.5 : 0.25)) {
@@ -1400,6 +1415,7 @@ function blocked(x, y, r) {
     }
   }
   if (!okz) return true;
+  if (lzBlocked(x, y, r)) return true;
   var rs = r * 0.55,
     i;
   for (i = 0; i < solid.length; i++) if (rectHit(x, y, rs, solid[i])) return true;
@@ -1456,6 +1472,7 @@ function hitMob(m, dmg, kb) {
     if (m.type === "sking") skDie(m);
     if (m.type === "lich") lkDie(m);
     if (m.type === "gbk") gbDie(m);
+    if (m.type === "ldr") ldDie(m);
     questKill(m.type);
     rollDrops(m);
     if (!MT[m.type].nor)
@@ -1463,7 +1480,7 @@ function hitMob(m, dmg, kb) {
         function () {
           spawn(m.type);
         },
-        m.type === "boss" ? 3600000 : m.type === "sking" ? 300000 : m.type === "lich" ? 600000 : m.type === "gbk" ? 450000 : 5000,
+        m.type === "boss" ? 3600000 : m.type === "sking" ? 300000 : m.type === "lich" ? 600000 : m.type === "gbk" ? 450000 : m.type === "ldr" ? 900000 : 5000,
       );
   }
 }
@@ -2017,6 +2034,7 @@ function update(dt) {
   skTick(dt);
   lkTick(dt);
   gbTick(dt);
+  lzTick(dt);
   tickPlayer(dt);
   rsTick();
   var ix = 0,
@@ -2088,6 +2106,7 @@ function update(dt) {
       gbAI(m, dt, pin, d, dx, dy);
       return;
     }
+    if (m.type === "ldr") return; /* 용암 드래곤은 lzTick(lava-zone.js)이 움직인다 */
     if (m.type === "boss") {
       bossAI(m, dt, pin, d, dx, dy);
       return;
@@ -2194,6 +2213,7 @@ function update(dt) {
         { t: "sking", x0: 1090, x1: 1690, y0: 56, y1: 776 },
         { t: "lich", x0: 2848, x1: 3648, y0: 960, y1: 1696 },
         { t: "gbk", x0: 1856, x1: 2656, y0: 960, y1: 1696 },
+        { t: "ldr", x0: SZ.ld.x, x1: SZ.ld.x + SZ.ld.w, y0: SZ.ld.y, y1: SZ.ld.y + SZ.ld.h },
       ];
     if (!P.dead)
       BR.forEach(function (r) {
@@ -2218,6 +2238,7 @@ function update(dt) {
         bi.classList.toggle("sking", bm.type === "sking");
         bi.classList.toggle("lich", bm.type === "lich");
         bi.classList.toggle("gbk", bm.type === "gbk");
+        bi.classList.toggle("ldr", bm.type === "ldr");
         void bi.offsetWidth;
         bi.classList.add("on");
       }
@@ -2228,6 +2249,8 @@ function update(dt) {
   var zk =
       P.y >= 900 && zoneOf(P.x, P.y).id === "b"
         ? "b"
+        : P.y >= 900 && zoneOf(P.x, P.y).id === "l"
+          ? "d"
         : P.y >= 900 && zoneOf(P.x, P.y).id !== "c"
           ? "a"
           : P.y >= 900
@@ -2351,6 +2374,7 @@ function draw() {
     g.drawImage(im, Math.round(d[0] - im.width / 2), Math.round(d[1] + 4 - im.height));
   });
   drawExtras();
+  drawLZLow();
   trees.forEach(function (t) {
     if (t[1] <= P.y) dT(t);
   });
@@ -2367,6 +2391,7 @@ function draw() {
       drawGB(m);
       return;
     }
+    if (m.type === "ldr") return; /* drawLZLow/drawLZTop에서 그림 */
     g.fillStyle = "rgba(0,0,0,.2)";
     g.beginPath();
     g.ellipse(m.x, m.y + 11, 13, 5, 0, 0, 6.28);
@@ -2427,6 +2452,7 @@ function draw() {
   drawSKTop();
   drawLKTop();
   drawGBTop();
+  drawLZTop();
   Object.keys(others).forEach(function (k) {
     var o = others[k];
     o.dx += (o.x - o.dx) * 0.25;
@@ -2498,6 +2524,7 @@ window.addEventListener("keydown", function (e) {
     return;
   }
   if (e.code === "KeyE" && rsKey()) return;
+  if (e.code === "KeyE" && lzKey()) return;
   if (e.code === "KeyE" && nearPortal) {
     teleport(nearPortal.to[0], nearPortal.to[1], nearPortal.to[2]);
     return;
@@ -2674,6 +2701,7 @@ function strip(k, x, y, dx, dy, n) {
 function drawGround(cx, cy, vw, vh) {
   var z = zoneOf(P.x, P.y);
   if (z.id === "h" || z.id === "r") return drawHub(z, cx, cy, vw, vh);
+  if (z.id === "l") return drawLZGround(z, cx, cy, vw, vh);
   if (z.id !== "a") return drawZone(z, cx, cy, vw, vh);
   return drawTown(cx, cy, vw, vh);
 }
@@ -2702,6 +2730,10 @@ function hubLabel() {
     ? "마을 광장"
     : z.id === "r"
       ? "음식점 · 만남의 광장"
+      : z.id === "l"
+        ? lzInRoom(P.x, P.y)
+          ? "용암 드래곤의 둥지 (보스 Lv.60)"
+          : "용암 지대 · 세 번째 차원"
       : z.id === "c"
         ? P.y >= 960
           ? "해골 왕의 왕좌 (보스 Lv.30)"
@@ -3300,26 +3332,32 @@ var ZDEST = [
   { n: "고블린 숲", r: "Lv.10~19", lv: 10, x: 1904, y: 420 },
   { n: "스켈레톤 던전", r: "Lv.20~29", lv: 20, x: 2896, y: 420 },
   { n: "골렘 유적", r: "Lv.40~49", lv: 40, x: 3896, y: 420 },
+  { n: "용암 지대", r: "Lv.55~", lv: 55, x: 2528, y: 3880 },
 ];
 var travel = document.getElementById("travel");
-var ZT = ["sl", "gob", "skel", "gol"],
+var ZT = ["sl", "gob", "skel", "gol", "lava"],
   LORE = [
     "끝이 없는 초원. 말랑한 슬라임이 모여 사는 초보자 사냥터예요.",
     "",
     "버려진 지하 묘지. 잠들지 못한 병사와 궁수가 떠돌지만, 입구 야영지는 안전해요.",
     "고대 골렘이 깨어난 지하 유적. 이끼 낀 골렘은 땅을 내려치고, 흑요석 룬 골렘은 충격파로 이동속도를 늦춰요. 입구 야영지는 안전해요. 유적 동쪽 끝의 통로를 따라가면 보스방이 나와요.",
+    "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(E)를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요.",
   ];
 function renderTravel() {
   var h = "";
   ZDEST.forEach(function (d, i) {
     var t = ZT[i],
-      gb = t === "sl" || t === "gob" || t === "gol";
+      gb = t === "sl" || t === "gob" || t === "gol",
+      ek = t === "gol" ? "gol" : t === "sl" ? "sl" : t === "lava" ? "lava" : gb ? "gob" : "skel";
+    if (t === "lava") h += '<div class="dimh"><span>새로운 차원</span></div>';
     h +=
-      '<div class="dr"><div class="dl"><div class="sign s-' +
+      '<div class="dr' +
+      (t === "lava" ? " dlava" : "") +
+      '"><div class="dl"><div class="sign s-' +
       t +
-      '">' +
-      (t === "sl" ? "SLIME FIELD" : "") +
-      '</div><div class="dm"><span>권장 ' +
+      '"></div><div class="dm"><span>' +
+      (t === "lava" ? '<b class="dimt">세 번째 차원</b> · ' : "") +
+      "권장 " +
       d.r +
       (P.lv < d.lv ? ' · <b class="dng">위험!</b>' : "") +
       "</span>" +
@@ -3333,7 +3371,7 @@ function renderTravel() {
       '</div><div class="dd" id="dd' +
       i +
       '"></div></div><button class="ent e-' +
-      (t === "gol" ? "gol" : gb ? "gob" : "skel") +
+      ek +
       '" data-i="' +
       i +
       '" aria-label="' +
@@ -4253,6 +4291,8 @@ $("treplay").addEventListener("click", function () {
     [317, 3563, "음식점"],
     [2464, 880, "고블린 족장 통로"],
     [2256, 1560, "고블린 족장 보스방"],
+    [2528, 3880, "용암 지대"],
+    [2528, 3080, "용암 드래곤 둥지"],
   ];
   function skOf() {
     return mobs.filter(function (m) {
@@ -4471,6 +4511,7 @@ var MUS = {
     plaza: new Audio("audio/plaza.mp3"),
     sking: new Audio("audio/sking.mp3"),
     slime: new Audio("audio/slime.mp3"),
+    lava: new Audio("audio/lava.mp3"),
   },
   VOL = 0.45,
   muted = ls("legendrpg_mute") === "1",
@@ -4482,7 +4523,11 @@ Object.keys(MUS).forEach(function (k) {
 });
 function wantTrack() {
   if (!started) return "title";
-  if (P.y >= 900) return /^[bc]$/.test(zoneOf(P.x, P.y).id) ? null : "plaza";
+  if (P.y >= 900) {
+    var wz = zoneOf(P.x, P.y).id;
+    if (wz === "l") return lzInRoom(P.x, P.y) ? "lava" : null;
+    return /^[bc]$/.test(wz) ? null : "plaza";
+  }
   if (P.x >= 940 && P.x < 1740) return "sking";
   if (P.x < 1792) return "slime";
   return null;
