@@ -1480,7 +1480,7 @@ function hitMob(m, dmg, kb) {
         function () {
           spawn(m.type);
         },
-        m.type === "boss" ? 3600000 : m.type === "sking" ? 300000 : m.type === "lich" ? 600000 : m.type === "gbk" ? 450000 : m.type === "ldr" ? 900000 : 5000,
+        m.type === "ldr" ? 43200000 : MT[m.type].boss ? 10800000 : 5000,
       );
   }
 }
