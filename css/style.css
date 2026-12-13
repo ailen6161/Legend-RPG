@@ -1,3 +1,19 @@
+/* 픽셀 글꼴 둥근모꼴(DungGeunMo, 퍼블릭 도메인) — fonts/DungGeunMo.woff2 (한글 11172자 + 영문·기호만 남긴 것) */
+@font-face {
+  font-family: "DungGeunMo";
+  src: url(../fonts/DungGeunMo.woff2) format("woff2");
+  font-display: swap;
+}
+html {
+  font-synthesis: none; /* 굵게(700 등)를 흉내 내 번지지 않게 — 픽셀 글꼴은 한 굵기만 있음 */
+  -webkit-font-smoothing: none;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
 :root {
   --bg: #e9e4d6;
   --ink: #2b2a26;
@@ -32,7 +48,7 @@ body {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: "Noto Sans KR", system-ui, sans-serif;
+  font-family: "DungGeunMo", sans-serif;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -90,9 +106,7 @@ canvas {
   background: var(--panel);
   color: var(--ink);
   font:
-    700 16px "Noto Sans KR",
-    system-ui,
-    sans-serif;
+    700 16px "DungGeunMo", sans-serif;
   cursor: pointer;
 }
 #atk:focus-visible {
@@ -129,9 +143,7 @@ canvas {
   background: var(--panel);
   color: var(--ink);
   font:
-    700 14px "Noto Sans KR",
-    system-ui,
-    sans-serif;
+    700 14px "DungGeunMo", sans-serif;
   cursor: pointer;
 }
 #quest {
@@ -425,9 +437,7 @@ canvas {
   background: var(--panel);
   color: var(--ink);
   font:
-    700 14px "Noto Sans KR",
-    system-ui,
-    sans-serif;
+    700 14px "DungGeunMo", sans-serif;
   cursor: pointer;
 }
 #iclose {
@@ -513,7 +523,7 @@ canvas {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font: 700 12px sans-serif;
+  font: 700 12px "DungGeunMo", sans-serif;
   color: #3b2314;
   text-shadow:
     1px 1px 0 #fff8e1,
@@ -553,9 +563,7 @@ canvas {
 .ibtn {
   padding: 6px 12px;
   font:
-    700 13px "Noto Sans KR",
-    system-ui,
-    sans-serif;
+    700 13px "DungGeunMo", sans-serif;
   border: 2px solid #2b1a0e;
   border-radius: 4px;
   background: #d9a432;
@@ -610,7 +618,7 @@ canvas {
   right: 0;
   top: 48%;
   text-align: center;
-  font: 700 15px/1 monospace;
+  font: 700 15px/1 "DungGeunMo", monospace;
   color: #f4f1ea;
   text-shadow:
     1px 1px 0 #000,
@@ -625,7 +633,7 @@ canvas {
 }
 #buffs {
   font:
-    700 11px "Noto Sans KR",
+    700 11px "DungGeunMo",
     sans-serif;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
@@ -676,7 +684,7 @@ canvas {
 .mpb span {
   position: absolute;
   text-align: center;
-  font: 700 10px/1 monospace;
+  font: 700 10px/1 "DungGeunMo", monospace;
   color: #fff;
   text-shadow:
     1px 1px 0 #000,
@@ -720,7 +728,7 @@ canvas {
   display: flex;
   align-items: center;
   gap: 4px;
-  font: 700 14px monospace;
+  font: 700 14px "DungGeunMo", monospace;
   color: #ffd84d;
   text-shadow:
     1px 1px 0 #000,
@@ -751,7 +759,7 @@ canvas {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font: 700 11px monospace;
+  font: 700 11px "DungGeunMo", monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -771,7 +779,7 @@ canvas {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font: 700 13px monospace;
+  font: 700 13px "DungGeunMo", monospace;
   text-shadow: 1px 1px 0 #000;
 }
 #skl img {
@@ -795,7 +803,7 @@ canvas {
 #dead h1 {
   margin: 0;
   font:
-    900 clamp(34px, 9vw, 64px) "Noto Sans KR",
+    900 clamp(34px, 9vw, 64px) "DungGeunMo",
     sans-serif;
   text-shadow:
     3px 3px 0 #300,
@@ -804,7 +812,7 @@ canvas {
 }
 #rt {
   font:
-    700 16px "Noto Sans KR",
+    700 16px "DungGeunMo",
     sans-serif;
   text-shadow: 1px 1px 0 #000;
 }
@@ -978,7 +986,7 @@ canvas {
   justify-content: center;
   gap: 4px;
   font:
-    700 12px "Noto Sans KR",
+    700 12px "DungGeunMo",
     sans-serif;
   color: #3b2314;
   padding: 0;
@@ -1082,7 +1090,7 @@ canvas {
   position: absolute;
   right: 2px;
   bottom: 0;
-  font: 700 11px monospace;
+  font: 700 11px "DungGeunMo", monospace;
   color: #fff;
   text-shadow:
     1px 1px 0 #000,
@@ -1092,7 +1100,7 @@ canvas {
   position: absolute;
   left: 2px;
   top: 0;
-  font: 700 9px monospace;
+  font: 700 9px "DungGeunMo", monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
   opacity: 0.9;
@@ -1156,7 +1164,7 @@ canvas {
 }
 .qban b {
   font:
-    700 17px "Noto Sans KR",
+    700 17px "DungGeunMo",
     sans-serif;
   color: #f0c860;
   text-shadow:
@@ -1242,7 +1250,7 @@ canvas {
   image-rendering: pixelated;
   color: #fff;
   font:
-    700 16px "Noto Sans KR",
+    700 16px "DungGeunMo",
     sans-serif;
   text-shadow:
     1px 1px 0 #000,
@@ -1277,8 +1285,7 @@ canvas {
     inset 0 0 0 4px #3f5550,
     0 3px 0 #141a18;
   font:
-    700 20px/1 Georgia,
-    serif;
+    700 20px/1 "DungGeunMo", serif;
   letter-spacing: 1px;
   color: #9ff0e6;
   text-shadow: 2px 2px 0 #0d1412;
@@ -1370,7 +1377,7 @@ canvas {
   text-align: center;
   color: #fff;
   font:
-    700 clamp(13px, 1.7vw, 18px) "Noto Sans KR",
+    700 clamp(13px, 1.7vw, 18px) "DungGeunMo",
     sans-serif;
   text-shadow:
     1px 1px 0 #000,
@@ -1389,7 +1396,7 @@ canvas {
   transform: translateX(-50%);
   color: rgba(255, 255, 255, 0.85);
   font:
-    12px "Noto Sans KR",
+    12px "DungGeunMo",
     sans-serif;
   text-shadow: 1px 1px 0 #000;
   white-space: nowrap;
@@ -1405,7 +1412,7 @@ canvas {
   background: rgba(30, 18, 16, 0.8);
   color: #fff;
   font:
-    600 12px "Noto Sans KR",
+    600 12px "DungGeunMo",
     sans-serif;
   cursor: pointer;
 }
@@ -1450,7 +1457,7 @@ canvas {
   background: #1a0f0d;
   color: #fff;
   font:
-    700 18px "Noto Sans KR",
+    700 18px "DungGeunMo",
     sans-serif;
   text-align: center;
 }
@@ -1473,7 +1480,7 @@ canvas {
   image-rendering: pixelated;
   color: #fff;
   font:
-    700 16px "Noto Sans KR",
+    700 16px "DungGeunMo",
     sans-serif;
   text-shadow:
     1px 1px 0 #000,
@@ -1562,7 +1569,7 @@ canvas {
 #shint {
   color: rgba(255, 255, 255, 0.82);
   font:
-    13px "Noto Sans KR",
+    13px "DungGeunMo",
     sans-serif;
   min-height: 1.4em;
   text-shadow: 1px 1px 0 #000;
@@ -1590,7 +1597,7 @@ canvas {
   background: rgba(30, 18, 16, 0.85);
   color: #fff;
   font:
-    600 13px "Noto Sans KR",
+    600 13px "DungGeunMo",
     sans-serif;
   cursor: pointer;
 }
@@ -1604,7 +1611,7 @@ canvas {
   background: rgba(30, 18, 16, 0.8);
   color: #fff;
   font:
-    600 12px "Noto Sans KR",
+    600 12px "DungGeunMo",
     sans-serif;
   cursor: pointer;
 }
@@ -1622,7 +1629,7 @@ canvas {
 #bossbar b {
   display: block;
   font:
-    700 15px "Noto Sans KR",
+    700 15px "DungGeunMo",
     sans-serif;
   color: #aaf2ff;
   text-shadow:
@@ -1652,7 +1659,7 @@ canvas {
 #bbt {
   position: absolute;
   inset: 0;
-  font: 700 11px/18px monospace;
+  font: 700 11px/18px "DungGeunMo", monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -1673,7 +1680,7 @@ canvas {
 #bossintro small {
   display: block;
   font:
-    700 14px "Noto Sans KR",
+    700 14px "DungGeunMo",
     sans-serif;
   letter-spacing: 6px;
   color: #ffb3a8;
@@ -1709,7 +1716,7 @@ canvas {
 #bossintro h2 {
   margin: 2px 0 0;
   font:
-    900 clamp(24px, 6vw, 44px) "Noto Sans KR",
+    900 clamp(24px, 6vw, 44px) "DungGeunMo",
     sans-serif;
 }
 #bossintro.on {
@@ -1772,7 +1779,7 @@ canvas {
   position: absolute;
   right: 2px;
   bottom: 0;
-  font: 700 11px monospace;
+  font: 700 11px "DungGeunMo", monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -1789,7 +1796,7 @@ canvas {
   background: #e0412f;
   border: 2px solid #fff;
   color: #fff;
-  font: 700 11px/16px monospace;
+  font: 700 11px/16px "DungGeunMo", monospace;
   font-style: normal;
   text-align: center;
   animation: spulse 0.7s infinite alternate;
@@ -1860,7 +1867,7 @@ canvas {
   background: #5a3820;
   color: #f6e3b4;
   font:
-    700 12px "Noto Sans KR",
+    700 12px "DungGeunMo",
     sans-serif;
   cursor: pointer;
 }
@@ -1890,7 +1897,7 @@ canvas {
   border-image: url(../img/asset2.png) 58 40 38 fill / 58px 40px 38px stretch;
   color: #f6e3b4;
   font:
-    13px "Noto Sans KR",
+    13px "DungGeunMo",
     sans-serif;
   image-rendering: pixelated;
 }
@@ -1907,7 +1914,7 @@ canvas {
   top: -48px;
   text-align: center;
   font:
-    700 16px "Noto Sans KR",
+    700 16px "DungGeunMo",
     sans-serif;
   color: #f6e3b4;
   text-shadow: 2px 2px 0 #2a150a;
@@ -1990,7 +1997,7 @@ canvas {
   border: 0;
   background: url(../img/ui_sb.png) center/100% 100% no-repeat;
   color: #fff;
-  font: 700 13px monospace;
+  font: 700 13px "DungGeunMo", monospace;
   text-shadow:
     1px 1px 0 #0d3d10,
     -1px -1px 0 #0d3d10,
@@ -2023,7 +2030,7 @@ canvas {
   background: #5a3820;
   color: #f6e3b4;
   font:
-    700 12px "Noto Sans KR",
+    700 12px "DungGeunMo",
     sans-serif;
   cursor: pointer;
 }
@@ -2041,7 +2048,7 @@ canvas {
   inset: 0;
   display: grid;
   place-items: center;
-  font: 700 15px monospace;
+  font: 700 15px "DungGeunMo", monospace;
   font-style: normal;
   color: #fff;
   text-shadow:
@@ -2054,7 +2061,7 @@ canvas {
   position: absolute;
   left: 3px;
   top: 1px;
-  font: 700 11px sans-serif;
+  font: 700 11px "DungGeunMo", sans-serif;
   color: #1f7a2a;
 }
 .pstrip {
@@ -2089,7 +2096,7 @@ canvas {
   position: absolute;
   left: 2px;
   top: 0;
-  font: 700 10px monospace;
+  font: 700 10px "DungGeunMo", monospace;
   color: #3b2314;
 }
 /* 고블린 족장 보스바 / 등장 문구 */
@@ -2135,7 +2142,7 @@ canvas {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font: 700 11px monospace;
+  font: 700 11px "DungGeunMo", monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -2151,7 +2158,7 @@ canvas {
   border: 2px solid #fff;
   box-sizing: border-box;
   color: #fff;
-  font: 700 12px/16px monospace;
+  font: 700 12px/16px "DungGeunMo", monospace;
   font-style: normal;
   text-align: center;
   animation: spulse 0.7s infinite alternate;
@@ -2184,7 +2191,7 @@ canvas {
   box-shadow: 0 0 10px 6px rgba(246, 226, 180, 0.55);
   display: flex;
   flex-direction: column;
-  font-family: "Noto Sans KR", sans-serif;
+  font-family: "DungGeunMo", sans-serif;
   color: #3b2412;
   image-rendering: auto;
 }
@@ -2258,7 +2265,7 @@ canvas {
   position: absolute;
   inset: 0;
   text-align: center;
-  font: 700 10px/12px monospace;
+  font: 700 10px/12px "DungGeunMo", monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #3b2412;
 }
@@ -2285,7 +2292,7 @@ canvas {
   border-radius: 50%;
   background: #c9883e;
   color: #3b2412;
-  font: 800 18px/24px sans-serif;
+  font: 800 18px/24px "DungGeunMo", sans-serif;
   padding: 0;
   cursor: pointer;
 }
@@ -2303,7 +2310,7 @@ canvas {
   background: linear-gradient(#8a5a30, #5e3a1c);
   color: #ffe9a8;
   font:
-    800 16px "Noto Sans KR",
+    800 16px "DungGeunMo",
     sans-serif;
   letter-spacing: 1px;
   text-shadow: 2px 2px 0 #2a150a;
@@ -2382,7 +2389,7 @@ canvas {
   gap: 8px;
   margin: 10px 0 2px;
   font:
-    700 13px "Noto Sans KR",
+    700 13px "DungGeunMo",
     sans-serif;
   letter-spacing: 3px;
   color: #a8380c;

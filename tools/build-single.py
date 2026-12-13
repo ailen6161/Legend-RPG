@@ -16,8 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "legend-rpg.html"
 MIME = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif",
-        ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav"}
-ASSET = re.compile(r"(?:\.\./)?((?:img|audio)/[\w.\-]+\.(?:png|webp|jpe?g|gif|svg|mp3|ogg|wav))")
+        ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2", ".ttf": "font/ttf"}
+ASSET = re.compile(r"(?:\.\./)?((?:img|audio|fonts)/[\w.\-]+\.(?:png|webp|jpe?g|gif|svg|mp3|ogg|wav|woff2|ttf))")
 cache, missing = {}, set()
 
 

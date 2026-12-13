@@ -162,3 +162,9 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 
 ## 보스 재등장
 - `hitMob()`: 용암 드래곤 12시간, 나머지 보스(골렘·킹 슬라임·해골 왕·고블린 족장) 3시간. 타이머는 setTimeout이라 새로고침하면 보스가 다시 생긴다.
+
+## 글꼴 (둥근모꼴)
+- 모든 글자는 픽셀 글꼴 **둥근모꼴(DungGeunMo, 퍼블릭 도메인)**. `fonts/DungGeunMo.woff2`는 원본 TTF(7.3MB)에서 한글 11172자·자모·영문·기호만 남긴 것(약 0.58MB, `pyftsubset`).
+- CSS는 `"DungGeunMo", sans-serif`, 캔버스는 `g.font = "12px DungGeunMo, sans-serif"`처럼 쓴다. 굵기(700 등)는 쓰지 않는다 — 한 굵기뿐이라 가짜 굵게가 번진다(`font-synthesis: none`).
+- 이모지(🔥⚔ 등)는 글꼴에 없어서 시스템 이모지 글꼴로 나온다.
+- `tools/build-single.py`가 `fonts/` 파일도 data URI로 넣는다.

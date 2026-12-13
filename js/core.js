@@ -1265,7 +1265,7 @@ function drawCampFx(t) {
   glow(130, 535, 72 * fl, "255,170,70", 0.3);
   if (Math.abs(P.x - 216) < 560 && Math.abs(P.y - 300) < 380 && P.y < 900) {
     g.textAlign = "center";
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.6)";
     g.fillStyle = "#d6f0b8";
@@ -1280,7 +1280,7 @@ function drawCampFx(t) {
   glow(2918, 290, 58 * fl, "110,170,255", 0.28);
   if (Math.abs(P.x - 2040) < 560 && Math.abs(P.y - 300) < 380) {
     g.textAlign = "center";
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.6)";
     g.fillStyle = "#d6f0b8";
@@ -1289,7 +1289,7 @@ function drawCampFx(t) {
   }
   if (Math.abs(P.x - 3032) < 560 && Math.abs(P.y - 300) < 380) {
     g.textAlign = "center";
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.6)";
     g.fillStyle = "#c6dcff";
@@ -1298,7 +1298,7 @@ function drawCampFx(t) {
   }
   if (Math.abs(P.x - 4024) < 560 && Math.abs(P.y - 300) < 380) {
     g.textAlign = "center";
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.6)";
     g.fillStyle = "#bfeee8";
@@ -1327,10 +1327,10 @@ function drawCampNpcs() {
     var q = QD[n.k].list[qIdx(n.k)],
       done = qKills(n.k) >= q.n;
     g.textAlign = "center";
-    g.font = "700 18px sans-serif";
+    g.font = "18px DungGeunMo, sans-serif";
     g.fillStyle = done ? "#7fe08a" : "#ffd84d";
     g.fillText(done ? "?" : "!", n.x, n.y - 26);
-    g.font = "11px sans-serif";
+    g.font = "11px DungGeunMo, sans-serif";
     g.fillStyle = "#fff";
     g.fillText(n.name, n.x, n.y + 26);
   });
@@ -1848,11 +1848,11 @@ function drawTownNpcs() {
   g.drawImage(im, Math.round(JOBX - im.width / 2), Math.round(JOBY + 14 - im.height));
   g.textAlign = "center";
   if (P.lv >= 10 && !P.job) {
-    g.font = "700 18px sans-serif";
+    g.font = "18px DungGeunMo, sans-serif";
     g.fillStyle = "#ffd84d";
     g.fillText("!", JOBX, JOBY + 14 - im.height - 4);
   }
-  g.font = "11px sans-serif";
+  g.font = "11px DungGeunMo, sans-serif";
   g.fillStyle = "#fff";
   g.fillText("전직 교관", JOBX, JOBY + 30);
 }
@@ -1860,7 +1860,7 @@ function nameTag(n, x, y) {
   if (!n) return;
   g.save();
   g.textAlign = "center";
-  g.font = "700 11px sans-serif";
+  g.font = "11px DungGeunMo, sans-serif";
   g.lineJoin = "round";
   g.lineWidth = 3;
   g.strokeStyle = "rgba(0,0,0,.85)";
@@ -2399,7 +2399,7 @@ function draw() {
     drawMob(m);
 
     g.textAlign = "center";
-    g.font = "11px sans-serif";
+    g.font = "11px DungGeunMo, sans-serif";
     g.fillStyle = "#fff";
     if (m.type !== "boss") g.fillText(m.name + " Lv." + m.lv, m.x, m.y + 4 - m.th);
     if (m.type !== "boss") {
@@ -2435,7 +2435,7 @@ function draw() {
   if (P.y < fountain.y - 6) drawFountain();
 
   g.textAlign = "center";
-  g.font = "11px sans-serif";
+  g.font = "11px DungGeunMo, sans-serif";
   g.fillStyle = "#fff";
   g.fillStyle = "rgba(0,0,0,.2)";
   g.beginPath();
@@ -2467,7 +2467,7 @@ function draw() {
       o.f = Math.abs(mx) > Math.abs(my) ? (mx < 0 ? "left" : "right") : my < 0 ? "back" : "front";
     g.drawImage(IMG["leo_" + (o.f || "front")], Math.round(o.dx) - 16, Math.round(o.dy) - 20, 32, 32);
     g.textAlign = "center";
-    g.font = "11px sans-serif";
+    g.font = "11px DungGeunMo, sans-serif";
     g.fillStyle = (WEAPONS[o.wp | 0] || WEAPONS[0]).c;
     g.fillText("Lv." + o.lv + " " + o.name, o.dx, o.dy - 26);
   });
@@ -2476,7 +2476,7 @@ function draw() {
   fx.forEach(function (f) {
     g.globalAlpha = Math.min(1, f.t * 2);
     g.fillStyle = f.c;
-    g.font = "700 14px sans-serif";
+    g.font = "14px DungGeunMo, sans-serif";
     g.textAlign = "center";
     g.fillText(f.s, f.x, f.y);
   });
@@ -2754,21 +2754,21 @@ function drawHubFx(t) {
   g.lineWidth = 3;
   g.strokeStyle = "rgba(0,0,0,.6)";
   if (z.id === "h") {
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.fillStyle = "#fff";
     HB.forEach(function (b) {
       if (Math.abs(b.x - P.x) > 560 || Math.abs(b.y - P.y) > 380) return;
       g.strokeText(b.l, b.x, b.y + 16);
       g.fillText(b.l, b.x, b.y + 16);
     });
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.fillStyle = "#ffe9a8";
     [["광장", HUB.cx, HUB.cy - 92]].forEach(function (l) {
       g.strokeText(l[0], l[1], l[2]);
       g.fillText(l[0], l[1], l[2]);
     });
   } else if (z.id.charAt(0) === "e" && z.id.length === 2) {
-    g.font = "700 22px sans-serif";
+    g.font = "22px DungGeunMo, sans-serif";
     g.fillStyle = "#ffd0a0";
     g.strokeText("보스방 (준비중)", z.x + z.w / 2, z.y + z.h / 2);
     g.fillText("보스방 (준비중)", z.x + z.w / 2, z.y + z.h / 2);
@@ -3133,7 +3133,7 @@ function drawBossFx(t) {
   glow(5685, 738, 50, "110,230,255", 0.22);
   if (Math.abs(P.x - 4900) < 560 && Math.abs(P.y - 420) < 380) {
     g.textAlign = "center";
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
     g.fillStyle = "#ff9d8c";
@@ -3262,7 +3262,7 @@ function drawExtras() {
       g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
       g.restore();
     }
-    g.font = "700 11px sans-serif";
+    g.font = "11px DungGeunMo, sans-serif";
     g.textAlign = "center";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
@@ -4172,7 +4172,7 @@ $("treplay").addEventListener("click", function () {
 (function () {
   var st = document.createElement("style");
   st.textContent =
-    '#dev{display:none;position:fixed;right:8px;top:8px;bottom:8px;width:min(300px,92vw);z-index:90;overflow:auto;background:rgba(14,18,22,.94);color:#dfe8ee;border:2px solid #3fd0e8;border-radius:8px;padding:10px;font:12px "Noto Sans KR",sans-serif}#dev h3{margin:0 0 6px;font-size:14px;color:#7fe8ff;display:flex;justify-content:space-between}#dev h4{margin:10px 0 4px;font-size:12px;color:#ffd84d;border-top:1px solid #35444d;padding-top:6px}#dev button,#dev select,#dev input{font:inherit;color:#fff;background:#26343c;border:1px solid #4f6672;border-radius:4px;padding:4px 7px;margin:2px 2px 2px 0;cursor:pointer}#dev button:hover{background:#34505c}#dev button.on{background:#1b8aa0;border-color:#7fe8ff}#dev input{width:64px;cursor:text}#dev select{max-width:100%}#dev small{opacity:.7;display:block;margin-top:6px}';
+    '#dev{display:none;position:fixed;right:8px;top:8px;bottom:8px;width:min(300px,92vw);z-index:90;overflow:auto;background:rgba(14,18,22,.94);color:#dfe8ee;border:2px solid #3fd0e8;border-radius:8px;padding:10px;font:12px "DungGeunMo",sans-serif}#dev h3{margin:0 0 6px;font-size:14px;color:#7fe8ff;display:flex;justify-content:space-between}#dev h4{margin:10px 0 4px;font-size:12px;color:#ffd84d;border-top:1px solid #35444d;padding-top:6px}#dev button,#dev select,#dev input{font:inherit;color:#fff;background:#26343c;border:1px solid #4f6672;border-radius:4px;padding:4px 7px;margin:2px 2px 2px 0;cursor:pointer}#dev button:hover{background:#34505c}#dev button.on{background:#1b8aa0;border-color:#7fe8ff}#dev input{width:64px;cursor:text}#dev select{max-width:100%}#dev small{opacity:.7;display:block;margin-top:6px}';
   document.head.appendChild(st);
   var el = document.createElement("div");
   el.id = "dev";

@@ -512,7 +512,7 @@ function drawSKFx(t) {
     glow(1110, 350, 46 * (0.9 + 0.1 * Math.sin(t / 120)), "110,190,255", 0.28);
     glow(1110, 474, 46 * (0.9 + 0.1 * Math.sin(t / 127)), "110,190,255", 0.28);
     g.textAlign = "center";
-    g.font = "700 12px sans-serif";
+    g.font = "12px DungGeunMo, sans-serif";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
     g.fillStyle = "#e6b8ff";

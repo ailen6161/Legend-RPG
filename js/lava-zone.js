@@ -639,7 +639,7 @@ function drawLZTop() {
       a = 0.45 + 0.12 * Math.sin(lzT * 4);
     g.fillStyle = "rgba(255,120,40," + a + ")";
     g.fillRect(G.x, G.y, G.w, G.h);
-    g.font = "700 11px sans-serif";
+    g.font = "11px DungGeunMo, sans-serif";
     g.textAlign = "center";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
@@ -649,7 +649,7 @@ function drawLZTop() {
   }
   if (lzNearFlame()) {
     var F = LZ.flame;
-    g.font = "bold 13px sans-serif";
+    g.font = "13px DungGeunMo, sans-serif";
     g.textAlign = "center";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
