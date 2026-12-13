@@ -359,10 +359,6 @@ canvas {
   aspect-ratio: 420/190;
   background-image: url(../img/ui_s_skel.png);
 }
-.s-sl {
-  aspect-ratio: 480/190;
-  background-image: url(../img/ui_s_slime.webp);
-}
 .dm {
   display: flex;
   justify-content: space-between;
@@ -2340,31 +2336,44 @@ canvas {
     0 0 20px rgba(255, 90, 20, 0.95),
     3px 3px 0 #000;
 }
-/* 여행 안내인: 슬라임 초원·용암 지대 간판(img/ui_s_slime·ui_s_lava, 입장 ui_e_slime·ui_e_lava) */
-.sign.s-sl,
-.sign.s-lava {
+/* 여행 안내인: 통일된 간판·LORE·ENTER (img/ui_t_*.webp, tools/cut-travel-ui.py) */
+.sign[class*="t-"] {
   width: calc(100% + 16px);
-  margin: -4px -8px -2px;
+  margin: -2px -8px 0;
+  background: center/contain no-repeat;
 }
-.s-lava {
-  aspect-ratio: 480/184;
-  background-image: url(../img/ui_s_lava.webp);
-}
-.ent.e-sl,
-.ent.e-lava {
+.sign.t-gob { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_gob.webp); }
+.sign.t-skel { aspect-ratio: 480/161; background-image: url(../img/ui_t_s_skel.webp); }
+.sign.t-gol { aspect-ratio: 480/146; background-image: url(../img/ui_t_s_gol.webp); }
+.sign.t-sl { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_sl.webp); }
+.sign.t-lava { aspect-ratio: 480/179; background-image: url(../img/ui_t_s_lava.webp); }
+.lore[class*="t-"] {
   width: 92px;
-  height: 58px;
-  margin-right: -6px;
+  height: 52px;
+  background: center/contain no-repeat;
 }
-.ent.e-sl {
-  background-image: url(../img/ui_e_slime.webp);
+.lore.t-gob { background-image: url(../img/ui_t_l_gob.webp); }
+.lore.t-skel { background-image: url(../img/ui_t_l_skel.webp); }
+.lore.t-gol { background-image: url(../img/ui_t_l_gol.webp); }
+.lore.t-sl { background-image: url(../img/ui_t_l_sl.webp); }
+.lore.t-lava { background-image: url(../img/ui_t_l_lava.webp); }
+.lore[class*="t-"]:hover,
+.ent[class*="t-"]:hover {
+  filter: brightness(1.12);
 }
-.ent.e-lava {
-  height: 64px;
-  background-image: url(../img/ui_e_lava.webp);
+.ent[class*="t-"] {
+  width: 76px;
+  height: 70px;
+}
+.ent.t-gob { background-image: url(../img/ui_t_e_gob.webp); }
+.ent.t-skel { background-image: url(../img/ui_t_e_skel.webp); }
+.ent.t-gol { background-image: url(../img/ui_t_e_gol.webp); }
+.ent.t-sl { background-image: url(../img/ui_t_e_sl.webp); }
+.ent.t-lava {
+  background-image: url(../img/ui_t_e_lava.webp);
   filter: drop-shadow(0 0 6px rgba(255, 110, 30, 0.55));
 }
-.ent.e-lava:hover {
+.ent.t-lava:hover {
   filter: brightness(1.12) drop-shadow(0 0 9px rgba(255, 140, 40, 0.85));
 }
 .dimh {

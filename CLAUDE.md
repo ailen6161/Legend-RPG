@@ -153,8 +153,8 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   - 피해 = 몹 피해 150 × `LZ_MUL`(밟기 1.2 · 꼬리 1.0 · 폭발 1.13 · 브레스 0.3 · 잠복 1.47). 체력 20000 · 경험치 10000 · 골드 2500 · 재등장 12시간.
   - 둥지에 아무도 없으면 제자리로 돌아가고, 플레이어가 용암 지대를 떠나 있으면 체력이 초당 5% 회복된다.
 - 음악: 드래곤 둥지 안에서만 `MUS.lava`, 나머지 용암 지대는 조용함(원본 모듈과 같음).
-- 여행 안내인 창: 슬라임 초원·용암 지대 간판/입장 버튼은 `assets-src/travel-banners-src.webp`에서 자른 `img/ui_s_slime·ui_e_slime·ui_s_lava·ui_e_lava.webp`.
-  용암 지대는 맨 아래 "새로운 차원" 구분선 아래에 어두운 용암 카드로 나온다.
+- 여행 안내인 창: 간판·LORE·ENTER는 통일된 디자인 시트 `assets-src/travel-ui-src.webp`를 `tools/cut-travel-ui.py`로 자른 `img/ui_t_{s,l,e}_{sl,gob,skel,gol,lava}.webp`.
+  LORE를 누르면 지역 설명 + (퀘스트가 있는 초원·숲·유적은) 진행 중 퀘스트가 나온다. 용암 지대는 맨 아래 "새로운 차원" 구분선 아래 어두운 용암 카드.
 
 ## 마법사 스프라이트
 - 앞·오른쪽 = `assets-src/mage-sheet-src.webp`의 Idle·Walk(3/4 정면)를 `tools/cut-mage-front.py`로 잘라 만든 것, 왼쪽 = 좌우 반전, 뒤 = 예전 뒷모습(`c_mag_back*.png`).

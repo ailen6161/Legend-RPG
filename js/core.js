@@ -3338,40 +3338,35 @@ var travel = document.getElementById("travel");
 var ZT = ["sl", "gob", "skel", "gol", "lava"],
   LORE = [
     "끝이 없는 초원. 말랑한 슬라임이 모여 사는 초보자 사냥터예요.",
-    "",
+    "고블린 무리가 진을 친 숲. 남쪽 통로 끝 전쟁터에는 고블린 족장이 있어요.",
     "버려진 지하 묘지. 잠들지 못한 병사와 궁수가 떠돌지만, 입구 야영지는 안전해요.",
     "고대 골렘이 깨어난 지하 유적. 이끼 낀 골렘은 땅을 내려치고, 흑요석 룬 골렘은 충격파로 이동속도를 늦춰요. 입구 야영지는 안전해요. 유적 동쪽 끝의 통로를 따라가면 보스방이 나와요.",
     "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(E)를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요.",
   ];
+/* 여행 안내인 창: 간판·LORE·ENTER 그림은 img/ui_t_{s,l,e}_{존}.webp (tools/cut-travel-ui.py) */
 function renderTravel() {
   var h = "";
   ZDEST.forEach(function (d, i) {
-    var t = ZT[i],
-      gb = t === "sl" || t === "gob" || t === "gol",
-      ek = t === "gol" ? "gol" : t === "sl" ? "sl" : t === "lava" ? "lava" : gb ? "gob" : "skel";
+    var t = ZT[i];
     if (t === "lava") h += '<div class="dimh"><span>새로운 차원</span></div>';
     h +=
       '<div class="dr' +
       (t === "lava" ? " dlava" : "") +
-      '"><div class="dl"><div class="sign s-' +
+      '"><div class="dl"><div class="sign t-' +
       t +
       '"></div><div class="dm"><span>' +
       (t === "lava" ? '<b class="dimt">세 번째 차원</b> · ' : "") +
       "권장 " +
       d.r +
       (P.lv < d.lv ? ' · <b class="dng">위험!</b>' : "") +
-      "</span>" +
-      (gb
-        ? '<button class="qbt' +
-          (t === "gol" ? " gq" : "") +
-          '" data-q="' +
-          i +
-          '" aria-label="퀘스트 보기"></button>'
-        : '<button class="lore" data-l="' + i + '" aria-label="지역 설명"></button>') +
-      '</div><div class="dd" id="dd' +
+      '</span><button class="lore t-' +
+      t +
+      '" data-l="' +
       i +
-      '"></div></div><button class="ent e-' +
-      ek +
+      '" aria-label="지역 설명"></button></div><div class="dd" id="dd' +
+      i +
+      '"></div></div><button class="ent t-' +
+      t +
       '" data-i="' +
       i +
       '" aria-label="' +
@@ -3425,7 +3420,23 @@ document.getElementById("tbody").addEventListener("click", function (e) {
   }
   if (l !== null) {
     dd = document.getElementById("dd" + l);
-    dd.textContent = LORE[+l];
+    var lk = { 0: "a", 1: "b", 3: "d" }[+l],
+      lt = LORE[+l] || "";
+    if (lk) {
+      var lq = QD[lk].list[qIdx(lk)];
+      lt +=
+        (lt ? " " : "") +
+        "[퀘스트] " +
+        lq.t +
+        " (" +
+        Math.min(qKills(lk), lq.n) +
+        "/" +
+        lq.n +
+        ") · 야영지의 " +
+        (lk === "a" ? "촌장" : lk === "b" ? "토벌대장" : "유적 관리인 로웬") +
+        "에게 받아요.";
+    }
+    dd.textContent = lt;
     dd.classList.toggle("on");
   }
 });
