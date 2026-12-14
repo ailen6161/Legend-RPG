@@ -5,7 +5,11 @@ UI 문구는 모두 **한국어**로 작성한다.
 
 ## 실행
 
-- 친구 배포용 한 파일: `python3 tools/build-single.py` → `dist/legend-rpg.html` (이미지·음악·코드 전부 포함, 약 19MB).
+- **배포 = GitHub Pages** (main 브랜치를 그대로 서비스). push하면 1~2분 뒤 링크에 반영된다.
+  **커밋 전에 항상 `python3 tools/stamp-version.py`** 를 실행한다: index.html의 js/css 주소에 내용 해시(?v=)를 붙이고 version.json을 갱신.
+  게임(js/version.js)이 3분마다 version.json을 확인해서 새 버전이면 "새로고침" 띠를 띄운다. `.nojekyll`은 지우지 않는다.
+
+- (예전 방식) 친구 배포용 한 파일: `python3 tools/build-single.py` → `dist/legend-rpg.html` (이미지·음악·코드 전부 포함, 약 19MB).
 
 - `index.html`을 브라우저로 바로 열면 된다 (`file://`에서도 동작하도록 classic `<script>`만 사용).
 - 로컬 서버가 편하면: `python3 -m http.server 8000` 또는 `npx serve .` → http://localhost:8000

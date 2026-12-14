@@ -45,14 +45,14 @@ html = (ROOT / "index.html").read_text(encoding="utf-8")
 def css_tag(m):
     css = (ROOT / m.group(1)).read_text(encoding="utf-8")
     return "<style>\n" + inline_assets(css) + "\n</style>"
-html = re.sub(r'<link rel="stylesheet" href="([^"]+)"\s*/?>', css_tag, html)
+html = re.sub(r'<link rel="stylesheet" href="([^"?]+)(?:\?v=[^"]*)?"\s*/?>', css_tag, html)
 
 # <script src="..."></script> → 인라인 (순서 유지)
 def js_tag(m):
     js = (ROOT / m.group(1)).read_text(encoding="utf-8")
     js = js.replace("</script", "<\\/script")
     return "<script>\n/* --- " + m.group(1) + " --- */\n" + inline_assets(js) + "\n</script>"
-html = re.sub(r'<script src="([^"]+)"></script>', js_tag, html)
+html = re.sub(r'<script src="([^"?]+)(?:\?v=[^"]*)?"></script>', js_tag, html)
 
 # 나머지 HTML 안의 이미지 경로
 html = inline_assets(html)

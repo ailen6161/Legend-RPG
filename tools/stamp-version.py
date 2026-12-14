@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""배포 전 버전 찍기 (GitHub Pages 캐시 문제 방지).
+index.html의 js/css 주소 뒤에 파일 내용 해시(?v=xxxxxxxx)를 붙이고,
+전체 버전을 <meta name="game-ver">와 version.json에 쓴다.
+게임은 몇 분마다 version.json을 확인해서 새 버전이 올라오면 "새로고침" 알림을 띄운다 (js/version.js).
+커밋하기 전에 실행: python3 tools/stamp-version.py"""
+import hashlib, json, re, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+idx = ROOT / "index.html"
+html = idx.read_text(encoding="utf-8")
+hs = []
+
+
+def h(path):
+    d = hashlib.md5((ROOT / path).read_bytes()).hexdigest()[:8]
+    hs.append(path + d)
+    return d
+
+
+html = re.sub(r'(<script src=")([^"?]+)(?:\?v=[^"]*)?(">)', lambda m: m.group(1) + m.group(2) + "?v=" + h(m.group(2)) + m.group(3), html)
+html = re.sub(r'(<link rel="stylesheet" href=")([^"?]+)(?:\?v=[^"]*)?(")', lambda m: m.group(1) + m.group(2) + "?v=" + h(m.group(2)) + m.group(3), html)
+# 전체 버전 = 모든 파일 해시 + index.html 본문(버전 표시 제외)
+body = re.sub(r'<meta name="game-ver" content="[^"]*" />\n?\s*', "", html)
+ver = hashlib.md5(("".join(hs) + body).encode()).hexdigest()[:10]
+if '<meta name="game-ver"' in html:
+    html = re.sub(r'<meta name="game-ver" content="[^"]*" />', '<meta name="game-ver" content="' + ver + '" />', html)
+else:
+    html = html.replace('<meta charset="utf-8" />', '<meta charset="utf-8" />\n    <meta name="game-ver" content="' + ver + '" />', 1)
+idx.write_text(html, encoding="utf-8")
+(ROOT / "version.json").write_text(json.dumps({"v": ver}) + "\n", encoding="utf-8")
+print("버전", ver)
