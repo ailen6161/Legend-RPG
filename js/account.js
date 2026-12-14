@@ -6,6 +6,8 @@
    - 표가 아직 없거나 로그인 설정이 안 돼 있으면 예전처럼 이 기기에만 저장한다(게임은 그대로 됨).
    - ACCT_REQUIRED를 true로 바꾸면 로그인해야만 시작할 수 있다. */
 var ACCT_ON = false, // 서버 설정(구글 로그인·saves 표)이 끝나면 true로 → 시작 화면에 로그인 버튼이 생긴다
+  /* 구글 클라우드에서 만든 "웹 애플리케이션" 클라이언트 ID (공개해도 되는 값). 넣으면 원탭 로그인을 쓴다 */
+  GOOGLE_CLIENT_ID = "",
   ACCT_DOMAIN = "hanilgo.cnehs.kr",
   ACCT_REQUIRED = false,
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
@@ -24,9 +26,63 @@ function acctRender() {
       '</b></div><small>기록이 학교 계정에 저장돼요</small><button id="acout">로그아웃</button>';
   } else {
     box.innerHTML =
-      '<button id="acin">🏫 학교 구글 계정으로 로그인</button>' +
+      '<div id="gbtn"></div><button id="acin">🏫 학교 구글 계정으로 로그인</button>' +
       "<small>로그인하면 다른 기기에서도 이어서 할 수 있어요</small>";
+    gisButton();
   }
+}
+/* ===== 구글 원탭: 크롬에 로그인된 계정으로 "○○(으)로 계속하기" 한 번 =====
+   accounts.google.com/gsi/client 가 띄우는 창에서 고르면 ID 토큰이 오고, 그걸 Supabase에 넘겨 로그인한다(signInWithIdToken).
+   nonce: 원래 값은 Supabase에, sha256 값은 구글에 준다(토큰 재사용 막기). */
+var gisNonce = "",
+  gisReady = false;
+function gisLoad(cb) {
+  if (!GOOGLE_CLIENT_ID) return;
+  if (window.google && google.accounts && google.accounts.id) return cb();
+  var sc = document.createElement("script");
+  sc.src = "https://accounts.google.com/gsi/client";
+  sc.async = true;
+  sc.onload = cb;
+  document.head.appendChild(sc);
+}
+async function gisInit() {
+  var raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) {
+      return ("0" + b.toString(16)).slice(-2);
+    }).join(""),
+    h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  gisNonce = raw;
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: gisCallback,
+    nonce: Array.from(new Uint8Array(h), function (b) {
+      return ("0" + b.toString(16)).slice(-2);
+    }).join(""),
+    hd: ACCT_DOMAIN,
+    auto_select: true, // 전에 고른 계정이면 저절로
+    cancel_on_tap_outside: false,
+    use_fedcm_for_prompt: true,
+    context: "signin",
+  });
+  gisReady = true;
+  gisButton();
+  if (!ACCT.user && !started) google.accounts.id.prompt();
+}
+function gisButton() {
+  var el = $("gbtn");
+  if (!el || !gisReady || ACCT.user) return;
+  el.innerHTML = "";
+  google.accounts.id.renderButton(el, { theme: "outline", size: "large", text: "continue_with", locale: "ko", width: 260 });
+  var b = $("acin");
+  if (b) b.style.display = "none"; /* 구글 버튼이 나오면 예전 버튼은 숨김 */
+}
+function gisCallback(resp) {
+  if (!resp || !resp.credential) return;
+  sbClient()
+    .auth.signInWithIdToken({ provider: "google", token: resp.credential, nonce: gisNonce })
+    .then(function (r) {
+      if (r.error) tmsg("로그인하지 못했어요: " + r.error.message, true);
+      else acctSet(r.data && r.data.session);
+    });
 }
 function acctSet(sess) {
   var u = sess && sess.user,
@@ -60,6 +116,7 @@ function acctLogin() {
 }
 function acctLogout() {
   if (started) return;
+  if (gisReady) google.accounts.id.disableAutoSelect(); /* 다음엔 저절로 로그인하지 않게 */
   if (!confirm("로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요.")) return;
   sbClient().auth.signOut();
   try {
@@ -193,4 +250,9 @@ setInterval(function () {
     else if (e.target.closest("#acout")) acctLogout();
   });
   acctRender();
+  gisLoad(function () {
+    gisInit().catch(function (e) {
+      console.warn("google one tap:", e);
+    });
+  });
 })();

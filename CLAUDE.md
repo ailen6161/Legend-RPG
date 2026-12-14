@@ -273,6 +273,9 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 
 ## 학교 구글 계정 저장 (js/account.js, tools/supabase-saves.sql)
 - 시작 화면 `#acct` "학교 구글 계정으로 로그인" → Supabase Auth Google(`hd=hanilgo.cnehs.kr`), 학교 메일이 아니면 바로 로그아웃.
+  **구글 원탭**(`GOOGLE_CLIENT_ID`를 넣으면): accounts.google.com/gsi/client로 크롬에 로그인된 계정을 "○○(으)로 계속하기"로 띄우고(`auto_select`, `hd`),
+  받은 ID 토큰을 `signInWithIdToken`(nonce: 원래 값→Supabase, sha256→구글)으로 넘긴다. 구글 버튼(`#gbtn`)이 나오면 예전 리디렉션 버튼(`#acin`)은 숨김.
+  구글 클라우드 클라이언트에 **승인된 JavaScript 원본** `https://ailen6161.github.io`가 있어야 원탭이 뜬다. 로그아웃 시 `disableAutoSelect`.
   Supabase 연결은 하나(`sbClient()`, net.js)를 로그인·멀티가 같이 쓴다(pkce, 세션 유지).
 - 시작할 때 `acctBeforeStart()`: 서버 표 `saves`(user_id 한 줄)에서 기록을 불러와 localStorage에 넣고 시작. 이 기기 기록이 더 높거나 서버에 없으면 묻는다.
   `legendrpg_owner_v1` = 이 기기 기록이 어느 계정 것인지(다른 계정 기록은 안 섞음). 로그아웃하면 이 기기 기록을 지움.
