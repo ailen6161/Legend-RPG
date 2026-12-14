@@ -135,16 +135,26 @@ function lzAim() {
   var m = lzMouth();
   return lzClamp(Math.atan2(P.y - m[1], (P.x - m[0]) * lzD.face), -1.2, 1.2);
 }
-function lzInFire(ang) {
+function lzInFire(ang, px, py) {
+  if (px === undefined) {
+    px = P.x;
+    py = P.y;
+  }
   var m = lzMouth(),
     d = lzD,
     dx = d.face * Math.cos(ang),
     dy = Math.sin(ang),
-    rx = P.x - m[0],
-    ry = P.y - m[1],
+    rx = px - m[0],
+    ry = py - m[1],
     al = rx * dx + ry * dy,
     pp = -rx * dy + ry * dx;
   return al > 20 && al < LZ_CFG.fireLen * LZ_SC + P.r && Math.abs(pp) < LZ_CFG.fireHalf * LZ_SC + P.r * 0.5;
+}
+/* 드래곤 AI의 즉발 공격: 방 안 모든 플레이어 검사 (net.js bHitAll) */
+function lzHitAll(k, test) {
+  var m = ldOf();
+  bHitAll(test, Math.round((m ? m.dmg : MT.ldr.dmg) * LZ_MUL[k]));
+  if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
 }
 function lzHit(k) {
   if (P.dead) return;
@@ -228,16 +238,18 @@ function lzStep(dt) {
     if (!A.hit && t >= A.wu) {
       A.hit = true;
       d.ring = { t: 0 };
-      if (Math.hypot(P.x - d.x, P.y - d.y) < LZ_CFG.stompR + P.r * 0.5) lzHit("stomp");
+      d.rn = (d.rn || 0) + 1;
+      lzHitAll("stomp", function (x, y) { return Math.hypot(x - d.x, y - d.y) < LZ_CFG.stompR + P.r * 0.5; }); // prettier-ignore
     }
     if (t >= A.wu + 1) lzEnd();
   } else if (k === "tail") {
     if (!A.hit && t >= A.wu + 0.15) {
       A.hit = true;
-      dx = P.x - d.x;
-      dy = P.y - d.y;
-      dist = Math.hypot(dx, dy);
-      if (dist < LZ_CFG.tailR + P.r * 0.5 && (dx * d.face) / (dist || 1) > -0.25) lzHit("tail");
+      lzHitAll("tail", function (x, y) {
+        var ex = x - d.x,
+          el = Math.hypot(ex, y - d.y);
+        return el < LZ_CFG.tailR + P.r * 0.5 && (ex * d.face) / (el || 1) > -0.25;
+      });
     }
     if (t >= A.wu + 0.9) lzEnd();
   } else if (k === "breath") {
@@ -246,7 +258,7 @@ function lzStep(dt) {
       A.tick -= dt;
       if (A.tick <= 0) {
         A.tick = 0.2;
-        if (lzInFire(A.ang)) lzHit("breath");
+        lzHitAll("breath", function (x, y) { return lzInFire(A.ang, x, y); }); // prettier-ignore
       }
     }
     if (t >= A.wu + A.dur + 0.6) lzEnd();
@@ -288,7 +300,8 @@ function lzStep(dt) {
         d.y = A.my;
         d.face = P.x >= d.x ? 1 : -1;
         d.ring = { t: 0, R: LZ_CFG.burrowR + 30 };
-        if (Math.hypot(P.x - A.mx, P.y - A.my) < LZ_CFG.burrowR + P.r * 0.5) lzHit("burrow");
+        d.rn = (d.rn || 0) + 1;
+        lzHitAll("burrow", function (x, y) { return Math.hypot(x - A.mx, y - A.my) < LZ_CFG.burrowR + P.r * 0.5; }); // prettier-ignore
       }
     } else if (A.ph === 3) {
       if (A.pt >= 0.55) {
@@ -374,7 +387,14 @@ function lzTick(dt) {
     d.dt += dt;
     return;
   }
-  var aggro = !P.dead && lzInRoom(P.x, P.y);
+  /* 방 안의 한 사람(보스 호스트)만 AI를 돌리고, 나머지는 받은 상태를 따라 그린다 */
+  bossRun(m, dt, !P.dead && !P.safe && lzInRoom(P.x, P.y), 0, 0, 0, lzAI);
+  m.x = d.x;
+  m.y = d.y;
+  m.hide = !!(d.atk && d.atk.k === "burrow" && (d.atk.ph === 1 || d.atk.ph === 2));
+}
+function lzAI(m, dt, aggro) {
+  var d = lzD;
   d.moving = false;
   d.en = d.hp < d.max * LZ_CFG.enrageAt;
   if (!aggro) {
@@ -422,9 +442,47 @@ function lzTick(dt) {
       if (d.cd <= 0) lzChoose();
     }
   }
-  m.x = d.x;
-  m.y = d.y;
-  m.hide = !!(d.atk && d.atk.k === "burrow" && (d.atk.ph === 1 || d.atk.ph === 2));
+}
+/* 멀티: 호스트가 보내는 드래곤 상태 / 받는 쪽 */
+function lzSnap() {
+  var d = lzD,
+    s = { face: d.face, en: d.en, moving: d.moving, rn: d.rn || 0, rR: d.ring ? d.ring.R || 0 : 0 };
+  if (d.atk) {
+    s.atk = {};
+    for (var k in d.atk) if (typeof d.atk[k] !== "object") s.atk[k] = d.atk[k];
+  }
+  return s;
+}
+function lzApply(s) {
+  var d = lzD;
+  if (!d) return;
+  d.face = s.face;
+  d.en = s.en;
+  d.moving = s.moving;
+  d.atk = s.atk || null;
+  if (s.rn !== (d.rn || 0)) {
+    d.rn = s.rn;
+    d.ring = s.rR ? { t: 0, R: s.rR } : { t: 0 };
+  }
+  var far = d._bx === undefined || Math.abs(d.x - s.x) + Math.abs(d.y - s.y) > 220;
+  d._bx = s.x;
+  d._by = s.y;
+  if (far) {
+    d.x = s.x;
+    d.y = s.y;
+  }
+}
+function lzMirror(dt) {
+  var d = lzD;
+  if (d._bx !== undefined) {
+    var k = Math.min(1, dt * 8);
+    d.x += (d._bx - d.x) * k;
+    d.y += (d._by - d.y) * k;
+  }
+  if (d.atk) {
+    d.atk.t = (d.atk.t || 0) + dt;
+    if (d.atk.pt !== undefined) d.atk.pt += dt;
+  }
 }
 
 /* ----- 그리기 ----- */

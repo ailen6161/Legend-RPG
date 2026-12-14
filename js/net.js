@@ -7,7 +7,7 @@
      호스트가 아닌 사람의 공격은 hit 메시지로 호스트에게 가고, 호스트가 체력·찜·피해 기록을 계산한다.
      처치하면 호스트가 kill 메시지(피해 기록 + 떨어진 아이템)를 보내고, 각자 자기 몫 보상을 받는다.
    - 보스: 패턴이 복잡해서 각자 화면에서 따로 움직이고(자기를 쫓아옴), 체력·찜·처치만 호스트 기준으로 맞춘다.
-   - 보스 졸개(nor:1)는 각자 따로 (동기화 안 함). */
+   - 보스 졸개(skmin·gbmin, sync:1)는 보스 호스트가 소환하고 일반 몬스터처럼 맞춘다. */
 var SB_URL = "https://skhkywvonaewrwyksjej.supabase.co",
   SB_KEY = "sb_publishable_ie7gdMDoDLnv1Bhl0nzOmA_dA0r5YiW", // 공개용 키 (브라우저에 넣는 용도)
   NET_CH = "legend-world-v1";
@@ -26,7 +26,7 @@ var netSb = null,
   NET_NEAR = 360, // 구역 근처 판정 여유
   NET_TICK = 350, // 묶음 메시지 간격(ms). 무료 요금제는 초당 100메시지(받는 사람 수만큼 곱해짐)라 자주 보내면 끊긴다
   netTickT = 0,
-  netQ = { h: {}, u: [], s: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)
+  netQ = { h: {}, u: [], s: [], bh: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)·보스 투사체(bh)
   netJoinT = Date.now(),
   BEP = {}, // 보스 종류별 등장 번호(처치할 때마다 +1). 피해 합계는 같은 번호끼리만 더한다
   netBdT = {}; // 보스별로 마지막에 보낸 내 피해 합계
@@ -220,7 +220,7 @@ function netPartyDrop(id) {
 /* ---------- 몬스터 id · 구역 호스트 ---------- */
 function netSynced(m) {
   var t = MT[m.type];
-  return t && !t.nor;
+  return t && (!t.nor || t.sync); /* 보스 졸개(sync:1)는 일반 몬스터처럼 맞춘다 */
 }
 function netGroup(m) {
   return MT[m.type].z;
@@ -242,7 +242,12 @@ function netCalcHosts() {
     netHosts[gk] = best || MY_ID;
   });
 }
+var NET_BROOM = { lk: "lich", gb: "gbk" }; /* 보스방 졸개 구역 → 보스 (졸개 호스트 = 보스 호스트) */
 function netHostOf(gk) {
+  if (NET.online && NET_BROOM[gk]) {
+    var bm = bossOf(NET_BROOM[gk]);
+    if (bm) return bossHostId(bm);
+  }
   return (NET.online && netHosts[gk]) || MY_ID;
 }
 function netIsHost(m) {
@@ -279,18 +284,16 @@ spawn = function (type) {
 
 /* ---------- 몬스터 공격의 대상 (호스트가 계산) ---------- */
 /* 구역 안에서 가장 가까운 플레이어. 나(P) 또는 others의 원격 플레이어 */
-/* 누가 찜한(m.own) 몬스터는 그 파티원만 노린다. 다른 파티는 못 때리니 공격도 안 받게. 아무도 없으면 null */
+/* 아무도 없으면 null */
 function netTarget(m, pin, d) {
-  var mine = !m.own || m.own === partyKey();
-  if (!NET.online) return pin && mine ? P : null;
+  if (!NET.online) return pin ? P : null;
   var z = m.z,
-    best = pin && mine ? P : null,
-    bd = pin && mine ? d : 1e9,
+    best = pin ? P : null,
+    bd = pin ? d : 1e9,
     now = performance.now();
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (o.dead || o.safe || now - o.last > 3000) return;
-    if (m.own && (o.pk || o.id) !== m.own) return;
     var ox = netPX(o),
       oy = netPY(o);
     if (!(ox > z.x && ox < z.x + z.w && oy > z.y && oy < z.y + z.h)) return;
@@ -356,7 +359,6 @@ function netRemoteHit(m, dmg) {
   q.dmg += dmg;
   /* 바로 보이게: 체력 미리 깎기(스냅샷이 오면 맞춰짐) */
   m.hp = Math.max(1, m.hp - dmg);
-  if (!m.own) m.own = partyKey();
   m.flash = 0.12;
   fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
   var ha = Math.atan2(m.y - P.y, m.x - P.x),
@@ -428,6 +430,7 @@ var NETH = {
     (d.s || []).forEach(function (sh) {
       NETH.shot(f, n, sh);
     });
+    if (d.bs || d.bh) bossRecv(f, d);
     if (d.bd)
       Object.keys(d.bd).forEach(function (type) {
         netBossDmg(f, type, d.bd[type][0] | 0, d.bd[type][1]);
@@ -495,7 +498,6 @@ var NETH = {
     /* 보스는 각자 화면에서 따로 움직이니(잠복 등) 호스트 쪽 숨음 상태로는 막지 않는다 */
     /* 보낸 사람이 호스트라고 본 사람(to)이 처리한다 → 호스트가 바뀌는 순간에도 공격이 버려지지 않는다 */
     if (!m || m.dead || MT[m.type].boss || m.hide || (d.to ? d.to !== MY_ID : !netIsHost(m))) return;
-    if (m.own && m.own !== d.pt) return;
     var dmg = Math.max(0, Math.min(99999, d.dmg | 0));
     m.hp -= dmg;
     lootOnHit(m, dmg, f, d.pt);
@@ -608,7 +610,7 @@ function netTick(dt) {
   netTickT = now;
   var any = Object.keys(NET.players).length > 0;
   if (!any) {
-    netQ = { h: {}, u: [], s: [] };
+    netQ = { h: {}, u: [], s: [], bh: [] };
     return;
   }
   var b = {},
@@ -679,10 +681,11 @@ function netTick(dt) {
     netBdT[m.type] = { v: tot, t: now };
     (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot];
   });
+  bossPack(b);
   if (Object.keys(netQ.h).length) b.h = netQ.h;
   if (netQ.u.length) b.u = netQ.u;
   if (netQ.s.length) b.s = netQ.s;
-  netQ = { h: {}, u: [], s: [] };
+  netQ = { h: {}, u: [], s: [], bh: [] };
   if (Object.keys(b).length) {
     NET.count = (NET.count || 0) + 1;
     NET.send("t", b);
@@ -744,5 +747,225 @@ function netDrawOthers() {
       R("#0008", o.dx - 15, o.dy + 16, 30, 4);
       R("#5fd35a", o.dx - 15, o.dy + 16, 30 * Math.max(0, Math.min(1, o.hp / o.max)), 4);
     }
+  });
+}
+
+/* =====================================================================
+   보스 함께 보기: 보스방 안에 있는 사람 중 id가 가장 작은 사람("보스 호스트")만 보스 AI를 돌린다.
+   - 호스트는 방 안에서 보스와 가장 가까운 플레이어(원격 포함)를 노린다. AI는 P를 보고 움직이므로
+     AI를 부르는 동안만 P의 위치를 그 플레이어로 잠깐 바꿔 끼운다(BOSSCTX).
+   - AI 안의 즉발 범위 공격은 bHitAll로: 진짜 내 캐릭터 + 방 안의 원격 플레이어 모두 검사.
+   - AI가 새로 만든 투사체·장판(BHZ 목록)은 묶음의 bh로 보내고, 다른 사람은 그대로 받아 자기 화면에서 맞는지 판정.
+   - 보스 몸 상태(위치·패턴·타이머)는 묶음의 bs로 보내고, 다른 사람은 따라 그리기만 한다(bossMirrorStep).
+   ===================================================================== */
+var BOSSCTX = null;
+/* 투사체·장판 배열: 이름 → [보스 종류, 배열 가져오기] */
+var BHZ = {
+  skB: ["sking", function () { return skB; }],
+  skTr: ["sking", function () { return skTr; }],
+  lkS: ["lich", function () { return lkS; }],
+  lkE: ["lich", function () { return lkE; }],
+  lkRings: ["lich", function () { return lkRings; }],
+  gbAxes: ["gbk", function () { return gbAxes; }],
+  gbWaves: ["gbk", function () { return gbWaves; }],
+  gw: ["boss", function () { return gw; }],
+  quakes: ["boss", function () { return quakes; }],
+  lzB: ["ldr", function () { return lzD ? lzD.blasts : null; }],
+}; // prettier-ignore
+var BS_SKIP = { hp: 1, max: 1, dmgBy: 1, nid: 1, z: 1, type: 1, name: 1, lv: 1, xp: 1, g: 1, dmg: 1, sp: 1, ad: 1, th: 1, r: 1, dead: 1, flash: 1, own: 1, ownT: 1, idleT: 1, tx: 1, ty: 1, snapT: 1, ghost: 1 }; // prettier-ignore
+
+function bossInRoom(m, x, y) {
+  if (m.type === "ldr") return lzInRoom(x, y);
+  var z = m.z;
+  return x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
+}
+/* 이 보스를 움직일 사람: 방 안 플레이어 중 id가 가장 작은 사람 (아무도 없으면 나) */
+function bossHostId(m) {
+  if (!NET.online) return MY_ID;
+  var best = !P.dead && bossInRoom(m, P.x, P.y) ? MY_ID : null,
+    now = performance.now();
+  for (var id in others) {
+    var o = others[id];
+    if (o.dead || now - o.last > 4000 || !bossInRoom(m, netPX(o), netPY(o))) continue;
+    if (!best || id < best) best = id;
+  }
+  return best || MY_ID;
+}
+/* 즉발 범위 공격: test(x, y)가 참인 모든 플레이어에게 피해 (kb = [dx, dy, 횟수] 밀쳐내기) */
+function bHitAll(test, dmg, slow, kb, once) {
+  var R = BOSSCTX ? BOSSCTX.real : P;
+  if (!R.dead && !R.safe && !(once && once[MY_ID]) && test(R.x, R.y)) {
+    if (once) once[MY_ID] = 1;
+    if (BOSSCTX) BOSSCTX.pend.push([dmg, slow || 0, kb || null]);
+    else bHitMe(dmg, slow, kb);
+  }
+  if (!NET.online) return;
+  var now = performance.now();
+  for (var id in others) {
+    var o = others[id];
+    if (o.dead || o.safe || now - o.last > 3000 || (once && once[id])) continue;
+    if (test(netPX(o), netPY(o))) {
+      if (once) once[id] = 1;
+      netHurt(o, dmg, slow || 0);
+    }
+  }
+}
+function bHitMe(dmg, slow, kb) {
+  hurt(dmg);
+  if (slow && !P.dead) applySlow(slow);
+  if (kb && !P.dead) for (var k = 0; k < kb[2]; k++) move(P, kb[0], kb[1]);
+}
+/* 보스 AI 한 번: 호스트면 목표를 골라 AI 실행, 아니면 받은 상태를 따라감 */
+function bossRun(m, dt, pin, d, dx, dy, ai) {
+  if (bossHostId(m) !== MY_ID) {
+    if (m.type === "ldr") lzMirror(dt);
+    else bossMirrorStep(m, dt);
+    return;
+  }
+  var T = pin ? P : null,
+    bd = pin ? d : 1e9,
+    now = performance.now();
+  if (NET.online)
+    for (var id in others) {
+      var o = others[id];
+      if (o.dead || o.safe || now - o.last > 3000) continue;
+      var ox = netPX(o),
+        oy = netPY(o);
+      if (!bossInRoom(m, ox, oy)) continue;
+      var od = Math.hypot(ox - m.x, oy - m.y);
+      if (od < bd) {
+        bd = od;
+        T = { x: ox, y: oy };
+      }
+    }
+  var real = { x: P.x, y: P.y, dead: P.dead, safe: P.safe };
+  BOSSCTX = { real: real, pend: [] };
+  var swap = T && T !== P;
+  if (swap) {
+    P.x = T.x;
+    P.y = T.y;
+    P.dead = false;
+    P.safe = false;
+    pin = true;
+    dx = T.x - m.x;
+    dy = T.y - m.y;
+    d = Math.hypot(dx, dy) || 1;
+  }
+  try {
+    ai(m, dt, pin, d, dx, dy);
+  } finally {
+    if (swap) {
+      P.x = real.x;
+      P.y = real.y;
+      P.dead = real.dead;
+      P.safe = real.safe;
+    }
+    var pend = BOSSCTX.pend;
+    BOSSCTX = null;
+    pend.forEach(function (h) {
+      if (!P.dead) bHitMe(h[0], h[1], h[2]);
+    });
+  }
+  bossScanHz(m.type);
+}
+/* 호스트: AI가 새로 만든 투사체·장판을 다음 묶음에 싣는다 */
+function bossScanHz(type) {
+  for (var nm in BHZ) {
+    if (BHZ[nm][0] !== type) continue;
+    var arr = BHZ[nm][1]();
+    if (!arr) continue;
+    for (var i = 0; i < arr.length; i++) {
+      var o = arr[i];
+      if (o._s) continue;
+      o._s = 1;
+      if (NET.online) netQ.bh.push([nm, o]);
+    }
+  }
+}
+/* 호스트가 아닌 사람: 위치는 받은 값 쪽으로 부드럽게, 패턴 타이머는 계속 흐르게 */
+function bossMirrorStep(m, dt) {
+  if (m._bx !== undefined) {
+    if (performance.now() - (m._bT || 0) < 600) {
+      m._bx += (m.vx || 0) * dt;
+      m._by += (m.vy || 0) * dt;
+    }
+    var k = Math.min(1, dt * 10);
+    m.x += (m._bx - m.x) * k;
+    m.y += (m._by - m.y) * k;
+  }
+  if (m.tm > 0) m.tm -= dt;
+}
+function bossSnap(m) {
+  var o = {};
+  for (var k in m) {
+    if (BS_SKIP[k] || k.charAt(0) === "_") continue;
+    var v = m[k],
+      t = typeof v;
+    if (t === "number") o[k] = Math.round(v * 100) / 100;
+    else if (t === "boolean" || (t === "string" && v.length < 24)) o[k] = v;
+  }
+  return o;
+}
+function bossApply(m, s) {
+  for (var k in s) {
+    if (BS_SKIP[k]) continue;
+    if (k === "x" || k === "y") continue;
+    m[k] = s[k];
+  }
+  var far = m._bx === undefined || Math.abs(m.x - s.x) + Math.abs(m.y - s.y) > 220;
+  m._bx = s.x;
+  m._by = s.y;
+  m._bT = performance.now();
+  if (far) {
+    m.x = s.x;
+    m.y = s.y;
+  }
+}
+function bossOf(type) {
+  for (var i = 0; i < mobs.length; i++) if (mobs[i].type === type && !mobs[i].dead) return mobs[i];
+  return null;
+}
+/* 묶음에 실을 보스 상태 (내가 호스트이고 방에 다른 사람이 있을 때만) */
+function bossPack(b) {
+  var now = performance.now();
+  mobs.forEach(function (m) {
+    if (!MT[m.type].boss || m.dead || bossHostId(m) !== MY_ID) return;
+    var someone = false;
+    for (var id in others) {
+      var o = others[id];
+      if (now - o.last < 4000 && bossInRoom(m, netPX(o), netPY(o))) someone = true;
+    }
+    if (!someone) return;
+    var s = m.type === "ldr" ? lzSnap() : bossSnap(m);
+    s.x = Math.round(m.x);
+    s.y = Math.round(m.y);
+    (b.bs = b.bs || {})[m.type] = s;
+  });
+  if (netQ.bh.length) {
+    b.bh = netQ.bh.map(function (e) {
+      var c = {};
+      for (var k in e[1]) if (k !== "_s") c[k] = e[1][k];
+      return [e[0], c];
+    });
+  }
+}
+function bossRecv(f, d) {
+  if (d.bs)
+    Object.keys(d.bs).forEach(function (type) {
+      var m = bossOf(type);
+      if (!m || bossHostId(m) !== f) return;
+      if (type === "ldr") lzApply(d.bs[type]);
+      else bossApply(m, d.bs[type]);
+    });
+  (d.bh || []).forEach(function (e) {
+    var hz = BHZ[e[0]];
+    if (!hz) return;
+    var m = bossOf(hz[0]);
+    if (!m || bossHostId(m) !== f) return;
+    var arr = hz[1]();
+    if (!arr) return;
+    var o = e[1];
+    o._s = 1;
+    arr.push(o);
   });
 }

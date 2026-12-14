@@ -249,8 +249,7 @@ function skAI(m, dt, pin, d, dx, dy) {
       R = en ? 102 : 96;
       rings.push({ x: m.x, y: m.y + 10, r: R, t: 0.5, T: 0.5, c: "200,120,255" });
       shk = Math.max(shk, 11);
-      if (!P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, R * 0.88, R * 0.55 * 0.88))
-        hurt(Math.round(m.dmg * 1.3));
+      bHitAll(function (x, y) { return inEll(x, y + 12, m.x, m.y + 10, R * 0.88, R * 0.55 * 0.88); }, Math.round(m.dmg * 1.3)); // prettier-ignore
       skSplash(m.x, m.y, 14);
       skSet(m, "j2", 0.32);
     }
@@ -269,7 +268,7 @@ function skAI(m, dt, pin, d, dx, dy) {
     if (p < 0.65) skAim(m);
     m.fc = m.ddx < 0 ? -1 : 1;
     if (m.tm <= 0) {
-      m.hitP = false;
+      m.hitL = {};
       skSet(m, "d1", 0.9);
     }
   } else if (st === "d1") {
@@ -291,15 +290,18 @@ function skAI(m, dt, pin, d, dx, dy) {
         s: rnd(0.45, 0.8),
       });
     }
-    var rx = P.x - m.x,
-      ry = P.y - m.y,
-      al = rx * m.ddx + ry * m.ddy,
-      pp = ry * m.ddx - rx * m.ddy;
-    if (!m.hitP && !P.dead && Math.abs(al) < 52 && Math.abs(pp) < 24) {
-      m.hitP = true;
-      hurt(m.dmg);
-      if (!P.dead) for (var k = 0; k < 6; k++) move(P, m.ddx * 8, m.ddy * 8);
-    }
+    /* 돌진 몸통: 돌진 방향 기준 직사각형 (한 번 돌진에 한 사람당 한 번) */
+    bHitAll(
+      function (x, y) {
+        var rx = x - m.x,
+          ry = y - m.y;
+        return Math.abs(rx * m.ddx + ry * m.ddy) < 52 && Math.abs(ry * m.ddx - rx * m.ddy) < 24;
+      },
+      m.dmg,
+      0,
+      [m.ddx * 8, m.ddy * 8, 6],
+      (m.hitL = m.hitL || {}),
+    );
     var wall = mvd < sp * dt * 0.35;
     if (m.tm <= 0 || wall) {
       if (wall) {
@@ -340,8 +342,7 @@ function skAI(m, dt, pin, d, dx, dy) {
       R = en ? 88 : 84;
       rings.push({ x: m.x, y: m.y + 10, r: R, t: 0.45, T: 0.45, c: "200,120,255" });
       shk = Math.max(shk, 10);
-      if (!P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, R * 0.88, R * 0.6 * 0.88))
-        hurt(Math.round(m.dmg * 1.5));
+      bHitAll(function (x, y) { return inEll(x, y + 12, m.x, m.y + 10, R * 0.88, R * 0.6 * 0.88); }, Math.round(m.dmg * 1.5)); // prettier-ignore
       skSplash(m.x, m.y, 12);
       for (var j = 0; j < 10; j++) skDust(m.x + rnd(-50, 50), m.y + 12);
       skSet(m, "b3", 0.42);

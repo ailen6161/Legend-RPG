@@ -315,7 +315,7 @@ function gbAI(m, dt, pin, d, dx, dy) {
         T: 0.45,
         R: 60,
       });
-      if (!P.dead && gbInCone(m, P.x, P.y + 8)) hurt(Math.round(m.dmg * 1.3));
+      bHitAll(function (x, y) { return gbInCone(m, x, y + 8); }, Math.round(m.dmg * 1.3)); // prettier-ignore
     }
   } else if (st === "c1") {
     if (m.tm <= 0) {
@@ -343,12 +343,17 @@ function gbAI(m, dt, pin, d, dx, dy) {
     var moved = Math.hypot(m.x - ox, m.y - oy);
     m.dd -= moved;
     if (Math.random() < 0.6) gbDust.push({ x: m.x - Math.cos(m.ca) * 20, y: m.y + 12, t: 0.4, T: 0.4, R: 16 });
-    if (!m.hitP && !P.dead && Math.hypot(P.x - m.x, (P.y - m.y) / 0.8) < m.r + P.r + 18) {
-      m.hitP = true;
-      hurt(Math.round(m.dmg * 1.4));
-      move(P, Math.cos(m.ca) * 46, Math.sin(m.ca) * 46);
-      shk = Math.max(shk, 7);
-    }
+    if (!m.hitP) m.hitL = {};
+    m.hitP = true;
+    bHitAll(
+      function (x, y) {
+        return Math.hypot(x - m.x, (y - m.y) / 0.8) < m.r + P.r + 18;
+      },
+      Math.round(m.dmg * 1.4),
+      0,
+      [Math.cos(m.ca) * 46, Math.sin(m.ca) * 46, 1],
+      m.hitL,
+    );
     if (m.dd <= 0 || moved < v * 0.3 || m.tm <= 0) {
       shk = Math.max(shk, 5);
       gbDust.push({ x: m.x, y: m.y + 10, t: 0.5, T: 0.5, R: 50 });
@@ -363,10 +368,7 @@ function gbAI(m, dt, pin, d, dx, dy) {
       m.done = true;
       shk = Math.max(shk, 9);
       for (var k = 0; k < 3; k++) gbWaves.push({ x: m.x, y: m.y - 40, t: -k * 0.16, T: 0.75 });
-      if (!P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, GB_RR, GB_RR * 0.6)) {
-        hurt(Math.round(m.dmg * 0.7));
-        if (!P.dead) applySlow(2.5);
-      }
+      bHitAll(function (x, y) { return inEll(x, y + 12, m.x, m.y + 10, GB_RR, GB_RR * 0.6); }, Math.round(m.dmg * 0.7), 2.5); // prettier-ignore
       gbSummon(m);
     }
   } else if (st === "a0") {

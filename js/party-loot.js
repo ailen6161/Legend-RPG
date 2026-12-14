@@ -1,9 +1,8 @@
 "use strict";
-/* ===== 파티 · 몬스터 소유권 · 피해 비율 보상 · 바닥 드랍(F 줍기) =====
-   - 몬스터를 처음 때린 사람의 파티(혼자면 자기 자신)가 그 몬스터를 "찜"한다(m.own).
-     다른 파티는 그 몬스터를 때릴 수 없고 보상도 없다. 20초(보스 60초) 동안 아무도 안 때리면 찜이 풀리고 체력이 다시 찬다.
-   - 처치 보상(경험치·골드)은 찜한 파티 안에서 입힌 피해 비율(m.dmgBy)대로 나눈다.
-   - 아이템은 바닥에 떨어지고 F(모바일은 줍기 버튼)로 줍는다. 찜한 파티원만 주울 수 있고 2분 뒤 사라진다.
+/* ===== 파티 · 피해 비율 보상 · 바닥 드랍(F 줍기) =====
+   - 찜(소유권)은 없다: 누구나 어떤 몬스터든 때릴 수 있다. 안전지대 안에서는 몬스터를 때릴 수 없다.
+   - 처치 보상(경험치·골드)은 때린 사람 모두가 입힌 피해 비율(m.dmgBy)대로 나눈다.
+   - 아이템은 피해를 가장 많이 준 한 사람(lootTop)만 주울 수 있다. 바닥에 떨어지고 F(모바일은 줍기 버튼)로 줍고 2분 뒤 사라진다.
    - 멀티 서버(NET)가 붙기 전까지 파티는 나 혼자. NET.* 는 서버 연결 시 채울 자리. */
 
 /* 내 고유 id (저장) */
@@ -40,27 +39,30 @@ var NET = {
 };
 
 var LOOT_R = 44, // 줍기 거리
-  LOOT_LIFE = 120, // 바닥에 남는 시간(초)
-  OWN_RESET = 20; // 찜 풀리는 시간(초)
+  LOOT_LIFE = 120; // 바닥에 남는 시간(초)
 var loot = [],
   lootSeq = 0;
 
 /* hitMob 맨 앞에서 부름. false면 이 공격은 무시 */
 function lootCanHit(m) {
-  if (MT[m.type] && MT[m.type].boss) return true; /* 보스는 찜 없음: 누구나 때릴 수 있다 */
-  if (m.own && m.own !== partyKey()) {
-    if (!m._nmT || performance.now() - m._nmT > 900) {
-      m._nmT = performance.now();
-      fx.push({ x: m.x, y: m.y - 30, t: 0.9, s: "다른 플레이어의 몬스터", c: "#ff9a8a" });
-    }
-    return false;
-  }
+  if (P.safe) return false; /* 안전지대 안에서는 몬스터를 때릴 수 없다 (날아가던 화살 등도) */
   return true;
+}
+/* 피해를 가장 많이 준 사람 id (아이템 주인). 같으면 id가 작은 쪽 — 모든 화면에서 같은 답 */
+function lootTop(m) {
+  var b = m.dmgBy || {},
+    best = null,
+    bv = -1;
+  for (var k in b)
+    if (b[k] > bv || (b[k] === bv && k < best)) {
+      bv = b[k];
+      best = k;
+    }
+  return best || MY_ID;
 }
 /* hitMob에서 피해를 준 직후 부름 */
 function lootOnHit(m, dmg, pid, pt) {
   pid = pid || MY_ID;
-  if (!m.own) m.own = pt || partyKey();
   if (!m.dmgBy) m.dmgBy = {};
   var real = Math.max(0, Math.min(dmg, m.hp + dmg)); // 남은 체력보다 많이 준 몫은 빼고
   m.dmgBy[pid] = (m.dmgBy[pid] || 0) + real;
@@ -114,7 +116,7 @@ function dropLoot(m, id, i) {
     x = m.x;
     y = m.y + 8;
   }
-  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: m.own || partyKey(), d: i * 0.08 });
+  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: lootTop(m), d: i * 0.08 });
 }
 /* 가장 가까운 주울 수 있는 아이템 */
 function lootNear() {
@@ -122,7 +124,7 @@ function lootNear() {
     bd = LOOT_R;
   for (var i = 0; i < loot.length; i++) {
     var l = loot[i];
-    if (l.t < 0.45 + l.d || l.own !== partyKey()) continue;
+    if (l.t < 0.45 + l.d || l.own !== MY_ID) continue;
     var d = Math.hypot(l.x - P.x, l.y - (P.y + 8));
     if (d < bd) {
       bd = d;
@@ -148,17 +150,6 @@ function lootTick(dt) {
     loot[i].t += dt;
     if (loot[i].t > LOOT_LIFE) loot.splice(i, 1);
   }
-  /* 찜 풀기: 20초 동안 안 맞으면 찜 해제 + 체력 회복 */
-  for (i = 0; i < mobs.length; i++) {
-    var m = mobs[i];
-    if (!m.own || m.dead || MT[m.type].boss || !netIsHost(m)) continue; /* 멀티: 찜 해제는 호스트가 */
-    m.ownT = (m.ownT || 0) + dt;
-    if (m.ownT > (MT[m.type].boss ? 60 : OWN_RESET)) {
-      m.own = null;
-      m.dmgBy = null;
-      m.hp = m.max;
-    }
-  }
   var b = $("pkbtn"),
     on = !!lootNear();
   if (b && b._on !== on) {
@@ -181,7 +172,7 @@ function drawLoot() {
       x = l.sx + (l.x - l.sx) * p,
       y = l.sy + (l.y - l.sy) * p - Math.sin(p * Math.PI) * 26,
       bob = p >= 1 ? Math.sin(t * 3 + l.k) * 2 : 0,
-      mine = l.own === partyKey(),
+      mine = l.own === MY_ID,
       fade = l.t > LOOT_LIFE - 10 ? (Math.floor(t * 6) % 2 ? 0.45 : 1) : 1,
       col = FXC[it.r] || "#fff";
     g.save();

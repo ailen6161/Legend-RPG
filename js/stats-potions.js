@@ -139,8 +139,9 @@ function recalc() {
   if (P.hp > P.max) P.hp = P.max;
   if (P.mp > P.mm) P.mp = P.mm;
 }
+var ASS_SPD = 1.15; /* 암살자 패시브: 이동 속도 +15% */
 function spdMul() {
-  return 1 + 0.003 * P.st.spd;
+  return (1 + 0.003 * P.st.spd) * (P.job === "ass" ? ASS_SPD : 1);
 }
 function regenRate() {
   return 0.02 + 0.0003 * P.st.reg;
@@ -190,6 +191,7 @@ function statAdd(k, n) {
   P.hp = Math.min(P.hp, P.max);
   P.mp = Math.min(P.mp, P.mm);
   renderStat();
+  saveNow(true); /* 찍자마자 저장 (5초 안에 새로고침해도 남게) */
 }
 function statVal(k) {
   var v = P.st[k];
@@ -277,6 +279,7 @@ $("stbody").addEventListener("click", function (e) {
     P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
     recalc();
     renderStat();
+    saveNow(true);
     return;
   }
   var k = b.getAttribute("data-s");

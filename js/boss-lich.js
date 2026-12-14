@@ -238,8 +238,7 @@ function lkAI(m, dt, pin, d, dx, dy) {
       R = en ? 185 : 165;
       lkRings.push({ x: m.x, y: m.y + 8, t: 0.5, T: 0.5, R: R, big: 1 });
       shk = Math.max(shk, 9);
-      if (!P.dead && inEll(P.x, P.y + 12, m.x, m.y + 8, R * 0.9, R * 0.55 * 0.9))
-        hurt(Math.round(m.dmg * 1.4));
+      bHitAll(function (x, y) { return inEll(x, y + 12, m.x, m.y + 8, R * 0.9, R * 0.55 * 0.9); }, Math.round(m.dmg * 1.4)); // prettier-ignore
       if (en) lkSet(m, "c2", 0.75);
       else lkSet(m, "c3", 0.55);
     }
@@ -249,12 +248,12 @@ function lkAI(m, dt, pin, d, dx, dy) {
         R2 = 300;
       lkRings.push({ x: m.x, y: m.y + 8, t: 0.5, T: 0.5, R: R2, big: 1 });
       shk = Math.max(shk, 9);
-      if (
-        !P.dead &&
-        inEll(P.x, P.y + 12, m.x, m.y + 8, R2 * 0.95, R2 * 0.55 * 0.95) &&
-        !inEll(P.x, P.y + 12, m.x, m.y + 8, R1 * 1.05, R1 * 0.55 * 1.05)
-      )
-        hurt(Math.round(m.dmg * 1.2));
+      bHitAll(
+        function (x, y) {
+          return inEll(x, y + 12, m.x, m.y + 8, R2 * 0.95, R2 * 0.55 * 0.95) && !inEll(x, y + 12, m.x, m.y + 8, R1 * 1.05, R1 * 0.55 * 1.05);
+        },
+        Math.round(m.dmg * 1.2),
+      );
       lkSet(m, "c3", 0.55);
     }
   }

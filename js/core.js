@@ -299,7 +299,7 @@ var SZ = {
   e: { x: 4990, y: 40, w: 740, h: 752 },
 };
 // prettier-ignore
-var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:40000,g:10000,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:15000,xp:16000,g:2650,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:24000,g:4000,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:5400,xp:16000,g:2650,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1}};
+var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:40000,g:10000,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:15000,xp:16000,g:2650,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:24000,g:4000,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1,sync:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:5400,xp:16000,g:2650,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1,sync:1}};
 var SKX = 1390,
   SKY = 420,
   LKX = 3248,
@@ -871,7 +871,7 @@ var HI = {
 };
 var GN = ["", "일반", "희귀", "초희귀", "영웅", "전설"];
 // prettier-ignore
-var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 가장 강해요 · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 피해와 속도 모두 보통'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 대신 피해가 낮아요'},ass:{n:'암살자',s:'그림자 이동',d:'짧게 순간이동 후 다음 두 번의 공격이 2배',ic:'fx_shadow',p:'🗡 피해가 높고 빠르게 때려요 · 대신 공격 범위가 짧아 바짝 붙어야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빨라요 · 대신 한 방 피해가 낮아요'}};
+var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 가장 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 피해와 속도 모두 보통'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져 꿰뚫어요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 피해가 높고 빠르게 때려요 · 이동 속도 +15% (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빨라요 · 대신 한 방 피해가 낮아요'}};
 var WN = {
   war: ["녹슨 검", "강철 검", "흑철 톱날검", "독사 송곳니 검", "심연의 불꽃검"],
   arc: ["사냥꾼의 활", "보강된 활", "은빛 수정 활", "푸른 날개 활", "황금 용의 활"],
@@ -1085,8 +1085,8 @@ function healMul() {
 /* 보스는 5명이 나눠 먹을 만큼(5번) 굴린다. 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
 function rollDrops(m) {
   if (m.type === "skmin" || m.type === "gbmin") return;
-  /* 보스: 5인 기준 5번 → 내 피해 비율만큼 (최소 1번, 혼자면 5번) */
-  var rolls = MT[m.type].boss ? Math.max(1, Math.round(5 * lootShare(m))) : 1,
+  /* 보스: 5번 굴림 (피해 1등만 굴린다, mobDie) */
+  var rolls = MT[m.type].boss ? 5 : 1,
     c = { n: 0 };
   for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
 }
@@ -1465,7 +1465,7 @@ function move(o, dx, dy, mb) {
 }
 function hitMob(m, dmg, kb) {
   if (m.hide || m.dead) return;
-  if (!lootCanHit(m)) return; /* 다른 파티가 찜한 몬스터 (party-loot.js) */
+  if (!lootCanHit(m)) return; /* 안전지대 안에서는 못 때림 (party-loot.js) */
   if (MT[m.type].boss) bossLocalHit(m, dmg); /* 보스: 각자 입힌 피해 합계를 나눠 갖고 체력 = 최대 - 합계 (net.js) */
   else {
     if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
@@ -1514,7 +1514,7 @@ function mobDie(m, ext) {
       loot.push({ k: l.k, id: l.id, x: l.x, y: l.y, sx: m.x, sy: m.y, t: 0, own: l.own, d: l.d || 0 });
     });
   else if (isBoss) {
-    if (mine) rollDrops(m); /* 보스 아이템은 피해를 준 사람마다 자기 화면에서 따로 굴린다 */
+    if (lootTop(m) === MY_ID) rollDrops(m); /* 보스 아이템은 피해를 가장 많이 준 사람만 (자기 화면에서 굴림) */
   } else {
     rollDrops(m);
     netKillSend(m, loot.slice(n0));
@@ -1577,8 +1577,16 @@ function mobBR(m) {
   var t = MT[m.type];
   return Math.max(m.r || 12, (t && t.th ? t.th : 24) * 0.32);
 }
+function safeNo() {
+  if (!P.safe) return false;
+  if (!safeNo.t || performance.now() - safeNo.t > 900) {
+    safeNo.t = performance.now();
+    fx.push({ x: P.x, y: P.y - 34, t: 0.9, s: "안전지대에서는 공격할 수 없어요", c: "#9fe8ff" });
+  }
+  return true;
+}
 function attack() {
-  if (P.dead || P.cd > 0) return;
+  if (P.dead || P.cd > 0 || safeNo()) return;
   var C = clsOf();
   P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1);
   var R = C.R,
@@ -1696,6 +1704,7 @@ function magCast() {
 }
 function skill() {
   if (!P.job || P.dead || P.sk > 0) return;
+  if (P.job !== "hea" && safeNo()) return; /* 힐러 회복은 안전지대에서도 (공격 부분은 lootCanHit이 막음) */
   var cost = skCost();
   if (P.mp < cost) {
     fx.push({ x: P.x, y: P.y - 30, t: 1, s: "마나 부족", c: "#8fb4ff" });
@@ -1735,17 +1744,15 @@ function skill() {
   } else if (j === "hea") {
     healAura();
   } else {
-    var ox = P.x,
-      oy = P.y;
-    for (var s = 0; s < 55; s++) {
-      if (blocked(P.x + fxv * 2, P.y + fyv * 2, P.r)) break;
-      P.x += fxv * 2;
-      P.y += fyv * 2;
+    /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
+    var dd = Math.round(baseDmg() * 1.5),
+      a1 = Math.atan2(fyv, fxv);
+    for (var di = 0; di < ASS_KN; di++) {
+      var da = a1 + (di / ASS_KN) * 6.283;
+      parr.push({ x: P.x, y: P.y - 6, vx: Math.cos(da) * 400, vy: Math.sin(da) * 400, t: 0.55, d: dd, dg: 1, hs: [] });
     }
-    P.crit = 2;
-    sfx.push({ k: "fx_shadow", x: ox, y: oy, t: 0.4, T: 0.4, a: Math.atan2(fyv, fxv), sc: 1 });
-    sfx.push({ k: "fx_dbl", x: P.x, y: P.y - 8, t: 0.5, T: 0.5, sc: 1 });
-    fx.push({ x: P.x, y: P.y - 30, t: 1, s: "다음 2회 공격 2배!", c: "#d6a3ff" });
+    sfx.push({ k: "fx_shadow", x: P.x, y: P.y, t: 0.35, T: 0.35, a: a1, sc: 0.9 });
+    rings.push({ x: P.x, y: P.y + 6, r: 60, t: 0.3, T: 0.3, c: "214,163,255" });
   }
   mobs = mobs.filter(function (m) {
     return !m.dead;
@@ -1790,6 +1797,13 @@ function tickPlayer(dt) {
         !m.hide &&
         (BHB[m.type] ? bHit(m, a.x, a.y, 4) : Math.hypot(m.x - a.x, m.y - a.y) < m.r + 6)
       ) {
+        if (a.hs) {
+          /* 꿰뚫는 단검: 같은 적은 한 번만 */
+          if (a.hs.indexOf(m) >= 0) continue;
+          a.hs.push(m);
+          hitMob(m, a.d, 6);
+          continue;
+        }
         hitMob(m, a.d, 6);
         a.t = 0;
         break;
@@ -1874,6 +1888,22 @@ function drawSfx() {
     g.restore();
   });
   parr.forEach(function (a) {
+    if (a.dg) {
+      /* 암살자 단검: 손잡이=왼쪽, 끝=오른쪽 그림을 날아가는 방향으로 돌린다 */
+      var di = IMG.w_ass1;
+      g.save();
+      g.translate(a.x, a.y);
+      g.rotate(Math.atan2(a.vy, a.vx));
+      if (di && di.complete && di.width) {
+        var dsc = 22 / di.width;
+        g.drawImage(di, -11, (-di.height * dsc) / 2, 22, di.height * dsc);
+      } else {
+        g.fillStyle = "#dcdcf0";
+        g.fillRect(-8, -1.5, 16, 3);
+      }
+      g.restore();
+      return;
+    }
     if (a.orb) {
       g.fillStyle = "rgba(255,140,40,.45)";
       g.beginPath();
@@ -2058,6 +2088,10 @@ function gainXp(n) {
     }))
       pfx("lvup", P.x, P.y + 12, { follow: 1 });
   }
+  if (P.lv !== gainXp.lv0) {
+    gainXp.lv0 = P.lv;
+    if (typeof saveNow === "function") saveNow(true);
+  }
 }
 function die() {
   shots = [];
@@ -2154,28 +2188,28 @@ function update(dt) {
         P.x > z.x &&
         P.x < z.x + z.w &&
         P.y > z.y &&
-        P.y < z.y + z.h &&
-        (!m.own || m.own === partyKey() || !!MT[m.type].boss) /* 다른 파티가 찜한 일반 몬스터는 나를 노리지 않는다 */,
+        P.y < z.y + z.h,
       rg = m.type === "archer";
     m.cd -= dt;
     m.flash -= dt;
     m.wt -= dt;
     m.atk -= dt;
+    /* 보스: 방 안의 한 사람만 AI를 돌리고 나머지는 따라 그린다 (net.js bossRun) */
     if (m.type === "sking") {
-      skAI(m, dt, pin, d, dx, dy);
+      bossRun(m, dt, pin, d, dx, dy, skAI);
       return;
     }
     if (m.type === "lich") {
-      lkAI(m, dt, pin, d, dx, dy);
+      bossRun(m, dt, pin, d, dx, dy, lkAI);
       return;
     }
     if (m.type === "gbk") {
-      gbAI(m, dt, pin, d, dx, dy);
+      bossRun(m, dt, pin, d, dx, dy, gbAI);
       return;
     }
     if (m.type === "ldr") return; /* 용암 드래곤은 lzTick(lava-zone.js)이 움직인다 */
     if (m.type === "boss") {
-      bossAI(m, dt, pin, d, dx, dy);
+      bossRun(m, dt, pin, d, dx, dy, bossAI);
       return;
     }
     /* 멀티: 다른 사람이 호스트인 구역이면 받은 위치로 따라가기만, 호스트면 가장 가까운 플레이어를 노림 (net.js) */
@@ -2200,7 +2234,7 @@ function update(dt) {
         var g2 = m.type === "golem2",
           sr = g2 ? 96 : 78;
         rings.push({ x: m.x, y: m.y + 10, r: sr, t: 0.45, T: 0.45, c: g2 ? "120,240,255" : "255,200,110" });
-        if (!P.safe && !P.dead && (!m.own || m.own === partyKey()) && inEll(P.x, P.y + 12, m.x, m.y + 10, sr, sr * 0.55)) {
+        if (!P.safe && !P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, sr, sr * 0.55)) {
           hurt(m.dmg);
           if (!P.dead) applySlow(g2 ? 3 : 2);
         }
@@ -3001,10 +3035,7 @@ function bossAI(m, dt, pin, d, dx, dy) {
   if (m.st === "w1" && m.tm <= 0) {
     var SR = en ? 108 : 92;
     rings.push({ x: m.x, y: m.y + 10, r: SR, t: 0.45, T: 0.45, c: "255,200,110" });
-    if (!P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, SR, SR * 0.55)) {
-      hurt(m.dmg);
-      if (!P.dead) applySlow(3);
-    }
+    bHitAll(function (x, y) { return inEll(x, y + 12, m.x, m.y + 10, SR, SR * 0.55); }, m.dmg, 3); // prettier-ignore
     shk = Math.max(shk, 7);
     gWaves(m, 0, 0, en ? 12 : 8);
     gWaves(m, en ? Math.PI / 12 : Math.PI / 8, en ? 0.4 : 0.6, en ? 12 : 8); /* 두 번째 물결: 첫 줄 사이로 */
@@ -3022,10 +3053,7 @@ function bossAI(m, dt, pin, d, dx, dy) {
     var NR = en ? 165 : 140;
     rings.push({ x: m.x, y: m.y + 10, r: NR, t: 0.6, T: 0.6, c: "120,240,255" });
     rings.push({ x: m.x, y: m.y + 10, r: NR * 0.6, t: 0.4, T: 0.4, c: "120,240,255" });
-    if (!P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, NR, NR * 0.55)) {
-      hurt(Math.round(m.dmg * 1.4));
-      if (!P.dead) applySlow(3);
-    }
+    bHitAll(function (x, y) { return inEll(x, y + 12, m.x, m.y + 10, NR, NR * 0.55); }, Math.round(m.dmg * 1.4), 3); // prettier-ignore
     shk = Math.max(shk, 12);
     m.st = "a2";
     m.tT = m.tm = 0.6;
@@ -4168,8 +4196,24 @@ function ls(k, v) {
     return null;
   }
 }
+/* 같은 브라우저에서 창 두 개로 열면 저장 칸 하나를 같이 써서, 오래된 창이 옛날 능력치로 덮어쓴다
+   ("새로고침하면 스탯 초기화"). 가장 나중에 시작한 창만 저장하고, 앞의 창에는 알림을 띄운다. */
+var TABK = "legendrpg_tab_v1",
+  tabId = Math.random().toString(36).slice(2, 10),
+  tabLock = false;
+function tabClaim() {
+  ls(TABK, tabId + ":" + Date.now());
+}
+window.addEventListener("storage", function (e) {
+  if (e.key !== TABK || !e.newValue || e.newValue.split(":")[0] === tabId || !started || tabLock) return;
+  tabLock = true;
+  var b = document.createElement("div");
+  b.id = "tablock";
+  b.textContent = "다른 창에서 게임을 열었어요. 이 창의 진행은 저장되지 않아요. 이 창은 닫아 주세요.";
+  document.body.appendChild(b);
+});
 function saveNow(force) {
-  if (!started) return;
+  if (!started || tabLock) return;
   var j = snapSave();
   if (!force && j === lastSaved) return;
   lastSaved = j;
@@ -4798,6 +4842,7 @@ async function begin() {
       }
     }
     lastSaved = snapSave();
+    tabClaim();
     started = true;
     $("title").style.display = "none";
     tmsg("");
