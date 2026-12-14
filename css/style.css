@@ -2774,3 +2774,156 @@ canvas {
   text-align: center;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
 }
+/* ===== 대장간: 강화할 장비 칸 ===== */
+.smtabs {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+.smt {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  padding: 3px 0 4px;
+  border: 2px solid #8a6a44;
+  border-radius: 6px;
+  background: #f3e2bd;
+  color: #3b2314;
+  font: 11px "DungGeunMo", sans-serif;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.smt.on {
+  border-color: #d08a1e;
+  background: #ffe9a8;
+  box-shadow: 0 0 0 2px #ffcf5a inset;
+}
+.smt.emp {
+  opacity: 0.55;
+}
+.smt img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.smt img.wi {
+  transform: rotate(-45deg);
+}
+.smt span {
+  height: 28px;
+  line-height: 28px;
+}
+.smt em {
+  position: absolute;
+  right: 2px;
+  top: 14px;
+  font-style: normal;
+  color: #fff;
+  background: #c0661a;
+  border-radius: 4px;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.smup {
+  color: #2f6b1e;
+  line-height: 1.5;
+}
+.enup {
+  font-style: normal;
+  color: #2f8a1e;
+}
+
+/* ===== 대장간: 강화 연출 (망치 3번 → 성공/실패 글자) ===== */
+#smfx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+  border-radius: 10px;
+}
+#smfx img {
+  position: absolute;
+  opacity: 0;
+  image-rendering: pixelated;
+}
+#smfx.go {
+  animation: smdim 2.8s ease both;
+}
+.smfh {
+  /* 모루(대장간 그림 오른쪽 아래)를 내려치도록: 손잡이 끝을 축으로 돈다 */
+  width: 96px;
+  left: calc(50% - 18px);
+  top: 24px;
+  transform-origin: 12% 88%;
+}
+.smfs {
+  width: 130px;
+  left: calc(50% + 2px);
+  top: 46px;
+}
+.smfr {
+  width: min(320px, 80%);
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+}
+#smfx.go .smfh {
+  animation: smhit 1.05s ease-in both;
+}
+#smfx.go .smfs {
+  animation: smspk 1.05s linear both;
+}
+#smfx.ok .smfr {
+  animation: smok 1.8s 1s both;
+}
+#smfx.no .smfr {
+  animation: smno 1.8s 1s both;
+}
+@keyframes smdim {
+  0%, 100% { background: rgba(20, 10, 4, 0); }
+  8%, 85% { background: rgba(20, 10, 4, 0.62); }
+}
+@keyframes smhit {
+  /* -30도 = 들어 올림, 47도 = 머리가 모루를 침 */
+  0% { opacity: 0; transform: rotate(-30deg); }
+  8% { opacity: 1; transform: rotate(-30deg); }
+  24% { transform: rotate(47deg); }
+  36% { transform: rotate(-25deg); }
+  52% { transform: rotate(47deg); }
+  64% { transform: rotate(-25deg); }
+  82% { transform: rotate(48deg); }
+  92% { opacity: 1; transform: rotate(44deg); }
+  100% { opacity: 0; transform: rotate(44deg); }
+}
+@keyframes smspk {
+  0%, 22% { opacity: 0; transform: scale(0.4); }
+  25% { opacity: 1; transform: scale(0.9) rotate(0deg); }
+  34% { opacity: 0; transform: scale(1.2) rotate(8deg); }
+  50% { opacity: 0; transform: scale(0.4); }
+  53% { opacity: 1; transform: scale(0.95) rotate(-10deg); }
+  62% { opacity: 0; transform: scale(1.25) rotate(-4deg); }
+  80% { opacity: 0; transform: scale(0.5); }
+  83% { opacity: 1; transform: scale(1.15) rotate(6deg); }
+  100% { opacity: 0; transform: scale(1.6) rotate(12deg); }
+}
+@keyframes smok {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); filter: drop-shadow(0 0 0 #ffd84d); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 0 14px #ffd84d); }
+  30% { transform: translate(-50%, -50%) scale(0.96); }
+  40%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 8px #ffd84d); }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(1); }
+}
+@keyframes smno {
+  0% { opacity: 0; transform: translate(-50%, -110%); }
+  14% { opacity: 1; transform: translate(-50%, -50%); }
+  20% { transform: translate(-54%, -50%) rotate(-3deg); }
+  26% { transform: translate(-46%, -50%) rotate(3deg); }
+  32% { transform: translate(-53%, -50%) rotate(-2deg); }
+  38%, 80% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, -40%); }
+}

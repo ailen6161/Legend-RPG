@@ -615,6 +615,11 @@ var BLD = [],
   SHOPY = 1878,
   IMG = {};
 SPR.ic_boss_crystal = "img/ic_boss_crystal.png";
+/* 대장간 강화 연출 (tools/cut-smith-fx.py) */
+SPR.sm_hammer = "img/sm_hammer.webp";
+SPR.sm_spark = "img/sm_spark.webp";
+SPR.sm_ok = "img/sm_ok.webp";
+SPR.sm_fail = "img/sm_fail.webp";
 SPR.hb_tav = "img/hb_tav.png";
 SPR.hb_food = "img/hb_food.png";
 SPR.hb_pot = "img/hb_pot.png";
@@ -1046,18 +1051,35 @@ function eqIt() {
     })
     .filter(Boolean);
 }
+/* 강화된 수치: id 아이템의 f 능력치를 l강 기준으로 (l 생략 = 지금 강화 단계)
+   무기 공격 b: ×(1+0.12강) + 강 · 방어 df: ×(1+0.1강) + 강/2 · 장신구 %(ak·hl·mr): ×(1+0.08강) + 강/2 */
+function enhStat(id, f, l) {
+  var it = ITEMS[id],
+    v = it && it[f];
+  if (!v) return 0;
+  if (l === undefined) l = P.enh[id] | 0;
+  if (f === "b") return Math.round(v * (1 + 0.12 * l)) + l;
+  if (f === "df") return Math.round(v * (1 + 0.1 * l)) + Math.floor(l / 2);
+  return Math.round(v * (1 + 0.08 * l)) + Math.floor(l / 2);
+}
+function eqIds() {
+  return Object.keys(P.eq)
+    .map(function (k) {
+      return P.eq[k];
+    })
+    .filter(function (id) {
+      return id && ITEMS[id];
+    });
+}
 function accSum(f) {
   var t = 0;
-  eqIt().forEach(function (it) {
-    t += it[f] || 0;
+  eqIds().forEach(function (id) {
+    t += enhStat(id, f);
   });
   return t / 100;
 }
 function wAtk(id) {
-  var it = ITEMS[id];
-  if (!it) return 0;
-  var l = P.enh[id] | 0;
-  return Math.round(it.b * (1 + 0.12 * l)) + l;
+  return ITEMS[id] ? enhStat(id, "b") : 0;
 }
 function lvAtk() {
   // 1~100렙: 4렙마다 +1, 그 뒤: 8렙마다 +1  (100렙 +25, 500렙 +75)
@@ -1068,8 +1090,8 @@ function atkB() {
 }
 function defTot() {
   var t = 0;
-  eqIt().forEach(function (it) {
-    t += it.df || 0;
+  eqIds().forEach(function (id) {
+    t += enhStat(id, "df");
   });
   return t;
 }
@@ -1195,7 +1217,7 @@ function sellItem(id, all) {
   P.inv[id] -= n;
   if (P.inv[id] <= 0) {
     delete P.inv[id];
-    if (P.eqW !== id) delete P.enh[id];
+    if (P.eqW !== id && eqIds().indexOf(id) < 0) delete P.enh[id];
   }
   fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "+" + g + " G", c: "#ffd84d" });
 }
@@ -3615,6 +3637,7 @@ document.getElementById("qbody").addEventListener("click", function (e) {
 var shop = document.getElementById("shop");
 var invEl = document.getElementById("inv"),
   invSel = null,
+  invEqSel = null /* 누른 장착 칸 (w/head/body/…) */,
   lastNS = false;
 function rcol(r) {
   return RARC[r] || "#6b5a45";
@@ -3623,11 +3646,22 @@ function iconHtml(it) {
   if (it.t === "w") return it.s ? '<img class="wi" src="' + SPR[it.s] + '" alt="">' : "";
   return '<img src="' + SPR[it.i] + '" alt="">';
 }
-function stTxt(it) {
-  if (it.t === "w") return "공격력 +" + it.b;
-  if (it.t === "a") return "방어 +" + it.df;
+/* 능력치 글: id를 주면 강화된 값 + 강화로 오른 만큼 "(강화 +N)" */
+var STN = { b: ["공격력", ""], df: ["방어", ""], ak: ["공격력", "%"], hl: ["피회복", "%"], mr: ["마나 재생", "%"] };
+function stLine(it, id, f) {
+  var base = it[f] || 0,
+    l = id ? P.enh[id] | 0 : 0,
+    v = l ? enhStat(id, f, l) : base,
+    u = STN[f][1];
+  return (
+    STN[f][0] + " +" + v + u + (l && v > base ? ' <em class="enup">(강화 +' + (v - base) + u + ")</em>" : "")
+  );
+}
+function stTxt(it, id) {
+  if (it.t === "w") return stLine(it, id, "b");
+  if (it.t === "a") return stLine(it, id, "df");
   if (it.t === "x")
-    return (it.ak ? "공격력 +" + it.ak + "%" : "피회복 +" + it.hl + "%") + " · 마나 재생 +" + it.mr + "%";
+    return (it.ak ? stLine(it, id, "ak") : stLine(it, id, "hl")) + " · " + stLine(it, id, "mr");
   if (it.t === "p") return it.d;
   return "";
 }
@@ -3748,9 +3782,27 @@ function renderInv() {
       "</div>" +
       bag;
   $("ibag").innerHTML = bag || '<p class="mt">이 탭에는 아이템이 없어요.</p>';
+  if (invEqSel && !(invEqSel === "w" ? P.eqW : P.eq[invEqSel])) invEqSel = null;
   if (invSel && !P.inv[invSel]) invSel = null;
   var d = "";
-  if (invSel) {
+  if (invEqSel) {
+    /* 장착 칸을 누름: 장착한 아이템 자세히 + 장착 해제 */
+    var eid = invEqSel === "w" ? P.eqW : P.eq[invEqSel],
+      eit = ITEMS[eid];
+    d =
+      '<p><b style="color:' +
+      rcol(eit.r) +
+      '">[' +
+      GN[eit.r] +
+      "] " +
+      eit.n +
+      (P.enh[eid] ? " +" + P.enh[eid] : "") +
+      "</b> <span>(장착 중)</span></p><p>" +
+      (eit.d || "") +
+      "</p><p>" +
+      stTxt(eit, eid) +
+      '</p><div class="ib"><button class="ibtn" data-a="uneq">장착 해제</button></div>';
+  } else if (invSel) {
     var it = ITEMS[invSel],
       c = P.inv[invSel],
       ty =
@@ -3775,7 +3827,7 @@ function renderInv() {
       ")</span></p><p>" +
       (it.d || "") +
       "</p><p>" +
-      stTxt(it) +
+      stTxt(it, invSel) +
       "</p><p>드랍: " +
       (it.from || "-") +
       " · 판매가 " +
@@ -3806,6 +3858,7 @@ function toggleInv() {
   invEl.style.display = on ? "block" : "none";
   if (on) {
     invSel = null;
+    invEqSel = null;
     lastNS = sellOK();
     renderInv();
   }
@@ -3821,12 +3874,18 @@ invEl.addEventListener("click", function (e) {
   if (b.getAttribute("data-tab")) {
     invTab = b.getAttribute("data-tab");
     invSel = null;
+    invEqSel = null;
   } else if (b.getAttribute("data-id")) {
     invSel = b.getAttribute("data-id");
+    invEqSel = null;
   } else if (b.getAttribute("data-pu")) {
     P.peq[b.getAttribute("data-pu")] = null;
   } else if (b.getAttribute("data-u")) {
-    unequip(b.getAttribute("data-u"));
+    invEqSel = b.getAttribute("data-u");
+    invSel = null;
+  } else if (a === "uneq" && invEqSel) {
+    unequip(invEqSel);
+    invEqSel = null;
   } else if (a === "peq" && invSel) {
     P.peq[ITEMS[invSel].k] = invSel;
   } else if (a === "punq" && invSel) {
@@ -3970,12 +4029,13 @@ $("items").addEventListener("click", function (e) {
   renderShop();
 });
 /* ===== 강화 재료 =====
-   무기마다 [등급 기본 재료] + [직업 재료] + [등급 귀한 재료] + (+10) [보스 전리품]으로 정해진다.
-   SM_BASE/SM_RARE/SM_BOSS: 무기 등급(1~5)별, SM_JOB: 직업별, SM_Q: 단계(+1~+10)별 개수 */
+   장비마다 [등급 기본 재료] + [종류 재료] + [등급 귀한 재료] + (+10) [보스 전리품]으로 정해진다.
+   SM_BASE/SM_RARE/SM_BOSS: 등급(1~5)별, SM_JOB: 무기 직업별, SM_SLOT: 방어구·장신구 칸별, SM_Q: 단계(+1~+10)별 개수 */
 var SM_BASE = { 1: "slime_jelly", 2: "coin_goblin", 3: "bone_shard", 4: "moss_stone", 5: "rune_shard" },
   SM_RARE = { 1: "slime_core", 2: "bowstring", 3: "wraith_dust", 4: "obsidian_core", 5: "obsidian_core" },
   SM_BOSS = { 1: "king_crown", 2: "king_crown", 3: "gb_helm", 4: "lich_skull", 5: "boss_crystal" },
   SM_JOB = { war: "goblin_tooth", arc: "arrowhead", hea: "slime_core", ass: "goblin_leather", mag: "wraith_dust" },
+  SM_SLOT = { head: "goblin_leather", body: "goblin_leather", feet: "goblin_leather", ring: "slime_core", neck: "slime_core" },
   // 단계:      +1 +2 +3 +4  +5  +6  +7  +8  +9 +10
   SM_Q = { b: [1, 2, 3, 3, 4, 5, 5, 7, 8, 10], j: [0, 0, 0, 1, 1, 2, 2, 3, 3, 5], r: [0, 0, 0, 0, 0, 0, 1, 1, 2, 3] };
 function smMats(it, n) {
@@ -3983,16 +4043,23 @@ function smMats(it, n) {
     m = {},
     i = n - 1;
   function add(k, c) {
-    if (c > 0) m[k] = (m[k] || 0) + c;
+    if (c > 0 && ITEMS[k]) m[k] = (m[k] || 0) + c;
   }
   add(SM_BASE[r], SM_Q.b[i]);
-  add(SM_JOB[it.cls || "war"], SM_Q.j[i]);
+  add(it.t === "w" ? SM_JOB[it.cls || "war"] : SM_SLOT[it.slot], SM_Q.j[i]);
   add(SM_RARE[r], SM_Q.r[i]);
   if (n === 10) add(SM_BOSS[r], 1);
   return m;
 }
+/* 강화할 장비 칸: 무기(w) · 머리 · 몸 · 발 · 반지 · 목걸이 */
+var SM_SLOTS = ["w", "head", "body", "feet", "ring", "neck"],
+  smSel = "w",
+  smBusy = false;
+function smIdOf(k) {
+  return k === "w" ? P.eqW : P.eq[k];
+}
 function smInfo() {
-  var id = P.eqW,
+  var id = smIdOf(smSel),
     l = id ? P.enh[id] | 0 : 0,
     n = l + 1;
   return {
@@ -4004,6 +4071,17 @@ function smInfo() {
     mats: id && n <= 10 ? smMats(ITEMS[id], n) : {},
   };
 }
+/* 강화 전 → 후 수치 (예: "공격력 34 → 38") */
+function smGain(id, n) {
+  var it = ITEMS[id],
+    fs = it.t === "w" ? ["b"] : it.t === "a" ? ["df"] : [it.ak ? "ak" : "hl", "mr"];
+  return fs
+    .map(function (f) {
+      var u = STN[f][1];
+      return STN[f][0] + " " + enhStat(id, f) + u + " → <b>" + enhStat(id, f, n) + u + "</b>";
+    })
+    .join("<br>");
+}
 function renderSmith() {
   var q = smInfo(),
     it = q.id && ITEMS[q.id],
@@ -4012,8 +4090,27 @@ function renderSmith() {
       SPR.fire +
       '" alt=""><img class="anv" src="' +
       SPR.anvil +
-      '" alt=""></div>';
-  if (!it) h += '<p class="mt">장착한 무기가 없어요. 가방에서 무기를 장착한 뒤 찾아오세요.</p>';
+      '" alt=""></div><div class="smtabs">';
+  SM_SLOTS.forEach(function (k) {
+    var id = smIdOf(k),
+      ti = id && ITEMS[id];
+    h +=
+      '<button class="smt' +
+      (k === smSel ? " on" : "") +
+      (ti ? " r" + ti.r : " emp") +
+      '" data-sm="' +
+      k +
+      '" aria-label="' +
+      (k === "w" ? "무기" : SLOTN[k]) +
+      '"><small>' +
+      (k === "w" ? "무기" : SLOTN[k]) +
+      "</small>" +
+      (ti ? iconHtml(ti) + (P.enh[id] ? "<em>+" + P.enh[id] + "</em>" : "") : "<span>-</span>") +
+      "</button>";
+  });
+  h += "</div>";
+  var nm = smSel === "w" ? "무기" : SLOTN[smSel];
+  if (!it) h += '<p class="mt">장착한 ' + nm + "이(가) 없어요. 가방에서 장착한 뒤 찾아오세요.</p>";
   else if (q.l >= 10)
     h +=
       '<div class="smw"><div class="smi">' +
@@ -4022,9 +4119,11 @@ function renderSmith() {
       rcol(it.r) +
       '">' +
       it.n +
-      " +10</b><p>최대 강화예요!</p></div></div>";
+      " +10</b><p>최대 강화예요!</p><p>" +
+      stTxt(it, q.id) +
+      "</p></div></div>";
   else {
-    var ok = P.gold >= q.cost,
+    var ok = P.gold >= q.cost && !smBusy,
       ml = "";
     Object.keys(q.mats).forEach(function (k) {
       var have = P.inv[k] | 0,
@@ -4052,10 +4151,8 @@ function renderSmith() {
       q.l +
       "</b><p>다음 단계 +" +
       q.n +
-      " · 공격력 " +
-      wAtk(q.id) +
-      " → " +
-      (Math.round(it.b * (1 + 0.12 * q.n)) + q.n) +
+      '</p><p class="smup">' +
+      smGain(q.id, q.n) +
       "</p><p>성공 확률 <b>" +
       q.ch +
       '%</b> · 비용 <i class="coin"></i><b style="color:' +
@@ -4073,22 +4170,70 @@ function renderSmith() {
   h +=
     '<div class="smm">' +
     smMsg +
-    '</div><p class="mt">강화는 장착 중인 무기에 적용돼요. 실패하면 골드와 재료만 사라져요.</p>';
+    '</div><p class="mt">무기·방어구·장신구 모두 장착 중인 것을 강화해요. 실패하면 골드와 재료만 사라져요.</p>';
   $("smbody").innerHTML = h;
   $("smg").innerHTML = '<i class="coin"></i>' + P.gold;
 }
 function toggleSmith() {
   var sm = $("smith");
+  if (smBusy) return;
   smMsg = "";
   sm.style.display = sm.style.display === "block" ? "none" : "block";
   renderSmith();
 }
 $("smbtn").addEventListener("click", toggleSmith);
 $("smclose").addEventListener("click", function () {
+  if (smBusy) return; /* 망치질 중에는 못 닫음 (결과를 꼭 보게) */
   $("smith").style.display = "none";
 });
+/* 강화 연출: 망치 3번 내려침(불꽃) → 성공/실패 글자. 결과는 누를 때 정하고, 연출이 끝나면 보여 준다 */
+var SM_ANIM = 1500;
+function smPlay(ok, done) {
+  var box = $("smfx");
+  box.className = "";
+  box.innerHTML =
+    '<img class="smfh" src="' +
+    SPR.sm_hammer +
+    '" alt=""><img class="smfs" src="' +
+    SPR.sm_spark +
+    '" alt=""><img class="smfr" src="' +
+    (ok ? SPR.sm_ok : SPR.sm_fail) +
+    '" alt="' +
+    (ok ? "강화 성공" : "강화 실패") +
+    '">';
+  /* 모루 위치에 맞춤: 망치는 손잡이 끝(그림 12%,88%)을 축으로 돌고, 머리(70%,30%)가 모루 윗면을 친다 */
+  var anv = $("smbody").querySelector(".anv"),
+    hm = box.querySelector(".smfh"),
+    sp = box.querySelector(".smfs");
+  if (anv) {
+    var br = box.getBoundingClientRect(),
+      ar = anv.getBoundingClientRect(),
+      ax = ar.left - br.left + ar.width / 2,
+      ay = ar.top - br.top + 4,
+      hw = 96,
+      hh = (hw * 311) / 288;
+    hm.style.left = ax - 80 - hw * 0.12 + "px";
+    hm.style.top = ay - hh * 0.88 + "px";
+    sp.style.left = ax - 65 + "px";
+    sp.style.top = ay - 70 + "px";
+  }
+  void box.offsetWidth;
+  box.className = "go " + (ok ? "ok" : "no");
+  setTimeout(done, SM_ANIM);
+  setTimeout(function () {
+    if (box.classList.contains("go")) box.className = "";
+  }, SM_ANIM + 1300);
+}
 $("smbody").addEventListener("click", function (e) {
-  if (!e.target.closest("#smgo")) return;
+  var tb = e.target.closest("[data-sm]");
+  if (tb) {
+    if (smBusy) return;
+    smSel = tb.getAttribute("data-sm");
+    smMsg = "";
+    renderSmith();
+    return;
+  }
+  if (!e.target.closest("#smgo") || smBusy) return;
   var q = smInfo();
   if (!q.id || q.l >= 10 || P.gold < q.cost) return;
   for (var k in q.mats) if ((P.inv[k] | 0) < q.mats[k]) return;
@@ -4097,15 +4242,24 @@ $("smbody").addEventListener("click", function (e) {
     P.inv[k] -= q.mats[k];
     if (P.inv[k] <= 0) delete P.inv[k];
   });
-  if (Math.random() * 100 < q.ch) {
-    P.enh[q.id] = q.n;
-    smMsg = "✨ 강화 성공! +" + q.n;
-    fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });
-  } else {
-    smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요.";
-    fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "강화 실패", c: "#ff8a7a" });
-  }
+  var win = Math.random() * 100 < q.ch,
+    nm = ITEMS[q.id].n;
+  smBusy = true;
+  smMsg = "망치질 중…";
   renderSmith();
+  smPlay(win, function () {
+    smBusy = false;
+    if (win) {
+      P.enh[q.id] = q.n;
+      smMsg = "✨ " + nm + " +" + q.n + " 강화 성공!";
+      fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });
+    } else {
+      smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요.";
+      fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "강화 실패", c: "#ff8a7a" });
+    }
+    renderSmith();
+    if (typeof saveNow === "function") saveNow(true);
+  });
 });
 function renderJob() {
   var h = "";
