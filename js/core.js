@@ -1112,7 +1112,7 @@ function healMul() {
 /* 보스는 5명이 나눠 먹을 만큼(5번) 굴린다. 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
 function rollDrops(m) {
   if (m.type === "skmin" || m.type === "gbmin") return;
-  /* 보스: 5번 굴림 (피해 1등만 굴린다, mobDie) */
+  /* 보스: 피해를 준 사람마다 5번씩 굴림 (mobDie) */
   var rolls = MT[m.type].boss ? 5 : 1,
     c = { n: 0 };
   for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
@@ -1541,7 +1541,7 @@ function mobDie(m, ext) {
       loot.push({ k: l.k, id: l.id, x: l.x, y: l.y, sx: m.x, sy: m.y, t: 0, own: l.own, d: l.d || 0 });
     });
   else if (isBoss) {
-    if (lootTop(m) === MY_ID) rollDrops(m); /* 보스 아이템은 피해를 가장 많이 준 사람만 (자기 화면에서 굴림) */
+    if (mine) rollDrops(m); /* 보스 아이템은 피해를 준 모두가 각자 5번씩 (자기 화면에서 굴림, 내 것으로) */
   } else {
     rollDrops(m);
     netKillSend(m, loot.slice(n0));

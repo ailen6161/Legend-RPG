@@ -2,7 +2,7 @@
 /* ===== 파티 · 피해 비율 보상 · 바닥 드랍(F 줍기) =====
    - 찜(소유권)은 없다: 누구나 어떤 몬스터든 때릴 수 있다. 안전지대 안에서는 몬스터를 때릴 수 없다.
    - 처치 보상(경험치·골드)은 때린 사람 모두가 입힌 피해 비율(m.dmgBy)대로 나눈다.
-   - 아이템은 피해를 가장 많이 준 한 사람(lootTop)만 주울 수 있다. 바닥에 떨어지고 F(모바일은 줍기 버튼)로 줍고 2분 뒤 사라진다.
+   - 일반 몬스터 아이템은 피해를 가장 많이 준 한 사람(lootTop)만, 보스 아이템은 피해를 준 모두가 각자 5번씩 굴려 받는다. 바닥에 떨어지고 F(모바일은 줍기 버튼)로 줍고 2분 뒤 사라진다.
    - 멀티 서버(NET)가 붙기 전까지 파티는 나 혼자. NET.* 는 서버 연결 시 채울 자리. */
 
 /* 내 고유 id (저장) */
@@ -116,7 +116,7 @@ function dropLoot(m, id, i) {
     x = m.x;
     y = m.y + 8;
   }
-  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: lootTop(m), d: i * 0.08 });
+  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: MT[m.type] && MT[m.type].boss ? MY_ID : lootTop(m), d: i * 0.08 }); /* 보스는 모두 각자, 일반 몹은 피해 1등 */
 }
 /* 가장 가까운 주울 수 있는 아이템 */
 function lootNear() {
