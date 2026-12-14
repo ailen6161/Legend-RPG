@@ -75,10 +75,25 @@ function lootShare(m, pid) {
   return (b[pid] || 0) / sum;
 }
 /* 처치 보상: 내 몫만큼 경험치·골드 */
+/* 보스 1인 상한: 보스 레벨(적정 레벨)에서 SOLO_CAP_LV 레벨 오를 만큼. 골드도 같은 비율로 깎는다 */
+var SOLO_CAP_LV = 7;
+function bossXpCap(lv) {
+  var t = 0;
+  for (var i = 0; i < SOLO_CAP_LV; i++) t += 45 * (lv + i);
+  return t;
+}
 function lootReward(m) {
   var sh = lootShare(m),
-    xp = Math.round(m.xp * sh),
-    gd = Math.round(m.g * sh);
+    mt = MT[m.type] || {},
+    xp = m.xp * sh,
+    gd = m.g * sh;
+  if (mt.boss && xp > 0) {
+    var k = Math.min(1, bossXpCap(mt.lv) / xp);
+    xp *= k;
+    gd *= k;
+  }
+  xp = Math.round(xp);
+  gd = Math.round(gd);
   if (xp > 0) gainXp(xp);
   P.gold += gd;
   var pct = sh < 0.999 ? " (" + Math.round(sh * 100) + "%)" : "";
