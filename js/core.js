@@ -1147,13 +1147,21 @@ function lootJob(m) {
   var o = others[id] || NET.players[id];
   return (o && (o.job || o.j)) || "";
 }
+/* 보스 전설 장비 확률 (한 번 굴릴 때. 혼자 잡으면 5번 굴림). 레벨이 낮을수록 낮게:
+   킹 슬라임·고블린 족장 Lv.20 0.6% · 해골 왕 Lv.30 1.5% · 골렘 Lv.50 10% · 용암 드래곤 Lv.60 20% (골렘·드래곤은 예전 값 그대로) */
+var BOSS_LEG = { sking: 0.006, gbk: 0.006, lich: 0.015, boss: 0.1, ldr: 0.2 };
+function bossLegCh(type) {
+  if (BOSS_LEG[type] != null) return BOSS_LEG[type];
+  var lv = (MT[type] && MT[type].lv) || 1; /* 표에 없는 새 보스: 레벨로 계산 */
+  return Math.max(0.003, Math.min(0.2, 0.006 * Math.pow(lv / 20, 3)));
+}
 function rollDropsOnce(m, cnt) {
   var list = (DROPS[m.type] || []).slice(),
     n = 0,
     gr = ZG[m.type] || [1, 2];
   if (m.type === "boss") {
-    [4, 5].forEach(function (g) {
-      if (Math.random() < (g === 4 ? 0.4 : 0.1)) {
+    [4].forEach(function (g) {
+      if (Math.random() < 0.4) {
         var pl = GEN[g];
         list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
       }
@@ -1168,8 +1176,8 @@ function rollDropsOnce(m, cnt) {
     });
     gr = [9, 9];
   } else if (m.type === "ldr") {
-    [4, 5].forEach(function (g) {
-      if (Math.random() < (g === 4 ? 0.6 : 0.2)) {
+    [4].forEach(function (g) {
+      if (Math.random() < 0.6) {
         var pl = GEN[g];
         list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
       }
@@ -1191,6 +1199,11 @@ function rollDropsOnce(m, cnt) {
       }
     });
     gr = [9, 9];
+  }
+  /* 모든 보스: 무작위 전설(5등급) 장비. 낮은 레벨 보스일수록 확률이 낮다 (BOSS_LEG, 한 번 굴릴 때) */
+  if (MT[m.type].boss && Math.random() < bossLegCh(m.type)) {
+    var lp = GEN[5];
+    if (lp.length) list.push([lp[Math.floor(Math.random() * lp.length)], 1]);
   }
   for (var g = gr[0]; g <= gr[1]; g++)
     if (Math.random() < GCH[g]) {
