@@ -2029,8 +2029,8 @@ function magCast() {
     tg: best,
     x: best.x,
     y: best.y,
-    t: 0,
-    T: 0.01 /* 즉발 (유저 요청, 예전 0.8초 시전) — 다음 프레임에 바로 터짐 */,
+    t: 0.2,
+    T: 0.2 /* 0.2초 동안 마법진이 커지다 폭발 (유저 요청. 처음 0.8초 → 즉발 → 0.2초) */,
     R: 95,
     d: Math.round(baseDmg() * 2.4),
     done: false,
@@ -2206,7 +2206,7 @@ function drawSfx() {
     if (c.done) return;
     var im = IMG.fx_mag_c,
       p = 1 - c.t / c.T,
-      s = 0.7 + 0.3 * p;
+      s = 0.45 + 0.55 * p; /* 짧아진 만큼 커지는 폭을 넓혀 잘 보이게 */
     g.save();
     g.globalAlpha = 0.35 + 0.65 * p;
     g.drawImage(
