@@ -160,21 +160,21 @@ function gbPick(m, d) {
 }
 function gbStart(m, c) {
   var en = m.enr;
-  m.gcd = en ? 1.0 : 1.5;
+  m.gcd = en ? 0.75 : 1.1;
   gbAim(m);
   if (c === "c") {
-    m.cdC = en ? 2.2 : 3;
+    m.cdC = en ? 1.8 : 2.4;
     m.rep = en ? 1 : 0;
     gbSet(m, "c0", en ? 0.55 : 0.75);
   } else if (c === "d") {
-    m.cdD = en ? 6 : 8;
+    m.cdD = en ? 4.8 : 6.4;
     m.rep = en ? 1 : 0;
     gbSet(m, "d0", en ? 0.75 : 1.0);
   } else if (c === "r") {
-    m.cdR = en ? 12 : 15;
+    m.cdR = en ? 9.5 : 12;
     gbSet(m, "r0", 1.4);
   } else {
-    m.cdA = en ? 4.5 : 6;
+    m.cdA = en ? 3.6 : 4.8;
     gbSet(m, "a0", en ? 0.45 : 0.6);
   }
 }
@@ -204,7 +204,7 @@ function gbDashLen(m) {
   return Math.max(60, L);
 }
 function gbThrow(m) {
-  var n = m.enr ? 3 : 1,
+  var n = m.enr ? 4 : 2,
     base = Math.atan2(P.y - 6 - (m.y - 50), P.x - m.x),
     reach = Math.min(440, Math.max(220, Math.hypot(P.x - m.x, P.y - m.y) + 70));
   for (var i = 0; i < n; i++) {

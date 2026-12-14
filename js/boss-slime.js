@@ -126,21 +126,22 @@ function skPick(m, d) {
 }
 function skStart(m, c) {
   var en = m.enr;
-  m.gcd = en ? 1.3 : 2.0;
+  m.gcd = en ? 0.9 : 1.4;
   if (c === "j") {
-    m.cdJ = en ? 5.5 : 7.5;
+    m.cdJ = en ? 4.2 : 5.6;
+    m.jj = en ? 1 : 0; /* 분노: 착지하자마자 한 번 더 점프 */
     skSet(m, "j0", en ? 0.5 : 0.7);
   } else if (c === "d") {
-    m.cdD = en ? 4.5 : 6.5;
-    m.dn = en ? 2 : 1;
+    m.cdD = en ? 3.4 : 4.9;
+    m.dn = en ? 3 : 2;
     skAim(m);
     skSet(m, "d0", en ? 0.7 : 0.95);
   } else if (c === "b") {
-    m.cdB = en ? 9 : 12;
+    m.cdB = en ? 6.8 : 9;
     skSet(m, "b0", 0.7);
   } else {
-    m.cdT = en ? 6 : 8;
-    m.dn = en ? 5 : 3;
+    m.cdT = en ? 4.5 : 6;
+    m.dn = en ? 6 : 4;
     skSet(m, "t0", 0.6);
   }
 }
@@ -256,7 +257,12 @@ function skAI(m, dt, pin, d, dx, dy) {
   } else if (st === "j2") {
     if (m.tm <= 0) skSet(m, "j3", 0.35);
   } else if (st === "j3") {
-    if (m.tm <= 0) skSet(m, "j4", en ? 0.3 : 0.5);
+    if (m.tm <= 0) {
+      if (m.jj > 0) {
+        m.jj--;
+        skSet(m, "j0", 0.45);
+      } else skSet(m, "j4", en ? 0.3 : 0.5);
+    }
   }
   /* 2. 돌진: 조준(경고선) → 직선 돌진, 몸통 박치기 + 넉백 (분노 시 2연속) */
   else if (st === "d0") {

@@ -1,6 +1,13 @@
 "use strict";
 var cv = document.getElementById("c"),
   g = cv.getContext("2d");
+var DEV = { god: false, ohk: false, spd: 1 };
+/* 개발자 모드: 닉네임이 '개발자'이고 비밀번호가 맞을 때만 (비밀번호는 SHA-256 해시만 코드에 둔다) */
+var DEV_OK = false,
+  DEV_HASH = "e60ae9016072ab6ea1268da79a21c5435ab26e424ca10fbdb18cf373a3aed3a9";
+function isDevName(n) {
+  return String(n || "").replace(/\s/g, "") === "개발자";
+}
 var T = 32,
   W = 5760,
   H = 4100,
@@ -1052,12 +1059,12 @@ function wAtk(id) {
   var l = P.enh[id] | 0;
   return Math.round(it.b * (1 + 0.12 * l)) + l;
 }
-function atkB() {
-  return P.eqW ? wAtk(P.eqW) : 0;
-}
 function lvAtk() {
   // 1~100렙: 5렙마다 +1, 그 뒤: 10렙마다 +1  (500렙 = +60)
   return P.lv <= 100 ? Math.floor(P.lv / 5) : 20 + Math.floor((P.lv - 100) / 10);
+}
+function atkB() {
+  return P.eqW ? wAtk(P.eqW) : 0;
 }
 function defTot() {
   var t = 0;
@@ -1510,7 +1517,7 @@ function baseDmg() {
     P.crit--;
     pfxCrit = true;
   }
-  return Math.round(d);
+  return Math.round(DEV.ohk ? 999999 : d);
 }
 function arrowShot() {
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
@@ -1540,6 +1547,15 @@ function arrowShot() {
     t: 0.75,
     d: baseDmg(),
   });
+}
+/* 몬스터 몸 가운데 높이와 몸 반지름 (그림 높이 th 기준) */
+function mobCY(m) {
+  var t = MT[m.type];
+  return m.y + 6 - (t && t.th ? t.th : 24) * 0.45;
+}
+function mobBR(m) {
+  var t = MT[m.type];
+  return Math.max(m.r || 12, (t && t.th ? t.th : 24) * 0.32);
 }
 function attack() {
   if (P.dead || P.cd > 0) return;
@@ -1571,18 +1587,21 @@ function attack() {
     P.wc = !P.wc;
     pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.8, sp: 1.6 });
   }
+  /* 판정은 발끝이 아니라 "몸 가운데"끼리 잰다 → 위·아래·좌우 사거리가 같다 */
+  var pcx = P.x,
+    pcy = P.y - 8;
   mobs.sort(function (a, b) {
-    return Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y);
+    return Math.hypot(a.x - pcx, mobCY(a) - pcy) - Math.hypot(b.x - pcx, mobCY(b) - pcy);
   });
   mobs.forEach(function (m) {
-    var dx = m.x - P.x,
-      dy = m.y - P.y,
+    var dx = m.x - pcx,
+      dy = mobCY(m) - pcy,
       d = Math.hypot(dx, dy);
     if (
       hitN < C.n &&
       !m.dead &&
       !m.hide &&
-      (BHB[m.type] ? bHit(m, P.x, P.y, R - 30) : d < R) &&
+      (BHB[m.type] ? bHit(m, pcx, pcy, R - 30) : d < R + mobBR(m) - 16) &&
       (dx * P.face.x + dy * P.face.y) / (d || 1) > C.cone
     ) {
       hitN++;
@@ -1951,6 +1970,7 @@ function hudUpdate() {
     sb._a = sa;
     sb.classList.toggle("has", sa > 0);
     $("stbadge").textContent = sa;
+    if ($("stat").style.display === "block") renderStat(); /* 창을 연 채로 레벨이 오르면 버튼 상태 갱신 */
   }
   $("gold").textContent = P.gold;
   var w = curW(),
@@ -2094,7 +2114,7 @@ function update(dt) {
     var ox = P.x,
       oy = P.y,
       sm = P.slow > 0 ? 0.5 : 1;
-    move(P, ix * 150 * sm * spdMul() * dt, iy * 150 * sm * spdMul() * dt);
+    move(P, ix * 150 * sm * spdMul() * DEV.spd * dt, iy * 150 * sm * spdMul() * DEV.spd * dt);
     if (P.tx !== null && Math.abs(P.x - ox) + Math.abs(P.y - oy) < 0.05) P.tx = null;
   }
   P.safe = inCampXY(P.x, P.y);
@@ -2108,7 +2128,14 @@ function update(dt) {
       dy = P.y - m.y,
       d = Math.hypot(dx, dy) || 1,
       z = m.z,
-      pin = !P.safe && !P.dead && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h,
+      pin =
+        !P.safe &&
+        !P.dead &&
+        P.x > z.x &&
+        P.x < z.x + z.w &&
+        P.y > z.y &&
+        P.y < z.y + z.h &&
+        (!m.own || m.own === partyKey()) /* 다른 파티가 찜한 몬스터는 나를 노리지 않는다 */,
       rg = m.type === "archer";
     m.cd -= dt;
     m.flash -= dt;
@@ -2137,9 +2164,10 @@ function update(dt) {
       return;
     }
     var tg = netTarget(m, pin, d);
-    if (tg !== P) {
-      dx = tg.x - m.x;
-      dy = tg.y - m.y;
+    if (!tg) pin = false;
+    else if (tg !== P) {
+      dx = netPX(tg) - m.x;
+      dy = netPY(tg) - m.y;
       d = Math.hypot(dx, dy) || 1;
       pin = true;
     }
@@ -2152,7 +2180,7 @@ function update(dt) {
         var g2 = m.type === "golem2",
           sr = g2 ? 96 : 78;
         rings.push({ x: m.x, y: m.y + 10, r: sr, t: 0.45, T: 0.45, c: g2 ? "120,240,255" : "255,200,110" });
-        if (!P.safe && !P.dead && inEll(P.x, P.y + 12, m.x, m.y + 10, sr, sr * 0.55)) {
+        if (!P.safe && !P.dead && (!m.own || m.own === partyKey()) && inEll(P.x, P.y + 12, m.x, m.y + 10, sr, sr * 0.55)) {
           hurt(m.dmg);
           if (!P.dead) applySlow(g2 ? 3 : 2);
         }
@@ -2176,7 +2204,8 @@ function update(dt) {
           m.cd = 2;
           m.atk = 0.4;
           shots.push({ x: m.x, y: m.y - 8, vx: (dx / d) * 230, vy: (dy / d) * 230, t: 1.5, dmg: m.dmg, net: 1 });
-          NET.send("shot", { x: Math.round(m.x), y: Math.round(m.y - 8), vx: (dx / d) * 230, vy: (dy / d) * 230 });
+          if (NET.online)
+            netQ.s.push({ x: Math.round(m.x), y: Math.round(m.y - 8), vx: Math.round((dx / d) * 230), vy: Math.round((dy / d) * 230), dmg: m.dmg });
         }
       } else {
         m.vx = (dx / d) * m.sp;
@@ -2208,7 +2237,7 @@ function update(dt) {
     } else if (!rg && pin && d < m.r + P.r + 4 && m.cd <= 0) {
       m.cd = 1;
       m.atk = 0.3;
-      netHurt(tg, m.dmg);
+      netHurt(tg, m.dmg, 0, m);
     }
   });
   shots.forEach(function (s) {
@@ -2219,7 +2248,7 @@ function update(dt) {
       s.t = 0;
     } else if (Math.hypot(P.x - s.x, P.y - s.y) < P.r + 3) {
       s.t = 0;
-      if (!s.v) hurt(s.dmg); /* s.v = 다른 사람 화면에서 날아온 화살(그림만) */
+      if (s.dmg) hurt(s.dmg); /* s.v = 다른 사람 화면에서 날아온 화살: 내 화면에서 맞았는지로 판정 */
     } else if (s.net && netShotHit(s)) s.t = 0;
     else if (blocked(s.x, s.y, 1)) s.t = 0;
   });
@@ -2822,7 +2851,7 @@ function camOf(cw, ch) {
   return [cx, cy];
 }
 function hurt(n) {
-  if (P.dead) return;
+  if (P.dead || DEV.god) return;
   P.nd = 0;
   n = Math.max(1, Math.round((n * 100) / (100 + defTot() * 6)));
   P.hp -= n;
@@ -2910,8 +2939,8 @@ function bossAI(m, dt, pin, d, dx, dy) {
     if (m.cd3 <= 0) {
       m.st = "w3";
       m.tT = m.tm = 1.3;
-      m.cd3 = en ? 5 : 8;
-      var nr = en ? 8 : 5;
+      m.cd3 = en ? 3.8 : 6;
+      var nr = en ? 10 : 6;
       for (var i = 0; i < nr; i++) {
         var a = Math.random() * 6.28,
           rr = i === 0 ? 0 : rnd(40, 160),
@@ -2929,7 +2958,7 @@ function bossAI(m, dt, pin, d, dx, dy) {
     if (m.cd4 <= 0 && d > m.r + P.r + 60) {
       m.st = "w4";
       m.tT = m.tm = en ? 0.9 : 1.1;
-      m.cd4 = en ? 5 : 7;
+      m.cd4 = en ? 4 : 5.5;
       return;
     }
     if (d < m.r + P.r + 34) {
@@ -2957,11 +2986,11 @@ function bossAI(m, dt, pin, d, dx, dy) {
       if (!P.dead) applySlow(3);
     }
     shk = Math.max(shk, 7);
-    gWaves(m, 0, 0, 8);
-    if (en) gWaves(m, Math.PI / 8, 0.45, 8);
+    gWaves(m, 0, 0, en ? 12 : 8);
+    gWaves(m, en ? Math.PI / 12 : Math.PI / 8, en ? 0.4 : 0.6, en ? 12 : 8); /* 두 번째 물결: 첫 줄 사이로 */
     m.st = "a1";
     m.tT = m.tm = 0.45;
-    m.cd1 = en ? 1.6 : 2.4;
+    m.cd1 = en ? 1.2 : 1.8;
   } else if (m.st === "w4" && m.tm <= 0) {
     rings.push({ x: m.x, y: m.y + 10, r: 90, t: 0.45, T: 0.45, c: "120,240,255" });
     shk = Math.max(shk, 10);
@@ -2980,7 +3009,7 @@ function bossAI(m, dt, pin, d, dx, dy) {
     shk = Math.max(shk, 12);
     m.st = "a2";
     m.tT = m.tm = 0.6;
-    m.cd2 = en ? 6 : 9;
+    m.cd2 = en ? 4.5 : 7;
   } else if ((m.st === "a1" || m.st === "a2" || m.st === "w3") && m.tm <= 0) {
     m.st = "rec";
     m.tT = m.tm = 0.35;
@@ -4196,6 +4225,355 @@ $("treplay").addEventListener("click", function () {
   playStory();
 });
 
+/* ===== 개발자 모드 (F2 · 백틱(`) · 구역 표시줄 5번 탭) ===== */
+(function () {
+  var st = document.createElement("style");
+  st.textContent =
+    '#dev{display:none;position:fixed;right:8px;top:8px;bottom:8px;width:min(300px,92vw);z-index:90;overflow:auto;background:rgba(14,18,22,.94);color:#dfe8ee;border:2px solid #3fd0e8;border-radius:8px;padding:10px;font:12px "DungGeunMo",sans-serif}#dev h3{margin:0 0 6px;font-size:14px;color:#7fe8ff;display:flex;justify-content:space-between}#dev h4{margin:10px 0 4px;font-size:12px;color:#ffd84d;border-top:1px solid #35444d;padding-top:6px}#dev button,#dev select,#dev input{font:inherit;color:#fff;background:#26343c;border:1px solid #4f6672;border-radius:4px;padding:4px 7px;margin:2px 2px 2px 0;cursor:pointer}#dev button:hover{background:#34505c}#dev button.on{background:#1b8aa0;border-color:#7fe8ff}#dev input{width:64px;cursor:text}#dev select{max-width:100%}#dev small{opacity:.7;display:block;margin-top:6px}';
+  document.head.appendChild(st);
+  var el = document.createElement("div");
+  el.id = "dev";
+  document.body.appendChild(el);
+  var open = false;
+  function mk(id, label) {
+    return '<button data-d="' + id + '">' + label + "</button>";
+  }
+  function build() {
+    var ids = Object.keys(ITEMS).sort(function (a, b) {
+      var A = ITEMS[a],
+        B = ITEMS[b];
+      return (A.t < B.t ? -1 : A.t > B.t ? 1 : 0) || B.r - A.r || (A.n < B.n ? -1 : 1);
+    });
+    var opts = ids
+      .map(function (k) {
+        var it = ITEMS[k];
+        return '<option value="' + k + '">[' + GN[it.r] + "] " + it.n + "</option>";
+      })
+      .join("");
+    el.innerHTML =
+      '<h3><span>🛠 개발자 모드</span><button data-d="close">✕</button></h3>' +
+      "<h4>치트</h4>" +
+      mk("god", "무적") +
+      mk("ohk", "한방 공격") +
+      mk("spd", "이동속도 x2") +
+      mk("heal", "체력·마나 전체 회복") +
+      '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="500" value="' +
+      P.lv +
+      '">' +
+      mk("setlv", "레벨 설정") +
+      "<br>" +
+      mk("g1", "+1,000G") +
+      mk("g2", "+100,000G") +
+      mk("g3", "골드 0") +
+      '<h4>아이템 지급</h4><select id="dvit">' +
+      opts +
+      '</select><br><input id="dvn" type="number" min="1" max="999" value="1">' +
+      mk("give", "지급") +
+      mk("givepot", "물약 전종 x20") +
+      '<h4>직업</h4><select id="dvjob">' +
+      Object.keys(JOBS)
+        .map(function (k) {
+          return '<option value="' + k + '">' + JOBS[k].n + "</option>";
+        })
+        .join("") +
+      "</select>" +
+      mk("setjob", "직업 변경") +
+      mk("nojob", "직업 해제") +
+      "<h4>이동</h4>" +
+      mk("t0", "마을") +
+      mk("t10", "음식점") +
+      mk("t1", "슬라임 초원") +
+      mk("t2", "고블린 숲") +
+      mk("t3", "스켈레톤 던전") +
+      mk("t4", "골렘 유적") +
+      mk("t5", "보스방 통로") +
+      mk("t6", "보스방 입구") +
+      mk("t7", "킹 슬라임 둥지") +
+      mk("t8", "해골 왕 통로") +
+      mk("t9", "해골 왕 보스방") +
+      mk("t11", "고블린 족장 통로") +
+      mk("t12", "고블린 족장 보스방") +
+      "<h4>골렘 보스 (Lv.50)</h4>" +
+      mk("bspawn", "보스 소환/초기화") +
+      mk("b50", "체력 49% (분노)") +
+      mk("bkill", "보스 처치") +
+      "<br>골렘 패턴: " +
+      mk("gw", "대지 가르기") +
+      "<h4>고블린 족장 (Lv.20)</h4>" +
+      mk("gspawn", "소환/초기화") +
+      mk("g50", "체력 49% (분노)") +
+      mk("gkill", "처치") +
+      "<br>패턴: " +
+      mk("gc", "내려찍기") +
+      mk("gd", "돌진") +
+      mk("gr", "전쟁의 함성") +
+      mk("ga", "도끼 투척") +
+      "<h4>해골 왕 (Lv.30)</h4>" +
+      mk("lspawn", "소환/초기화") +
+      mk("l50", "체력 49% (분노)") +
+      mk("lkill", "처치") +
+      "<br>패턴: " +
+      mk("lb", "다크 볼트") +
+      mk("le", "뼈 폭발") +
+      mk("ls", "해골 소환") +
+      mk("lc", "마법진") +
+      "<h4>킹 슬라임 (Lv.20 · 5인)</h4>" +
+      mk("kspawn", "소환/초기화") +
+      mk("k50", "체력 49% (분노)") +
+      mk("kkill", "처치") +
+      "<br>패턴: " +
+      mk("kj", "점프") +
+      mk("kd", "돌진") +
+      mk("kb", "잠복") +
+      mk("kt", "던지기") +
+      "<h4>기타</h4>" +
+      mk("story", "프롤로그 보기") +
+      mk("mobs", "필드 몬스터 전부 처치") +
+      "<small>단축키: F2 / ` · 모바일: 상단 구역 표시줄 5번 탭</small>";
+    refresh();
+  }
+  function refresh() {
+    ["god", "ohk"].forEach(function (k) {
+      var b = el.querySelector('[data-d="' + k + '"]');
+      if (b) b.classList.toggle("on", DEV[k]);
+    });
+    var b = el.querySelector('[data-d="spd"]');
+    if (b) b.classList.toggle("on", DEV.spd > 1);
+  }
+  function toggle() {
+    if (!DEV_OK) return;
+    open = !open;
+    el.style.display = open ? "block" : "none";
+    if (open) build();
+  }
+  var TP = [
+    [900, 2300, "마을 광장"],
+    [60, 400, "슬라임 초원"],
+    [1904, 420, "고블린 숲"],
+    [2896, 420, "스켈레톤 던전"],
+    [3896, 420, "골렘 유적"],
+    [4800, 416, "보스방 통로"],
+    [5100, 420, "보스방"],
+    [1050, 436, "킹 슬라임 둥지"],
+    [3520, 880, "해골 왕 통로"],
+    [3248, 1560, "해골 왕 보스방"],
+    [317, 3563, "음식점"],
+    [2464, 880, "고블린 족장 통로"],
+    [2256, 1560, "고블린 족장 보스방"],
+    [2528, 3880, "용암 지대"],
+    [2528, 3080, "용암 드래곤 둥지"],
+  ];
+  function skOf() {
+    return mobs.filter(function (m) {
+      return m.type === "sking" && !m.dead;
+    })[0];
+  }
+  function bossOf() {
+    return mobs.filter(function (m) {
+      return m.type === "boss" && !m.dead;
+    })[0];
+  }
+  el.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var a = b.getAttribute("data-d");
+    b.blur();
+    if (a === "close") {
+      toggle();
+      return;
+    }
+    if (a === "god") {
+      DEV.god = !DEV.god;
+    } else if (a === "ohk") {
+      DEV.ohk = !DEV.ohk;
+    } else if (a === "spd") {
+      DEV.spd = DEV.spd > 1 ? 1 : 2;
+    } else if (a === "heal") {
+      P.hp = P.max;
+      P.mp = P.mm;
+    } else if (a === "setlv") {
+      var n = Math.max(1, Math.min(500, parseInt($("dvlv").value) || 1));
+      P.lv = n;
+      if (statUsed() > n - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+      recalc();
+      P.xp = 0;
+      P.hp = P.max;
+      P.mp = P.mm;
+    } else if (a === "g1") {
+      P.gold += 1000;
+    } else if (a === "g2") {
+      P.gold += 100000;
+    } else if (a === "g3") {
+      P.gold = 0;
+    } else if (a === "give") {
+      var id = $("dvit").value,
+        n2 = Math.max(1, Math.min(999, parseInt($("dvn").value) || 1));
+      addItem(id, n2);
+      fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: "+ " + ITEMS[id].n + " x" + n2, c: "#7fe8ff" });
+    } else if (a === "setjob") {
+      var jk = $("dvjob").value;
+      P.job = jk;
+      P.mp = P.mm;
+      P.sk = 0;
+      if (P.eqW && !canUse(ITEMS[P.eqW])) {
+        addItem(P.eqW, 1);
+        P.eqW = null;
+      }
+      fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: JOBS[jk].n + " 변경!", c: "#ffe066" });
+    } else if (a === "nojob") {
+      P.job = "";
+      P.sk = 0;
+      if (P.eqW && !canUse(ITEMS[P.eqW])) {
+        addItem(P.eqW, 1);
+        P.eqW = null;
+      }
+    } else if (a === "givepot") {
+      PQ.forEach(function (id) {
+        addItem(id, 20);
+      });
+      fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: "물약 지급", c: "#7fe8ff" });
+    } else if (/^t\d+$/.test(a)) {
+      var t = TP[+a.slice(1)];
+      teleport(t[0], t[1], t[2]);
+    } else if (a === "bspawn") {
+      mobs = mobs.filter(function (m) {
+        return m.type !== "boss";
+      });
+      quakes.length = 0;
+      spawn("boss");
+    } else if (a === "b50") {
+      var bm = bossOf();
+      if (bm) bm.hp = Math.min(bm.hp, bm.max * 0.49);
+    } else if (a === "bkill") {
+      var bk = bossOf();
+      if (bk) {
+        hitMob(bk, bk.hp + 1, 0);
+        mobs = mobs.filter(function (m) {
+          return !m.dead;
+        });
+      }
+    } else if (a === "gw") {
+      var gb = bossOf();
+      if (gb) {
+        gb.cd4 = 0;
+        gb.st = "idle";
+      }
+    } else if (a === "gspawn") {
+      mobs = mobs.filter(function (m) {
+        return m.type !== "gbk" && m.type !== "gbmin";
+      });
+      gbClear();
+      spawn("gbk");
+    } else if (a === "g50") {
+      var gm = gbOf();
+      if (gm) gm.hp = Math.min(gm.hp, gm.max * 0.49);
+    } else if (a === "gkill") {
+      var gk = gbOf();
+      if (gk) {
+        hitMob(gk, gk.hp + 1, 0);
+        mobs = mobs.filter(function (m) {
+          return !m.dead;
+        });
+      }
+    } else if (/^g[cdra]$/.test(a)) {
+      gbForce = a.charAt(1);
+      var gf = gbOf();
+      if (gf && gf.st === "idle") gf.gcd = 0;
+    } else if (a === "lspawn") {
+      mobs = mobs.filter(function (m) {
+        return m.type !== "lich" && m.type !== "skmin";
+      });
+      lkClear();
+      spawn("lich");
+    } else if (a === "l50") {
+      var lm = mobs.filter(function (m) {
+        return m.type === "lich" && !m.dead;
+      })[0];
+      if (lm) lm.hp = Math.min(lm.hp, lm.max * 0.49);
+    } else if (a === "lkill") {
+      var lk = mobs.filter(function (m) {
+        return m.type === "lich" && !m.dead;
+      })[0];
+      if (lk) {
+        hitMob(lk, lk.hp + 1, 0);
+        mobs = mobs.filter(function (m) {
+          return !m.dead;
+        });
+      }
+    } else if (/^l[besc]$/.test(a)) {
+      lkForce = a.charAt(1);
+      var lf = mobs.filter(function (m) {
+        return m.type === "lich" && !m.dead;
+      })[0];
+      if (lf && lf.st === "idle") lf.gcd = 0;
+    } else if (a === "kspawn") {
+      mobs = mobs.filter(function (m) {
+        return m.type !== "sking";
+      });
+      skClear();
+      spawn("sking");
+    } else if (a === "k50") {
+      var km = skOf();
+      if (km) km.hp = Math.min(km.hp, km.max * 0.49);
+    } else if (a === "kkill") {
+      var kk = skOf();
+      if (kk) {
+        kk.hide = false;
+        hitMob(kk, kk.hp + 1, 0);
+        mobs = mobs.filter(function (m) {
+          return !m.dead;
+        });
+      }
+    } else if (/^k[jdbt]$/.test(a)) {
+      skForce = a.charAt(1);
+      var kf = skOf();
+      if (kf && kf.st === "idle") kf.gcd = 0;
+    } else if (a === "story") {
+      toggle();
+      playStory();
+    } else if (a === "mobs") {
+      mobs.forEach(function (m) {
+        if (!MT[m.type].boss && !m.dead) {
+          m.dead = true;
+        }
+      });
+      mobs = mobs.filter(function (m) {
+        return !m.dead;
+      });
+    }
+    if (P.dead && (a === "heal" || a === "setlv")) {
+      P.dead = false;
+      P.dt = 0;
+      $("dead").style.display = "none";
+    }
+    if (invEl && invEl.style.display === "block") renderInv();
+    refresh();
+  });
+  window.addEventListener(
+    "keydown",
+    function (e) {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+      if (e.code === "F2" || e.code === "Backquote") {
+        e.preventDefault();
+        e.stopPropagation();
+        toggle();
+      }
+    },
+    true,
+  );
+  var zc = 0,
+    zt = 0;
+  $("zone").addEventListener("click", function () {
+    var n = Date.now();
+    zc = n - zt > 2000 ? 1 : zc + 1;
+    zt = n;
+    if (zc >= 5) {
+      zc = 0;
+      toggle();
+    }
+  });
+})();
+
 /* ===== 배경음악 ===== */
 var MUS = {
     title: new Audio("audio/title.mp3"),
@@ -4278,6 +4656,72 @@ function muteIcon() {
   });
 });
 muteIcon();
+async function devHash(pw) {
+  if (!window.crypto || !crypto.subtle) return "";
+  var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("legend-rpg-dev:" + pw));
+  return Array.from(new Uint8Array(buf))
+    .map(function (b) {
+      return b.toString(16).padStart(2, "0");
+    })
+    .join("");
+}
+/* 닉네임 창을 잠깐 비밀번호 창으로 바꿔 쓴다. 맞으면 true, '다른 이름'을 누르면 false */
+function askDevPw() {
+  return new Promise(function (res) {
+    var box = $("nick"),
+      inp = $("nickin"),
+      err = $("nickerr"),
+      ok = $("nickok"),
+      ban = box.querySelector(".qban b"),
+      txt = box.querySelector("p"),
+      keep = { ban: ban.innerHTML, txt: txt.innerHTML, ok: ok.textContent, ph: inp.placeholder, ml: inp.maxLength },
+      alt = document.createElement("button");
+    ban.textContent = "개발자 확인";
+    txt.innerHTML = "'개발자'는 비밀번호가 있어야 쓸 수 있는 이름이에요.";
+    ok.textContent = "확인";
+    inp.type = "password";
+    inp.placeholder = "비밀번호";
+    inp.maxLength = 40;
+    inp.value = "";
+    err.textContent = "";
+    alt.textContent = "다른 이름 쓰기";
+    alt.className = ok.className;
+    alt.style.marginLeft = "6px";
+    ok.parentNode.insertBefore(alt, ok.nextSibling);
+    box.style.display = "flex";
+    setTimeout(function () {
+      inp.focus();
+    }, 60);
+    function done(v) {
+      ban.innerHTML = keep.ban;
+      txt.innerHTML = keep.txt;
+      ok.textContent = keep.ok;
+      inp.type = "text";
+      inp.placeholder = keep.ph;
+      inp.maxLength = keep.ml;
+      inp.value = "";
+      alt.remove();
+      box.style.display = "none";
+      if (!v) ls(NK, "");
+      res(v);
+    }
+    async function submit() {
+      var h = await devHash(inp.value);
+      if (h && h === DEV_HASH) done(true);
+      else {
+        err.textContent = h ? "비밀번호가 틀렸어요." : "이 브라우저에서는 확인할 수 없어요.";
+        inp.value = "";
+      }
+    }
+    ok.onclick = submit;
+    alt.onclick = function () {
+      done(false);
+    };
+    inp.onkeydown = function (e) {
+      if (e.key === "Enter" && !e.isComposing) submit();
+    };
+  });
+}
 function askNick() {
   return new Promise(function (res) {
     var box = $("nick"),
@@ -4312,6 +4756,18 @@ async function begin() {
   try {
     myName = ls(NK) || "";
     if (!myName) myName = await askNick();
+    /* '개발자' 이름은 비밀번호가 맞아야 쓸 수 있다. 틀리거나 취소하면 다른 이름을 정한다 */
+    while (isDevName(myName)) {
+      if (await askDevPw()) {
+        DEV_OK = true;
+        break;
+      }
+      myName = await askNick();
+    }
+    if (DEV_OK)
+      setTimeout(function () {
+        fx.push({ x: P.x, y: P.y - 44, t: 3, s: "개발자 모드: F2 또는 ` 키", c: "#7fe8ff" });
+      }, 1500);
     if (!ls(STK)) await playStory();
     var sv = ls(SK);
     if (sv) {

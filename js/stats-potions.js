@@ -216,7 +216,8 @@ function renderStat() {
   STATK.forEach(function (k) {
     var S = STAT[k],
       v = P.st[k],
-      full = S.cap && v >= S.cap;
+      full = S.cap && v >= S.cap,
+      room = S.cap ? S.cap - v : 1e9; /* 한계까지 남은 칸 */
     h +=
       '<div class="str"><img src="' +
       UIC[S.ic] +
@@ -233,11 +234,11 @@ function renderStat() {
       '<div class="sbs"><button class="sb" data-s="' +
       k +
       '" data-n="1"' +
-      (a && !full ? "" : " disabled") +
+      (a >= 1 && room >= 1 ? "" : " disabled") +
       '>+1</button><button class="sb" data-s="' +
       k +
       '" data-n="10"' +
-      (a && !full ? "" : " disabled") +
+      (a >= 10 && room >= 10 ? "" : " disabled") +
       ">+10</button></div></div>";
   });
   var rc = resetCost();

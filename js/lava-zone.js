@@ -38,7 +38,7 @@ LZI.ruin.src = LZ.flame.ruinImg;
 
 /* 패턴별 피해 배율 (몹 피해 150 기준. 원본: 밟기 180 · 꼬리 150 · 폭발 170 · 브레스 45/0.2초 · 잠복 220) */
 var LZ_MUL = { stomp: 1.2, tail: 1.0, blast: 1.13, breath: 0.3, burrow: 1.47 };
-var LZ_CFG = { speed: 75, cd: [2.0, 3.0], enrageAt: 0.5, stompR: 250, tailR: 200, blastR: 85, burrowR: 160, fireLen: 400, fireHalf: 44, roomLimit: 300 };
+var LZ_CFG = { speed: 75, cd: [1.5, 2.3], enrageAt: 0.5, stompR: 250, tailR: 200, blastR: 85, burrowR: 160, fireLen: 400, fireHalf: 44, roomLimit: 300 };
 var LZ_SC = LZ.dragon.scale,
   lzD = null,
   lzEm = [],
@@ -176,7 +176,7 @@ function lzStart(k) {
     A.wu = 0;
   } else {
     A.wu = 0.8 * w;
-    A.n = d.en ? 5 : 3;
+    A.n = d.en ? 6 : 4;
     A.sp = 0;
     A.nextT = A.wu;
   }

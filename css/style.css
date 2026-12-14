@@ -2007,7 +2007,14 @@ canvas {
   image-rendering: pixelated;
 }
 .sb:disabled {
-  filter: grayscale(1) brightness(0.6);
+  filter: grayscale(1) brightness(0.75);
+  opacity: 0.45;
+  color: #d8d8d8;
+  text-shadow:
+    1px 1px 0 #333,
+    -1px -1px 0 #333,
+    1px -1px 0 #333,
+    -1px 1px 0 #333;
   cursor: not-allowed;
 }
 .stf {

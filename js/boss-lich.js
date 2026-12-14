@@ -87,25 +87,25 @@ function lkPick(m, d) {
 }
 function lkStart(m, c) {
   var en = m.enr;
-  m.gcd = en ? 1.2 : 1.8;
+  m.gcd = en ? 0.85 : 1.3;
   if (c === "b") {
-    m.cdB = en ? 3 : 4.5;
+    m.cdB = en ? 2.3 : 3.4;
     lkSet(m, "b0", en ? 0.55 : 0.75);
   } else if (c === "e") {
-    m.cdE = en ? 5.5 : 7.5;
+    m.cdE = en ? 4.2 : 5.6;
     lkSet(m, "e0", 0.8);
   } else if (c === "s") {
-    m.cdS = en ? 13 : 17;
+    m.cdS = en ? 10 : 13;
     m.sd = false;
     lkSet(m, "s0", 1.1);
   } else {
-    m.cdC = en ? 8 : 11;
+    m.cdC = en ? 6 : 8.3;
     lkSet(m, "c0", 0.35);
   }
 }
 function lkBolts(m) {
   var a0 = Math.atan2(P.y - 6 - (m.y - 60), P.x - (m.x + m.fc * 30)),
-    n = m.enr ? 5 : 3,
+    n = m.enr ? 6 : 4,
     sp = m.enr ? 220 : 250;
   for (var i = 0; i < n; i++) {
     var a = a0 + (i - (n - 1) / 2) * (m.enr ? 0.28 : 0.22);
@@ -122,7 +122,7 @@ function lkBolts(m) {
   }
 }
 function lkErupt(m) {
-  var n = m.enr ? 6 : 4,
+  var n = m.enr ? 8 : 5,
     z = SZ.lk;
   for (var i = 0; i < n; i++) {
     var x = P.x,
@@ -258,7 +258,12 @@ function lkAI(m, dt, pin, d, dx, dy) {
       lkSet(m, "c3", 0.55);
     }
   }
-  if ((st === "b1" || st === "e1" || st === "s0" || st === "c3") && m.tm <= 0) m.st = "idle";
+  /* 소환이 끝나면 바로 다크 볼트로 이어서 공격 */
+  if (st === "s0" && m.tm <= 0) {
+    lkSet(m, "b0", m.enr ? 0.5 : 0.65);
+    return;
+  }
+  if ((st === "b1" || st === "e1" || st === "c3") && m.tm <= 0) m.st = "idle";
 }
 function lkTick(dt) {
   var i;

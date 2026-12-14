@@ -23,7 +23,11 @@ var netSb = null,
   netHosts = {}, // 구역 키 -> 호스트 id
   netMeta = "",
   netMetaT = 0,
-  NET_NEAR = 360; // 구역 근처 판정 여유
+  NET_NEAR = 360, // 구역 근처 판정 여유
+  NET_TICK = 350, // 묶음 메시지 간격(ms). 무료 요금제는 초당 100메시지(받는 사람 수만큼 곱해짐)라 자주 보내면 끊긴다
+  netTickT = 0,
+  netQ = { h: {}, u: [], s: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)
+  netJoinT = Date.now();
 
 /* 서버로 보내기: 모든 메시지에 보낸 사람 id(f)·이름(n)을 붙인다 */
 NET.send = function (ev, d) {
@@ -41,7 +45,7 @@ function netConnect() {
   }
   netCh = netSb.channel(NET_CH, { config: { presence: { key: MY_ID }, broadcast: { self: false } } });
   netCh.on("presence", { event: "sync" }, netPresence);
-  ["pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave"].forEach(
+  ["t", "pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave"].forEach(
     function (ev) {
       netCh.on("broadcast", { event: ev }, function (m) {
         var p = m.payload;
@@ -67,7 +71,7 @@ function netConnect() {
   });
 }
 function netTrack() {
-  var m = JSON.stringify({ name: myName, lv: P.lv, job: P.job || "" });
+  var m = JSON.stringify({ name: myName, lv: P.lv, job: P.job || "", at: netJoinT });
   if (m === netMeta || !NET.online) return;
   netMeta = m;
   netCh.track(JSON.parse(m)).catch(function () {});
@@ -85,7 +89,7 @@ function netPresence() {
   Object.keys(st).forEach(function (id) {
     if (id === MY_ID || !st[id][0]) return;
     var p = st[id][0];
-    map[id] = { name: String(p.name || "???").slice(0, 12), lv: p.lv | 0, job: p.job || "" };
+    map[id] = { name: String(p.name || "???").slice(0, 12), lv: p.lv | 0, job: p.job || "", at: +p.at || 0 };
   });
   /* 나간 사람 정리 */
   Object.keys(others).forEach(function (id) {
@@ -94,8 +98,32 @@ function netPresence() {
   PARTY.members.slice().forEach(function (id) {
     if (id !== MY_ID && !map[id]) netPartyDrop(id);
   });
+  netDupName(map);
   netPlayers(map);
   netLabel();
+}
+/* 같은 이름이 이미 접속 중이면 나중에 들어온 쪽 이름 뒤에 숫자를 붙인다 */
+function netDupName(map) {
+  var mine = myName;
+  var clash = Object.keys(map).some(function (id) {
+    var o = map[id];
+    return o.name === mine && (o.at < netJoinT || (o.at === netJoinT && id < MY_ID));
+  });
+  if (!clash) return;
+  var taken = {};
+  Object.keys(map).forEach(function (id) {
+    taken[map[id].name] = 1;
+  });
+  for (var k = 2; k < 100; k++) {
+    var nn = mine.slice(0, 8 - String(k).length) + k;
+    if (!taken[nn] && !isDevName(nn)) {
+      myName = nn;
+      ls(NK, nn);
+      fx.push({ x: P.x, y: P.y - 40, t: 2.6, s: "같은 이름이 접속 중이라 '" + nn + "'(으)로 바꿨어요", c: "#ffe28a" });
+      netTrack();
+      return;
+    }
+  }
 }
 /* 파티원이 나가거나 접속을 끊음: 모두가 같은 규칙으로 목록에서 뺀다 */
 function netPartyDrop(id) {
@@ -149,7 +177,11 @@ function netMirror(m) {
 }
 function netInterp(m, dt) {
   if (m.tx === undefined) return;
-  var k = Math.min(1, dt * 10);
+  if (performance.now() - (m.snapT || 0) < 600) {
+    m.tx += (m.vx || 0) * dt;
+    m.ty += (m.vy || 0) * dt;
+  }
+  var k = Math.min(1, dt * 8);
   m.x += (m.tx - m.x) * k;
   m.y += (m.ty - m.y) * k;
 }
@@ -170,40 +202,64 @@ spawn = function (type) {
 
 /* ---------- 몬스터 공격의 대상 (호스트가 계산) ---------- */
 /* 구역 안에서 가장 가까운 플레이어. 나(P) 또는 others의 원격 플레이어 */
+/* 누가 찜한(m.own) 몬스터는 그 파티원만 노린다. 다른 파티는 못 때리니 공격도 안 받게. 아무도 없으면 null */
 function netTarget(m, pin, d) {
-  if (!NET.online) return P;
+  var mine = !m.own || m.own === partyKey();
+  if (!NET.online) return pin && mine ? P : null;
   var z = m.z,
-    best = pin ? P : null,
-    bd = pin ? d : 1e9,
+    best = pin && mine ? P : null,
+    bd = pin && mine ? d : 1e9,
     now = performance.now();
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (o.dead || o.safe || now - o.last > 3000) return;
-    if (!(o.x > z.x && o.x < z.x + z.w && o.y > z.y && o.y < z.y + z.h)) return;
-    var dd = Math.hypot(o.x - m.x, o.y - m.y);
+    if (m.own && (o.pk || o.id) !== m.own) return;
+    var ox = netPX(o),
+      oy = netPY(o);
+    if (!(ox > z.x && ox < z.x + z.w && oy > z.y && oy < z.y + z.h)) return;
+    var dd = Math.hypot(ox - m.x, oy - m.y);
     if (dd < bd) {
       bd = dd;
       best = o;
     }
   });
-  return best || P;
+  return best;
 }
-function netHurt(tg, dmg, slow) {
+/* 원격 플레이어의 지금 위치 추정: 마지막 위치 + 이동 속도 × 지난 시간(최대 0.4초) */
+function netPX(o) {
+  return o.x + (o.vx || 0) * Math.min(0.4, (performance.now() - (o.last || 0)) / 1000);
+}
+function netPY(o) {
+  return o.y + (o.vy || 0) * Math.min(0.4, (performance.now() - (o.last || 0)) / 1000);
+}
+/* src: 때린 몬스터(근접) 또는 {ax,ay,rx,ry}(범위). 맞는 사람 화면에서 다시 확인한다 */
+function netHurt(tg, dmg, slow, src) {
   if (tg === P) {
     hurt(dmg);
     if (slow && !P.dead) applySlow(slow);
-  } else NET.send("hurt", { to: tg.id, dmg: dmg, sl: slow || 0 });
+    return;
+  }
+  var u = { to: tg.id, dmg: dmg, sl: slow || 0 };
+  if (src && src.nid) u.n = src.nid;
+  else if (src && src.ax !== undefined) {
+    u.ax = Math.round(src.ax);
+    u.ay = Math.round(src.ay);
+    u.rx = Math.round(src.rx);
+    u.ry = Math.round(src.ry);
+  }
+  netQ.u.push(u);
 }
 /* 원 안에 있는 원격 플레이어에게 피해 (골렘 충격파) */
 function netAreaHurt(cx, cy, rx, ry, dmg, slow) {
   if (!NET.online) return;
   Object.keys(others).forEach(function (id) {
     var o = others[id];
-    if (!o.dead && !o.safe && inEll(o.x, o.y + 12, cx, cy, rx, ry)) netHurt(o, dmg, slow);
+    if (!o.dead && !o.safe && inEll(netPX(o), netPY(o) + 12, cx, cy, rx, ry)) netHurt(o, dmg, slow, { ax: cx, ay: cy, rx: rx, ry: ry });
   });
 }
 /* 화살이 원격 플레이어에게 맞았나 (호스트) */
 function netShotHit(s) {
+  return false; /* 화살은 맞는 사람 화면에서 판정 (shot 메시지에 피해를 실어 보냄) */
   if (!NET.online || s.v) return false;
   for (var id in others) {
     var o = others[id];
@@ -219,7 +275,8 @@ function netShotHit(s) {
 /* hitMob에서 lootCanHit 다음에 부름. true면 여기서 끝 */
 function netRemoteHit(m, dmg) {
   if (netIsHost(m)) return false;
-  NET.send("hit", { n: m.nid, dmg: dmg, pt: partyKey() });
+  var q = netQ.h[m.nid] || (netQ.h[m.nid] = { dmg: 0, pt: partyKey() });
+  q.dmg += dmg;
   /* 바로 보이게: 체력 미리 깎기(스냅샷이 오면 맞춰짐) */
   m.hp = Math.max(1, m.hp - dmg);
   if (!m.own) m.own = partyKey();
@@ -272,7 +329,28 @@ var NETH = {
     o.dead = !!d.dd;
     o.safe = !!d.sf;
     o.sit = !!d.si;
+    o.pk = d.pk || f;
+    var spd = +d.sp || 0;
+    o.vx = o.mv ? o.face.x * spd : 0;
+    o.vy = o.mv ? o.face.y * spd : 0;
     o.last = performance.now();
+  },
+  /* 묶음 메시지: 위치 · 몬스터 상태 · 공격 · 피해 · 화살 */
+  t: function (f, n, d) {
+    if (d.p) NETH.pos(f, n, d.p);
+    (d.m || []).forEach(function (sn) {
+      NETH.mob(f, n, sn);
+    });
+    if (d.h)
+      Object.keys(d.h).forEach(function (nid) {
+        NETH.hit(f, n, { n: nid, dmg: d.h[nid].dmg, pt: d.h[nid].pt });
+      });
+    (d.u || []).forEach(function (u) {
+      NETH.hurt(f, n, u);
+    });
+    (d.s || []).forEach(function (sh) {
+      NETH.shot(f, n, sh);
+    });
   },
   /* 호스트가 보낸 몬스터 상태 */
   mob: function (f, n, d) {
@@ -306,6 +384,7 @@ var NETH = {
         }
       }
       m.hp = Math.min(m.max, e[4]);
+      m.snapT = performance.now();
       m.own = e[5] || null;
       m.ownT = 0;
       if (!boss) {
@@ -367,6 +446,12 @@ var NETH = {
   },
   hurt: function (f, n, d) {
     if (d.to !== MY_ID || P.safe || P.dead) return;
+    /* 내 화면 기준으로 다시 확인: 몬스터가 멀리 있거나 범위 밖이면 빗나감 */
+    if (d.n) {
+      var hm = netById(d.n);
+      if (hm && Math.hypot(P.x - hm.x, P.y - hm.y) > hm.r + P.r + 30) return;
+    }
+    if (d.ax !== undefined && !inEll(P.x, P.y + 12, d.ax, d.ay, d.rx * 1.1 + 6, d.ry * 1.1 + 4)) return;
     hurt(Math.max(0, Math.min(99999, +d.dmg || 0)));
     if (d.sl && !P.dead) applySlow(d.sl);
   },
@@ -378,7 +463,7 @@ var NETH = {
     pfx("heal", P.x, P.y + 12, { follow: 1 });
   },
   shot: function (f, n, d) {
-    shots.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, t: 1.5, dmg: 0, v: 1 });
+    shots.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, t: 1.5, dmg: Math.max(0, Math.min(9999, d.dmg | 0)), v: 1 });
   },
   pinvite: function (f, n, d) {
     if (d.to === MY_ID) netInvite(f, n, d.party);
@@ -428,76 +513,87 @@ function netTick(dt) {
     netMetaT = now;
     netTrack();
   }
-  /* 내 위치: 움직이면 초당 약 7번, 가만히 있으면 2초마다 */
-  var any = Object.keys(NET.players).length > 0;
-  if (any && now - netPosT > 140) {
-    var d = {
-        x: Math.round(P.x),
-        y: Math.round(P.y),
-        fx: Math.round(P.face.x * 100) / 100,
-        fy: Math.round(P.face.y * 100) / 100,
-        mv: P.mv ? 1 : 0,
-        j: P.job || "",
-        w: P.eqW || "",
-        sw: P.swing > 0 ? Math.round(P.swing * 100) / 100 : 0,
-        am: P.aim > 0 ? Math.round(P.aim * 100) / 100 : 0,
-        aa: Math.round((P.aa || 0) * 100) / 100,
-        hp: Math.round(P.hp),
-        mx: P.max,
-        lv: P.lv,
-        dd: P.dead ? 1 : 0,
-        sf: P.safe ? 1 : 0,
-        si: P.sit ? 1 : 0,
-      },
-      key = JSON.stringify(d);
-    if (key !== netPosKey || now - netPosLast > 2000) {
-      netPosKey = key;
-      netPosLast = now;
-      netPosT = now;
-      NET.send("pos", d);
-    }
-  }
   /* 원격 플레이어 공격 동작 시간 줄이기 */
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (o.swing > 0) o.swing -= dt;
     if (o.aim > 0) o.aim -= dt;
   });
-  /* 내가 호스트인 구역 몬스터 상태: 초당 4번, 근처에 다른 사람이 있을 때만 */
-  if (now - netSnapT > 250) {
-    netSnapT = now;
-    var groups = {};
-    mobs.forEach(function (m) {
-      if (!netSynced(m) || m.dead) return;
-      var gk = netGroup(m);
-      if (netHostOf(gk) !== MY_ID) return;
-      (groups[gk] = groups[gk] || []).push(m);
+  /* 보낼 것을 모아 NET_TICK(0.35초)마다 한 번에 보낸다: 위치 + 내가 호스트인 구역 몬스터 + 공격·피해·화살 */
+  if (now - netTickT < NET_TICK) return;
+  netTickT = now;
+  var any = Object.keys(NET.players).length > 0;
+  if (!any) {
+    netQ = { h: {}, u: [], s: [] };
+    return;
+  }
+  var b = {},
+    d = {
+      x: Math.round(P.x),
+      y: Math.round(P.y),
+      fx: Math.round(P.face.x * 100) / 100,
+      fy: Math.round(P.face.y * 100) / 100,
+      mv: P.mv ? 1 : 0,
+      sp: P.mv ? Math.round(150 * (P.slow > 0 ? 0.5 : 1) * spdMul()) : 0,
+      j: P.job || "",
+      w: P.eqW || "",
+      sw: P.swing > 0 ? Math.round(P.swing * 100) / 100 : 0,
+      am: P.aim > 0 ? Math.round(P.aim * 100) / 100 : 0,
+      aa: Math.round((P.aa || 0) * 100) / 100,
+      hp: Math.round(P.hp),
+      mx: P.max,
+      lv: P.lv,
+      dd: P.dead ? 1 : 0,
+      sf: P.safe ? 1 : 0,
+      si: P.sit ? 1 : 0,
+      pk: partyKey(),
+    },
+    key = JSON.stringify(d);
+  if (key !== netPosKey || now - netPosLast > 2000) {
+    netPosKey = key;
+    netPosLast = now;
+    b.p = d;
+  }
+  /* 내가 호스트인 구역 몬스터 상태 (근처에 다른 사람이 있을 때만) */
+  var groups = {};
+  mobs.forEach(function (m) {
+    if (!netSynced(m) || m.dead) return;
+    var gk = netGroup(m);
+    if (netHostOf(gk) !== MY_ID) return;
+    (groups[gk] = groups[gk] || []).push(m);
+  });
+  Object.keys(SZ).forEach(function (gk) {
+    if (netHostOf(gk) !== MY_ID) return;
+    var someone = Object.keys(others).some(function (id) {
+      var o = others[id];
+      return now - o.last < 4000 && netNear(o.x, o.y, gk);
     });
-    Object.keys(SZ).forEach(function (gk) {
-      if (netHostOf(gk) !== MY_ID) return;
-      var someone = Object.keys(others).some(function (id) {
-        var o = others[id];
-        return now - o.last < 4000 && netNear(o.x, o.y, gk);
-      });
-      if (!someone) return;
-      NET.send("mob", {
-        g: gk,
-        l: (groups[gk] || []).map(function (m) {
-          return [
-            m.nid,
-            m.type,
-            Math.round(m.x),
-            Math.round(m.y),
-            Math.round(m.hp),
-            m.own || 0,
-            Math.round(m.vx || 0),
-            Math.round(m.vy || 0),
-            Math.round((m.atk || 0) * 100) / 100,
-            Math.round((m.wind || 0) * 100) / 100,
-          ];
-        }),
-      });
+    if (!someone) return;
+    (b.m = b.m || []).push({
+      g: gk,
+      l: (groups[gk] || []).map(function (m) {
+        return [
+          m.nid,
+          m.type,
+          Math.round(m.x),
+          Math.round(m.y),
+          Math.round(m.hp),
+          m.own || 0,
+          Math.round(m.vx || 0),
+          Math.round(m.vy || 0),
+          Math.round((m.atk || 0) * 100) / 100,
+          Math.round((m.wind || 0) * 100) / 100,
+        ];
+      }),
     });
+  });
+  if (Object.keys(netQ.h).length) b.h = netQ.h;
+  if (netQ.u.length) b.u = netQ.u;
+  if (netQ.s.length) b.s = netQ.s;
+  netQ = { h: {}, u: [], s: [] };
+  if (Object.keys(b).length) {
+    NET.count = (NET.count || 0) + 1;
+    NET.send("t", b);
   }
 }
 
@@ -508,8 +604,8 @@ function netDrawOthers() {
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (now - (o.last || 0) > 10000) return;
-    o.dx += (o.x - o.dx) * 0.25;
-    o.dy += (o.y - o.dy) * 0.25;
+    o.dx += (netPX(o) - o.dx) * 0.3;
+    o.dy += (netPY(o) - o.dy) * 0.3;
     if (Math.abs(o.dx - CCX) > 600 || Math.abs(o.dy - CCY) > 420) return;
     g.fillStyle = "rgba(0,0,0,.2)";
     g.beginPath();
