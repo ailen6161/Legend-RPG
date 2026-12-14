@@ -17,6 +17,9 @@ var PLAZA = { x: 32, y: 128, w: 608, h: 576 };
 var GATE_Y = 352,
   GATE_H = 96;
 var FIELD = { x: 800, y: 32, w: 896, h: 736 };
+/* 파랑·빨강 슬라임 초원의 왼쪽 위 (초록 초원 zone a 의 (0,0)과 같은 모양을 옮겨 놓음) */
+var SLB = { x: 3800, y: 1000 },
+  SLR = { x: 3800, y: 2000 };
 var solid = [];
 var walls = [];
 var fountain = { x: 900, y: 2100, r: 54 };
@@ -236,6 +239,25 @@ var CAMPS = {
   FIELD.x = 0;
   FIELD.w = 860;
 })();
+/* 파랑·빨강 슬라임 초원: 초록 초원(야영지 울타리·모닥불·나무·풀 장식)을 그대로 복사 + 안전지대 */
+(function () {
+  var tt = trees.filter(function (t) {
+      return t[0] < 928 && t[1] < 832;
+    }),
+    dd = DEC.filter(function (d) {
+      return d[0] < 928 && d[1] < 832;
+    });
+  [SLB, SLR].forEach(function (o) {
+    tt.forEach(function (t) {
+      trees.push([t[0] + o.x, t[1] + o.y, t[2], t[3], t[4]]);
+    });
+    dd.forEach(function (d) {
+      DEC.push([d[0] + o.x, d[1] + o.y, d[2]]);
+    });
+  });
+  CAMPS.sb = { x: SLB.x, y: SLB.y, w: 216, h: 832 };
+  CAMPS.sr = { x: SLR.x, y: SLR.y, w: 216, h: 832 };
+})();
 
 var P = {
   x: 900,
@@ -287,21 +309,44 @@ function rnd(a, b) {
   return a + Math.random() * (b - a);
 }
 // prettier-ignore
-var ZONES=[{id:'a',x:0,y:0,w:1728,h:832,i:0,walk:[{x:0,y:0,w:928,h:832},{x:868,y:384,w:280,h:104},{x:1090,y:56,w:600,h:720}]},{id:'b',x:1792,y:0,w:928,h:1728,i:0,walk:[{x:1824,y:32,w:864,h:768},{x:2400,y:768,w:128,h:224},{x:1856,y:960,w:800,h:736}]},{id:'c',x:2784,y:0,w:928,h:1728,i:0,walk:[{x:2816,y:32,w:864,h:768},{x:3456,y:768,w:128,h:224},{x:2848,y:960,w:800,h:736}]},{id:'d',x:3776,y:0,w:1984,h:832,i:32,walk:[{x:3808,y:32,w:864,h:768},{x:4600,y:360,w:450,h:112},{x:4990,y:40,w:740,h:752}]},{"id":"h","x":0,"y":940,"w":1800,"h":2100,"i":0,"walk":[{"x":1252,"y":2052,"w":546,"h":96},{"x":2,"y":2052,"w":546,"h":96},{"x":852,"y":2452,"w":96,"h":556},{"x":852,"y":1352,"w":96,"h":416},{"x":852,"y":1352,"w":216,"h":96},{"x":972,"y":1212,"w":96,"h":236},{"x":732,"y":1212,"w":336,"h":96},{"x":732,"y":1072,"w":96,"h":236},{"x":732,"y":1072,"w":216,"h":96},{"x":852,"y":952,"w":96,"h":216}],"disc":[{"x":900,"y":2100,"r":476}]},{"id":"r","x":0,"y":3200,"w":634,"h":458,"i":0,"walk":[{"x":31,"y":3285,"w":572,"h":351},{"x":275,"y":3585,"w":84,"h":69}]}];
+var ZONES=[{id:'a',x:0,y:0,w:928,h:832,i:0,walk:[{x:0,y:0,w:928,h:832}]},{id:'b',x:1792,y:0,w:928,h:1728,i:0,walk:[{x:1824,y:32,w:864,h:768},{x:2400,y:768,w:128,h:224},{x:1856,y:960,w:800,h:736}]},{id:'c',x:2784,y:0,w:928,h:1728,i:0,walk:[{x:2816,y:32,w:864,h:768},{x:3456,y:768,w:128,h:224},{x:2848,y:960,w:800,h:736}]},{id:'d',x:3776,y:0,w:1984,h:832,i:32,walk:[{x:3808,y:32,w:864,h:768},{x:4600,y:360,w:450,h:112},{x:4990,y:40,w:740,h:752}]},{"id":"h","x":0,"y":940,"w":1800,"h":2100,"i":0,"walk":[{"x":1252,"y":2052,"w":546,"h":96},{"x":2,"y":2052,"w":546,"h":96},{"x":852,"y":2452,"w":96,"h":556},{"x":852,"y":1352,"w":96,"h":416},{"x":852,"y":1352,"w":216,"h":96},{"x":972,"y":1212,"w":96,"h":236},{"x":732,"y":1212,"w":336,"h":96},{"x":732,"y":1072,"w":96,"h":236},{"x":732,"y":1072,"w":216,"h":96},{"x":852,"y":952,"w":96,"h":216}],"disc":[{"x":900,"y":2100,"r":476}]},{"id":"r","x":0,"y":3200,"w":634,"h":458,"i":0,"walk":[{"x":31,"y":3285,"w":572,"h":351},{"x":275,"y":3585,"w":84,"h":69}]}];
+/* 슬라임 사냥터 3곳 (유저 요청: 사냥터마다 3단계, 20레벨 간격). 초록 = zone a(0,0), 파랑·빨강은 같은 모양을 오른쪽 아래 빈 땅에.
+   빨강 초원은 예전 초원처럼 동쪽 통로 → 킹 슬라임 둥지까지 이어진다 (둥지는 초록 초원에서 옮겨 옴) */
+ZONES.push(
+  { id: "sb", x: SLB.x, y: SLB.y, w: 928, h: 832, i: 0, walk: [{ x: SLB.x, y: SLB.y, w: 928, h: 832 }] },
+  {
+    id: "sr",
+    x: SLR.x,
+    y: SLR.y,
+    w: 1728,
+    h: 832,
+    i: 0,
+    walk: [
+      { x: SLR.x, y: SLR.y, w: 928, h: 832 },
+      { x: SLR.x + 868, y: SLR.y + 384, w: 280, h: 104 },
+      { x: SLR.x + 1090, y: SLR.y + 56, w: 600, h: 720 },
+    ],
+  },
+);
+/* 광장 동쪽 갈림길: 세로 흙길 + 위(파랑)·아래(빨강) 포탈 원판 (그림 tools/build-slime-hub.py) */
+ZONES[4].walk.push({ x: 1590, y: 1912, w: 100, h: 374 });
+ZONES[4].disc.push({ x: 1640, y: 1912, r: 64 }, { x: 1640, y: 2286, r: 64 });
 var SZ = {
   lk: { x: 2848, y: 960, w: 800, h: 736 },
   gb: { x: 1856, y: 960, w: 800, h: 736 },
-  sk: { x: 1090, y: 56, w: 600, h: 720 },
+  sk: { x: SLR.x + 1090, y: SLR.y + 56, w: 600, h: 720 },
   a: FIELD,
+  sb: { x: SLB.x, y: SLB.y + 32, w: 860, h: 736 },
+  sr: { x: SLR.x, y: SLR.y + 32, w: 860, h: 736 },
   b: { x: 1840, y: 48, w: 832, h: 736 },
   c: { x: 2832, y: 48, w: 832, h: 736 },
   d: { x: 3824, y: 48, w: 832, h: 736 },
   e: { x: 4990, y: 40, w: 740, h: 752 },
 };
 // prettier-ignore
-var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:36000,xp:40000,g:10000,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:45000,xp:16000,g:2650,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:19500,xp:24000,g:4000,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1,sync:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:16200,xp:16000,g:2650,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1,sync:1}};
-var SKX = 1390,
-  SKY = 420,
+var MT={slime:{name:'초록 슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:36000,xp:40000,g:10000,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:45000,xp:16000,g:2650,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:19500,xp:24000,g:4000,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1,sync:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:16200,xp:16000,g:2650,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1,sync:1},bslime:{name:'파랑 슬라임',lv:21,hp:320,xp:150,g:14,dmg:26,sp:66,ad:150,th:30,r:16,z:'sb'},rslime:{name:'빨강 슬라임',lv:41,hp:1700,xp:270,g:42,dmg:72,sp:70,ad:170,th:36,r:18,z:'sr'}};
+var SKX = SLR.x + 1390,
+  SKY = SLR.y + 420,
   LKX = 3248,
   LKY = 1290,
   GBX = 2256,
@@ -666,6 +711,15 @@ SPR.ic_king_crown = "img/ic_king_crown.png";
 SPR.lk_atlas = "img/lk_atlas.webp";
 SPR.lk_floor = "img/lk_floor.webp";
 SPR.portal = "img/portal.png";
+SPR.portal_g = "img/portal_g.png";
+SPR.portal_r = "img/portal_r.png";
+/* 파랑·빨강 슬라임 (tools/cut-color-slimes.py): 줄 0 = 통통 튀기, 2 = 덮치기(공격), 4 = 맞음 */
+var SLC_N = { b: [7, 0, 6, 0, 6], r: [7, 0, 5, 0, 6] };
+["b", "r"].forEach(function (c) {
+  [0, 2, 4].forEach(function (row) {
+    for (var i = 0; i < SLC_N[c][row]; i++) SPR["sl" + c + "_" + row + "_" + i] = "img/sl" + c + "_" + row + "_" + i + ".png";
+  });
+});
 SPR.ic_lich = "img/ic_lich.png";
 SPR.gb_atlas = "img/gb_atlas.webp";
 SPR.gb_axe = "img/gb_axe.png";
@@ -763,6 +817,8 @@ var DROPS={
  gbk:[['gb_helm',1],['goblin_tooth',1],['goblin_tooth',.7],['goblin_leather',1],['goblin_leather',.6],['helm_goblin',.25],['armor_goblin',.15],['dagger_goblin',.12]],
  sking:[['king_crown',1],['slime_core',1],['slime_core',.6],['slime_jelly',1],['slime_jelly',.8],['hood_slime',.25],['club_jelly',.12]],
  slime:[['slime_jelly',.45],['slime_core',.08],['club_jelly',.02],['hood_slime',.03]],
+ bslime:[['slime_jelly',.6],['slime_core',.16],['ring_jelly',.02],['boots_slime',.03]],
+ rslime:[['slime_jelly',.7],['slime_core',.28],['jelly_rainbow',.04]],
  goblin:[['goblin_tooth',.40],['goblin_leather',.22],['dagger_goblin',.025],['helm_goblin',.04],['armor_goblin',.025]],
  skel:[['bone_shard',.40],['wraith_dust',.12],['sword_bone',.02],['helm_skel',.03],['armor_skel',.02]],
  archer:[['arrowhead',.40],['bowstring',.15],['blade_spirit',.02],['cloak_wraith',.03]],
@@ -1017,7 +1073,7 @@ var DF = { head: 1, body: 1.5, feet: 0.8 },
     mkShop(id, p[3][i], 1);
   });
 });
-var ZG = { slime: [1, 2], goblin: [1, 3], skel: [2, 5], archer: [2, 5], golem1: [3, 5], golem2: [4, 5] },
+var ZG = { slime: [1, 2], bslime: [2, 3], rslime: [3, 4], goblin: [1, 3], skel: [2, 5], archer: [2, 5], golem1: [3, 5], golem2: [4, 5] },
   GCH = [0, 0.025, 0.018, 0.011, 0.006, 0.002];
 var parr = [],
   sfx = [],
@@ -1321,7 +1377,7 @@ function inMex(x, y, r) {
   return false;
 }
 function mobBlocked(x, y, r) {
-  return blocked(x, y, r) || inMex(x, y, r) || (x + r > 4560 && x - r < 4990);
+  return blocked(x, y, r) || inMex(x, y, r) || (y < 900 && x + r > 4560 && x - r < 4990); /* 골렘 보스방 통로 (아래쪽 빨강 초원은 상관없음) */
 }
 function campTint(px, py, h) {
   var cx = px + 16,
@@ -1330,7 +1386,7 @@ function campTint(px, py, h) {
     var c = CAMPS[k];
     if (cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h) {
       g.fillStyle =
-        k === "a"
+        k === "a" || k === "sb" || k === "sr"
           ? "rgba(214,226,140," + (0.16 + ((h >>> 5) % 4) * 0.03) + ")"
           : k === "b"
             ? "rgba(122,84,44," + (0.26 + ((h >>> 5) % 4) * 0.05) + ")"
@@ -1362,6 +1418,18 @@ function drawCampFx(t) {
     g.strokeText("안전지대", 216, 232);
     g.fillText("안전지대", 216, 232);
   }
+  [SLB, SLR].forEach(function (o) {
+    glow(o.x + 130, o.y + 535, 72 * fl, "255,170,70", 0.3);
+    if (Math.abs(P.x - o.x - 216) < 560 && Math.abs(P.y - o.y - 300) < 380) {
+      g.textAlign = "center";
+      g.font = "12px DungGeunMo, sans-serif";
+      g.lineWidth = 3;
+      g.strokeStyle = "rgba(0,0,0,.6)";
+      g.fillStyle = "#d6f0b8";
+      g.strokeText("안전지대", o.x + 216, o.y + 232);
+      g.fillText("안전지대", o.x + 216, o.y + 232);
+    }
+  });
   glow(1950, 535, 72 * fl, "255,170,70", 0.3);
   glow(4000, 322, 54 * fl, "255,170,70", 0.3);
   glow(4000, 490, 54 * fl, "255,170,70", 0.3);
@@ -2440,7 +2508,7 @@ function update(dt) {
       br = null,
       BR = [
         { t: "boss", x0: 4990, x1: 5730, y0: 40, y1: 792 },
-        { t: "sking", x0: 1090, x1: 1690, y0: 56, y1: 776 },
+        { t: "sking", x0: SZ.sk.x, x1: SZ.sk.x + SZ.sk.w, y0: SZ.sk.y, y1: SZ.sk.y + SZ.sk.h },
         { t: "lich", x0: 2848, x1: 3648, y0: 960, y1: 1696 },
         { t: "gbk", x0: 1856, x1: 2656, y0: 960, y1: 1696 },
         { t: "ldr", x0: SZ.ld.x, x1: SZ.ld.x + SZ.ld.w, y0: SZ.ld.y, y1: SZ.ld.y + SZ.ld.h },
@@ -2561,13 +2629,9 @@ function update(dt) {
                 ? P.safe
                   ? "고블린 야영지 (안전지대)"
                   : "고블린 숲 (Lv.10~19)"
-                : P.x >= 1080
-                  ? "킹 슬라임의 둥지 (보스 Lv.20 · 파티 권장)"
-                  : P.x >= 928
-                    ? "보스방 통로"
-                    : P.safe
-                      ? "초원 야영지 (안전지대)"
-                      : "초원 사냥터 (몬스터 Lv.1)";
+                : P.safe
+                  ? "초록 슬라임 야영지 (안전지대)"
+                  : "초록 슬라임 초원 (Lv.1~20)";
 }
 function drawFountain() {
   var im = IMG.fountain;
@@ -3027,18 +3091,24 @@ function drawGround(cx, cy, vw, vh) {
   var z = zoneOf(P.x, P.y);
   if (z.id === "h" || z.id === "r") return drawHub(z, cx, cy, vw, vh);
   if (z.id === "l") return drawLZGround(z, cx, cy, vw, vh);
-  if (z.id !== "a") return drawZone(z, cx, cy, vw, vh);
-  return drawTown(cx, cy, vw, vh);
+  if (z.id !== "a" && z.id !== "sb" && z.id !== "sr") return drawZone(z, cx, cy, vw, vh);
+  return drawTown(cx, cy, vw, vh, z);
 }
-function drawTown(cx, cy, vw, vh) {
-  var x0 = Math.max(0, Math.floor(cx / 32)),
-    y0 = Math.max(0, Math.floor(cy / 32)),
-    x1 = Math.min(54, Math.ceil((cx + vw) / 32)),
-    y1 = Math.min(26, Math.ceil((cy + vh) / 32));
+/* 슬라임 초원 3곳 바닥: 같은 풀 타일 + 색(파랑 = 푸른 저녁빛, 빨강 = 붉은 노을빛). 빨강 초원 동쪽은 킹 슬라임 둥지 그림 */
+var SL_TINT = { sb: "rgba(40,80,240,.2)", sr: "rgba(255,70,30,.19)" };
+function drawTown(cx, cy, vw, vh, z) {
+  var x0 = Math.max(z.x >> 5, Math.floor(cx / 32)),
+    y0 = Math.max(z.y >> 5, Math.floor(cy / 32)),
+    x1 = Math.min((z.x + z.w) >> 5, Math.ceil((cx + vw) / 32)),
+    y1 = Math.min((z.y + z.h) >> 5, Math.ceil((cy + vh) / 32));
   for (var ty = y0; ty < y1; ty++)
     for (var tx = x0; tx < x1; tx++) g.drawImage(IMG[gtile(tx, ty)], tx * 32, ty * 32);
-  campTint(tx * 32, ty * 32, hs(tx, ty));
-  if (cx + vw > 874 && IMG.sk_floor && IMG.sk_floor.complete) g.drawImage(IMG.sk_floor, 874, 0);
+  if (SL_TINT[z.id]) {
+    g.fillStyle = SL_TINT[z.id];
+    g.fillRect(Math.max(cx, z.x), Math.max(cy, z.y), Math.min(vw, 928), Math.min(vh, z.h));
+  }
+  if (z.id === "sr" && cx + vw > z.x + 874 && IMG.sk_floor && IMG.sk_floor.complete)
+    g.drawImage(IMG.sk_floor, z.x + 874, z.y);
 }
 function drawHub(z, cx, cy, vw, vh) {
   var im = IMG[z.id === "r" ? "restbg" : "hubbg"];
@@ -3051,6 +3121,15 @@ function drawHub(z, cx, cy, vw, vh) {
 }
 function hubLabel() {
   var z = zoneOf(P.x, P.y);
+  if (z.id === "sb") return P.safe ? "파랑 슬라임 야영지 (안전지대)" : "파랑 슬라임 초원 (Lv.21~40)";
+  if (z.id === "sr")
+    return P.x >= SZ.sk.x - 10
+      ? "킹 슬라임의 둥지 (보스 Lv.20 · 파티 권장)"
+      : P.x >= SLR.x + 928
+        ? "보스방 통로"
+        : P.safe
+          ? "빨강 슬라임 야영지 (안전지대)"
+          : "빨강 슬라임 초원 (Lv.41~60)";
   return z.id === "h"
     ? "마을 광장"
     : z.id === "r"
@@ -3518,6 +3597,14 @@ function drawMob(m) {
       if (mv) gbob = Math.abs(Math.sin(t / 160)) * 3;
     }
   } else if (ty === "slime") im = IMG["sl" + [0, 1, 2, 1][Math.floor(t / 200 + m.x / 16) & 3]];
+  else if (ty === "bslime" || ty === "rslime") {
+    var sc_ = ty.charAt(0);
+    if (m.atk > 0) {
+      im = IMG["sl" + sc_ + "_2_" + (SLC_N[sc_][2] >> 1)];
+      flip = face > 0; /* 덮치는 그림은 왼쪽을 봄 */
+    } else if (m.flash > 0) im = IMG["sl" + sc_ + "_4_1"];
+    else im = IMG["sl" + sc_ + "_0_" + (Math.floor(t / (mv ? 95 : 140) + m.x / 23) % 6)];
+  }
   else if (ty === "goblin" || ty === "gbmin") {
     if (m.atk > 0) im = IMG.ga;
     else if (mv && Math.abs(m.vx) > Math.abs(m.vy)) {
@@ -3555,7 +3642,15 @@ function drawMob(m) {
 }
 
 // prettier-ignore
-var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"슬라임 초원으로","t":"슬라임 초원","to":[100,400,"슬라임 초원"]},{"x":900,"y":1030,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","to":[1904,420,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","to":[2896,420,"스켈레톤 던전"]},{"x":721,"y":2483,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[816,2493,"마을 광장"]}];
+var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"초록 슬라임 초원으로","t":"초록 슬라임 초원","lv":"Lv.1~20","c":"g","to":[100,400,"초록 슬라임 초원"]},{"x":900,"y":1030,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","to":[1904,420,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","to":[2896,420,"스켈레톤 던전"]},{"x":721,"y":2483,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[816,2493,"마을 광장"]}];
+/* 슬라임 초원 갈림길 포탈 (위 파랑 · 아래 빨강) + 두 초원의 귀환 포탈 */
+PORTALS.push(
+  { x: 1640, y: 1906, l: "파랑 슬라임 초원으로", t: "파랑 슬라임 초원", lv: "Lv.21~40", c: "b", to: [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"] },
+  { x: 1640, y: 2280, l: "빨강 슬라임 초원으로", t: "빨강 슬라임 초원", lv: "Lv.41~60", c: "r", to: [SLR.x + 100, SLR.y + 400, "빨강 슬라임 초원"] },
+  { x: SLB.x + 30, y: SLB.y + 330, l: "마을 광장으로", t: "귀환", to: [1640, 2010, "마을 광장"] },
+  { x: SLR.x + 30, y: SLR.y + 330, l: "마을 광장으로", t: "귀환", to: [1640, 2190, "마을 광장"] },
+);
+var PT_GLOW = { g: "90,220,110", r: "255,90,70" };
 function drawExtras() {
   var t = performance.now();
   drawCampFx(t);
@@ -3576,8 +3671,8 @@ function drawExtras() {
   });
   PORTALS.forEach(function (p) {
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
-    glow(p.x, p.y, 46, "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
-    var im = IMG.portal;
+    glow(p.x, p.y, 46, PT_GLOW[p.c] || "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
+    var im = IMG[p.c === "g" ? "portal_g" : p.c === "r" ? "portal_r" : "portal"];
     if (im && im.complete) {
       var sc = 0.64 + 0.03 * Math.sin(t / 260);
       g.save();
@@ -3593,6 +3688,12 @@ function drawExtras() {
     g.strokeText(p.t || "귀환", p.x, p.y - 38);
     g.fillStyle = "#fff";
     g.fillText(p.t || "귀환", p.x, p.y - 38);
+    if (p.lv) {
+      g.font = "10px DungGeunMo, sans-serif";
+      g.strokeText("권장 " + p.lv, p.x, p.y - 26);
+      g.fillStyle = P.lv < parseInt(p.lv.slice(3), 10) ? "#ff9a7a" : "#ffe9a8";
+      g.fillText("권장 " + p.lv, p.x, p.y - 26);
+    }
   });
   shots.forEach(function (s) {
     g.strokeStyle = "#e8d9a8";
@@ -3652,16 +3753,21 @@ function drawZone(z, cx, cy, vw, vh) {
   if (b && cy + vh > 800) drawGBFloor(cx, cy, vw, vh);
 }
 var ZDEST = [
-  { n: "슬라임 초원", r: "Lv.1~9", lv: 1, x: 60, y: 400 },
+  { n: "초록 슬라임 초원", r: "Lv.1~20", lv: 1, x: 60, y: 400 },
+  { n: "파랑 슬라임 초원", r: "Lv.21~40", lv: 21, x: SLB.x + 60, y: SLB.y + 400 },
+  { n: "빨강 슬라임 초원", r: "Lv.41~60", lv: 41, x: SLR.x + 60, y: SLR.y + 400 },
   { n: "고블린 숲", r: "Lv.10~19", lv: 10, x: 1904, y: 420 },
   { n: "스켈레톤 던전", r: "Lv.20~29", lv: 20, x: 2896, y: 420 },
   { n: "골렘 유적", r: "Lv.40~49", lv: 40, x: 3896, y: 420 },
   { n: "용암 지대", r: "Lv.55~", lv: 55, x: 2528, y: 3880 },
 ];
 var travel = document.getElementById("travel");
-var ZT = ["sl", "gob", "skel", "gol", "lava"],
+var ZT = ["sl", "slb", "slr", "gob", "skel", "gol", "lava"],
+  ZQ = ["a", "", "", "b", "", "d", ""] /* 그 지역 퀘스트 (LORE에 진행 중 퀘스트 붙임) */,
   LORE = [
-    "끝이 없는 초원. 말랑한 슬라임이 모여 사는 초보자 사냥터예요.",
+    "끝이 없는 초원. 말랑한 초록 슬라임이 모여 사는 초보자 사냥터예요.",
+    "푸른 저녁빛이 내린 초원. 초록 슬라임보다 훨씬 단단한 파랑 슬라임이 살아요. 광장 동쪽 갈림길 위쪽 포탈로 가요.",
+    "붉은 노을빛 초원. 사나운 빨강 슬라임이 살고, 동쪽 통로 끝 둥지에는 킹 슬라임이 있어요. 광장 동쪽 갈림길 아래쪽 포탈로 가요.",
     "고블린 무리가 진을 친 숲. 남쪽 통로 끝 전쟁터에는 고블린 족장이 있어요.",
     "버려진 지하 묘지. 잠들지 못한 병사와 궁수가 떠돌지만, 입구 야영지는 안전해요.",
     "고대 골렘이 깨어난 지하 유적. 이끼 낀 골렘은 땅을 내려치고, 흑요석 룬 골렘은 충격파로 이동속도를 늦춰요. 입구 야영지는 안전해요. 유적 동쪽 끝의 통로를 따라가면 보스방이 나와요.",
@@ -3727,7 +3833,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
   }
   if (q !== null) {
     dd = document.getElementById("dd" + q);
-    var k = ["a", "b", "c", "d"][+q],
+    var k = ZQ[+q] || "a",
       qq = QD[k].list[qIdx(k)];
     dd.textContent =
       "진행 중: " +
@@ -3744,7 +3850,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
   }
   if (l !== null) {
     dd = document.getElementById("dd" + l);
-    var lk = { 0: "a", 1: "b", 3: "d" }[+l],
+    var lk = ZQ[+l],
       lt = LORE[+l] || "";
     if (lk) {
       var lq = QD[lk].list[qIdx(lk)];
@@ -4807,7 +4913,9 @@ $("treplay").addEventListener("click", function () {
     [3896, 420, "골렘 유적"],
     [4800, 416, "보스방 통로"],
     [5100, 420, "보스방"],
-    [1050, 436, "킹 슬라임 둥지"],
+    [SLR.x + 1050, SLR.y + 436, "킹 슬라임 둥지"],
+    [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"],
+    [SLR.x + 100, SLR.y + 400, "빨강 슬라임 초원"],
     [3520, 880, "해골 왕 통로"],
     [3248, 1560, "해골 왕 보스방"],
     [317, 3563, "음식점"],
@@ -5049,9 +5157,10 @@ function wantTrack() {
   if (P.y >= 900) {
     var wz = zoneOf(P.x, P.y).id;
     if (wz === "l") return lzInRoom(P.x, P.y) ? "lava" : null;
+    if (wz === "sb") return "slime";
+    if (wz === "sr") return P.x >= SLR.x + 940 ? "sking" : "slime";
     return /^[bc]$/.test(wz) ? null : "plaza";
   }
-  if (P.x >= 940 && P.x < 1740) return "sking";
   if (P.x < 1792) return "slime";
   return null;
 }

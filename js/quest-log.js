@@ -3,7 +3,7 @@
    야영지마다 지금 맡고 있는 퀘스트(QD·QPK, core.js)의 진행도와 보상을 두루마리 안에 보여 준다.
    그림: img/ui_quest.png(버튼), img/ui_qscroll.png(창 배경) — 원본 assets-src/quest-*.{webp,png} */
 var QL_LV = { a: 1, b: 10, c: 20, d: 40 },
-  QL_ZN = { a: "슬라임 초원", b: "고블린 숲", c: "스켈레톤 던전", d: "골렘 유적" },
+  QL_ZN = { a: "초록 슬라임 초원", b: "고블린 숲", c: "스켈레톤 던전", d: "골렘 유적" },
   QL_NPC = { a: "촌장 고르만", b: "토벌대장 브락", c: "묘지기 에단", d: "유적 관리인 로웬" },
   qlEl = $("qlog"),
   qlTimer = 0;

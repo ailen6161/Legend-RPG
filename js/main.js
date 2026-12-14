@@ -1,6 +1,8 @@
 "use strict";
 /* 시작: 모든 파일이 로드된 뒤 몬스터를 배치하고 게임 루프를 돌립니다 */
 for (var i = 0; i < 12; i++) spawn("slime");
+for (i = 0; i < 12; i++) spawn("bslime");
+for (i = 0; i < 12; i++) spawn("rslime");
 for (i = 0; i < 15; i++) spawn("goblin");
 for (i = 0; i < 9; i++) spawn("skel");
 for (i = 0; i < 6; i++) spawn("archer");
