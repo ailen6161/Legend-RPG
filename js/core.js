@@ -346,7 +346,7 @@ ZONES.push(
 /* 광장 남쪽 갈림길: 가로 흙길 + 왼쪽(칼 고블린)·오른쪽(오크) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 740, y: 2772, w: 320, h: 96 });
 ZONES[4].disc.push({ x: 740, y: 2820, r: 64 }, { x: 1060, y: 2820, r: 64 });
-/* 광장 동쪽 갈림길: 세로 흙길 + 위(파랑)·아래(빨강) 포탈 원판 (그림 tools/build-slime-hub.py) */
+/* 광장 동쪽 갈림길: 세로 흙길 + 위(파랑)·아래(빨강) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 1590, y: 1912, w: 100, h: 374 });
 ZONES[4].disc.push({ x: 1640, y: 1912, r: 64 }, { x: 1640, y: 2286, r: 64 });
 var SZ = {
