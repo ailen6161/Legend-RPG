@@ -78,6 +78,7 @@ function netBossDmg(f, type, ep, tot) {
   if (ep < cur) return; /* 이미 끝난 판의 기록 */
   var m = null;
   for (var i = 0; i < mobs.length; i++) if (mobs[i].type === type && !mobs[i].dead) m = mobs[i];
+  if (ep > cur && (BOSS_UNTIL[type] || 0) > Date.now() + 5000) return; /* 서버상 아직 죽어 있는 보스 */
   if (ep > cur) {
     /* 다른 사람들은 다음 판을 싸우는 중: 맞춰서 새로 시작 */
     BEP[type] = ep;
@@ -132,7 +133,7 @@ function netConnect() {
   }
   netCh = netSb.channel(NET_CH, { config: { presence: { key: MY_ID }, broadcast: { self: false } } });
   netCh.on("presence", { event: "sync" }, netPresence);
-  ["t", "pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave"].forEach(
+  ["t", "pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave", "bdead"].forEach(
     function (ev) {
       netCh.on("broadcast", { event: ev }, function (m) {
         var p = m.payload;
@@ -561,6 +562,10 @@ var NETH = {
   shot: function (f, n, d) {
     shots.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, t: 1.5, dmg: Math.max(0, Math.min(9999, d.dmg | 0)), v: 1 });
   },
+  /* 누가 보스를 잡음 → 내 화면에서도 쓰러지고 같은 시각에 다시 나옴 */
+  bdead: function (f, n, d) {
+    bossDeadApply(d.t, +d.u, d.e);
+  },
   pinvite: function (f, n, d) {
     if (d.to === MY_ID) netInvite(f, n, d.party);
   },
@@ -593,7 +598,7 @@ function netBossGone(m) {
   if (m.type === "lich") lkDie(m);
   if (m.type === "gbk") gbDie(m);
   if (m.type === "ldr") ldDie(m);
-  netRespawn(m.type);
+  bossSchedule(m.type);
 }
 
 /* ---------- 매 프레임 (update에서 부름) ---------- */
@@ -986,3 +991,101 @@ function bossRecv(f, d) {
     arr.push(o);
   });
 }
+
+/* =====================================================================
+   보스는 서버에 하나: 누가 잡으면 모두의 화면에서 죽고, 다시 나오는 시각도 모두 같다.
+   - Supabase 표 boss_state(type, dead_until, ep): 잡히면 dead_until = 지금 + 재등장 시간(드래곤 12시간, 나머지 3시간).
+     시작할 때·1분마다 읽어서, 서버에서 죽어 있는 보스는 내 화면에서도 없앤다(같이 안 잡은 사람·나중에 들어온 사람).
+   - 잡힌 순간에는 "bdead" 메시지로 접속 중인 모두에게 바로 알린다.
+   - 판 번호(BEP)도 서버 ep에 맞춘다 → 다시 나온 보스를 모두 같은 판으로 싸운다.
+   - 표가 없으면 메시지로만 맞춘다(새로고침하면 그 사람 화면에서는 다시 생길 수 있음).
+   ===================================================================== */
+var BOSS_UNTIL = {}, // 종류 → 다시 나오는 시각(ms)
+  bossSpT = {},
+  bossQuiet = false; // 서버·메시지로 알게 된 처치를 처리하는 중(다시 알리지 않음)
+function bossRespawnMs(type) {
+  return type === "ldr" ? 43200000 : 10800000;
+}
+/* 보스가 다시 나오는 시각에 맞춰 생기게 (core.js netRespawn이 보스면 여기로) */
+function bossSchedule(type) {
+  var until = BOSS_UNTIL[type] || Date.now() + bossRespawnMs(type);
+  BOSS_UNTIL[type] = until;
+  clearTimeout(bossSpT[type]);
+  bossSpT[type] = setTimeout(function () {
+    if (!bossOf(type) && Date.now() >= (BOSS_UNTIL[type] || 0) - 500) spawn(type);
+  }, Math.max(500, until - Date.now()));
+}
+/* 내 화면에서 보스가 쓰러짐 (mobDie) → 서버에 적고 모두에게 알림 */
+function bossKilled(type) {
+  if (bossQuiet) return;
+  var until = Date.now() + bossRespawnMs(type);
+  BOSS_UNTIL[type] = Math.max(BOSS_UNTIL[type] || 0, until);
+  NET.send("bdead", { t: type, u: BOSS_UNTIL[type], e: BEP[type] || 0 });
+  bossSave(type);
+}
+function bossSave(type) {
+  var c = typeof ACCT !== "undefined" && ACCT.user && sbClient();
+  if (!c) return;
+  c.from("boss_state")
+    .upsert({ type: type, dead_until: new Date(BOSS_UNTIL[type]).toISOString(), ep: BEP[type] || 0, updated_at: new Date().toISOString() })
+    .then(function (r) {
+      if (r.error) console.warn("boss_state:", r.error.message);
+    });
+}
+/* 서버·메시지로 "이 보스는 죽었고 until에 다시 나온다"를 알게 됨 */
+function bossDeadApply(type, until, ep) {
+  if (!MT[type] || !MT[type].boss || !(until > Date.now())) return;
+  BOSS_UNTIL[type] = Math.max(BOSS_UNTIL[type] || 0, until);
+  var m = bossOf(type);
+  if (m) {
+    bossQuiet = true;
+    try {
+      if (m.dmgBy && m.dmgBy[MY_ID] > 0) mobDie(m); /* 같이 싸우던 사람: 보상 받고 쓰러짐 */
+      else netBossGone(m); /* 안 싸운 사람: 그냥 쓰러짐 */
+    } finally {
+      bossQuiet = false;
+    }
+    mobs = mobs.filter(function (q) {
+      return !q.dead;
+    });
+  }
+  if ((ep | 0) > (BEP[type] || 0)) {
+    BEP[type] = ep | 0;
+    delete netBdT[type];
+  }
+  bossSchedule(type);
+}
+/* 서버 표 읽기: 시작할 때 · 1분마다 */
+function bossSync() {
+  var c = typeof sbClient === "function" && sbClient();
+  if (!c || !started) return;
+  c.from("boss_state")
+    .select("type,dead_until,ep")
+    .then(function (r) {
+      if (r.error || !r.data) return;
+      var now = Date.now();
+      r.data.forEach(function (row) {
+        var t = row.type,
+          until = Date.parse(row.dead_until) || 0;
+        if (!MT[t] || !MT[t].boss) return;
+        if (until > now) bossDeadApply(t, until, row.ep);
+        else {
+          /* 다시 나올 시간이 지남: 판 번호 맞추고, 없으면 지금 생기게 */
+          if ((row.ep | 0) > (BEP[t] || 0)) {
+            BEP[t] = row.ep | 0;
+            delete netBdT[t];
+            var m = bossOf(t);
+            if (m) {
+              m.dmgBy = {};
+              bossRecalc(m);
+            }
+          }
+          if (!bossOf(t)) {
+            BOSS_UNTIL[t] = now;
+            bossSchedule(t);
+          }
+        }
+      });
+    });
+}
+setInterval(bossSync, 60000);

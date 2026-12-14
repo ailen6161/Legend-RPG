@@ -231,6 +231,10 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   보스 몸 상태(숫자·짧은 문자열 필드)는 묶음 `bs`로 보내고(`bossSnap/bossApply`), 다른 사람은 `bossMirrorStep`으로 따라 그리기만. 용암 드래곤은 `lzSnap/lzApply/lzMirror`(lava-zone.js), AI는 `lzAI`.
   보스 졸개(skmin·gbmin, `sync:1`)는 보스 호스트가 소환하고 일반 몬스터처럼 맞춘다(`NET_BROOM`: 졸개 구역 호스트 = 보스 호스트).
   새 보스 패턴을 만들 때: 즉발 피해는 `bHitAll`, 새 투사체 배열은 `BHZ`에 추가.
+- **보스는 서버에 하나**(유저 요청: 같이 안 잡은 사람 화면엔 보스가 살아 있어 충돌): 잡히면 `bossKilled` → Supabase 표 `boss_state`(type, dead_until, ep)에
+  "다시 나올 시각"을 적고 `bdead` 메시지로 접속 중인 모두에게 알림 → `bossDeadApply`(같이 싸운 사람은 mobDie로 보상, 아니면 `netBossGone`).
+  시작할 때·1분마다 `bossSync`로 표를 읽어 죽어 있는 보스는 없애고, 시각이 지나면 생기게(`bossSchedule`). 보스 재등장은 setTimeout 대신 이 시각 기준.
+  판 번호 `BEP`도 서버 ep에 맞춘다. 표 SQL은 `tools/supabase-boss.sql`(없으면 메시지로만 맞춤).
 - 보스 체력: **보스는 찜이 없다.**
   체력은 "피해 합계" 방식: 각자 자기가 입힌 피해 누적값(`m.dmgBy[내id]`)을 묶음의 `bd`로 보내고(바뀌었을 때·2초마다), 모두 `체력 = 최대 - 합계`(`bossRecalc`).
   누적값이라 메시지가 빠지거나 겹쳐도 피해가 사라지지 않는다. 판 구분은 `BEP[종류]`(처치마다 +1, 더 큰 번호를 받으면 맞춰서 새 판).

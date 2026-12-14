@@ -1520,6 +1520,7 @@ function mobDie(m, ext) {
   if (isBoss) {
     netBossFinal(m); /* 마지막 피해 합계를 바로 알려서 모두의 화면에서 같이 쓰러지게 */
     bossEpochUp(m.type); /* 다음 등장부터 새 피해 기록 */
+    bossKilled(m.type); /* 서버에 "죽음 + 다시 나올 시각" 적고 모두에게 알림 (net.js) */
   }
   if (mine) lootReward(m); /* 입힌 피해 비율만큼 경험치·골드 (party-loot.js) */
   m.dead = true;
@@ -1549,6 +1550,7 @@ function mobDie(m, ext) {
   if (!m.ghost && !MT[m.type].nor) netRespawn(m.type);
 }
 function netRespawn(type) {
+  if (MT[type] && MT[type].boss) return bossSchedule(type); /* 보스: 서버의 다시 나올 시각에 맞춰 (net.js) */
   setTimeout(
     function () {
       spawn(type);
@@ -5120,6 +5122,7 @@ async function begin() {
     lastSaved = snapSave();
     tabClaim();
     started = true;
+    if (typeof bossSync === "function") bossSync(); /* 서버에서 이미 잡힌 보스는 없앤다 */
     $("title").style.display = "none";
     tmsg("");
     $("net").textContent = myName + " · 싱글";
