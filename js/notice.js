@@ -30,8 +30,60 @@ function ntKeys(list) {
   );
 }
 /* 공지 목록 [분류, 제목, 오른쪽 작은 글씨, 내용 HTML(또는 함수), NEW 여부] */
+/* 사냥터 장비 표: core.js ZI·SETS에서 자동 (무기 공격력·방어구·세트 효과·장신구·재료) */
+var NT_ZN = { a: "초록 슬라임 초원 (Lv.1~20)", sb: "파랑 슬라임 초원 (Lv.21~40)", sr: "빨강 슬라임 초원 (Lv.41~60)", b: "고블린 숲 (Lv.61~80)", gk: "칼 고블린 숲 (Lv.81~100)", go: "오크 숲 (Lv.101~120)" };
+function ntGear() {
+  return Object.keys(ZI)
+    .map(function (mob) {
+      var z = ZI[mob],
+        s = SETS[z.set[0]],
+        h = "<h4 class='ntzh'>" + NT_ZN[z.zn] + " · " + GN[z.r] + "</h4><div class='ntdl'>";
+      function row(id, txt) {
+        var it = ITEMS[id];
+        return '<div class="ntd"><span class="ntic">' + iconHtml(it) + '</span><b style="color:' + rcol(it.r) + '">' + it.n + "</b><small>" + txt + "</small></div>";
+      }
+      Object.keys(z.w).forEach(function (c) {
+        var id = z.w[c][0];
+        h += row(id, JOBS[c].n + " · 공격력 " + ITEMS[id].b);
+      });
+      s.p.forEach(function (id) {
+        h += row(id, SLOTN[ITEMS[id].slot] + " · 방어 " + ITEMS[id].df);
+      });
+      z.x.forEach(function (x) {
+        var it = ITEMS[x[0]];
+        h += row(x[0], (it.ak ? "공격력 +" + it.ak + "%" : "피회복 +" + it.hl + "%") + " · 마나 재생 +" + it.mr + "%");
+      });
+      z.m.forEach(function (m) {
+        h += row(m[0], "재료");
+      });
+      return h + "</div><p class='ntnote'><b>" + s.n + "</b> — 2개: " + setBonTxt(s.b2) + " · 3개: " + setBonTxt(s.b3) + "</p>";
+    })
+    .join("");
+}
 function ntList() {
   var L = [
+    [
+      "up",
+      "사냥터 장비 업데이트: 사냥터마다 5직업 무기 · 방어구 세트 · 장신구 · 전용 재료",
+      "2026.12.14",
+      "<ul>" +
+        "<li><b>사냥터 6곳</b>(초록·파랑·빨강 슬라임, 고블린·칼 고블린·오크)마다 <b>다섯 직업 무기가 모두</b> 떨어져요. 전직 후에는 내 직업 무기로 바뀌어 떨어져요.</li>" +
+        "<li>사냥터마다 <b>방어구 세트</b>(투구·갑옷·장화)가 있어요. 같은 세트를 <b>2개, 3개</b> 입으면 세트 효과가 켜져요. 가방에서 방어구를 누르면 세트 효과가 보여요.</li>" +
+        "<li>사냥터마다 <b>반지·목걸이</b>와 <b>전용 재료</b> 3가지(흔함·귀함·아주 드묾)가 생겼어요. 아주 드문 재료는 상점에 비싸게 팔 수 있어요.</li>" +
+        "<li>사냥터 장비를 <b>대장간에서 강화</b>할 때는 그 사냥터 재료가 들어요 (예: 칼잡이 세트 = 부러진 칼날 + 독 묻은 천).</li>" +
+        "<li>고블린 숲이 Lv.61이 되면서 <b>고블린 장비</b>(단검·새총·투구·갑옷·장화·주술사 목걸이)도 더 강해졌어요.</li>" +
+        "<li>세트 효과와 아이템 목록은 <b>기본 정보 → 사냥터 장비 · 세트 효과</b>, 확률은 <b>드랍 정보</b> 탭에서 볼 수 있어요.</li></ul>" +
+        "<h4 class='ntzh'>세트 효과</h4><ul>" +
+        Object.keys(SETS)
+          .map(function (k) {
+            var s = SETS[k];
+            return "<li><b>" + s.n + "</b> — 2개: " + setBonTxt(s.b2) + " · 3개: " + setBonTxt(s.b3) + "</li>";
+          })
+          .join("") +
+        "</ul>",
+      1,
+    ],
+    ["info", "사냥터 장비 · 세트 효과", "장비", ntGear],
     [
       "up",
       "슬라임 초원 · 고블린 숲 3곳씩 · 보스·경험치·무기 드랍·빠칭코 업데이트",
@@ -44,7 +96,7 @@ function ntList() {
         "<li><b>무기 드랍</b>: 전직 전에는 여러 무기가, 전직 후에는 <b>내 직업 무기</b>가 떨어져요. 일반 몬스터는 아이템 주인(피해 1등)의 직업, 보스는 피해를 준 사람마다 각자 자기 직업에 맞게 5번씩 떨어져요.</li>" +
         "<li><b>빠칭코</b>: 마을 광장 오른쪽(방어구 상점 앞)에 생겼어요. 낮은 확률로 <b>전설 무기</b>!</li>" +
         "<li><b>공지사항</b> 창이 생겼어요 (N 키).</li><li><b>장착한 무기</b>가 마법사·궁수·힐러 캐릭터 손에 보여요.</li><li><b>모든 보스</b>가 무작위 <b style='color:#ffe066'>전설 장비</b>를 떨어뜨릴 수 있어요. 높은 레벨 보스일수록 잘 나와요 (혼자 잡을 때 킹 슬라임·고블린 족장 약 3% · 해골 왕 약 7% · 골렘 약 41% · 용암 드래곤 약 67%).</li><li><b>마법사 Q 스킬</b>(화염 폭발)이 기다림 없이 바로 터져요.</li><li>몬스터가 쫓아올 수 없는 곳(활동 범위 밖)에서는 원거리로도 그 몬스터를 때릴 수 없어요.</li></ul>",
-      1,
+      0,
     ],
     [
       "key",
@@ -156,6 +208,37 @@ function ntDrops(k) {
     /* 같은 아이템이 여러 줄이면 "적어도 1개" 확률로 합침 */
     seen[d[0]] = 1 - (1 - (seen[d[0]] || 0)) * (1 - d[1]);
   });
+  /* 사냥터 무기 5종은 한 줄로: 전직 후에는 내 직업 무기로 바뀌어 떨어지므로 합친 확률 */
+  var zw = Object.keys(seen).filter(function (id) {
+    return ITEMS[id].t === "w" && ITEMS[id].zn;
+  });
+  if (zw.length > 1) {
+    var zp = 0;
+    zw.forEach(function (id) {
+      zp += seen[id];
+      delete seen[id];
+    });
+    var w0 = ITEMS[zw[0]];
+    rows.push(
+      '<div class="ntd ntdw"><span class="ntic">' +
+        iconHtml(w0) +
+        '</span><b style="color:' +
+        rcol(w0.r) +
+        '">직업 무기 ' +
+        zw.length +
+        "종 중 1개 <small>(" +
+        zw
+          .map(function (id) {
+            return ITEMS[id].n;
+          })
+          .join(" · ") +
+        ")</small></b><small>" +
+        GN[w0.r] +
+        "</small><em>" +
+        (zp * 100 < 1 ? (zp * 100).toFixed(1) : (zp * 100).toFixed(1).replace(/\.0$/, "")) +
+        "%</em></div>",
+    );
+  }
   Object.keys(seen).forEach(function (id) {
     var it = ITEMS[id],
       p = seen[id];

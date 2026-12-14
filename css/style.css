@@ -2862,6 +2862,16 @@ canvas {
   font-style: normal;
   color: #2f8a1e;
 }
+/* 세트 효과 (가방 방어구 설명) */
+.setx {
+  color: #8a4f12;
+}
+.seton {
+  color: #2f8a1e;
+}
+.setoff {
+  color: #8d8576;
+}
 
 /* ===== 대장간: 강화 연출 (망치 3번 → 성공/실패 글자) ===== */
 #smfx {
@@ -3389,6 +3399,9 @@ canvas {
   flex: 1;
   color: inherit;
 }
+.ntdw {
+  grid-column: 1 / -1; /* 사냥터 무기 5종 묶음 줄은 두 칸 차지 */
+}
 .ntd small {
   font-size: 10px;
   color: #a59cb4;
@@ -3416,6 +3429,12 @@ canvas {
 }
 .ntic img.wi {
   transform: rotate(-45deg);
+}
+.ntzh {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: normal;
+  color: #ffd27a;
 }
 .ntnote {
   margin: 8px 0 0;

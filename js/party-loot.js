@@ -122,7 +122,7 @@ function lootReward(m) {
     gd *= k;
   }
   xp = Math.round(xp);
-  gd = Math.round(gd);
+  gd = Math.round(gd * (1 + setBon("gd"))); /* 세트 효과: 골드 획득 */
   if (xp > 0) gainXp(xp);
   P.gold += gd;
   var pct = sh < 0.999 ? " (" + Math.round(sh * 100) + "%)" : "";

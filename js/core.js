@@ -1002,6 +1002,165 @@ var WF = { war: 1, arc: 0.95, hea: 0.7, ass: 0.9, mag: 0.85 },
   MR = [0, 5, 10, 15, 22, 30],
   SV = [0, 0, 0, 0, 1200, 3500];
 var GEN = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+/* ===== 사냥터 장비 (유저 요청: 사냥터마다 5직업 무기 · 방어구 세트 · 장신구 · 전용 재료) =====
+   그림: assets-src/items-z1~z7-*.webp → tools/cut-zone-items.py → img/wp_<id>.png(무기) · img/ic_<id>.png
+   ZI: 사냥터(몬스터)별 [사냥터 키, 등급, 검사 기준 공격력, 무기 {직업: [id, 이름, 설명]}, 방어구 [[id, 이름, 방어]×3], 세트, 장신구, 재료, 드랍 확률]
+   이미 있던 아이템(젤리 곤봉·고블린 단검·새총·고블린 방어구 등)은 이름·그림을 두고 능력치만 그 사냥터에 맞춤 */
+var ZW_V = [0, 40, 150, 350, 500, 800, 1100],
+  ZA_V = [0, 25, 120, 300, 420, 650, 900];
+// prettier-ignore
+var ZI = {
+ slime:{zn:'a',r:1,at:6,vi:1,from:'초록 슬라임',
+  w:{war:['club_jelly'],arc:['bow_sprout','새싹 활','덩굴과 새잎이 감긴 나뭇가지 활.'],hea:['stick_dew','이슬 나뭇가지','맑은 이슬방울이 맺힌 나뭇가지.'],ass:['awl_jelly','젤리 송곳','굳은 초록 젤리를 뾰족하게 뭉친 송곳.'],mag:['wand_sprout','새싹 마법봉','초록 구슬이 박힌 덩굴 마법봉.']},
+  a:[['hood_slime','',1],['vest_jelly','젤리 조끼',2,'말랑한 초록 젤리를 굳혀 만든 조끼.'],['boots_slime','',1]],
+  set:['gsl','초록 젤리 세트',{hp:30},{sp:0.05}],
+  x:[['ring_jelly']], m:[['slime_jelly',0.45],['slime_core',0.08],['jelly_rainbow',0.005]], ch:{w:0.005,a:0.012,x:0.015}},
+ bslime:{zn:'sb',r:2,at:12,vi:2,from:'파랑 슬라임',
+  w:{war:['sword_bsl','푸른 슬라임 대검','푸른 젤리가 흘러내리는 넓은 대검.'],arc:['bow_bsl','푸른 슬라임 활','젤리 방울이 맺힌 푸른 활.'],hea:['rod_bsl','푸른 슬라임 홀','푸른 젤리 구슬을 덩굴이 감싼 홀.'],ass:['dagger_bsl','푸른 슬라임 단검','차갑게 굳은 푸른 젤리 단검.'],mag:['staff_bsl','푸른 슬라임 지팡이','소용돌이치는 푸른 구슬 지팡이.']},
+  a:[['head_bsl','푸른 젤리 투구',3,'푸른 젤리가 뚝뚝 흐르는 투구.'],['body_bsl','푸른 젤리 갑옷',4,'푸른 젤리를 겹겹이 굳힌 갑옷.'],['feet_bsl','푸른 젤리 장화',2,'말랑하지만 단단한 푸른 장화.']],
+  set:['bsl','푸른 슬라임 세트',{hp:80},{dr:0.06}],
+  x:[['neck_frost','서리 목걸이',{hl:11,mr:11},'푸른 보석이 박힌 차가운 목걸이.'],['ring_frost','서리 반지',{ak:5,mr:11},'푸른 보석이 박힌 은빛 반지.']],
+  m:[['jelly_blue',0.45,'푸른 젤리',1,18,'파랑 슬라임의 시원한 젤리.'],['core_blue',0.12,'푸른 핵',2,45,'파랑 슬라임 몸속의 푸른 핵.'],['crys_blue',0.012,'푸른 결정',3,180,'푸른 젤리가 오래 굳어 생긴 결정. 아주 드물어요.']], ch:{w:0.005,a:0.01,x:0.008}},
+ rslime:{zn:'sr',r:3,at:20,vi:3,from:'빨강 슬라임',
+  w:{war:['sword_rsl','빨간 슬라임 대검','붉은 젤리가 흘러내리는 넓은 대검.'],arc:['bow_rsl','빨간 슬라임 활','젤리 방울이 맺힌 붉은 활.'],hea:['rod_rsl','빨간 슬라임 홀','붉은 젤리 구슬을 덩굴이 감싼 홀.'],ass:['dagger_rsl','빨간 슬라임 단검','뜨겁게 굳은 붉은 젤리 단검.'],mag:['staff_rsl','빨간 슬라임 지팡이','소용돌이치는 붉은 구슬 지팡이.']},
+  a:[['head_rsl','빨간 젤리 투구',4,'붉은 젤리가 뚝뚝 흐르는 투구.'],['body_rsl','빨간 젤리 갑옷',6,'붉은 젤리를 겹겹이 굳힌 갑옷.'],['feet_rsl','빨간 젤리 장화',3,'뜨끈하고 단단한 붉은 장화.']],
+  set:['rsl','빨간 슬라임 세트',{ak:0.05},{cr:0.05}],
+  x:[['ring_flame','화염 반지',{ak:8,mr:16},'붉은 보석이 박힌 금빛 반지.'],['neck_flame','화염 목걸이',{hl:18,mr:16},'붉은 보석이 박힌 금빛 목걸이.']],
+  m:[['jelly_red',0.45,'빨간 젤리',1,35,'빨강 슬라임의 뜨끈한 젤리.'],['core_red',0.12,'빨간 핵',2,90,'빨강 슬라임 몸속의 붉은 핵.'],['crys_red',0.012,'빨간 결정',3,320,'붉은 젤리가 오래 굳어 생긴 결정. 아주 드물어요.']], ch:{w:0.005,a:0.01,x:0.008}},
+ goblin:{zn:'b',r:3,at:25,vi:4,from:'고블린',
+  w:{war:['axe_goblin','고블린 넓적도끼','고블린 머리 장식이 달린 커다란 도끼.'],arc:['sling_goblin'],hea:['rod_shaman','주술사 해골 홀','보랏빛 불꽃 해골이 달린 주술사의 홀.'],ass:['dagger_goblin'],mag:['staff_goblin','고블린 주술 지팡이','초록 독구슬을 송곳니로 붙잡은 지팡이.']},
+  a:[['helm_goblin','',6],['armor_goblin','',9],['boots_goblin','',5]],
+  set:['gob','고블린 약탈자 세트',{gd:0.15},{sp:0.08}],
+  x:[['neck_shaman','',{hl:17,mr:16}]],
+  m:[['goblin_tooth',0.4],['goblin_leather',0.22],['coin_goblin',0.3],['bag_goblin',0.015,'고블린 약탈 주머니',3,400,'금화와 보석이 든 고블린의 약탈품. 상점에 비싸게 팔 수 있어요.']], ch:{w:0.005,a:0.012,x:0.01}},
+ gknife:{zn:'gk',r:4,at:33,vi:5,from:'칼 고블린',
+  w:{war:['blade_knife','칼잡이 대도','붉은 천이 감긴 거친 쇠 대도.'],arc:['bow_poison','독침 활','독이 뚝뚝 흐르는 가시 활.'],hea:['staff_herb','독초 지팡이','독초와 덩굴이 감긴 초록 구슬 지팡이.'],ass:['dagger_twin','쌍날 독 단도','초록 독이 묻은 한 쌍의 단도.'],mag:['staff_mist','독안개 지팡이','보랏빛 안개가 피어오르는 해골 지팡이.']},
+  a:[['head_knife','칼잡이 투구',8,'붉은 안감을 댄 쇠 두건.'],['body_knife','칼잡이 갑옷',11,'가죽과 쇠를 덧댄 칼잡이의 갑옷.'],['feet_knife','칼잡이 장화',6,'붉은 끈을 묶은 튼튼한 장화.']],
+  set:['knf','칼잡이 세트',{cr:0.05},{as:0.1}],
+  x:[['ring_poison','독 반지',{ak:12,mr:22},'독이 흘러내리는 초록 구슬 반지.'],['neck_poison','독 목걸이',{hl:24,mr:22},'독이 흘러내리는 초록 구슬 목걸이.']],
+  m:[['blade_broken',0.45,'부러진 칼날',1,60,'칼 고블린이 쓰던 이 빠진 칼날.'],['cloth_poison',0.12,'독 묻은 천',2,130,'초록 독이 스며든 낡은 천.'],['fang_poison',0.01,'독니 송곳',3,480,'독이 맺힌 날카로운 송곳니. 아주 드물어요.']], ch:{w:0.004,a:0.008,x:0.006}},
+ orc:{zn:'go',r:4,at:40,vi:6,from:'오크',
+  w:{war:['hammer_orc','오크 전쟁 망치','가시 박힌 쇠뭉치 전쟁 망치.'],arc:['bow_tusk','엄니 장궁','엄니와 뼈를 엮어 만든 장궁.'],hea:['totem_blood','핏빛 토템','붉은 눈의 해골이 타오르는 토템.'],ass:['dagger_tusk','엄니 단검','커다란 엄니를 갈아 만든 단검.'],mag:['totem_war','전쟁 주술 홀','뿔 사이로 불꽃이 타오르는 주술 홀.']},
+  a:[['head_orc','오크 전쟁군주 투구',10,'굽은 뿔이 달린 무쇠 투구.'],['body_orc','오크 전쟁군주 갑옷',15,'가시 어깨받이가 달린 무쇠 갑옷.'],['feet_orc','오크 전쟁군주 장화',8,'가시 박힌 무쇠 장화.']],
+  set:['orc','오크 전쟁군주 세트',{hp:400},{dr:0.1}],
+  x:[['neck_tusk','엄니 목걸이',{hl:28,mr:24},'커다란 엄니를 꿴 가죽 목걸이.'],['ring_tusk','엄니 반지',{ak:14,mr:24},'엄니 발톱이 감싼 반지.']],
+  m:[['tusk_orc',0.45,'오크 엄니',1,80,'오크의 누런 엄니.'],['iron_chunk',0.12,'무쇠 조각',2,170,'오크 갑옷에서 떨어진 무쇠 덩이.'],['drum_hide',0.01,'전쟁 북 가죽',3,650,'오크 전쟁 북에 씌우던 질긴 가죽. 아주 드물어요.']], ch:{w:0.004,a:0.008,x:0.006}}
+};
+/* 세트 효과 이름 (setBon의 키) */
+var SET_N = { hp: ["최대 체력", "", 1], sp: ["이동 속도", "%", 100], dr: ["받는 피해", "%", -100], ak: ["공격력", "%", 100], cr: ["치명타 확률", "%", 100], as: ["공격 속도", "%", 100], gd: ["골드 획득", "%", 100] },
+  SETS = {},
+  ZMAT = {};
+function ziImg(k, f) {
+  SPR[k] = "img/" + f + ".png";
+  var im = new Image();
+  im.src = SPR[k];
+  IMG[k] = im;
+}
+Object.keys(ZI).forEach(function (mob) {
+  var z = ZI[mob],
+    dr = [];
+  z.m.forEach(function (m) {
+    if (m[2]) {
+      ITEMS[m[0]] = { n: m[2], t: "m", r: m[3], v: m[4], i: "ic_" + m[0], from: z.from, d: m[5] };
+      ziImg("ic_" + m[0], "ic_" + m[0]);
+    }
+    dr.push([m[0], m[1]]);
+  });
+  ZMAT[z.zn] = [z.m[0][0], z.m[1][0]];
+  Object.keys(z.w).forEach(function (cls) {
+    var w = z.w[cls],
+      it = ITEMS[w[0]] || (ITEMS[w[0]] = { t: "w", s: "wp_" + w[0], n: w[1], d: w[2] });
+    if (w[1]) ziImg("wp_" + w[0], "wp_" + w[0]);
+    it.cls = cls;
+    it.r = z.r;
+    it.b = Math.round(z.at * WF[cls]);
+    it.v = ZW_V[z.vi];
+    it.zn = z.zn;
+    it.from = z.from;
+    dr.push([w[0], z.ch.w]);
+  });
+  var SL = ["head", "body", "feet"],
+    pcs = [];
+  z.a.forEach(function (a, i) {
+    var it = ITEMS[a[0]] || (ITEMS[a[0]] = { t: "a", slot: SL[i], i: "ic_" + a[0], n: a[1], d: a[3] });
+    if (a[1]) ziImg("ic_" + a[0], "ic_" + a[0]);
+    it.r = z.r;
+    it.df = a[2];
+    it.v = ZA_V[z.vi];
+    it.zn = z.zn;
+    it.from = z.from;
+    it.set = z.set[0];
+    pcs.push(a[0]);
+    dr.push([a[0], z.ch.a]);
+  });
+  SETS[z.set[0]] = { n: z.set[1], p: pcs, b2: z.set[2], b3: z.set[3] };
+  z.x.forEach(function (x) {
+    var it = ITEMS[x[0]];
+    if (!it) {
+      it = ITEMS[x[0]] = { t: "x", slot: x[0].indexOf("ring") === 0 ? "ring" : "neck", i: "ic_" + x[0], n: x[1], d: x[3] };
+      ziImg("ic_" + x[0], "ic_" + x[0]);
+    }
+    if (x[2]) {
+      delete it.ak;
+      delete it.hl;
+      Object.keys(x[2]).forEach(function (k) {
+        it[k] = x[2][k];
+      });
+      it.r = z.r;
+      it.v = ZA_V[z.vi] + 60;
+    }
+    it.zn = z.zn;
+    it.from = z.from;
+    dr.push([x[0], z.ch.x]);
+  });
+  DROPS[mob] = dr;
+});
+/* 지금 입은 세트 효과의 합: k = hp(최대 체력) · sp(이동 속도) · dr(받는 피해 감소) · ak(공격력) · cr(치명타) · as(공격 속도) · gd(골드) */
+function setCnt(s) {
+  return SETS[s].p.filter(function (id) {
+    return P.eq.head === id || P.eq.body === id || P.eq.feet === id;
+  }).length;
+}
+function setBon(k) {
+  var t = 0;
+  Object.keys(SETS).forEach(function (s) {
+    var n = setCnt(s);
+    if (n >= 2) t += SETS[s].b2[k] || 0;
+    if (n >= 3) t += SETS[s].b3[k] || 0;
+  });
+  return t;
+}
+function setBonTxt(b) {
+  return Object.keys(b)
+    .map(function (k) {
+      var q = SET_N[k];
+      return q[0] + (q[2] < 0 ? " -" : " +") + Math.round(b[k] * Math.abs(q[2])) + q[1];
+    })
+    .join(", ");
+}
+/* 아이템 설명에 붙는 세트 글: 이름 (입은 개수/3) + 2개·3개 효과 (켜진 것은 밝게) */
+function setTxt(it) {
+  var s = it.set && SETS[it.set];
+  if (!s) return "";
+  var n = setCnt(it.set);
+  return (
+    '<br><span class="setx">' +
+    s.n +
+    " (" +
+    n +
+    "/3)</span><br>" +
+    '<span class="' +
+    (n >= 2 ? "seton" : "setoff") +
+    '">2개: ' +
+    setBonTxt(s.b2) +
+    "</span><br>" +
+    '<span class="' +
+    (n >= 3 ? "seton" : "setoff") +
+    '">3개: ' +
+    setBonTxt(s.b3) +
+    "</span>"
+  );
+}
 function mkShop(id, pr, g) {
   var it = ITEMS[id];
   if (g <= 3) {
@@ -1201,7 +1360,7 @@ function curW() {
   return P.eqW ? ITEMS[P.eqW] : { n: "맨손", s: "", c: "#fff" };
 }
 function atkMul() {
-  return (1 + accSum("ak")) * (P.buf.at ? P.buf.at.m : 1);
+  return (1 + accSum("ak") + setBon("ak")) * (P.buf.at ? P.buf.at.m : 1);
 }
 function healMul() {
   return 1 + accSum("hl");
@@ -1332,6 +1491,7 @@ function equip(id) {
   } else return;
   P.inv[id]--;
   if (P.inv[id] <= 0) delete P.inv[id];
+  recalc();
 }
 function unequip(k) {
   if (k === "w") {
@@ -1343,6 +1503,7 @@ function unequip(k) {
     addItem(P.eq[k], 1);
     P.eq[k] = null;
   }
+  recalc();
 }
 function sellItem(id, all) {
   var n = all ? P.inv[id] : 1,
@@ -1706,6 +1867,10 @@ function baseDmg() {
     d *= 2;
     P.crit--;
     pfxCrit = true;
+  } else if (Math.random() < setBon("cr")) {
+    /* 세트 효과: 치명타 확률 */
+    d *= 2;
+    pfxCrit = true;
   }
   return Math.round(DEV.ohk ? 999999 : d);
 }
@@ -1758,7 +1923,7 @@ function safeNo() {
 function attack() {
   if (P.dead || P.cd > 0 || safeNo()) return;
   var C = clsOf();
-  P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1);
+  P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1) / (1 + setBon("as"));
   var R = C.R,
     hitN = 0;
   if (P.job === "hea") {
@@ -3235,6 +3400,7 @@ function hurt(n) {
     return;
   }
   if (P.job === "war") n *= WAR_DR;
+  n *= 1 - setBon("dr"); /* 세트 효과: 받는 피해 감소 */
   n = Math.max(1, Math.round((n * 100) / (100 + defTot() * 6)));
   P.hp -= n;
   P.hit = 0.15;
@@ -4041,7 +4207,7 @@ function stLine(it, id, f) {
 }
 function stTxt(it, id) {
   if (it.t === "w") return stLine(it, id, "b");
-  if (it.t === "a") return stLine(it, id, "df");
+  if (it.t === "a") return stLine(it, id, "df") + setTxt(it);
   if (it.t === "x")
     return (it.ak ? stLine(it, id, "ak") : stLine(it, id, "hl")) + " · " + stLine(it, id, "mr");
   if (it.t === "p") return it.d;
@@ -4090,6 +4256,10 @@ function renderInv() {
   if (accSum("ak")) ex.push("공격 +" + Math.round(accSum("ak") * 100) + "%");
   if (accSum("hl")) ex.push("피회복 +" + Math.round(accSum("hl") * 100) + "%");
   if (accSum("mr")) ex.push("마나재생 +" + Math.round(accSum("mr") * 100) + "%");
+  Object.keys(SETS).forEach(function (s) {
+    var n = setCnt(s);
+    if (n >= 2) ex.push(SETS[s].n + " " + n + "/3");
+  });
   $("ist").textContent =
     "공격 +" + atkB() + (lvAtk() ? " (레벨 +" + lvAtk() + ")" : "") + " · 방어 +" + defTot() + (ex.length ? " · " + ex.join(" · ") : "");
   $("ig").innerHTML = '<i class="coin"></i>' + P.gold;
@@ -4431,9 +4601,11 @@ function smMats(it, n) {
   function add(k, c) {
     if (c > 0 && ITEMS[k]) m[k] = (m[k] || 0) + c;
   }
-  add(SM_BASE[r], SM_Q.b[i]);
+  /* 사냥터 장비(it.zn)는 그 사냥터 재료로: 기본 = 흔한 재료, 귀한 = 두 번째 재료 (ZMAT) */
+  var zm = it.zn && ZMAT[it.zn];
+  add(zm ? zm[0] : SM_BASE[r], SM_Q.b[i]);
   add(it.t === "w" ? SM_JOB[it.cls || "war"] : SM_SLOT[it.slot], SM_Q.j[i]);
-  add(SM_RARE[r], SM_Q.r[i]);
+  add(zm ? zm[1] : SM_RARE[r], SM_Q.r[i]);
   if (n === 10) add(SM_BOSS[r], 1);
   return m;
 }

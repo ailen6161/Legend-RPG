@@ -134,14 +134,14 @@ function statAvail() {
   return Math.max(0, P.lv - 1 - statUsed());
 }
 function recalc() {
-  P.max = 50 + 15 * P.st.hp;
+  P.max = 50 + 15 * P.st.hp + setBon("hp"); /* 세트 효과 체력 (core.js setBon) */
   P.mm = 60 + 8 * P.st.mp;
   if (P.hp > P.max) P.hp = P.max;
   if (P.mp > P.mm) P.mp = P.mm;
 }
 var ASS_SPD = 1.15; /* 암살자 패시브: 이동 속도 +15% */
 function spdMul() {
-  return (1 + 0.003 * P.st.spd) * (P.job === "ass" ? ASS_SPD : 1);
+  return (1 + 0.003 * P.st.spd) * (P.job === "ass" ? ASS_SPD : 1) * (1 + setBon("sp"));
 }
 function regenRate() {
   return 0.02 + 0.0003 * P.st.reg;
