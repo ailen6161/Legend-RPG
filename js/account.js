@@ -1,20 +1,22 @@
 "use strict";
-/* ===== 학교 구글 계정으로 로그인 → 기록을 서버(Supabase 표 saves)에 저장 =====
-   - 시작 화면 "학교 구글 계정으로 로그인" → Google 로그인(학교 도메인만) → 돌아오면 로그인 상태.
+/* ===== 학교 메일(학번) + 비밀번호 계정 → 기록을 서버(Supabase 표 saves)에 저장 =====
+   - 시작 화면에서 학번 8자리(202?????) + 비밀번호로 로그인 / 처음이면 가입. 메일은 학번@hanilgo.cnehs.kr 로 만든다.
+     (구글 로그인은 구글 클라우드를 쓸 수 없어서 안 씀. 메일 확인도 안 함 → Supabase에서 "Confirm email"을 꺼야 한다)
    - 시작할 때 서버 기록을 불러와 이 기기 저장(localStorage)에 넣고 시작한다. 플레이 중에는 15초마다(레벨 업 등은 바로) 서버에 올린다.
-   - 서버 표 saves: user_id(로그인한 사람) 한 줄 = 기록 하나. 각자 자기 줄만 읽고 쓸 수 있다(RLS). 만드는 SQL은 tools/supabase-saves.sql.
-   - 표가 아직 없거나 로그인 설정이 안 돼 있으면 예전처럼 이 기기에만 저장한다(게임은 그대로 됨).
+   - 서버 표 saves: 메일 주소 한 줄 = 기록 하나(계정을 지우고 다시 가입해도 기록은 남음). 각자 자기 메일 줄만 읽고 쓸 수 있다(RLS).
+     만드는 SQL은 tools/supabase-saves.sql.
+   - 표가 아직 없거나 설정이 안 돼 있으면 예전처럼 이 기기에만 저장한다(게임은 그대로 됨).
    - ACCT_REQUIRED를 true로 바꾸면 로그인해야만 시작할 수 있다. */
-var ACCT_ON = false, // 서버 설정(구글 로그인·saves 표)이 끝나면 true로 → 시작 화면에 로그인 버튼이 생긴다
-  /* 구글 클라우드에서 만든 "웹 애플리케이션" 클라이언트 ID (공개해도 되는 값). 넣으면 원탭 로그인을 쓴다 */
-  GOOGLE_CLIENT_ID = "",
+var ACCT_ON = false, // 서버 설정(메일 확인 끄기 + saves 표)이 끝나면 true → 시작 화면에 로그인 칸이 생긴다
   ACCT_DOMAIN = "hanilgo.cnehs.kr",
+  ACCT_ID_RE = /^202\d{5}$/, // 학번: 202 + 입학년도 끝자리 + 1학년 학번 4자리
   ACCT_REQUIRED = false,
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
   ACCT = { user: null, email: "", off: false, t: 0, last: "", pend: false, busy: false };
 
 function acctOK(email) {
-  return /@/.test(email || "") && email.toLowerCase().split("@")[1] === ACCT_DOMAIN;
+  var m = /^([^@]+)@(.+)$/.exec((email || "").toLowerCase());
+  return !!m && m[2] === ACCT_DOMAIN && ACCT_ID_RE.test(m[1]);
 }
 function acctRender() {
   var box = $("acct");
@@ -22,101 +24,71 @@ function acctRender() {
   if (ACCT.user) {
     box.innerHTML =
       '<div class="acin">✅ <b>' +
-      ACCT.email.replace(/[<>&]/g, "") +
-      '</b></div><small>기록이 학교 계정에 저장돼요</small><button id="acout">로그아웃</button>';
+      ACCT.email.split("@")[0].replace(/[<>&]/g, "") +
+      '</b> 로그인됨</div><small>기록이 학교 계정에 저장돼요</small><button id="acout">로그아웃</button>';
   } else {
     box.innerHTML =
-      '<div id="gbtn"></div><button id="acin">🏫 학교 구글 계정으로 로그인</button>' +
-      "<small>로그인하면 다른 기기에서도 이어서 할 수 있어요</small>";
-    gisButton();
+      '<div class="acf"><b>학교 계정</b>' +
+      '<label><input id="acid" inputmode="numeric" maxlength="8" placeholder="학번 8자리" autocomplete="username"><span>@' +
+      ACCT_DOMAIN +
+      "</span></label>" +
+      '<input id="acpw" type="password" maxlength="40" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">' +
+      '<div class="acb"><button id="acin">로그인</button><button id="acnew">처음이면 가입</button></div>' +
+      "<small>로그인하면 다른 기기에서도 이어서 할 수 있어요</small></div>";
   }
-}
-/* ===== 구글 원탭: 크롬에 로그인된 계정으로 "○○(으)로 계속하기" 한 번 =====
-   accounts.google.com/gsi/client 가 띄우는 창에서 고르면 ID 토큰이 오고, 그걸 Supabase에 넘겨 로그인한다(signInWithIdToken).
-   nonce: 원래 값은 Supabase에, sha256 값은 구글에 준다(토큰 재사용 막기). */
-var gisNonce = "",
-  gisReady = false;
-function gisLoad(cb) {
-  if (!GOOGLE_CLIENT_ID) return;
-  if (window.google && google.accounts && google.accounts.id) return cb();
-  var sc = document.createElement("script");
-  sc.src = "https://accounts.google.com/gsi/client";
-  sc.async = true;
-  sc.onload = cb;
-  document.head.appendChild(sc);
-}
-async function gisInit() {
-  var raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) {
-      return ("0" + b.toString(16)).slice(-2);
-    }).join(""),
-    h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
-  gisNonce = raw;
-  google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: gisCallback,
-    nonce: Array.from(new Uint8Array(h), function (b) {
-      return ("0" + b.toString(16)).slice(-2);
-    }).join(""),
-    hd: ACCT_DOMAIN,
-    auto_select: true, // 전에 고른 계정이면 저절로
-    cancel_on_tap_outside: false,
-    use_fedcm_for_prompt: true,
-    context: "signin",
-  });
-  gisReady = true;
-  gisButton();
-  if (!ACCT.user && !started) google.accounts.id.prompt();
-}
-function gisButton() {
-  var el = $("gbtn");
-  if (!el || !gisReady || ACCT.user) return;
-  el.innerHTML = "";
-  google.accounts.id.renderButton(el, { theme: "outline", size: "large", text: "continue_with", locale: "ko", width: 260 });
-  var b = $("acin");
-  if (b) b.style.display = "none"; /* 구글 버튼이 나오면 예전 버튼은 숨김 */
-}
-function gisCallback(resp) {
-  if (!resp || !resp.credential) return;
-  sbClient()
-    .auth.signInWithIdToken({ provider: "google", token: resp.credential, nonce: gisNonce })
-    .then(function (r) {
-      if (r.error) tmsg("로그인하지 못했어요: " + r.error.message, true);
-      else acctSet(r.data && r.data.session);
-    });
 }
 function acctSet(sess) {
   var u = sess && sess.user,
     em = u && (u.email || "").toLowerCase();
   if (u && !acctOK(em)) {
-    /* 학교 계정이 아니면 바로 로그아웃 */
+    /* 학교 학번 메일이 아니면 바로 로그아웃 */
     sbClient().auth.signOut();
     ACCT.user = null;
     ACCT.email = "";
-    tmsg("학교 계정(@" + ACCT_DOMAIN + ")으로만 로그인할 수 있어요.", true);
+    tmsg("학교 계정(학번@" + ACCT_DOMAIN + ")으로만 로그인할 수 있어요.", true);
   } else {
     ACCT.user = u || null;
     ACCT.email = em || "";
   }
   acctRender();
 }
-function acctLogin() {
-  var c = sbClient();
-  if (!c) return;
-  c.auth
-    .signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: location.origin + location.pathname,
-        queryParams: { hd: ACCT_DOMAIN, prompt: "select_account" },
-      },
-    })
-    .then(function (r) {
-      if (r && r.error) tmsg("로그인을 시작하지 못했어요: " + r.error.message, true);
-    });
+/* 로그인(isNew=false) / 가입(isNew=true) */
+function acctLogin(isNew) {
+  var c = sbClient(),
+    id = ($("acid").value || "").trim(),
+    pw = $("acpw").value || "";
+  if (!c || ACCT.busy) return;
+  if (!ACCT_ID_RE.test(id)) return tmsg("학번 8자리를 적어 주세요 (예: 20250123).", true);
+  if (pw.length < 6) return tmsg("비밀번호는 6자 이상이어야 해요.", true);
+  var email = id + "@" + ACCT_DOMAIN;
+  ACCT.busy = true;
+  tmsg(isNew ? "가입하는 중…" : "로그인하는 중…");
+  var req = isNew
+    ? c.auth.signUp({ email: email, password: pw })
+    : c.auth.signInWithPassword({ email: email, password: pw });
+  req.then(function (r) {
+    ACCT.busy = false;
+    var e = r.error,
+      msg = e ? (e.message || "") + " " + (e.code || "") : "";
+    if (e) {
+      if (/already|registered|exists/i.test(msg)) tmsg("이미 가입된 학번이에요. [로그인]을 눌러 주세요.", true);
+      else if (/invalid.*credentials|invalid_credentials/i.test(msg))
+        tmsg("학번이나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
+      else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
+      else if (/weak|password/i.test(msg)) tmsg("비밀번호가 너무 쉬워요. 더 길게 만들어 주세요.", true);
+      else tmsg("로그인하지 못했어요: " + e.message, true);
+      return;
+    }
+    if (!r.data || !r.data.session) {
+      tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
+      return;
+    }
+    tmsg(isNew ? "가입했어요! 시작하기를 눌러 주세요." : "로그인했어요! 시작하기를 눌러 주세요.");
+    acctSet(r.data.session);
+  });
 }
 function acctLogout() {
   if (started) return;
-  if (gisReady) google.accounts.id.disableAutoSelect(); /* 다음엔 저절로 로그인하지 않게 */
   if (!confirm("로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요.")) return;
   sbClient().auth.signOut();
   try {
@@ -146,11 +118,11 @@ async function acctBeforeStart() {
     return true;
   }
   var c = sbClient(),
-    uid = ACCT.user.id,
+    uid = ACCT.email, /* 기록은 메일 주소 기준 */
     local = ls(SK),
     owner = ls(ACCT_OWNER) || "";
   tmsg("서버에서 기록을 불러오는 중…");
-  var r = await c.from("saves").select("data,nick,lv").eq("user_id", uid).maybeSingle();
+  var r = await c.from("saves").select("data,nick,lv").eq("email", uid).maybeSingle();
   tmsg("");
   if (r.error) {
     /* 표가 없거나 서버 문제: 이 기기에만 저장 */
@@ -208,8 +180,8 @@ function acctPush(force) {
   sbClient()
     .from("saves")
     .upsert({
-      user_id: ACCT.user.id,
       email: ACCT.email,
+      user_id: ACCT.user.id,
       nick: myName,
       lv: P.lv,
       data: JSON.parse(j),
@@ -232,27 +204,24 @@ setInterval(function () {
   if (!siteOK() || (!ACCT_ON && !window.__acctTest)) return;
   var c = sbClient();
   if (!c) return;
-  /* 구글 로그인에서 돌아오면 주소에 ?code=… 가 붙는다: 로그인 처리 후 주소 정리 */
   c.auth.getSession().then(function (r) {
     acctSet(r.data && r.data.session);
-    if (/[?&](code|error)=/.test(location.search))
-      try {
-        history.replaceState(null, "", location.pathname + location.hash);
-      } catch (e) {}
-    var q = /error_description=([^&]+)/.exec(location.search);
-    if (q) tmsg("로그인하지 못했어요: " + decodeURIComponent(q[1].replace(/\+/g, " ")), true);
   });
   c.auth.onAuthStateChange(function (ev, sess) {
     acctSet(sess);
   });
-  $("acct").addEventListener("click", function (e) {
-    if (e.target.closest("#acin")) acctLogin();
+  var box = $("acct");
+  box.addEventListener("click", function (e) {
+    if (e.target.closest("#acin")) acctLogin(false);
+    else if (e.target.closest("#acnew")) acctLogin(true);
     else if (e.target.closest("#acout")) acctLogout();
   });
-  acctRender();
-  gisLoad(function () {
-    gisInit().catch(function (e) {
-      console.warn("google one tap:", e);
-    });
+  box.addEventListener("keydown", function (e) {
+    e.stopPropagation(); /* 입력 중 게임 키(WASD 등)가 안 먹게 */
+    if (e.key === "Enter") acctLogin(false);
   });
+  box.addEventListener("input", function (e) {
+    if (e.target.id === "acid") e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
+  });
+  acctRender();
 })();

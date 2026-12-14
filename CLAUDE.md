@@ -271,19 +271,19 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   확인값은 오타·잘림만 거른다(조작은 못 막음). `MOVE_UNTIL`(2027-01-31)이 지나면 버튼·기능이 꺼진다.
 - 저장 키는 처음부터 같다(`legendrpg_save_v1`, `legendrpg_nick_v1`).
 
-## 학교 구글 계정 저장 (js/account.js, tools/supabase-saves.sql)
-- 시작 화면 `#acct` "학교 구글 계정으로 로그인" → Supabase Auth Google(`hd=hanilgo.cnehs.kr`), 학교 메일이 아니면 바로 로그아웃.
-  **구글 원탭**(`GOOGLE_CLIENT_ID`를 넣으면): accounts.google.com/gsi/client로 크롬에 로그인된 계정을 "○○(으)로 계속하기"로 띄우고(`auto_select`, `hd`),
-  받은 ID 토큰을 `signInWithIdToken`(nonce: 원래 값→Supabase, sha256→구글)으로 넘긴다. 구글 버튼(`#gbtn`)이 나오면 예전 리디렉션 버튼(`#acin`)은 숨김.
-  구글 클라우드 클라이언트에 **승인된 JavaScript 원본** `https://ailen6161.github.io`가 있어야 원탭이 뜬다. 로그아웃 시 `disableAutoSelect`.
-  Supabase 연결은 하나(`sbClient()`, net.js)를 로그인·멀티가 같이 쓴다(pkce, 세션 유지).
-- 시작할 때 `acctBeforeStart()`: 서버 표 `saves`(user_id 한 줄)에서 기록을 불러와 localStorage에 넣고 시작. 이 기기 기록이 더 높거나 서버에 없으면 묻는다.
-  `legendrpg_owner_v1` = 이 기기 기록이 어느 계정 것인지(다른 계정 기록은 안 섞음). 로그아웃하면 이 기기 기록을 지움.
-- 플레이 중 `saveNow` → `acctPush`: 15초마다, 레벨 업 등은 3초 간격으로 upsert. 실패하면 다시 시도.
-- 표·RLS(각자 자기 줄만, 학교 메일만 쓰기)는 `tools/supabase-saves.sql`. 표가 없으면 "이 기기에만 저장돼요"로 그대로 진행.
-- **`ACCT_ON`=false**: 서버 설정(구글 OAuth 클라이언트 → Supabase Google 공급자, URL 설정, SQL)이 끝나기 전엔 버튼을 숨긴다. `ACCT_REQUIRED`=true면 로그인해야만 시작.
+## 학번 계정 저장 (js/account.js, tools/supabase-saves.sql)
+- 구글 로그인은 못 씀(구글 클라우드 접근 불가). 대신 **학번 8자리(`ACCT_ID_RE` /^202\d{5}$/) + 비밀번호**로 Supabase Auth 이메일 계정
+  (`학번@hanilgo.cnehs.kr`, `signUp` / `signInWithPassword`). 메일 확인은 안 함 → Supabase에서 **Confirm email 꺼야** 가입 즉시 로그인된다.
+  학번 형식이 아닌 메일로 로그인돼 있으면 바로 로그아웃. 남의 학번으로 먼저 가입하는 장난은 막을 수 없음(대시보드에서 계정 삭제).
+- 시작 화면 `#acct`: 학번·비밀번호 칸 + [로그인] [처음이면 가입], 로그인 중이면 학번 + 로그아웃. 입력 중 게임 키는 막음(stopPropagation).
+  Supabase 연결은 하나(`sbClient()`, net.js)를 로그인·멀티가 같이 쓴다.
+- 서버 표 `saves`는 **메일 주소가 키**(계정을 지우고 같은 학번으로 다시 가입해도 기록이 남음 → 비밀번호 잊으면 계정 삭제 후 재가입).
+  RLS: 자기 메일 줄만 읽기/쓰기, 학번 메일 형식만 쓰기. SQL은 `tools/supabase-saves.sql`.
+- 시작할 때 `acctBeforeStart()`: 서버 기록을 불러와 localStorage에 넣고 시작(이 기기 기록이 더 높거나 서버에 없으면 묻는다).
+  `legendrpg_owner_v1` = 이 기기 기록이 어느 계정(메일) 것인지. 로그아웃하면 이 기기 기록을 지움.
+- 플레이 중 `saveNow` → `acctPush`: 15초마다, 레벨 업 등은 3초 간격으로 upsert. 실패하면 다시 시도. 표가 없으면 "이 기기에만 저장돼요".
+- **`ACCT_ON`**: 서버 설정 전엔 false(로그인 칸 숨김). `ACCT_REQUIRED`=true면 로그인해야만 시작.
 - 주의: 서버 저장도 자기 기록은 자기가 쓰는 구조라 개발자 도구로 조작은 여전히 가능(막으려면 서버 함수로 검증해야 함).
-  학교 구글 계정이 만 18세 미만 제한(관리자 승인 필요)이면 로그인이 막힐 수 있다 — 실제 학생 계정으로 먼저 확인.
 
 ## 저장 · 창 두 개
 - 같은 브라우저에서 창 두 개로 열면 저장 칸이 하나라 오래된 창이 덮어써서 "새로고침하면 스탯 초기화"가 났다.

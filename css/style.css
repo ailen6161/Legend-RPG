@@ -3037,35 +3037,78 @@ canvas {
     height: 50px;
   }
 }
-/* 시작 화면: 학교 구글 계정 로그인 (js/account.js) */
+/* 시작 화면: 학번 계정 로그인 (js/account.js) */
 #acct {
   position: absolute;
   right: 14px;
   bottom: 84px;
-  max-width: min(320px, 70vw);
+  width: min(270px, 70vw);
   padding: 8px 10px;
   border: 2px solid #7a5642;
   border-radius: 8px;
-  background: rgba(30, 18, 16, 0.82);
+  background: rgba(30, 18, 16, 0.85);
   color: #fff;
   font: 12px "DungGeunMo", sans-serif;
   text-align: center;
+  z-index: 3;
 }
 #acct:empty {
   display: none;
 }
-#acct button {
+#acct button,
+#acct input {
   font: 13px "DungGeunMo", sans-serif;
-  cursor: pointer;
   border-radius: 6px;
 }
-#acin {
+#acct button {
+  cursor: pointer;
+}
+#acct .acf b {
   display: block;
+  margin-bottom: 5px;
+  color: #ffe08a;
+}
+#acct label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 5px;
+}
+#acct label span {
+  font-size: 10px;
+  color: #ffe9c0;
+  white-space: nowrap;
+}
+#acct input {
+  box-sizing: border-box;
   width: 100%;
-  padding: 8px 10px;
+  min-width: 0;
+  padding: 6px 7px;
   border: 2px solid #3b2412;
-  background: linear-gradient(#ffffff, #e6e6e6);
+  background: #fff8e8;
   color: #222;
+}
+#acid {
+  flex: 1;
+}
+#acct .acb {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+#acin,
+#acnew {
+  flex: 1;
+  padding: 6px 4px;
+  border: 2px solid #3b2412;
+}
+#acin {
+  background: linear-gradient(#ffe08a, #e0a640);
+  color: #3b2412;
+}
+#acnew {
+  background: #e9d3a6;
+  color: #3b2412;
 }
 #acout {
   margin-top: 6px;
