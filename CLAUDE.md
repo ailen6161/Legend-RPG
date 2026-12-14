@@ -1,6 +1,6 @@
 # Legend RPG — Claude Code 작업 안내
 
-탑다운 픽셀 중세 RPG. **바닐라 JavaScript + Canvas 2D**, 빌드 도구 없음. 오프라인 싱글 플레이, 저장은 `localStorage`.
+탑다운 픽셀 중세 RPG. **바닐라 JavaScript + Canvas 2D**, 빌드 도구 없음. 저장은 `localStorage`(각자 브라우저). 멀티는 Supabase Realtime(js/net.js).
 UI 문구는 모두 **한국어**로 작성한다.
 
 ## 실행
@@ -31,6 +31,8 @@ js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼
 js/restaurant.js    음식점: 주인 NPC(바 위로 상체만), 위쪽 간판, 의자·벤치·스툴에 앉기(E)
 js/party-loot.js    파티·몬스터 찜(소유권)·피해 비율 보상·바닥 드랍(F 줍기). 멀티 서버 자리(NET)
 js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거절(오른쪽 위 #pinv)
+js/vendor/supabase.js  supabase-js v2 UMD (licenses/supabase-js-LICENSE, MIT)
+js/net.js           멀티플레이: 접속자·위치·파티 메시지·몬스터 구역 호스트·처치/드랍 동기화
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
 img/  audio/        스프라이트·UI·배경·BGM (코드는 SPR 객체 등에서 경로로 참조)
 assets-src/         원본 스프라이트 시트·UI 키트 (다시 자를 때 사용)
@@ -189,3 +191,16 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - `m.dmgBy[플레이어id]`에 실제로 깎은 피해를 쌓고, 처치 시 `lootReward()`가 내 몫(비율)만큼 경험치·골드를 준다(100% 아니면 "(40%)"처럼 표시).
 - 아이템은 `rollDrops()` → `dropLoot()`로 바닥에 튀어나와 떨어짐. F 또는 `#pkbtn`으로 가장 가까운 것 하나씩 줍기(거리 44). 찜한 파티만 주울 수 있고 2분 뒤 사라짐(마지막 10초 깜빡임). 3등급 이상은 빛 기둥.
 - `MY_ID`(localStorage `legendrpg_pid_v1`), `PARTY`, `NET`은 멀티 서버를 붙일 자리. 지금은 혼자 파티. 서버가 붙으면 몬스터·드랍·피해 기록을 서버(또는 방장) 기준으로 맞춰야 한다.
+
+## 멀티플레이 (js/net.js, Supabase Realtime)
+- 프로젝트 `skhkywvonaewrwyksjej.supabase.co`, publishable(공개용) 키가 코드에 들어 있다. **secret / service_role 키는 절대 코드에 넣지 않는다.**
+- 채널 `legend-world-v1` 하나. DB 표 없음. Presence = 접속자(이름·레벨·직업) → `NET.players`, Broadcast 이벤트:
+  `pos`(위치·모습, 움직이면 ~7/초, 가만히 2초마다) · `mob`(호스트의 구역 몬스터 상태, 4/초, 근처에 다른 사람이 있을 때만) ·
+  `hit`(호스트 아닌 사람의 공격) · `kill`(처치: 피해 기록 + 드랍) · `pick`(줍기) · `hurt`/`heal`(원격 피해·회복) · `shot`(화살 그림) · 파티 4종.
+- 다른 플레이어는 `others[id]`(core.js의 예전 변수 재사용), `netDrawOthers()`가 P 값을 잠깐 바꿔 `drawPlayer`로 그린다. 파티원은 ★ + 체력 바.
+- 일반 몬스터: 구역(MT.z) 근처 플레이어 중 id가 가장 작은 사람이 호스트(`netHosts`). 호스트만 AI를 돌리고(가장 가까운 플레이어를 노림, `netTarget`),
+  나머지는 `netMirror` → 받은 위치로 보간. 몬스터 id `m.nid`는 `spawn` 감싸기로 붙인다(보스는 "B"+종류).
+- 보스: 패턴이 복잡해 **각자 화면에서 따로 움직이고**(자기를 쫓아옴), 체력·찜·처치만 호스트 기준. 호스트는 자기 쪽 보스가 잠복 중이어도 원격 공격을 받는다.
+  보스방에 다른 플레이어가 있으면 보스 체력 회복을 멈춘다(`netBossBusy`). 보스 졸개(nor:1)는 동기화하지 않음.
+- 처치 처리: `mobDie(m, ext)`(core.js). ext가 있으면(원격 처치) 드랍을 굴리지 않고 받은 목록을 놓는다. 보상·퀘스트는 피해 기록에 내 몫이 있을 때만.
+- 테스트: Playwright로 브라우저 컨텍스트 2개(각자 localStorage)를 열어 실제 서버로 확인.

@@ -268,7 +268,7 @@ function gbAI(m, dt, pin, d, dx, dy) {
     m.cdA = 0;
     m.gcd = 1.2;
     m.open = true;
-    m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt);
+    if (!netBossBusy(m)) m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt); /* 다른 플레이어가 싸우는 중이면 회복 안 함 */
     if (m.hp >= m.max) m.enr = false;
     var hx = GBX - m.x,
       hy = GBY - m.y,

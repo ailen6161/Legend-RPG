@@ -126,6 +126,9 @@ function netInviteReply(from, name, ok) {
   if (!ok) {
     ptMsg(name + "님이 초대를 거절했어요", "#ff9a8a");
   } else if (PARTY.leader === MY_ID && PARTY.members.length < PARTY_MAX && !inMyParty(from)) {
+    /* 새 파티를 만들 때 파티 id를 새로 (혼자일 때의 내 id와 겹치지 않게) */
+    if (PARTY.members.length === 1) PARTY.id = "t" + MY_ID.slice(1, 6) + Date.now().toString(36);
+    PARTY.names[MY_ID] = myName;
     PARTY.members.push(from);
     PARTY.names[from] = name;
     NET.send("pupdate", PARTY);

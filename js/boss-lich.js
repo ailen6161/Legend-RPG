@@ -172,7 +172,7 @@ function lkAI(m, dt, pin, d, dx, dy) {
   m.vy = 0;
   if (!pin) {
     m.st = "idle";
-    m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt);
+    if (!netBossBusy(m)) m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt); /* 다른 플레이어가 싸우는 중이면 회복 안 함 */
     if (m.hp >= m.max) m.enr = false;
     var hx = LKX - m.x,
       hy = LKY - m.y,

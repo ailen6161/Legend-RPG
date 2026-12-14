@@ -1449,6 +1449,7 @@ function move(o, dx, dy, mb) {
 function hitMob(m, dmg, kb) {
   if (m.hide || m.dead) return;
   if (!lootCanHit(m)) return; /* 다른 파티가 찜한 몬스터 (party-loot.js) */
+  if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
   m.hp -= dmg;
   lootOnHit(m, dmg);
   m.flash = 0.12;
@@ -1463,9 +1464,14 @@ function hitMob(m, dmg, kb) {
     var d = Math.hypot(m.x - P.x, m.y - P.y) || 1;
     move(m, ((m.x - P.x) / d) * kb, ((m.y - P.y) / d) * kb, true);
   }
-  if (m.hp <= 0 && !m.dead) {
-    lootReward(m); /* 입힌 피해 비율만큼 경험치·골드 (party-loot.js) */
-    m.dead = true;
+  if (m.hp <= 0 && !m.dead) mobDie(m);
+}
+/* 몬스터 처치. ext = 멀티에서 호스트가 보낸 드랍 목록(있으면 내가 굴리지 않음) */
+function mobDie(m, ext) {
+  var mine = !ext || (m.dmgBy && m.dmgBy[MY_ID] > 0);
+  if (mine) lootReward(m); /* 입힌 피해 비율만큼 경험치·골드 (party-loot.js) */
+  m.dead = true;
+  if (!m.ghost) {
     pfx("poof", m.x, m.y + 14, { sc: MT[m.type].boss ? 1.6 : 0.75, sp: 1.3 });
     if (m.type === "boss") {
       fx.push({ x: m.x, y: m.y - 100, t: 2.6, s: "수호자 처치!", c: "#9fe8ff" });
@@ -1475,16 +1481,26 @@ function hitMob(m, dmg, kb) {
     if (m.type === "lich") lkDie(m);
     if (m.type === "gbk") gbDie(m);
     if (m.type === "ldr") ldDie(m);
-    questKill(m.type);
-    rollDrops(m);
-    if (!MT[m.type].nor)
-      setTimeout(
-        function () {
-          spawn(m.type);
-        },
-        m.type === "ldr" ? 43200000 : MT[m.type].boss ? 10800000 : 5000,
-      );
   }
+  if (mine) questKill(m.type);
+  var n0 = loot.length;
+  if (ext)
+    ext.forEach(function (l) {
+      loot.push({ k: l.k, id: l.id, x: l.x, y: l.y, sx: m.x, sy: m.y, t: 0, own: l.own, d: l.d || 0 });
+    });
+  else {
+    rollDrops(m);
+    netKillSend(m, loot.slice(n0));
+  }
+  if (!m.ghost && !MT[m.type].nor) netRespawn(m.type);
+}
+function netRespawn(type) {
+  setTimeout(
+    function () {
+      spawn(type);
+    },
+    type === "ldr" ? 43200000 : MT[type].boss ? 10800000 : 5000,
+  );
 }
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
 function baseDmg() {
@@ -2038,6 +2054,7 @@ function update(dt) {
   gbTick(dt);
   lzTick(dt);
   lootTick(dt);
+  netTick(dt);
   tickPlayer(dt);
   rsTick();
   var ix = 0,
@@ -2114,6 +2131,18 @@ function update(dt) {
       bossAI(m, dt, pin, d, dx, dy);
       return;
     }
+    /* 멀티: 다른 사람이 호스트인 구역이면 받은 위치로 따라가기만, 호스트면 가장 가까운 플레이어를 노림 (net.js) */
+    if (netMirror(m)) {
+      netInterp(m, dt);
+      return;
+    }
+    var tg = netTarget(m, pin, d);
+    if (tg !== P) {
+      dx = tg.x - m.x;
+      dy = tg.y - m.y;
+      d = Math.hypot(dx, dy) || 1;
+      pin = true;
+    }
     var gl = m.type === "golem1" || m.type === "golem2";
     if (gl && m.wind > 0) {
       m.wind -= dt;
@@ -2127,6 +2156,7 @@ function update(dt) {
           hurt(m.dmg);
           if (!P.dead) applySlow(g2 ? 3 : 2);
         }
+        netAreaHurt(m.x, m.y + 10, sr, sr * 0.55, m.dmg, g2 ? 3 : 2);
       }
     }
     if (pin && d < m.ad) {
@@ -2145,7 +2175,8 @@ function update(dt) {
         if (m.cd <= 0 && d < 320) {
           m.cd = 2;
           m.atk = 0.4;
-          shots.push({ x: m.x, y: m.y - 8, vx: (dx / d) * 230, vy: (dy / d) * 230, t: 1.5, dmg: m.dmg });
+          shots.push({ x: m.x, y: m.y - 8, vx: (dx / d) * 230, vy: (dy / d) * 230, t: 1.5, dmg: m.dmg, net: 1 });
+          NET.send("shot", { x: Math.round(m.x), y: Math.round(m.y - 8), vx: (dx / d) * 230, vy: (dy / d) * 230 });
         }
       } else {
         m.vx = (dx / d) * m.sp;
@@ -2177,7 +2208,7 @@ function update(dt) {
     } else if (!rg && pin && d < m.r + P.r + 4 && m.cd <= 0) {
       m.cd = 1;
       m.atk = 0.3;
-      hurt(m.dmg);
+      netHurt(tg, m.dmg);
     }
   });
   shots.forEach(function (s) {
@@ -2188,8 +2219,9 @@ function update(dt) {
       s.t = 0;
     } else if (Math.hypot(P.x - s.x, P.y - s.y) < P.r + 3) {
       s.t = 0;
-      hurt(s.dmg);
-    } else if (blocked(s.x, s.y, 1)) s.t = 0;
+      if (!s.v) hurt(s.dmg); /* s.v = 다른 사람 화면에서 날아온 화살(그림만) */
+    } else if (s.net && netShotHit(s)) s.t = 0;
+    else if (blocked(s.x, s.y, 1)) s.t = 0;
   });
   shots = shots.filter(function (s) {
     return s.t > 0;
@@ -2411,6 +2443,7 @@ function draw() {
       R("#e0584a", m.x - 14, m.y + 7 - m.th, 28 * Math.max(0, m.hp / m.max), 4);
     }
   });
+  netDrawOthers(); /* 다른 플레이어 (net.js) */
   g.fillStyle = "rgba(0,0,0,.2)";
   g.beginPath();
   g.ellipse(P.x, P.y + 11, 12, 5, 0, 0, 6.28);
@@ -2457,24 +2490,6 @@ function draw() {
   drawLKTop();
   drawGBTop();
   drawLZTop();
-  Object.keys(others).forEach(function (k) {
-    var o = others[k];
-    o.dx += (o.x - o.dx) * 0.25;
-    o.dy += (o.y - o.dy) * 0.25;
-    g.fillStyle = "rgba(0,0,0,.2)";
-    g.beginPath();
-    g.ellipse(o.dx, o.dy + 11, 12, 5, 0, 0, 6.28);
-    g.fill();
-    var mx = o.x - o.dx,
-      my = o.y - o.dy;
-    if (Math.abs(mx) + Math.abs(my) > 1.5)
-      o.f = Math.abs(mx) > Math.abs(my) ? (mx < 0 ? "left" : "right") : my < 0 ? "back" : "front";
-    g.drawImage(IMG["leo_" + (o.f || "front")], Math.round(o.dx) - 16, Math.round(o.dy) - 20, 32, 32);
-    g.textAlign = "center";
-    g.font = "11px DungGeunMo, sans-serif";
-    g.fillStyle = (WEAPONS[o.wp | 0] || WEAPONS[0]).c;
-    g.fillText("Lv." + o.lv + " " + o.name, o.dx, o.dy - 26);
-  });
   drawSfx();
   drawPfx();
   fx.forEach(function (f) {
@@ -2873,7 +2888,7 @@ function bossAI(m, dt, pin, d, dx, dy) {
   m.vy = 0;
   if (!pin) {
     m.st = "idle";
-    m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt);
+    if (!netBossBusy(m)) m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt); /* 다른 플레이어가 싸우는 중이면 회복 안 함 */
     if (m.hp >= m.max) m.enr = false;
     var hx = 5360 - m.x,
       hy = 420 - m.y,

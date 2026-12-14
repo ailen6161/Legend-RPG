@@ -43,6 +43,7 @@ function healAura() {
     n++;
     var ha = o.max ? Math.round(o.max * 0.4 * healMul()) : 0;
     if (o.max) o.hp = Math.min(o.max, (o.hp || 0) + ha);
+    if (o.id) NET.send("heal", { to: o.id, p: 0.4 * healMul() }); /* 멀티: 상대 화면에서 회복 */
     fx.push({ x: o.x, y: o.y - 30, t: 1, s: ha ? "+" + ha : "치유!", c: "#7fe08a" });
     sfx.push({ k: "fx_heal", x: o.x, y: o.y, t: 0.6, T: 0.6, sc: 0.8 });
     pfx("heal", o.x, o.y + 12, {});

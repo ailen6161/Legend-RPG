@@ -57,9 +57,9 @@ function lootCanHit(m) {
   return true;
 }
 /* hitMob에서 피해를 준 직후 부름 */
-function lootOnHit(m, dmg, pid) {
+function lootOnHit(m, dmg, pid, pt) {
   pid = pid || MY_ID;
-  if (!m.own) m.own = partyKey();
+  if (!m.own) m.own = pt || partyKey();
   if (!m.dmgBy) m.dmgBy = {};
   var real = Math.max(0, Math.min(dmg, m.hp + dmg)); // 남은 체력보다 많이 준 몫은 빼고
   m.dmgBy[pid] = (m.dmgBy[pid] || 0) + real;
@@ -84,8 +84,9 @@ function bossXpCap(lv) {
 }
 function lootReward(m) {
   var sh = lootShare(m),
-    mt = MT[m.type] || {},
-    xp = m.xp * sh,
+    mt = MT[m.type] || {};
+  if (sh <= 0) return;
+  var xp = m.xp * sh,
     gd = m.g * sh;
   if (mt.boss && xp > 0) {
     var k = Math.min(1, bossXpCap(mt.lv) / xp);
@@ -112,7 +113,7 @@ function dropLoot(m, id, i) {
     x = m.x;
     y = m.y + 8;
   }
-  loot.push({ k: ++lootSeq, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: m.own || partyKey(), d: i * 0.08 });
+  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: m.own || partyKey(), d: i * 0.08 });
 }
 /* 가장 가까운 주울 수 있는 아이템 */
 function lootNear() {
@@ -149,7 +150,7 @@ function lootTick(dt) {
   /* 찜 풀기: 20초 동안 안 맞으면 찜 해제 + 체력 회복 */
   for (i = 0; i < mobs.length; i++) {
     var m = mobs[i];
-    if (!m.own || m.dead) continue;
+    if (!m.own || m.dead || !netIsHost(m)) continue; /* 멀티: 찜 해제는 호스트가 */
     m.ownT = (m.ownT || 0) + dt;
     if (m.ownT > (MT[m.type].boss ? 60 : OWN_RESET)) {
       m.own = null;
