@@ -3037,3 +3037,48 @@ canvas {
     height: 50px;
   }
 }
+/* 시작 화면: 학교 구글 계정 로그인 (js/account.js) */
+#acct {
+  position: absolute;
+  right: 14px;
+  bottom: 84px;
+  max-width: min(320px, 70vw);
+  padding: 8px 10px;
+  border: 2px solid #7a5642;
+  border-radius: 8px;
+  background: rgba(30, 18, 16, 0.82);
+  color: #fff;
+  font: 12px "DungGeunMo", sans-serif;
+  text-align: center;
+}
+#acct:empty {
+  display: none;
+}
+#acct button {
+  font: 13px "DungGeunMo", sans-serif;
+  cursor: pointer;
+  border-radius: 6px;
+}
+#acin {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid #3b2412;
+  background: linear-gradient(#ffffff, #e6e6e6);
+  color: #222;
+}
+#acout {
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px solid #b08060;
+  background: transparent;
+  color: #ffd9a8;
+}
+#acct small {
+  display: block;
+  margin-top: 5px;
+  color: #ffe9c0;
+}
+#acct .acin {
+  word-break: break-all;
+}

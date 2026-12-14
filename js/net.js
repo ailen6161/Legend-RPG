@@ -112,10 +112,20 @@ NET.send = function (ev, d) {
   netCh.send({ type: "broadcast", event: ev, payload: { f: MY_ID, n: myName, d: d } }).catch(function () {});
 };
 
+/* Supabase 연결 하나만 만든다 (여러 개면 로그인 정보가 꼬인다) */
+var sbOne = null;
+function sbClient() {
+  if (!sbOne && typeof supabase !== "undefined")
+    sbOne = supabase.createClient(SB_URL, SB_KEY, {
+      realtime: { params: { eventsPerSecond: 40 } },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
+    });
+  return sbOne;
+}
 function netConnect() {
   if (netCh || typeof supabase === "undefined" || !siteOK()) return; /* 링크가 아니면 서버에도 안 붙는다 */
   try {
-    netSb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
+    netSb = sbClient(); /* 로그인(js/account.js)과 같은 연결을 쓴다 */
   } catch (e) {
     console.error(e);
     return;

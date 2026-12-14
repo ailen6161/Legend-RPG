@@ -4472,6 +4472,7 @@ function saveNow(force) {
   if (!force && j === lastSaved) return;
   lastSaved = j;
   ls(SK, j);
+  if (typeof acctPush === "function") acctPush(force); /* 로그인했으면 서버에도 (js/account.js) */
 }
 setInterval(function () {
   saveNow(false);
@@ -5088,6 +5089,11 @@ async function begin() {
   if (busy) return;
   busy = true;
   try {
+    /* 학교 계정으로 로그인했으면 서버 기록을 먼저 불러온다 (js/account.js) */
+    if (typeof acctBeforeStart === "function" && !(await acctBeforeStart())) {
+      busy = false;
+      return;
+    }
     myName = ls(NK) || "";
     if (!myName) myName = await askNick();
     /* '개발자' 이름은 비밀번호가 맞아야 쓸 수 있다. 틀리거나 취소하면 다른 이름을 정한다 */

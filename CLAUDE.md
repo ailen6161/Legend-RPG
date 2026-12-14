@@ -41,6 +41,8 @@ js/party-loot.js    파티·몬스터 찜(소유권)·피해 비율 보상·바�
 js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거절(오른쪽 위 #pinv)
 js/vendor/supabase.js  supabase-js v2 UMD (licenses/supabase-js-LICENSE, MIT)
 js/net.js           멀티플레이: 접속자·위치·파티 메시지·몬스터 구역 호스트·처치/드랍 동기화
+js/save-move.js     예전 html 기록 옮기기 (settings.js 다음)
+js/account.js       학교 구글 계정 로그인·서버 저장 (net.js 다음)
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
 img/  audio/        스프라이트·UI·배경·BGM (코드는 SPR 객체 등에서 경로로 참조)
 assets-src/         원본 스프라이트 시트·UI 키트 (다시 자를 때 사용)
@@ -268,6 +270,17 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 게임: `#move=` 주소(처음 열 때·hashchange) 또는 시작 화면 `#tmove`("예전 기록 옮기기") 버튼에 코드 붙여넣기 → 확인 창 → 저장·닉네임 덮어씀.
   확인값은 오타·잘림만 거른다(조작은 못 막음). `MOVE_UNTIL`(2027-01-31)이 지나면 버튼·기능이 꺼진다.
 - 저장 키는 처음부터 같다(`legendrpg_save_v1`, `legendrpg_nick_v1`).
+
+## 학교 구글 계정 저장 (js/account.js, tools/supabase-saves.sql)
+- 시작 화면 `#acct` "학교 구글 계정으로 로그인" → Supabase Auth Google(`hd=hanilgo.cnehs.kr`), 학교 메일이 아니면 바로 로그아웃.
+  Supabase 연결은 하나(`sbClient()`, net.js)를 로그인·멀티가 같이 쓴다(pkce, 세션 유지).
+- 시작할 때 `acctBeforeStart()`: 서버 표 `saves`(user_id 한 줄)에서 기록을 불러와 localStorage에 넣고 시작. 이 기기 기록이 더 높거나 서버에 없으면 묻는다.
+  `legendrpg_owner_v1` = 이 기기 기록이 어느 계정 것인지(다른 계정 기록은 안 섞음). 로그아웃하면 이 기기 기록을 지움.
+- 플레이 중 `saveNow` → `acctPush`: 15초마다, 레벨 업 등은 3초 간격으로 upsert. 실패하면 다시 시도.
+- 표·RLS(각자 자기 줄만, 학교 메일만 쓰기)는 `tools/supabase-saves.sql`. 표가 없으면 "이 기기에만 저장돼요"로 그대로 진행.
+- **`ACCT_ON`=false**: 서버 설정(구글 OAuth 클라이언트 → Supabase Google 공급자, URL 설정, SQL)이 끝나기 전엔 버튼을 숨긴다. `ACCT_REQUIRED`=true면 로그인해야만 시작.
+- 주의: 서버 저장도 자기 기록은 자기가 쓰는 구조라 개발자 도구로 조작은 여전히 가능(막으려면 서버 함수로 검증해야 함).
+  학교 구글 계정이 만 18세 미만 제한(관리자 승인 필요)이면 로그인이 막힐 수 있다 — 실제 학생 계정으로 먼저 확인.
 
 ## 저장 · 창 두 개
 - 같은 브라우저에서 창 두 개로 열면 저장 칸이 하나라 오래된 창이 덮어써서 "새로고침하면 스탯 초기화"가 났다.
