@@ -42,7 +42,7 @@ js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거�
 js/vendor/supabase.js  supabase-js v2 UMD (licenses/supabase-js-LICENSE, MIT)
 js/net.js           멀티플레이: 접속자·위치·파티 메시지·몬스터 구역 호스트·처치/드랍 동기화
 js/save-move.js     예전 html 기록 옮기기 (settings.js 다음)
-js/account.js       학교 구글 계정 로그인·서버 저장 (net.js 다음)
+js/account.js       학번 계정 로그인·서버 저장 (net.js 다음)
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
 img/  audio/        스프라이트·UI·배경·BGM (코드는 SPR 객체 등에서 경로로 참조)
 assets-src/         원본 스프라이트 시트·UI 키트 (다시 자를 때 사용)
@@ -282,7 +282,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 시작할 때 `acctBeforeStart()`: 서버 기록을 불러와 localStorage에 넣고 시작(이 기기 기록이 더 높거나 서버에 없으면 묻는다).
   `legendrpg_owner_v1` = 이 기기 기록이 어느 계정(메일) 것인지. 로그아웃하면 이 기기 기록을 지움.
 - 플레이 중 `saveNow` → `acctPush`: 15초마다, 레벨 업 등은 3초 간격으로 upsert. 실패하면 다시 시도. 표가 없으면 "이 기기에만 저장돼요".
-- **`ACCT_ON`**: 서버 설정 전엔 false(로그인 칸 숨김). `ACCT_REQUIRED`=true면 로그인해야만 시작.
+- **`ACCT_ON`=true**(유저가 Supabase 설정 끝냄: Confirm email 끔 + saves 표). **`ACCT_REQUIRED`=true**: 로그인해야만 시작(유저 요청).
 - 주의: 서버 저장도 자기 기록은 자기가 쓰는 구조라 개발자 도구로 조작은 여전히 가능(막으려면 서버 함수로 검증해야 함).
 
 ## 저장 · 창 두 개

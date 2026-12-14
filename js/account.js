@@ -7,10 +7,10 @@
      만드는 SQL은 tools/supabase-saves.sql.
    - 표가 아직 없거나 설정이 안 돼 있으면 예전처럼 이 기기에만 저장한다(게임은 그대로 됨).
    - ACCT_REQUIRED를 true로 바꾸면 로그인해야만 시작할 수 있다. */
-var ACCT_ON = false, // 서버 설정(메일 확인 끄기 + saves 표)이 끝나면 true → 시작 화면에 로그인 칸이 생긴다
+var ACCT_ON = true, // 서버 설정(메일 확인 끄기 + saves 표) 끝남 → 시작 화면에 로그인 칸
   ACCT_DOMAIN = "hanilgo.cnehs.kr",
   ACCT_ID_RE = /^202\d{5}$/, // 학번: 202 + 입학년도 끝자리 + 1학년 학번 4자리
-  ACCT_REQUIRED = false,
+  ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
   ACCT = { user: null, email: "", off: false, t: 0, last: "", pend: false, busy: false };
 
@@ -112,7 +112,7 @@ function lvOf(json) {
 async function acctBeforeStart() {
   if (!ACCT.user) {
     if (ACCT_REQUIRED) {
-      tmsg("학교 구글 계정으로 로그인해야 시작할 수 있어요.", true);
+      tmsg("오른쪽 아래에서 학번으로 로그인해야 시작할 수 있어요.", true);
       return false;
     }
     return true;
