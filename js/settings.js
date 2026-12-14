@@ -75,12 +75,27 @@ $("setbody").addEventListener("click", function (e) {
     $("setp").style.display = "none";
     playStory();
   } else if (t.id === "o_wipe") {
-    if (!confirm("정말 저장 데이터를 모두 지울까요? 되돌릴 수 없어요.")) return;
+    var acc = typeof ACCT !== "undefined" && ACCT.user && !ACCT.off;
+    if (!confirm("정말 저장 데이터를 모두 지울까요? 되돌릴 수 없어요." + (acc ? "\n(학번 계정에 저장된 기록도 처음으로 돌아가요)" : ""))) return;
     started = false;
     try {
       localStorage.removeItem(SK);
     } catch (_) {}
-    location.reload();
+    if (!acc) return location.reload();
+    /* 학번 계정: 서버 기록도 Lv.1 처음 상태로 덮어쓴다 (안 그러면 다시 불러와서 초기화가 안 됨) */
+    sbClient()
+      .from("saves")
+      .upsert({
+        email: ACCT.email,
+        user_id: ACCT.user.id,
+        nick: myName,
+        lv: 1,
+        data: { gold: 0, lv: 1, xp: 0, mig: 1 },
+        updated_at: new Date().toISOString(),
+      })
+      .then(function () {
+        location.reload();
+      });
   }
 });
 applyOpt();
