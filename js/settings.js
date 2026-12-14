@@ -12,7 +12,7 @@ function saveOpt() {
   ls("legendrpg_opt", JSON.stringify(OPT));
 }
 function applyOpt() {
-  $("help").style.visibility = OPT.help ? "visible" : "hidden";
+  /* 왼쪽 위 조작 안내 글(#help)은 지움(유저 요청). 조작법은 공지사항(N) 조작법 탭에 있다 */
 }
 function renderSet() {
   $("setbody").innerHTML =
@@ -26,9 +26,6 @@ function renderSet() {
     "></div>" +
     '<div class="row"><span>화면 흔들림<small>보스 공격·충격 때 화면이 흔들려요</small></span><input type="checkbox" id="o_shake"' +
     (OPT.shake ? " checked" : "") +
-    "></div>" +
-    '<div class="row"><span>조작 도움말 표시</span><input type="checkbox" id="o_help"' +
-    (OPT.help ? " checked" : "") +
     "></div>" +
     '<div class="row"><span>프롤로그</span><button class="sbtn" id="o_story">다시 보기</button></div>' +
     '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>';
@@ -63,10 +60,6 @@ $("setbody").addEventListener("change", function (e) {
   } else if (t.id === "o_shake") {
     OPT.shake = t.checked;
     saveOpt();
-  } else if (t.id === "o_help") {
-    OPT.help = t.checked;
-    saveOpt();
-    applyOpt();
   }
 });
 $("setbody").addEventListener("click", function (e) {
