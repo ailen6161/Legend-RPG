@@ -4,7 +4,9 @@
    결과는 시작할 때 확률(PC_PRIZE)로 먼저 정하고, 공이 그 칸으로 가도록 좌/우 경로를 만든다(갈톤 보드).
    양 끝 칸 = 전설 무기(보스에게서만 나오던 5등급, 내 직업 무기 · 전직 전이면 아무 직업)
    그림: tools/cut-pachinko-ui.py 가 assets-src/pachinko-ui-src.webp 에서 자른 img/pc_*.webp */
-var PC_COST = 300,
+var PC_COST = 5000, // 한 번 가격 (유저 요청 300 → 5000)
+  PC_GOLD = 2500, // 골드 칸 상품
+
   PCX = 1112,
   PCY = 2196; /* 기계 발밑 (월드 좌표) */
 /* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값 */
@@ -13,7 +15,7 @@ var PC_PRIZE = {
   acc: { bins: [1, 7], p: 0.1, n: "장신구", c: "#d6a3ff" },
   arm: { bins: [2, 6], p: 0.185, n: "방어구", c: "#7cc4ff" },
   pot: { bins: [3, 5], p: 0.35, n: "물약 3개", c: "#9fe3a0" },
-  gold: { bins: [4], p: 0.35, n: "150G", c: "#ffd84d" },
+  gold: { bins: [4], p: 0.35, n: PC_GOLD + "G", c: "#ffd84d" },
 };
 var PC_ROWS = 8,
   PC_D = 46, // 핀 가로 간격
@@ -109,12 +111,12 @@ function pcStart() {
   pcUi();
 }
 function pcFinish(res) {
-  if (res.kind === "gold") P.gold += 150;
+  if (res.kind === "gold") P.gold += PC_GOLD;
   else addItem(res.id, res.n);
   if (invEl && invEl.style.display === "block") renderInv();
   pcRes = { kind: res.kind, id: res.id, n: res.n, t: 0 };
   var it = res.id && ITEMS[res.id],
-    nm = it ? it.n + (res.n > 1 ? " ×" + res.n : "") : "150G";
+    nm = it ? it.n + (res.n > 1 ? " ×" + res.n : "") : PC_GOLD + "G";
   $("pcrtx").innerHTML =
     (res.kind === "leg" ? '<b class="pcleg">★ 전설 ★</b><br>' : "") +
     (it ? '<span class="pcric">' + iconHtml(it) + "</span>" : "") +
@@ -139,6 +141,7 @@ function pcToast(s, c) {
 function pcUi() {
   $("pcgo").classList.toggle("spin", !!pcBall);
   $("pccost").textContent = PC_COST + "G";
+  $("pccostt").textContent = PC_COST + "G";
   $("pcgold").textContent = "내 골드 " + P.gold + "G";
 }
 
@@ -196,7 +199,7 @@ function pcDraw(dt) {
     g2.font = "13px DungGeunMo, sans-serif";
     g2.textAlign = "center";
     g2.fillStyle = pr.c;
-    g2.fillText(kind === "leg" ? "전설" : kind === "pot" ? "물약" : kind === "gold" ? "150G" : pr.n, bx, by + 70);
+    g2.fillText(kind === "leg" ? "전설" : kind === "pot" ? "물약" : kind === "gold" ? PC_GOLD + "G" : pr.n, bx, by + 70);
   }
   g2.fillStyle = "#c9a24a";
   g2.fillRect(binX(PC_ROWS) + PC_D / 2 - 2, by - 4, 3, 96);
@@ -310,7 +313,7 @@ function pcPanel() {
       var it = c[0] && ITEMS[c[0]],
         pr = PC_PRIZE[c[1]];
       return (
-        '<div class="pcc' + (c[1] === "leg" ? " leg" : "") + '" title="' + (it ? it.n : "150G") + " · " + pr.n + " " + Math.round(pr.p * 1000) / 10 + '%">' +
+        '<div class="pcc' + (c[1] === "leg" ? " leg" : "") + '" title="' + (it ? it.n : PC_GOLD + "G") + " · " + pr.n + " " + Math.round(pr.p * 1000) / 10 + '%">' +
         (it ? iconHtml(it) : '<img src="' + SPR.ic_coin_goblin + '" alt="">') +
         "<small>" + (Math.round(pr.p * 1000) / 10) + "%</small></div>"
       );

@@ -675,6 +675,17 @@ SPR.ic_gb_helm = "img/ic_gb_helm.png";
   SPR[k] = "img/" + k + ".png";
 });
 for (var _i = 1; _i <= 5; _i++) SPR["w_mag" + _i] = SPR["w_hea" + _i];
+/* 그림에 붙은 무기를 지운 캐릭터 그림 (_ns). 무기를 장착하면 이걸 쓰고 장착한 무기를 따로 그린다.
+   마법사: tools/cut-mage-staff.py, 궁수·힐러: tools/cut-held-weapon.py */
+["mag", "arc", "hea"].forEach(function (j) {
+  ["front", "front2", "right", "right_w1", "right_w2", "left", "left_w1", "left_w2", "back", "back2"].forEach(function (k) {
+    SPR["c_" + j + "_" + k + "_ns"] = "img/c_" + j + "_" + (j === "mag" ? k : k.replace("_w1", "")) + "_ns.png";
+  });
+});
+/* 마법사 그림 속 지팡이 자리 [아래 x, 아래 y, 위 x, 위 y] (그림 92×55 기준, cut-mage-staff.py가 출력) */
+// prettier-ignore
+var MAG_ST = {"front": [56.9, 47, 57.8, 11], "front2": [58.2, 45, 59.3, 11], "right": [56.9, 47, 57.8, 11], "right_w1": [58.2, 45, 59.3, 11], "right_w2": [56.5, 46, 61.4, 10], "left": [34.1, 47, 33.2, 11], "left_w1": [32.8, 45, 31.7, 11], "left_w2": [34.5, 46, 29.6, 10], "back": [56.3, 47, 55.6, 10], "back2": [56.0, 46, 56.0, 10]},
+  magHold = null; /* 이번 프레임에 마법사 지팡이를 그릴 자리 (drawPlayer → drawWeapon) */
 Object.keys(SPR).forEach(function (k) {
   var im = new Image();
   im.src = SPR[k];
@@ -2038,6 +2049,15 @@ function drawPlayer(pd) {
         fl = P.face.x < 0;
       }
       var im = IMG["c_mag_" + mk];
+      magHold = null;
+      if (P.eqW && MAG_ST[mk] && IMG["c_mag_" + mk + "_ns"] && IMG["c_mag_" + mk + "_ns"].complete) {
+        /* 장착한 지팡이를 그리려고 그림 속 지팡이를 지운 그림을 씀 */
+        im = IMG["c_mag_" + mk + "_ns"];
+        var ox = P.x - im.width / 2 + sh,
+          oy = P.y + 12 - MAGA - bob,
+          st = MAG_ST[mk];
+        magHold = [ox + st[0], oy + st[1], ox + st[2], oy + st[3]];
+      }
       g.save();
       if (fl) {
         g.translate(Math.round(P.x + sh), 0);
@@ -2047,7 +2067,9 @@ function drawPlayer(pd) {
       g.restore();
       ty = P.y + 12 - MAGH - bob;
     } else {
-      var im = IMG["c_" + P.job + "_" + fk];
+      var im = IMG["c_" + P.job + "_" + fk],
+        ns = P.eqW && IMG["c_" + P.job + "_" + fk + "_ns"];
+      if (ns && ns.complete && ns.width) im = ns; /* 무기를 장착하면 그림 속 활·지팡이를 지운 그림 (장착 무기는 drawWeapon) */
       g.drawImage(im, Math.round(P.x - im.width / 2 + sh), Math.round(P.y + 12 - im.height - bob));
       ty = P.y + 12 - im.height - bob;
     }
@@ -2828,9 +2850,68 @@ function pdir() {
       ? "back"
       : "front";
 }
+/* 무기 아이콘 속 자루의 방향: 불투명 픽셀의 주축(각도 a), 손잡이 끝(x0,y0), 길이. 한 번 재고 저장 */
+var IMG_AX = {};
+function imgAxis(k, im) {
+  if (IMG_AX[k]) return IMG_AX[k];
+  var r = { a: 0, x0: 0, y0: im.height / 2, len: im.width };
+  try {
+    var c = document.createElement("canvas");
+    c.width = im.width;
+    c.height = im.height;
+    var cx = c.getContext("2d");
+    cx.drawImage(im, 0, 0);
+    var d = cx.getImageData(0, 0, c.width, c.height).data,
+      n = 0, mx = 0, my = 0, sxx = 0, syy = 0, sxy = 0, pts = [];
+    for (var y = 0; y < c.height; y++)
+      for (var x = 0; x < c.width; x++)
+        if (d[(y * c.width + x) * 4 + 3] > 100) {
+          pts.push(x, y);
+          n++;
+          mx += x;
+          my += y;
+        }
+    if (n > 4) {
+      mx /= n;
+      my /= n;
+      for (var i = 0; i < pts.length; i += 2) {
+        var ex = pts[i] - mx, ey = pts[i + 1] - my;
+        sxx += ex * ex;
+        syy += ey * ey;
+        sxy += ex * ey;
+      }
+      var a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(a), uy = Math.sin(a), lo = 1e9, hi = -1e9;
+      for (i = 0; i < pts.length; i += 2) {
+        var t = (pts[i] - mx) * ux + (pts[i + 1] - my) * uy;
+        lo = Math.min(lo, t);
+        hi = Math.max(hi, t);
+      }
+      /* 손잡이 = 왼쪽 끝 (그림은 손잡이 왼쪽, 끝 오른쪽) */
+      r = { a: a, x0: mx + ux * lo, y0: my + uy * lo, len: Math.max(8, hi - lo) };
+    }
+  } catch (e) {}
+  if (im.complete && im.width) IMG_AX[k] = r;
+  return r;
+}
 function drawWeapon(pass) {
-  if (P.job === "mag") return;
   var w = curW();
+  if (P.job === "mag") {
+    /* 마법사: 그림 속 지팡이 자리(magHold)에 장착한 지팡이를 세워서 그림. 공격·시전 동작 중에는 그림 속 지팡이 그대로 */
+    if (pass !== 1 || !magHold || !w.s || !IMG[w.s]) return;
+    var mi = IMG[w.s],
+      ax = imgAxis(w.s, mi),
+      len = Math.hypot(magHold[2] - magHold[0], magHold[3] - magHold[1]) + 8,
+      mq = len / ax.len;
+    g.save();
+    g.translate(Math.round(magHold[0]), Math.round(magHold[1]) + 3);
+    /* 아이콘 속 지팡이가 기울어 있으면 그만큼 되돌려서 그림 속 지팡이 선에 맞춘다 */
+    g.rotate(Math.atan2(magHold[3] - magHold[1], magHold[2] - magHold[0]) - ax.a);
+    g.scale(mq, mq);
+    g.drawImage(mi, -ax.x0, -ax.y0);
+    g.restore();
+    magHold = null;
+    return;
+  }
   if (!w.s) return;
   var im = IMG[w.s],
     sw = P.swing > 0,

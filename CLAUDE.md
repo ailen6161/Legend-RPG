@@ -186,6 +186,15 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 앞·오른쪽 = `assets-src/mage-sheet-src.webp`의 Idle·Walk(3/4 정면)를 `tools/cut-mage-front.py`로 잘라 만든 것, 왼쪽 = 좌우 반전, 뒤 = 예전 뒷모습(`c_mag_back*.png`).
   공격·시전(`c_mag_atk*`, `c_mag_cast*`)은 아직 예전 뒷모습 그림.
 
+## 장착 무기가 캐릭터에 보이게 (마법사·궁수·힐러)
+- 세 직업 그림에는 원래 지팡이·활이 그려져 있어서, 장착 무기를 따로 그리면 두 개로 보이거나(궁수·힐러) 아예 안 그려졌다(마법사).
+- 무기를 장착하면 그림 속 무기를 지운 `c_<직업>_<프레임>_ns.png`를 쓴다(`drawPlayer`). 무기가 없으면 원래 그림.
+  - 마법사: `tools/cut-mage-staff.py`(지팡이 선을 자동으로 찾아 지움, 프레임별 선 좌표를 `MAG_ST`로 출력). `drawWeapon`이 그 선 위에 장착 지팡이를 세워 그림
+    (`imgAxis`: 아이콘 속 자루의 기울기·손잡이 끝을 재서 똑바로 맞춤). 공격·시전 동작은 그림 속 지팡이 그대로.
+  - 궁수·힐러: `tools/cut-held-weapon.py`(프레임별로 손으로 정한 지울 곳 표 `CUT`, 왼쪽 = 오른쪽 반전). 장착 무기는 예전처럼 `drawWeapon`이 손 위치에.
+    궁수 옆모습의 활 아래쪽 끝은 몸(가죽옷)과 색이 같아 남겨 둠.
+- 활 아이콘 `img/w_arc1~5.png`의 시위와 활대 사이 흰 바탕은 `tools/clean-bows.py`로 투명하게(유저 요청).
+
 ## 보스 재등장 (net.js `BOSS_DEATH`)
 - 용암 드래곤 12시간, 나머지 보스 3시간(`bossRespawnMs`). **처치 시각**을 `BOSS_DEATH[종류]`(localStorage `legendrpg_bossd_v1`)에 적고
   Presence 정보(`bd`, 판 번호 `be`=BEP)로 모두와 나눈다(가장 늦은 시각을 씀, `netBossMerge`). setTimeout은 쓰지 않는다(`netRespawn`은 보스면 아무것도 안 함).
@@ -322,7 +331,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 키 그림은 CSS(.ntk). 그림 `img/nt_*.webp` = `assets-src/notice-ui-src.webp`를 `tools/cut-notice-ui.py`로 자른 것.
 
 ## 빠칭코 (js/pachinko.js, 광장 방어구 상점 앞 PCX/PCY, E · #pcbtn)
-- 한 번 `PC_COST`=300G. `PC_PRIZE`: 전설 무기 1.5%(양 끝 칸, 내 직업 w_직업5, 전직 전이면 아무 직업) · 장신구 10% · 방어구 18.5% · 물약 35% · 골드 35%.
+- 한 번 `PC_COST`=5000G(유저 요청, 처음 300G), 골드 칸 `PC_GOLD`=2500G. `PC_PRIZE`: 전설 무기 1.5%(양 끝 칸, 내 직업 w_직업5, 전직 전이면 아무 직업) · 장신구 10% · 방어구 18.5% · 물약 35% · 골드 35%.
 - 결과는 누를 때 정하고(`pcRoll`) 공이 그 칸으로 떨어지는 길(`pcPath`)을 만든다. 그림 `img/pc_*.webp` = `tools/cut-pachinko-ui.py`.
 
 ## 테스트 주의 (멀티)
