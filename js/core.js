@@ -1,7 +1,6 @@
 "use strict";
 var cv = document.getElementById("c"),
   g = cv.getContext("2d");
-var DEV = { god: false, ohk: false, spd: 1 };
 var T = 32,
   W = 5760,
   H = 4100,
@@ -1056,6 +1055,10 @@ function wAtk(id) {
 function atkB() {
   return P.eqW ? wAtk(P.eqW) : 0;
 }
+function lvAtk() {
+  // 1~100렙: 5렙마다 +1, 그 뒤: 10렙마다 +1  (500렙 = +60)
+  return P.lv <= 100 ? Math.floor(P.lv / 5) : 20 + Math.floor((P.lv - 100) / 10);
+}
 function defTot() {
   var t = 0;
   eqIt().forEach(function (it) {
@@ -1486,13 +1489,13 @@ function hitMob(m, dmg, kb) {
 }
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
 function baseDmg() {
-  var d = (rnd(7, 10) + atkB()) * atkMul() * clsOf().dm;
+  var d = (rnd(7, 10) + atkB() + lvAtk()) * atkMul() * clsOf().dm;
   if (P.crit > 0) {
     d *= 2;
     P.crit--;
     pfxCrit = true;
   }
-  return Math.round(DEV.ohk ? 999999 : d);
+  return Math.round(d);
 }
 function arrowShot() {
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
@@ -1945,7 +1948,7 @@ function hudUpdate() {
       w.n +
       l +
       " · 공격 " +
-      atkB() +
+      (atkB() + lvAtk()) +
       ' <img class="hi" src="' +
       HI.sh +
       '" alt="">' +
@@ -2074,7 +2077,7 @@ function update(dt) {
     var ox = P.x,
       oy = P.y,
       sm = P.slow > 0 ? 0.5 : 1;
-    move(P, ix * 150 * sm * spdMul() * DEV.spd * dt, iy * 150 * sm * spdMul() * DEV.spd * dt);
+    move(P, ix * 150 * sm * spdMul() * dt, iy * 150 * sm * spdMul() * dt);
     if (P.tx !== null && Math.abs(P.x - ox) + Math.abs(P.y - oy) < 0.05) P.tx = null;
   }
   P.safe = inCampXY(P.x, P.y);
@@ -2794,7 +2797,7 @@ function camOf(cw, ch) {
   return [cx, cy];
 }
 function hurt(n) {
-  if (P.dead || DEV.god) return;
+  if (P.dead) return;
   P.nd = 0;
   n = Math.max(1, Math.round((n * 100) / (100 + defTot() * 6)));
   P.hp -= n;
@@ -3570,7 +3573,7 @@ function renderInv() {
   if (accSum("hl")) ex.push("피회복 +" + Math.round(accSum("hl") * 100) + "%");
   if (accSum("mr")) ex.push("마나재생 +" + Math.round(accSum("mr") * 100) + "%");
   $("ist").textContent =
-    "공격 +" + atkB() + " · 방어 +" + defTot() + (ex.length ? " · " + ex.join(" · ") : "");
+    "공격 +" + atkB() + (lvAtk() ? " (레벨 +" + lvAtk() + ")" : "") + " · 방어 +" + defTot() + (ex.length ? " · " + ex.join(" · ") : "");
   $("ig").innerHTML = '<i class="coin"></i>' + P.gold;
   var ids = Object.keys(P.inv),
     cnt = { w: 0, a: 0, x: 0, m: 0 };
@@ -4167,354 +4170,6 @@ $("treplay").addEventListener("click", function () {
   this.blur();
   playStory();
 });
-
-/* ===== 개발자 모드 (F2 · 백틱(`) · 구역 표시줄 5번 탭) ===== */
-(function () {
-  var st = document.createElement("style");
-  st.textContent =
-    '#dev{display:none;position:fixed;right:8px;top:8px;bottom:8px;width:min(300px,92vw);z-index:90;overflow:auto;background:rgba(14,18,22,.94);color:#dfe8ee;border:2px solid #3fd0e8;border-radius:8px;padding:10px;font:12px "DungGeunMo",sans-serif}#dev h3{margin:0 0 6px;font-size:14px;color:#7fe8ff;display:flex;justify-content:space-between}#dev h4{margin:10px 0 4px;font-size:12px;color:#ffd84d;border-top:1px solid #35444d;padding-top:6px}#dev button,#dev select,#dev input{font:inherit;color:#fff;background:#26343c;border:1px solid #4f6672;border-radius:4px;padding:4px 7px;margin:2px 2px 2px 0;cursor:pointer}#dev button:hover{background:#34505c}#dev button.on{background:#1b8aa0;border-color:#7fe8ff}#dev input{width:64px;cursor:text}#dev select{max-width:100%}#dev small{opacity:.7;display:block;margin-top:6px}';
-  document.head.appendChild(st);
-  var el = document.createElement("div");
-  el.id = "dev";
-  document.body.appendChild(el);
-  var open = false;
-  function mk(id, label) {
-    return '<button data-d="' + id + '">' + label + "</button>";
-  }
-  function build() {
-    var ids = Object.keys(ITEMS).sort(function (a, b) {
-      var A = ITEMS[a],
-        B = ITEMS[b];
-      return (A.t < B.t ? -1 : A.t > B.t ? 1 : 0) || B.r - A.r || (A.n < B.n ? -1 : 1);
-    });
-    var opts = ids
-      .map(function (k) {
-        var it = ITEMS[k];
-        return '<option value="' + k + '">[' + GN[it.r] + "] " + it.n + "</option>";
-      })
-      .join("");
-    el.innerHTML =
-      '<h3><span>🛠 개발자 모드</span><button data-d="close">✕</button></h3>' +
-      "<h4>치트</h4>" +
-      mk("god", "무적") +
-      mk("ohk", "한방 공격") +
-      mk("spd", "이동속도 x2") +
-      mk("heal", "체력·마나 전체 회복") +
-      '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="500" value="' +
-      P.lv +
-      '">' +
-      mk("setlv", "레벨 설정") +
-      "<br>" +
-      mk("g1", "+1,000G") +
-      mk("g2", "+100,000G") +
-      mk("g3", "골드 0") +
-      '<h4>아이템 지급</h4><select id="dvit">' +
-      opts +
-      '</select><br><input id="dvn" type="number" min="1" max="999" value="1">' +
-      mk("give", "지급") +
-      mk("givepot", "물약 전종 x20") +
-      '<h4>직업</h4><select id="dvjob">' +
-      Object.keys(JOBS)
-        .map(function (k) {
-          return '<option value="' + k + '">' + JOBS[k].n + "</option>";
-        })
-        .join("") +
-      "</select>" +
-      mk("setjob", "직업 변경") +
-      mk("nojob", "직업 해제") +
-      "<h4>이동</h4>" +
-      mk("t0", "마을") +
-      mk("t10", "음식점") +
-      mk("t1", "슬라임 초원") +
-      mk("t2", "고블린 숲") +
-      mk("t3", "스켈레톤 던전") +
-      mk("t4", "골렘 유적") +
-      mk("t5", "보스방 통로") +
-      mk("t6", "보스방 입구") +
-      mk("t7", "킹 슬라임 둥지") +
-      mk("t8", "해골 왕 통로") +
-      mk("t9", "해골 왕 보스방") +
-      mk("t11", "고블린 족장 통로") +
-      mk("t12", "고블린 족장 보스방") +
-      "<h4>골렘 보스 (Lv.50)</h4>" +
-      mk("bspawn", "보스 소환/초기화") +
-      mk("b50", "체력 49% (분노)") +
-      mk("bkill", "보스 처치") +
-      "<br>골렘 패턴: " +
-      mk("gw", "대지 가르기") +
-      "<h4>고블린 족장 (Lv.20)</h4>" +
-      mk("gspawn", "소환/초기화") +
-      mk("g50", "체력 49% (분노)") +
-      mk("gkill", "처치") +
-      "<br>패턴: " +
-      mk("gc", "내려찍기") +
-      mk("gd", "돌진") +
-      mk("gr", "전쟁의 함성") +
-      mk("ga", "도끼 투척") +
-      "<h4>해골 왕 (Lv.30)</h4>" +
-      mk("lspawn", "소환/초기화") +
-      mk("l50", "체력 49% (분노)") +
-      mk("lkill", "처치") +
-      "<br>패턴: " +
-      mk("lb", "다크 볼트") +
-      mk("le", "뼈 폭발") +
-      mk("ls", "해골 소환") +
-      mk("lc", "마법진") +
-      "<h4>킹 슬라임 (Lv.20 · 5인)</h4>" +
-      mk("kspawn", "소환/초기화") +
-      mk("k50", "체력 49% (분노)") +
-      mk("kkill", "처치") +
-      "<br>패턴: " +
-      mk("kj", "점프") +
-      mk("kd", "돌진") +
-      mk("kb", "잠복") +
-      mk("kt", "던지기") +
-      "<h4>기타</h4>" +
-      mk("story", "프롤로그 보기") +
-      mk("mobs", "필드 몬스터 전부 처치") +
-      "<small>단축키: F2 / ` · 모바일: 상단 구역 표시줄 5번 탭</small>";
-    refresh();
-  }
-  function refresh() {
-    ["god", "ohk"].forEach(function (k) {
-      var b = el.querySelector('[data-d="' + k + '"]');
-      if (b) b.classList.toggle("on", DEV[k]);
-    });
-    var b = el.querySelector('[data-d="spd"]');
-    if (b) b.classList.toggle("on", DEV.spd > 1);
-  }
-  function toggle() {
-    open = !open;
-    el.style.display = open ? "block" : "none";
-    if (open) build();
-  }
-  var TP = [
-    [900, 2300, "마을 광장"],
-    [60, 400, "슬라임 초원"],
-    [1904, 420, "고블린 숲"],
-    [2896, 420, "스켈레톤 던전"],
-    [3896, 420, "골렘 유적"],
-    [4800, 416, "보스방 통로"],
-    [5100, 420, "보스방"],
-    [1050, 436, "킹 슬라임 둥지"],
-    [3520, 880, "해골 왕 통로"],
-    [3248, 1560, "해골 왕 보스방"],
-    [317, 3563, "음식점"],
-    [2464, 880, "고블린 족장 통로"],
-    [2256, 1560, "고블린 족장 보스방"],
-    [2528, 3880, "용암 지대"],
-    [2528, 3080, "용암 드래곤 둥지"],
-  ];
-  function skOf() {
-    return mobs.filter(function (m) {
-      return m.type === "sking" && !m.dead;
-    })[0];
-  }
-  function bossOf() {
-    return mobs.filter(function (m) {
-      return m.type === "boss" && !m.dead;
-    })[0];
-  }
-  el.addEventListener("click", function (e) {
-    var b = e.target.closest("button");
-    if (!b) return;
-    var a = b.getAttribute("data-d");
-    b.blur();
-    if (a === "close") {
-      toggle();
-      return;
-    }
-    if (a === "god") {
-      DEV.god = !DEV.god;
-    } else if (a === "ohk") {
-      DEV.ohk = !DEV.ohk;
-    } else if (a === "spd") {
-      DEV.spd = DEV.spd > 1 ? 1 : 2;
-    } else if (a === "heal") {
-      P.hp = P.max;
-      P.mp = P.mm;
-    } else if (a === "setlv") {
-      var n = Math.max(1, Math.min(500, parseInt($("dvlv").value) || 1));
-      P.lv = n;
-      if (statUsed() > n - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
-      recalc();
-      P.xp = 0;
-      P.hp = P.max;
-      P.mp = P.mm;
-    } else if (a === "g1") {
-      P.gold += 1000;
-    } else if (a === "g2") {
-      P.gold += 100000;
-    } else if (a === "g3") {
-      P.gold = 0;
-    } else if (a === "give") {
-      var id = $("dvit").value,
-        n2 = Math.max(1, Math.min(999, parseInt($("dvn").value) || 1));
-      addItem(id, n2);
-      fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: "+ " + ITEMS[id].n + " x" + n2, c: "#7fe8ff" });
-    } else if (a === "setjob") {
-      var jk = $("dvjob").value;
-      P.job = jk;
-      P.mp = P.mm;
-      P.sk = 0;
-      if (P.eqW && !canUse(ITEMS[P.eqW])) {
-        addItem(P.eqW, 1);
-        P.eqW = null;
-      }
-      fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: JOBS[jk].n + " 변경!", c: "#ffe066" });
-    } else if (a === "nojob") {
-      P.job = "";
-      P.sk = 0;
-      if (P.eqW && !canUse(ITEMS[P.eqW])) {
-        addItem(P.eqW, 1);
-        P.eqW = null;
-      }
-    } else if (a === "givepot") {
-      PQ.forEach(function (id) {
-        addItem(id, 20);
-      });
-      fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: "물약 지급", c: "#7fe8ff" });
-    } else if (/^t\d+$/.test(a)) {
-      var t = TP[+a.slice(1)];
-      teleport(t[0], t[1], t[2]);
-    } else if (a === "bspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "boss";
-      });
-      quakes.length = 0;
-      spawn("boss");
-    } else if (a === "b50") {
-      var bm = bossOf();
-      if (bm) bm.hp = Math.min(bm.hp, bm.max * 0.49);
-    } else if (a === "bkill") {
-      var bk = bossOf();
-      if (bk) {
-        hitMob(bk, bk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (a === "gw") {
-      var gb = bossOf();
-      if (gb) {
-        gb.cd4 = 0;
-        gb.st = "idle";
-      }
-    } else if (a === "gspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "gbk" && m.type !== "gbmin";
-      });
-      gbClear();
-      spawn("gbk");
-    } else if (a === "g50") {
-      var gm = gbOf();
-      if (gm) gm.hp = Math.min(gm.hp, gm.max * 0.49);
-    } else if (a === "gkill") {
-      var gk = gbOf();
-      if (gk) {
-        hitMob(gk, gk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (/^g[cdra]$/.test(a)) {
-      gbForce = a.charAt(1);
-      var gf = gbOf();
-      if (gf && gf.st === "idle") gf.gcd = 0;
-    } else if (a === "lspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "lich" && m.type !== "skmin";
-      });
-      lkClear();
-      spawn("lich");
-    } else if (a === "l50") {
-      var lm = mobs.filter(function (m) {
-        return m.type === "lich" && !m.dead;
-      })[0];
-      if (lm) lm.hp = Math.min(lm.hp, lm.max * 0.49);
-    } else if (a === "lkill") {
-      var lk = mobs.filter(function (m) {
-        return m.type === "lich" && !m.dead;
-      })[0];
-      if (lk) {
-        hitMob(lk, lk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (/^l[besc]$/.test(a)) {
-      lkForce = a.charAt(1);
-      var lf = mobs.filter(function (m) {
-        return m.type === "lich" && !m.dead;
-      })[0];
-      if (lf && lf.st === "idle") lf.gcd = 0;
-    } else if (a === "kspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "sking";
-      });
-      skClear();
-      spawn("sking");
-    } else if (a === "k50") {
-      var km = skOf();
-      if (km) km.hp = Math.min(km.hp, km.max * 0.49);
-    } else if (a === "kkill") {
-      var kk = skOf();
-      if (kk) {
-        kk.hide = false;
-        hitMob(kk, kk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (/^k[jdbt]$/.test(a)) {
-      skForce = a.charAt(1);
-      var kf = skOf();
-      if (kf && kf.st === "idle") kf.gcd = 0;
-    } else if (a === "story") {
-      toggle();
-      playStory();
-    } else if (a === "mobs") {
-      mobs.forEach(function (m) {
-        if (!MT[m.type].boss && !m.dead) {
-          m.dead = true;
-        }
-      });
-      mobs = mobs.filter(function (m) {
-        return !m.dead;
-      });
-    }
-    if (P.dead && (a === "heal" || a === "setlv")) {
-      P.dead = false;
-      P.dt = 0;
-      $("dead").style.display = "none";
-    }
-    if (invEl && invEl.style.display === "block") renderInv();
-    refresh();
-  });
-  window.addEventListener(
-    "keydown",
-    function (e) {
-      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
-      if (e.code === "F2" || e.code === "Backquote") {
-        e.preventDefault();
-        e.stopPropagation();
-        toggle();
-      }
-    },
-    true,
-  );
-  var zc = 0,
-    zt = 0;
-  $("zone").addEventListener("click", function () {
-    var n = Date.now();
-    zc = n - zt > 2000 ? 1 : zc + 1;
-    zt = n;
-    if (zc >= 5) {
-      zc = 0;
-      toggle();
-    }
-  });
-})();
 
 /* ===== 배경음악 ===== */
 var MUS = {

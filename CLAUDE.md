@@ -9,7 +9,7 @@ UI 문구는 모두 **한국어**로 작성한다.
 
 - `index.html`을 브라우저로 바로 열면 된다 (`file://`에서도 동작하도록 classic `<script>`만 사용).
 - 로컬 서버가 편하면: `python3 -m http.server 8000` 또는 `npx serve .` → http://localhost:8000
-- 개발자 모드: 게임 중 **F2** 또는 **`** 키 (텔레포트, 레벨 설정, 보스 소환/패턴 강제, 무적 등).
+- 개발자 모드는 삭제했다(친구 배포용). 테스트는 브라우저 콘솔에서 전역 함수로 한다.
 - 브라우저 콘솔에서 전역 함수를 바로 부를 수 있다: `teleport(3248,1500,'테스트')`, `spawn('lich')`, `gainXp(5000)`, `statAdd('hp',10)`.
 
 ## 파일 구조와 로드 순서 (중요)
@@ -17,7 +17,7 @@ UI 문구는 모두 **한국어**로 작성한다.
 ```
 index.html          HTML 마크업 + 스크립트 로드 순서
 css/style.css       모든 스타일 (이미지는 ../img/ 상대경로)
-js/core.js          게임 본체: 월드·몬스터·아이템·전투·렌더링·UI·저장·개발자 모드·골렘 보스
+js/core.js          게임 본체: 월드·몬스터·아이템·전투·렌더링·UI·저장·골렘 보스
 js/classes.js       직업별 기본 공격 밸런스(CLS), 힐러 원형 공격/회복 스킬
 js/stats-potions.js 능력치(레벨당 1포인트) + 물약 3칸 장착/쿨타임
 js/settings.js      설정 창(음량, 음소거, 화면 흔들림, 도움말, 데이터 초기화)
@@ -76,7 +76,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 3. core.js의 훅에 연결: `update()`의 몬스터 루프(AI), `skTick` 옆(틱), `draw()`의 몬스터 루프(그리기),
    `drawExtras()`(바닥 이펙트), `drawSKTop()` 옆(공중 이펙트), `hitMob()` 사망 처리·재생성 시간, `rollDrops()`, 보스바 `BR` 목록.
 4. 피격 판정이 큰 보스는 `BHB`(boss-lich.js)에 몸통 타원 `[rx, ry, y오프셋]` 추가.
-5. `main.js`에 `spawn('새보스')` 추가. 개발자 모드 버튼은 core.js의 dev 패널에 추가.
+5. `main.js`에 `spawn('새보스')` 추가.
 6. 보스방이 y≥900에 있으면 `P.y >= 900`을 마을로 보는 곳들을 확인: 퀘스트 구역 키, `hubLabel()`, `wantTrack()`.
    구역에 `walk`를 주면 `drawZone()`의 벽 계산(`ring`)에 그 구역 id도 추가.
 
@@ -168,3 +168,6 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - CSS는 `"DungGeunMo", sans-serif`, 캔버스는 `g.font = "12px DungGeunMo, sans-serif"`처럼 쓴다. 굵기(700 등)는 쓰지 않는다 — 한 굵기뿐이라 가짜 굵게가 번진다(`font-synthesis: none`).
 - 이모지(🔥⚔ 등)는 글꼴에 없어서 시스템 이모지 글꼴로 나온다.
 - `tools/build-single.py`가 `fonts/` 파일도 data URI로 넣는다.
+
+## 레벨 공격력
+- `lvAtk()`: 1~100렙은 5렙마다 +1, 그 뒤는 10렙마다 +1 (100렙 +20, 500렙 +60). `baseDmg()`에서 무기 공격(`atkB()`)에 더한다. 위쪽 상태줄 "공격"은 둘을 합친 값, 가방은 "공격 +무기 (레벨 +N)".
