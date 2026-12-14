@@ -44,7 +44,7 @@ var loot = [],
   lootSeq = 0;
 
 /* hitMob 맨 앞에서 부름. false면 이 공격은 무시 */
-var LOOT_REACH = 40; /* 활동 범위 경계에서 몬스터가 닿는 여유 */
+var LOOT_REACH = 0; /* 몬스터가 쫓아오는 조건(update의 pin)과 똑같이: 활동 범위 안이어야 함. 예전 40은 범위 밖 틈에서 원거리로 때리는데 몬스터는 안 쫓아옴 */
 function lootCanHit(m) {
   if (P.safe) return false; /* 안전지대 안에서는 몬스터를 때릴 수 없다 (날아가던 화살 등도) */
   /* 일반 몬스터는 내가 그 몬스터의 활동 범위(SZ) 안(+여유 LOOT_REACH)에 있을 때만 때릴 수 있다.

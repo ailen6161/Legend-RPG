@@ -1746,15 +1746,15 @@ function magCast() {
     return false;
   }
   var a = Math.atan2(best.y - P.y, best.x - P.x);
-  P.aim = 0.5;
+  P.aim = 0.4; /* 시전 자세 잠깐 */
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
   mcast.push({
     tg: best,
     x: best.x,
     y: best.y,
-    t: 0.8,
-    T: 0.8,
+    t: 0,
+    T: 0.01 /* 즉발 (유저 요청, 예전 0.8초 시전) — 다음 프레임에 바로 터짐 */,
     R: 95,
     d: Math.round(baseDmg() * 2.4),
     done: false,
