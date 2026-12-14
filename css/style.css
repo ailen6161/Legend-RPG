@@ -2441,3 +2441,290 @@ canvas {
   z-index: 6;
   cursor: pointer;
 }
+/* 파티 초대창 (js/party-ui.js) */
+#partybtn {
+  position: absolute;
+  right: 13px;
+  top: calc(50% - 104px);
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 3px solid #3b2412;
+  border-radius: 10px;
+  background: linear-gradient(#e7b765, #b77a2c);
+  color: #3b2412;
+  font: 15px/1 "DungGeunMo", sans-serif;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  z-index: 6;
+}
+#partybtn small {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 11px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+#party {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 10;
+  width: min(440px, 94vw);
+  height: min(400px, 80vh);
+  box-sizing: border-box;
+  padding: 44px 14px 14px;
+  background: #f3dfb2;
+  border: 4px solid #3b2412;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #c9883e, 0 6px 14px rgba(0, 0, 0, 0.5);
+  color: #3b2412;
+  font-family: "DungGeunMo", sans-serif;
+  display: none;
+  flex-direction: column;
+}
+#party[style*="block"] {
+  display: flex !important;
+}
+#party .pthd {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  text-align: center;
+  font-size: 19px;
+  color: #5a2f12;
+  letter-spacing: 2px;
+}
+#ptclose {
+  position: absolute;
+  right: -14px;
+  top: -14px;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #3b2412;
+  border-radius: 6px;
+  background: #c9883e;
+  color: #3b2412;
+  font: 22px/26px "DungGeunMo", sans-serif;
+  padding: 0;
+  cursor: pointer;
+}
+.ptsr {
+  display: flex;
+  align-items: center;
+  border: 2px solid #3b2412;
+  border-radius: 6px;
+  background: #fffaf0;
+  padding: 0 8px;
+  margin-bottom: 8px;
+}
+.ptsr input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  height: 32px;
+  font-size: 15px;
+  color: #3b2412;
+}
+.ptbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+#ptlist {
+  flex: 1.4;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+.ptp {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  text-align: left;
+  padding: 7px 9px;
+  border: 2px solid #6b3c18;
+  border-radius: 8px;
+  background: #fff5df;
+  color: #3b2412;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ptp b {
+  font-weight: 400;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptp small {
+  font-size: 11px;
+  color: #8a5a30;
+}
+.ptp em {
+  font-style: normal;
+  font-size: 11px;
+  color: #2f7a2f;
+}
+.ptp.on {
+  background: #ffd98a;
+  border-color: #3b2412;
+  box-shadow: inset 0 0 0 2px #e0a640;
+}
+.ptp.in {
+  opacity: 0.6;
+  cursor: default;
+}
+.ptempty {
+  margin: auto;
+  text-align: center;
+  font-size: 13px;
+  color: #7a5030;
+  line-height: 1.5;
+}
+.ptempty small {
+  font-size: 11px;
+}
+.ptside {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #6b3c18;
+  border-radius: 8px;
+  background: rgba(255, 250, 240, 0.7);
+  padding: 6px;
+  min-width: 0;
+}
+.ptst {
+  text-align: center;
+  font-size: 15px;
+  padding-bottom: 4px;
+  border-bottom: 2px dashed rgba(90, 47, 18, 0.35);
+  margin-bottom: 4px;
+}
+.ptst small {
+  font-size: 11px;
+  color: #8a5a30;
+}
+#ptmem {
+  flex: 1;
+  overflow-y: auto;
+}
+.ptm {
+  font-size: 13px;
+  padding: 4px 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ptm i {
+  display: inline-block;
+  width: 14px;
+  font-style: normal;
+  color: #d08a10;
+}
+.ptm small {
+  font-size: 10px;
+  color: #8a5a30;
+}
+.ptm.empty {
+  color: rgba(90, 47, 18, 0.35);
+  padding-left: 16px;
+}
+#ptleave {
+  display: none;
+  margin-bottom: 5px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #a33;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#ptinv {
+  height: 38px;
+  border: 3px solid #3b2412;
+  border-radius: 8px;
+  background: linear-gradient(#7fcf6a, #3f9a3a);
+  color: #fff;
+  font-size: 16px;
+  text-shadow: 1px 1px 0 #1d4a1a;
+  cursor: pointer;
+}
+#ptinv:disabled {
+  background: #b9a98a;
+  text-shadow: none;
+  color: #eee5d0;
+  cursor: default;
+}
+/* 받은 초대 (오른쪽 위) */
+#pinv {
+  display: none;
+  position: absolute;
+  right: 12px;
+  top: calc(64px + env(safe-area-inset-top));
+  z-index: 12;
+  width: 200px;
+  padding: 10px 10px 8px;
+  background: #f3dfb2;
+  border: 3px solid #3b2412;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  color: #3b2412;
+  font: 13px/1.4 "DungGeunMo", sans-serif;
+  text-align: center;
+  animation: pinvin 0.25s ease-out;
+}
+@keyframes pinvin {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+}
+#pinv b {
+  font-weight: 400;
+  color: #a0520f;
+}
+.pinvb {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pinvb button {
+  flex: 1;
+  height: 30px;
+  border: 2px solid #3b2412;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+#pinvok {
+  background: #4fa844;
+}
+#pinvno {
+  background: #c0453a;
+}
+.pinvbar {
+  height: 4px;
+  margin-top: 7px;
+  background: rgba(60, 30, 10, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.pinvbar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #c9883e;
+  transition: width 1s linear;
+}

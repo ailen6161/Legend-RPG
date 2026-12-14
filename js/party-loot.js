@@ -23,7 +23,7 @@ var MY_ID = (function () {
 })();
 
 /* 파티: 혼자면 파티 id = 내 id. 파티장 id를 파티 id로 쓴다. */
-var PARTY = { id: MY_ID, leader: MY_ID, members: [MY_ID] };
+var PARTY = { id: MY_ID, leader: MY_ID, members: [MY_ID], names: {} };
 function partyKey() {
   return PARTY.id;
 }
@@ -32,8 +32,10 @@ function inMyParty(pid) {
 }
 
 /* 서버 연결 자리 (뒤끝 등). 지금은 아무것도 안 보냄. */
+/* players: 접속 중인 다른 플레이어 { id: {name, lv, zone} } — 서버가 채운다 (js/party-ui.js 참고) */
 var NET = {
   online: false,
+  players: {},
   send: function () {},
 };
 
