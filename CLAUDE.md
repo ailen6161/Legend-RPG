@@ -7,6 +7,7 @@ UI 문구는 모두 **한국어**로 작성한다.
 
 - **배포 = GitHub Pages** (main 브랜치를 그대로 서비스). push하면 1~2분 뒤 링크에 반영된다.
   **커밋 전에 항상 `python3 tools/stamp-version.py`** 를 실행한다: index.html의 js/css 주소에 내용 해시(?v=)를 붙이고 version.json을 갱신.
+  **같은 이름의 그림을 새로 덮어쓰면** js의 그 주소 끝에 `?v=`를 붙여 둔다(예: `SPR.hubbg = "img/hubbg.webp?v=..."`) → stamp-version.py가 그림 해시를 채움. 안 그러면 브라우저가 예전 그림을 계속 보여 준다(광장 갈림길 길이 안 보이던 문제).
   게임(js/version.js)이 3분마다 version.json을 확인해서 새 버전이면 "새로고침" 띠를 띄운다. `.nojekyll`은 지우지 않는다.
 
 - **링크로만 플레이**: `siteOK()`(core.js `begin()` 위)가 `file://`이나 다른 주소에 올린 복사본이면 시작을 막고("링크로만 할 수 있어요"), net.js `netConnect`도 서버에 안 붙는다.

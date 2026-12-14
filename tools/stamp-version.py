@@ -18,6 +18,13 @@ def h(path):
     return d
 
 
+# 그림 파일을 같은 이름으로 바꿨을 때: js 안의 "img/파일?v=..." 처럼 ?v= 를 붙여 둔 주소는 그 그림 내용 해시로 바꾼다
+# (브라우저가 예전 그림을 계속 쓰는 문제. 새 그림을 덮어쓰면 그 주소에 ?v= 를 붙여 두면 됨)
+for jsf in sorted((ROOT / "js").glob("*.js")):
+    src = jsf.read_text(encoding="utf-8")
+    out = re.sub(r'"(img/[^"?]+)\?v=[0-9a-f]*"', lambda m: '"' + m.group(1) + "?v=" + hashlib.md5((ROOT / m.group(1)).read_bytes()).hexdigest()[:8] + '"', src)
+    if out != src:
+        jsf.write_text(out, encoding="utf-8")
 html = re.sub(r'(<script src=")([^"?]+)(?:\?v=[^"]*)?(">)', lambda m: m.group(1) + m.group(2) + "?v=" + h(m.group(2)) + m.group(3), html)
 html = re.sub(r'(<link rel="stylesheet" href=")([^"?]+)(?:\?v=[^"]*)?(")', lambda m: m.group(1) + m.group(2) + "?v=" + h(m.group(2)) + m.group(3), html)
 # 전체 버전 = 모든 파일 해시 + index.html 본문(버전 표시 제외)
