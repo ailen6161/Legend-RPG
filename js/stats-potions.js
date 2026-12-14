@@ -147,7 +147,7 @@ function regenRate() {
   return 0.02 + 0.0003 * P.st.reg;
 }
 function skCost() {
-  return Math.round(20 + P.lv * 0.4);
+  return Math.round((20 + P.lv * 0.4) * (P.job === "hea" ? 0.7 : 1)); /* 힐러는 30% 적게 */
 }
 function resetCost() {
   return P.lv * 30;

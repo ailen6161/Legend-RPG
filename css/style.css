@@ -594,6 +594,18 @@ canvas {
   top: 12px;
   bottom: auto;
   max-width: 56%;
+  pointer-events: none; /* 안내 글이 가운데 위 버튼(전직·대장간·여관)을 덮어 눌리지 않던 문제 */
+}
+#shopbtn,
+#npcbtn,
+#trbtn,
+#ptbtn,
+#sitbtn,
+#lzbtn,
+#smbtn,
+#jobbtn,
+#innbtn {
+  z-index: 4; /* 안내 글(#help)보다 위에 */
 }
 #hud2 {
   position: absolute;
@@ -2931,7 +2943,7 @@ canvas {
 #tmove {
   position: absolute;
   right: 14px;
-  bottom: 12px;
+  bottom: 40px; /* 아래 가운데 안내 글과 겹치지 않게 */
   padding: 7px 12px;
   border: 2px solid #7a5642;
   border-radius: 6px;
@@ -2939,4 +2951,89 @@ canvas {
   color: #ffe08a;
   font: 13px "DungGeunMo", sans-serif;
   cursor: pointer;
+}
+/* 가방: 장착한 것과 비교 */
+.cmp {
+  color: #6b5a45;
+}
+.cmup {
+  font-style: normal;
+  color: #2f8a1e;
+}
+.cmdn {
+  font-style: normal;
+  color: #b3261e;
+}
+/* 스킬 버튼: 마나 부족 */
+#skl.nomp {
+  filter: grayscale(0.8) brightness(0.75);
+}
+/* 다른 창에서 열었을 때: 이 창에서 계속하기 */
+#tablock button {
+  margin-left: 8px;
+  padding: 3px 10px;
+  border: 2px solid #3b1212;
+  border-radius: 6px;
+  background: #ffe08a;
+  color: #3b1212;
+  font: 13px "DungGeunMo", sans-serif;
+  cursor: pointer;
+}
+/* 성화 제단 버튼: 보스 전리품 4개 확인 */
+#lzbtn .lzk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  margin-top: 5px;
+  font-size: 11px;
+  text-align: left;
+}
+#lzbtn .lzk i {
+  font-style: normal;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+#lzbtn .lzk img {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+#lzbtn .lzk .ok {
+  color: #2f8a1e;
+}
+#lzbtn .lzk .no {
+  color: #9a6a5a;
+}
+#lzbtn .lzk .no img {
+  opacity: 0.4;
+}
+#lzbtn .lzk .blink {
+  color: #e0301e;
+}
+/* 가로로 눕힌 휴대폰처럼 화면 높이가 낮으면: 오른쪽 버튼 줄(파티·가방·능력치·퀘스트)이
+   아래 공격 버튼을 덮었다 → 위에서부터 조금 작게 차례로 놓는다 */
+@media (max-height: 460px) {
+  #partybtn {
+    top: 50px;
+    width: 46px;
+    height: 46px;
+  }
+  #invbtn {
+    top: 102px;
+    transform: none;
+    width: 50px;
+    height: 50px;
+  }
+  #statbtn {
+    top: 158px;
+    width: 46px;
+    height: 46px;
+  }
+  #qlbtn {
+    top: 210px;
+    width: 48px;
+    height: 50px;
+  }
 }

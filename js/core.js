@@ -867,6 +867,11 @@ ITEMS.king_crown = {
 var $ = function (i) {
   return document.getElementById(i);
 };
+/* 매 프레임 부르는 곳용: 값이 바뀔 때만 style.display를 쓴다 (스타일 다시 계산 줄이기) */
+function setDisp(el, v) {
+  if (typeof el === "string") el = $(el);
+  if (el && el.style.display !== v) el.style.display = v;
+}
 var HI = {
   sw: "img/sw.png",
   sh: "img/sh_2.png",
@@ -876,7 +881,7 @@ var HI = {
 };
 var GN = ["", "일반", "희귀", "초희귀", "영웅", "전설"];
 // prettier-ignore
-var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 가장 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 피해와 속도 모두 보통'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져 꿰뚫어요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 피해가 높고 빠르게 때려요 · 이동 속도 +15% (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빨라요 · 대신 한 방 피해가 낮아요'}};
+var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 피해와 속도 모두 보통'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 스킬 마나 30% 적게 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져 꿰뚫어요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 마법 구슬이 맞은 자리 주변 적에게도 터져요 · 대신 한 방 피해가 낮아요'}};
 var WN = {
   war: ["녹슨 검", "강철 검", "흑철 톱날검", "독사 송곳니 검", "심연의 불꽃검"],
   arc: ["사냥꾼의 활", "보강된 활", "은빛 수정 활", "푸른 날개 활", "황금 용의 활"],
@@ -1741,7 +1746,12 @@ function skill() {
   if (j === "war") {
     sfx.push({ k: "fx_spin", x: P.x, y: P.y, t: 0.45, T: 0.45, sc: 1.25, spin: 1 });
     mobs.forEach(function (m) {
-      if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 92) hitMob(m, Math.round(baseDmg() * 2), 18);
+      /* 몸 가운데끼리 + 몸 반지름 (큰 보스는 BHB 타원) — 발끝 거리로 재면 큰 보스에 안 맞았다 */
+      if (m.dead || m.hide) return;
+      var sx = m.x - P.x,
+        sy = mobCY(m) - (P.y - 8);
+      if (BHB[m.type] ? bHit(m, P.x, P.y - 8, 62) : Math.hypot(sx, sy) < 92 + mobBR(m) - 16)
+        hitMob(m, Math.round(baseDmg() * 2), 18);
     });
   } else if (j === "arc") {
     var a0 = Math.atan2(fyv, fxv);
@@ -1787,11 +1797,11 @@ function tickPlayer(dt) {
   nearSmith = !P.dead && Math.hypot(P.x - SMX, P.y - SMY) < 80;
   nearJob = !P.dead && Math.hypot(P.x - JOBX, P.y - JOBY) < 80;
   nearInn = !P.dead && Math.hypot(P.x - INNX, P.y - INNY) < 80;
-  $("innbtn").style.display = nearInn ? "block" : "none";
-  $("smbtn").style.display = nearSmith ? "block" : "none";
-  if (!nearSmith) $("smith").style.display = "none";
-  $("jobbtn").style.display = nearJob ? "block" : "none";
-  if (!nearJob) $("job").style.display = "none";
+  setDisp("innbtn", nearInn ? "block" : "none");
+  setDisp("smbtn", nearSmith ? "block" : "none");
+  if (!nearSmith) setDisp("smith", "none");
+  setDisp("jobbtn", nearJob ? "block" : "none");
+  if (!nearJob) setDisp("job", "none");
   if (P.dead) {
     P.dt -= dt;
     return;
@@ -1827,6 +1837,17 @@ function tickPlayer(dt) {
           continue;
         }
         hitMob(m, a.d, 6);
+        if (a.orb) {
+          /* 마법사 구슬: 맞은 자리 주변 적에게도 50% */
+          var ox = a.x,
+            oy = a.y;
+          rings.push({ x: ox, y: oy + 6, r: MAG_SPL[0], t: 0.25, T: 0.25, c: "255,150,60" });
+          for (var j = 0; j < mobs.length; j++) {
+            var q = mobs[j];
+            if (q !== m && !q.dead && !q.hide && Math.hypot(q.x - ox, mobCY(q) - oy) < MAG_SPL[0] + mobBR(q))
+              hitMob(q, Math.round(a.d * MAG_SPL[1]), 4);
+          }
+        }
         a.t = 0;
         break;
       }
@@ -2078,14 +2099,19 @@ function hudUpdate() {
   if (P.slow > 0) bt += "🐌 이동속도 -50% " + Math.ceil(P.slow) + "초  ";
   setH("buffs", bt);
   var sk = $("skl");
-  sk.style.display = P.job ? "flex" : "none";
+  setDisp(sk, P.job ? "flex" : "none");
+  sk.classList.toggle("nomp", !!P.job && P.mp < skCost()); /* 마나가 모자라면 흐리게 */
   if (P.job) {
     setH(
       "skl",
       '<img src="' + SPR[JOBS[P.job].ic] + '" alt=""><span>' + (P.sk > 0 ? Math.ceil(P.sk) : "Q") + "</span>",
     );
-    sk.style.background =
-      "conic-gradient(rgba(20,20,20,.62) " + (P.sk > 0 ? (P.sk / 5) * 360 : 0) + "deg,var(--panel) 0)";
+    /* 쿨타임 원: 1도 단위로만 바꿔 쓴다 */
+    var deg = P.sk > 0 ? Math.round((P.sk / 5) * 360) : 0;
+    if (sk._deg !== deg) {
+      sk._deg = deg;
+      sk.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";
+    }
   }
   updPQ();
   if (P.dead) {
@@ -2155,6 +2181,7 @@ function update(dt) {
   rsTick();
   var ix = 0,
     iy = 0;
+  if ((keys.j || atkHold) && !P.dead && P.cd <= 0) attack(); /* J·공격 버튼을 누르고 있으면 계속 */
   if (keys.ArrowLeft || keys.a) ix--;
   if (keys.ArrowRight || keys.d) ix++;
   if (keys.ArrowUp || keys.w) iy--;
@@ -2423,17 +2450,17 @@ function update(dt) {
       document.getElementById("npcbtn").textContent = nl;
     }
   }
-  document.getElementById("npcbtn").style.display = nearNpc ? "block" : "none";
-  if (!nearNpc) document.getElementById("quest").style.display = "none";
+  setDisp("npcbtn", nearNpc ? "block" : "none");
+  if (!nearNpc) setDisp("quest", "none");
   nearTravel = Math.hypot(P.x - 900, P.y - 2198) < 80;
-  document.getElementById("trbtn").style.display = nearTravel ? "block" : "none";
-  if (!nearTravel) travel.style.display = "none";
+  setDisp("trbtn", nearTravel ? "block" : "none");
+  if (!nearTravel) setDisp(travel, "none");
   nearPortal = null;
   PORTALS.forEach(function (p) {
     if (Math.hypot(P.x - p.x, P.y - p.y) < 60) nearPortal = p;
   });
-  document.getElementById("ptbtn").style.display = nearPortal ? "block" : "none";
-  if (nearPortal) document.getElementById("ptbtn").textContent = nearPortal.l + " (E)";
+  setDisp("ptbtn", nearPortal ? "block" : "none");
+  if (nearPortal && $("ptbtn").textContent !== nearPortal.l + " (E)") $("ptbtn").textContent = nearPortal.l + " (E)";
   nearShop =
     Math.hypot(P.x - SHOPX, P.y - SHOPY) < 80
       ? "w"
@@ -2450,8 +2477,8 @@ function update(dt) {
     lastNS = sellOK();
     renderInv();
   }
-  document.getElementById("shopbtn").style.display = nearShop ? "block" : "none";
-  if (!nearShop) document.getElementById("shop").style.display = "none";
+  setDisp("shopbtn", nearShop ? "block" : "none");
+  if (!nearShop) setDisp("shop", "none");
   document.getElementById("zone").textContent =
     P.y >= 900
       ? hubLabel()
@@ -2606,9 +2633,13 @@ function draw() {
   });
   g.globalAlpha = 1;
 }
+/* 화면 배율: 픽셀 그림이라 2배면 충분. 3배 폰에서 그리는 양을 2.25배 줄인다 (끊김 방지) */
+function cvDPR() {
+  return Math.min(2, window.devicePixelRatio || 1);
+}
 function resize() {
   var r = cv.getBoundingClientRect(),
-    d = window.devicePixelRatio || 1;
+    d = cvDPR();
   cv.width = r.width * d;
   cv.height = r.height * d;
   sc = cv.height / VIEW;
@@ -2620,6 +2651,7 @@ window.addEventListener("keydown", function (e) {
   if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
   if (e.code === "Space") e.preventDefault();
   if (e.code === "KeyJ") {
+    keys.j = true; /* 누르고 있으면 계속 공격 (update) */
     attack();
     return;
   }
@@ -2703,15 +2735,26 @@ window.addEventListener("keydown", function (e) {
   }
   var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   keys[k] = true;
+  keys[keyOf(e)] = true;
   if (k.indexOf("Arrow") === 0) e.preventDefault();
 });
+/* 한글 입력 상태에서는 e.key가 'ㅈ'·'ㅁ'처럼 나와서 WASD가 안 먹었다 → 자판 위치(e.code)로도 기록 */
+function keyOf(e) {
+  return /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key;
+}
 window.addEventListener("keyup", function (e) {
   var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   keys[k] = false;
+  keys[keyOf(e)] = false;
+});
+/* 창을 벗어나면(알림·다른 앱) 눌린 키를 모두 뗀 것으로 (계속 걸어가던 문제) */
+window.addEventListener("blur", function () {
+  for (var k in keys) keys[k] = false;
+  atkHold = false;
 });
 cv.addEventListener("pointerdown", function (e) {
   var r = cv.getBoundingClientRect(),
-    d = window.devicePixelRatio || 1;
+    d = cvDPR();
   var cw = cv.width,
     ch = cv.height;
   var cm = camOf(cw, ch),
@@ -2720,7 +2763,22 @@ cv.addEventListener("pointerdown", function (e) {
   P.tx = camX + ((e.clientX - r.left) * d) / sc;
   P.ty = camY + ((e.clientY - r.top) * d) / sc;
 });
-document.getElementById("atk").addEventListener("click", attack);
+/* 공격 버튼: 누르고 있으면 계속 공격 */
+var atkHold = false;
+(function () {
+  var b = document.getElementById("atk");
+  b.addEventListener("pointerdown", function (e) {
+    atkHold = true;
+    attack();
+    e.preventDefault();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+    b.addEventListener(ev, function () {
+      atkHold = false;
+    });
+  });
+  b.addEventListener("click", attack); /* 키보드로 버튼을 누른 경우 */
+})();
 function pdir() {
   return Math.abs(P.face.x) > Math.abs(P.face.y)
     ? P.face.x < 0
@@ -2929,6 +2987,11 @@ function camOf(cw, ch) {
 function hurt(n) {
   if (P.dead || DEV.god) return;
   P.nd = 0;
+  if (P.job === "ass" && Math.random() < ASS_EV) {
+    fx.push({ x: P.x, y: P.y - 16, t: 0.7, s: "회피!", c: "#d6a3ff" });
+    return;
+  }
+  if (P.job === "war") n *= WAR_DR;
   n = Math.max(1, Math.round((n * 100) / (100 + defTot() * 6)));
   P.hp -= n;
   P.hit = 0.15;
@@ -3468,7 +3531,7 @@ var ZT = ["sl", "gob", "skel", "gol", "lava"],
     "고블린 무리가 진을 친 숲. 남쪽 통로 끝 전쟁터에는 고블린 족장이 있어요.",
     "버려진 지하 묘지. 잠들지 못한 병사와 궁수가 떠돌지만, 입구 야영지는 안전해요.",
     "고대 골렘이 깨어난 지하 유적. 이끼 낀 골렘은 땅을 내려치고, 흑요석 룬 골렘은 충격파로 이동속도를 늦춰요. 입구 야영지는 안전해요. 유적 동쪽 끝의 통로를 따라가면 보스방이 나와요.",
-    "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(E)를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요.",
+    "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(E)는 네 보스의 전리품(킹 슬라임의 왕관·피도끼 그론의 뿔 투구·해골 왕의 불꽃 해골·수호자의 수정 핵)을 모두 가지고 있어야 밝힐 수 있어요. 성화를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요.",
   ];
 /* 여행 안내인 창: 간판·LORE·ENTER 그림은 img/ui_t_{s,l,e}_{존}.webp (tools/cut-travel-ui.py) */
 function renderTravel() {
@@ -3645,6 +3708,31 @@ function rcol(r) {
 function iconHtml(it) {
   if (it.t === "w") return it.s ? '<img class="wi" src="' + SPR[it.s] + '" alt="">' : "";
   return '<img src="' + SPR[it.i] + '" alt="">';
+}
+/* 가방 아이템 ↔ 같은 칸에 장착한 것 비교: "장착한 것보다 공격력 ▲3" */
+function cmpTxt(id) {
+  var it = ITEMS[id];
+  if (!it || (it.t !== "w" && it.t !== "a" && it.t !== "x")) return "";
+  var cur = it.t === "w" ? P.eqW : P.eq[it.slot];
+  if (!cur || cur === id) return "";
+  var fs = it.t === "w" ? ["b"] : it.t === "a" ? ["df"] : ["ak", "hl", "mr"],
+    out = [];
+  fs.forEach(function (f) {
+    var dv = enhStat(id, f) - enhStat(cur, f),
+      u = STN[f][1];
+    if (!dv) return;
+    out.push(
+      '<em class="' + (dv > 0 ? "cmup" : "cmdn") + '">' + STN[f][0] + " " + (dv > 0 ? "▲" : "▼") + Math.abs(dv) + u + "</em>",
+    );
+  });
+  return (
+    '<br><small class="cmp">장착 중인 ' +
+    ITEMS[cur].n +
+    (P.enh[cur] ? " +" + P.enh[cur] : "") +
+    "보다 " +
+    (out.length ? out.join(" · ") : "능력치가 같아요") +
+    "</small>"
+  );
 }
 /* 능력치 글: id를 주면 강화된 값 + 강화로 오른 만큼 "(강화 +N)" */
 var STN = { b: ["공격력", ""], df: ["방어", ""], ak: ["공격력", "%"], hl: ["피회복", "%"], mr: ["마나 재생", "%"] };
@@ -3828,6 +3916,7 @@ function renderInv() {
       (it.d || "") +
       "</p><p>" +
       stTxt(it, invSel) +
+      cmpTxt(invSel) +
       "</p><p>드랍: " +
       (it.from || "-") +
       " · 판매가 " +
@@ -3901,10 +3990,13 @@ invEl.addEventListener("click", function (e) {
     if (sb && a === "sellall") return;
     if (sb) {
       var msg = si.n + (en ? " +" + en : "") + "을(를) 판매할까요?";
-      if (si.t === "w" && en && P.eqW !== invSel && P.inv[invSel] <= 1)
-        msg += "\n\n⚠ 강화된 무기예요. 팔면 강화 단계가 사라져요!";
+      if (en && P.eqW !== invSel && eqIds().indexOf(invSel) < 0 && P.inv[invSel] <= 1)
+        msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
       if (!confirm(msg)) return;
     }
+    /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
+    if (LZ_KEYS.indexOf(invSel) >= 0 && (a === "sellall" || P.inv[invSel] <= 1))
+      if (!confirm(si.n + "은(는) 용암 지대 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?")) return;
     sellItem(invSel, a === "sellall");
   }
   renderInv();
@@ -4323,6 +4415,7 @@ $("jbody").addEventListener("click", function (e) {
   }
   fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: JOBS[k].n + " 전직!", c: "#ffe066" });
   renderJob();
+  saveNow(true); /* 전직은 바로 저장 */
 });
 $("skl").addEventListener("click", skill);
 $("resp").addEventListener("click", respawn);
@@ -4363,7 +4456,14 @@ window.addEventListener("storage", function (e) {
   tabLock = true;
   var b = document.createElement("div");
   b.id = "tablock";
-  b.textContent = "다른 창에서 게임을 열었어요. 이 창의 진행은 저장되지 않아요. 이 창은 닫아 주세요.";
+  b.textContent = "다른 창에서 게임을 열었어요. 이 창의 진행은 저장되지 않아요.";
+  /* 새 창을 닫고 여기서 계속하고 싶으면: 새로고침해서 가장 최근 저장을 불러온다 */
+  var rb = document.createElement("button");
+  rb.textContent = "이 창에서 계속하기";
+  rb.onclick = function () {
+    location.reload();
+  };
+  b.appendChild(rb);
   document.body.appendChild(b);
 });
 function saveNow(force) {
@@ -4805,7 +4905,8 @@ var MUS = {
   musBlocked = false;
 Object.keys(MUS).forEach(function (k) {
   MUS[k].loop = true;
-  MUS[k].preload = "auto";
+  /* 처음엔 타이틀 음악만 받는다. 나머지는 그 구역 음악을 처음 틀 때 받음 (휴대폰 데이터 약 8MB 절약) */
+  MUS[k].preload = k === "title" ? "auto" : "none";
   MUS[k].volume = 0;
 });
 function wantTrack() {

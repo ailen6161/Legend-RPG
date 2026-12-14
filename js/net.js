@@ -885,9 +885,16 @@ function bossScanHz(type) {
 /* 호스트가 아닌 사람: 위치는 받은 값 쪽으로 부드럽게, 패턴 타이머는 계속 흐르게 */
 function bossMirrorStep(m, dt) {
   if (m._bx !== undefined) {
-    if (performance.now() - (m._bT || 0) < 600) {
-      m._bx += (m.vx || 0) * dt;
-      m._by += (m.vy || 0) * dt;
+    /* 다음 상태가 올 때까지(0.35초)만 받은 속도로 앞질러 가고, 벽·방 밖으로는 가지 않는다
+       (돌진이 끝난 뒤에도 계속 밀려 벽을 뚫었다가 되돌아가던 문제) */
+    if (performance.now() - (m._bT || 0) < NET_TICK + 50) {
+      var nx = m._bx + (m.vx || 0) * dt,
+        ny = m._by + (m.vy || 0) * dt,
+        z = m.z;
+      if (nx > z.x && nx < z.x + z.w && ny > z.y && ny < z.y + z.h && !mobBlocked(nx, ny, m.r)) {
+        m._bx = nx;
+        m._by = ny;
+      }
     }
     var k = Math.min(1, dt * 10);
     m.x += (m._bx - m.x) * k;

@@ -96,8 +96,26 @@ function lzLight() {
   shk = Math.max(shk, 6);
   return true;
 }
+/* 성화를 밝히려면 네 지역 보스의 전리품을 하나씩 가지고 있어야 한다 (쓰이지는 않음).
+   개인마다 따로: 다른 사람이 밝혀도 내 문은 안 열린다 (성화·문 상태는 각자 화면에만 있음) */
+var LZ_KEYS = ["king_crown", "gb_helm", "lich_skull", "boss_crystal"];
+LZ_KEYS.forEach(function (k) {
+  if (ITEMS[k]) ITEMS[k].d += " 용암 지대 성화 제단을 밝히는 열쇠예요 (가지고만 있으면 돼요).";
+});
+function lzMissing() {
+  return LZ_KEYS.filter(function (k) {
+    return !(P.inv[k] > 0);
+  });
+}
+var lzNoT = 0;
 function lzKey() {
   if (!lzNearFlame()) return false;
+  var miss = lzMissing();
+  if (miss.length) {
+    lzNoT = 3;
+    fx.push({ x: P.x, y: P.y - 40, t: 2, s: "보스 전리품이 " + miss.length + "개 모자라요", c: "#ff9a7a" });
+    return true;
+  }
   lzLight();
   return true;
 }
@@ -338,6 +356,7 @@ function lzFrame() {
 /* update()에서 매 프레임 */
 function lzTick(dt) {
   lzT += dt;
+  if (lzNoT > 0) lzNoT -= dt;
   /* 성화 불씨 */
   var F = LZ.flame,
     i;
@@ -359,6 +378,34 @@ function lzTick(dt) {
   if (btn && btn._on !== nf) {
     btn._on = nf;
     btn.style.display = nf ? "block" : "none";
+  }
+  /* 버튼 안에 전리품 4개 ✓/✗ (가진 개수가 바뀔 때만 다시 그림) */
+  if (btn && nf) {
+    var have = LZ_KEYS.map(function (k) {
+        return P.inv[k] > 0 ? 1 : 0;
+      }),
+      key = have.join("") + (lzNoT > 0 ? Math.floor(lzT * 6) % 2 : "");
+    if (btn._k !== key) {
+      btn._k = key;
+      var all = have.indexOf(0) < 0;
+      btn.innerHTML =
+        (all ? "성화 점화 (E)" : "네 보스의 전리품이 필요해요") +
+        '<span class="lzk">' +
+        LZ_KEYS.map(function (k, i) {
+          var it = ITEMS[k];
+          return (
+            '<i class="' +
+            (have[i] ? "ok" : lzNoT > 0 && key.slice(-1) === "1" ? "no blink" : "no") +
+            '"><img src="' +
+            SPR[it.i] +
+            '" alt="">' +
+            (have[i] ? "✓ " : "✗ ") +
+            it.n +
+            "</i>"
+          );
+        }).join("") +
+        "</span>";
+    }
   }
   var d = lzD;
   if (!d) return;
@@ -701,19 +748,20 @@ function drawLZTop() {
     g.textAlign = "center";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
-    g.strokeText("봉인된 문 · 성화를 밝혀라", G.x + G.w / 2, G.y + G.h + 16);
+    g.strokeText("봉인된 문 · 남쪽 성화를 밝혀라", G.x + G.w / 2, G.y + G.h + 16);
     g.fillStyle = "#ffd9a8";
-    g.fillText("봉인된 문 · 성화를 밝혀라", G.x + G.w / 2, G.y + G.h + 16);
+    g.fillText("봉인된 문 · 남쪽 성화를 밝혀라", G.x + G.w / 2, G.y + G.h + 16);
   }
   if (lzNearFlame()) {
-    var F = LZ.flame;
+    var F = LZ.flame,
+      t0 = lzMissing().length ? "전리품 " + (4 - lzMissing().length) + "/4" : "E : 성화 점화";
     g.font = "13px DungGeunMo, sans-serif";
     g.textAlign = "center";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
-    g.strokeText("E : 성화 점화", F.x, F.footY - F.ay - 6);
-    g.fillStyle = "#ffd24a";
-    g.fillText("E : 성화 점화", F.x, F.footY - F.ay - 6);
+    g.strokeText(t0, F.x, F.footY - F.ay - 6);
+    g.fillStyle = lzMissing().length ? "#ffb08a" : "#ffd24a";
+    g.fillText(t0, F.x, F.footY - F.ay - 6);
   }
 }
 document.getElementById("lzbtn").addEventListener("click", function () {

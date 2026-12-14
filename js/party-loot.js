@@ -133,22 +133,38 @@ function lootNear() {
   }
   return best;
 }
+/* F·줍기 버튼: 주울 수 있는 거리 안의 것을 모두 줍는다 */
 function lootPick() {
   if (P.dead) return false;
-  var l = lootNear();
-  if (!l) return false;
+  var n = 0,
+    l;
+  while ((l = lootNear())) {
+    lootTake(l);
+    n++;
+  }
+  return n > 0;
+}
+function lootTake(l) {
   loot.splice(loot.indexOf(l), 1);
   addItem(l.id, 1);
   var it = ITEMS[l.id];
-  fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "+ " + it.n, c: FXC[it.r] });
+  /* 한꺼번에 여러 개 주우면 글자가 겹치지 않게 위로 쌓는다 */
+  var now = performance.now();
+  lootTake.n = now - (lootTake.t || 0) < 600 ? (lootTake.n || 0) + 1 : 0;
+  lootTake.t = now;
+  fx.push({ x: P.x, y: P.y - 40 - (lootTake.n % 6) * 14, t: 1.6, s: "+ " + it.n, c: FXC[it.r] });
   NET.send("pick", { k: l.k });
   if (invEl && invEl.style.display === "block") renderInv();
   return true;
 }
+var LOOT_AUTO = 26; // 내 아이템 위를 지나가면 저절로 줍는 거리
 function lootTick(dt) {
   for (var i = loot.length - 1; i >= 0; i--) {
-    loot[i].t += dt;
-    if (loot[i].t > LOOT_LIFE) loot.splice(i, 1);
+    var l = loot[i];
+    l.t += dt;
+    if (l.t > LOOT_LIFE) loot.splice(i, 1);
+    else if (!P.dead && l.own === MY_ID && l.t > 0.75 + l.d && Math.hypot(l.x - P.x, l.y - (P.y + 8)) < LOOT_AUTO)
+      lootTake(l);
   }
   var b = $("pkbtn"),
     on = !!lootNear();
