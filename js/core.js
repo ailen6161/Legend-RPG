@@ -4814,7 +4814,22 @@ function askNick() {
     };
   });
 }
+/* 링크(GitHub Pages)로만 플레이: html 파일을 받아서 열거나(file://) 다른 주소에 올린 복사본은 시작 못 함.
+   localhost·127.0.0.1은 개발·테스트용으로 허용. */
+var SITE_URL = "https://ailen6161.github.io/Legend-RPG/",
+  SITE_HOSTS = ["ailen6161.github.io", "localhost", "127.0.0.1"];
+function siteOK() {
+  return location.protocol !== "file:" && SITE_HOSTS.indexOf(location.hostname) >= 0;
+}
+function siteBlock() {
+  tmsg("이 게임은 링크로만 할 수 있어요. 주소창에 " + SITE_URL + " 을 입력해 주세요.", true);
+}
+if (!siteOK()) siteBlock();
 async function begin() {
+  if (!siteOK()) {
+    siteBlock();
+    return;
+  }
   if (busy) return;
   busy = true;
   try {

@@ -113,7 +113,7 @@ NET.send = function (ev, d) {
 };
 
 function netConnect() {
-  if (netCh || typeof supabase === "undefined") return;
+  if (netCh || typeof supabase === "undefined" || !siteOK()) return; /* 링크가 아니면 서버에도 안 붙는다 */
   try {
     netSb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
   } catch (e) {
