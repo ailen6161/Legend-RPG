@@ -90,9 +90,14 @@ function lootShare(m, pid) {
 var SOLO_CAP_LV = 7;
 function bossXpCap(lv) {
   var t = 0;
-  for (var i = 0; i < SOLO_CAP_LV; i++) t += 45 * (lv + i);
+  for (var i = 0; i < SOLO_CAP_LV; i++) t += xpNeed(lv + i);
   return t;
 }
+/* 보스 경험치 = 그 레벨 5명이 똑같이 나누면 1인당 약 3.5레벨 (xpNeed 곡선 기준으로 자동 계산) */
+Object.keys(MT).forEach(function (k) {
+  var L = MT[k].lv;
+  if (MT[k].boss) MT[k].xp = Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
+});
 function lootReward(m) {
   var sh = lootShare(m),
     mt = MT[m.type] || {};

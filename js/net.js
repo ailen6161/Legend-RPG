@@ -30,6 +30,91 @@ var netSb = null,
   netJoinT = Date.now(),
   BEP = {}, // 보스 종류별 등장 번호(처치할 때마다 +1). 피해 합계는 같은 번호끼리만 더한다
   netBdT = {}; // 보스별로 마지막에 보낸 내 피해 합계
+/* 테스트용 채널: 주소에 ?ch=이름 을 붙이면 실제 플레이어와 섞이지 않는 legend-test-이름 채널에 붙는다 */
+(function () {
+  var q = /[?&]ch=([\w-]{1,24})/.exec(location.search);
+  if (q) NET_CH = "legend-test-" + q[1];
+})();
+
+/* ---------- 보스 재등장: 처치 시각을 모두가 같이 기억 ----------
+   예전엔 각자 setTimeout으로 3시간을 셌다 → 새로고침하면 바로 다시 생기고, 나중에 온 사람은 보스가 살아 있어 화면마다 달랐다.
+   이제 BOSS_DEATH[종류] = 처치 시각(ms)을 localStorage에 저장하고 Presence로 서로 나눠(가장 늦은 시각을 씀),
+   netBossTick이 2초마다 "죽어 있어야 하는데 살아 있으면 치우고, 시간이 지났는데 없으면 생성"한다. 판 번호(BEP)도 같이 나눈다. */
+var BOSS_DK = "legendrpg_bossd_v1",
+  BOSS_DEATH = {},
+  netBossT = 0;
+try {
+  BOSS_DEATH = JSON.parse(localStorage.getItem(BOSS_DK) || "{}") || {};
+} catch (e) {
+  BOSS_DEATH = {};
+}
+function bossRespawnMs(type) {
+  return type === "ldr" ? 43200000 : 10800000; /* 용암 드래곤 12시간, 나머지 3시간 */
+}
+function netBossDead(type) {
+  var t = BOSS_DEATH[type];
+  return !!t && Date.now() < t + bossRespawnMs(type);
+}
+function netBossDied(type, at) {
+  if (!MT[type] || !MT[type].boss) return;
+  at = +at || 0;
+  var now = Date.now();
+  if (at > now + 60000) at = now; /* 시계가 많이 앞선 사람 값은 지금으로 */
+  if (at <= (BOSS_DEATH[type] || 0)) return;
+  BOSS_DEATH[type] = at;
+  try {
+    localStorage.setItem(BOSS_DK, JSON.stringify(BOSS_DEATH));
+  } catch (e) {}
+  netMeta = ""; /* 다음 netTrack 때 바로 알림 */
+}
+function netBossMerge(bd, be) {
+  if (bd && typeof bd === "object")
+    Object.keys(bd).forEach(function (k) {
+      netBossDied(k, bd[k]);
+    });
+  if (be && typeof be === "object")
+    Object.keys(be).forEach(function (k) {
+      if (!MT[k] || !MT[k].boss) return;
+      var e = be[k] | 0;
+      if (e > (BEP[k] || 0)) {
+        BEP[k] = e;
+        delete netBdT[k];
+        mobs.forEach(function (m) {
+          if (m.type === k && !m.dead) m.dmgBy = {};
+        });
+      }
+    });
+}
+/* 개발자 모드: 재등장 시간과 상관없이 내 화면에 보스를 만든다 */
+function netBossForce(type) {
+  netSpawn0(type);
+  var m = mobs[mobs.length - 1];
+  if (m && m.type === type) {
+    m.nid = "B" + type;
+    m.dev = 1;
+  }
+}
+function netBossTick() {
+  Object.keys(MT).forEach(function (k) {
+    if (!MT[k].boss) return;
+    var live = null;
+    mobs.forEach(function (m) {
+      if (m.type === k && !m.dead) live = m;
+    });
+    var dead = netBossDead(k);
+    if (!dead && !live) spawn(k);
+    else if (dead && live) {
+      /* 다른 사람이 이미 싸우는 중(시계 차이)이면 그대로 둔다 */
+      if (live.dev) return;
+      var b = live.dmgBy || {};
+      for (var id in b) if (id !== MY_ID && b[id] > 0) return;
+      netBossGone(live);
+    }
+  });
+  mobs = mobs.filter(function (m) {
+    return !(m.dead && MT[m.type].boss);
+  });
+}
 
 /* ---------- 보스 체력: 각자 입힌 피해 "합계"를 나눠 갖고, 체력 = 최대 - 모두의 합계 ----------
    호스트 한 사람이 계산하면 호스트가 바뀌는 순간 공격이 버려지고, 화면마다 체력이 되돌아가는 문제가 있었다.
@@ -158,7 +243,7 @@ function netConnect() {
   });
 }
 function netTrack() {
-  var m = JSON.stringify({ name: myName, lv: P.lv, job: P.job || "", at: netJoinT });
+  var m = JSON.stringify({ name: myName, lv: P.lv, job: P.job || "", at: netJoinT, bd: BOSS_DEATH, be: BEP });
   if (m === netMeta || !NET.online) return;
   netMeta = m;
   netCh.track(JSON.parse(m)).catch(function () {});
@@ -177,6 +262,7 @@ function netPresence() {
     if (id === MY_ID || !st[id][0]) return;
     var p = st[id][0];
     map[id] = { name: String(p.name || "???").slice(0, 12), lv: p.lv | 0, job: p.job || "", at: +p.at || 0 };
+    netBossMerge(p.bd, p.be);
   });
   /* 나간 사람 정리 */
   Object.keys(others).forEach(function (id) {
@@ -284,6 +370,10 @@ function netById(nid) {
 /* spawn 감싸기: 새 몬스터에 id를 붙인다 (보스는 종류 이름 그대로) */
 var netSpawn0 = spawn;
 spawn = function (type) {
+  if (MT[type] && MT[type].boss) {
+    if (netBossDead(type)) return; /* 아직 재등장 시간 전 */
+    for (var j = 0; j < mobs.length; j++) if (mobs[j].type === type && !mobs[j].dead) return; /* 이미 있음 */
+  }
   var n = mobs.length;
   netSpawn0(type);
   for (var i = n; i < mobs.length; i++) {
@@ -593,14 +683,18 @@ function netBossGone(m) {
   if (m.type === "lich") lkDie(m);
   if (m.type === "gbk") gbDie(m);
   if (m.type === "ldr") ldDie(m);
-  netRespawn(m.type);
+  /* 재등장은 netBossTick이 처치 시각을 보고 한다 */
 }
 
 /* ---------- 매 프레임 (update에서 부름) ---------- */
 function netTick(dt) {
   if (!netCh && started && myName) netConnect();
-  if (!NET.online) return;
   var now = performance.now();
+  if (now - netBossT > 2000) {
+    netBossT = now;
+    netBossTick();
+  }
+  if (!NET.online) return;
   if (now - netHostT > 250) {
     netHostT = now;
     netCalcHosts();
@@ -782,7 +876,7 @@ var BHZ = {
   quakes: ["boss", function () { return quakes; }],
   lzB: ["ldr", function () { return lzD ? lzD.blasts : null; }],
 }; // prettier-ignore
-var BS_SKIP = { hp: 1, max: 1, dmgBy: 1, nid: 1, z: 1, type: 1, name: 1, lv: 1, xp: 1, g: 1, dmg: 1, sp: 1, ad: 1, th: 1, r: 1, dead: 1, flash: 1, own: 1, ownT: 1, idleT: 1, tx: 1, ty: 1, snapT: 1, ghost: 1 }; // prettier-ignore
+var BS_SKIP = { hp: 1, max: 1, dmgBy: 1, nid: 1, z: 1, type: 1, name: 1, lv: 1, xp: 1, g: 1, dmg: 1, sp: 1, ad: 1, th: 1, r: 1, dead: 1, flash: 1, own: 1, ownT: 1, idleT: 1, tx: 1, ty: 1, snapT: 1, ghost: 1, dev: 1 }; // prettier-ignore
 
 function bossInRoom(m, x, y) {
   if (m.type === "ldr") return lzInRoom(x, y);

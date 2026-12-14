@@ -1109,13 +1109,32 @@ function atkMul() {
 function healMul() {
   return 1 + accSum("hl");
 }
-/* 보스는 5명이 나눠 먹을 만큼(5번) 굴린다. 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
-function rollDrops(m) {
+/* 드랍 굴리기. job = 무기를 맞춰 줄 직업(없으면 = 전직 전이라 아무 무기나 그대로)
+   보스는 5번 굴린다(피해를 준 사람마다 각자). 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
+function rollDrops(m, job) {
   if (m.type === "skmin" || m.type === "gbmin") return;
-  /* 보스: 피해를 준 사람마다 5번씩 굴림 (mobDie) */
   var rolls = MT[m.type].boss ? 5 : 1,
-    c = { n: 0 };
+    c = { n: 0, job: job || null };
   for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
+}
+/* 무기 드랍을 직업에 맞게: 다른 직업 전용 무기면 같은 등급의 그 직업 무기로 바꾼다.
+   그 몬스터가 원래 떨어뜨리는 그 직업 무기가 있으면 그걸, 없으면 일반 무기(w_직업등급). 전용이 아닌 무기는 그대로 */
+function fitWeapon(id, job, type) {
+  var it = ITEMS[id];
+  if (!job || !it || it.t !== "w" || !it.cls || it.cls === job) return id;
+  var own = (DROPS[type] || []).filter(function (d) {
+    var w = ITEMS[d[0]];
+    return w && w.t === "w" && w.cls === job && w.r === it.r;
+  });
+  if (own.length) return own[0][0];
+  return ITEMS["w_" + job + it.r] ? "w_" + job + it.r : id;
+}
+/* 아이템 주인(피해 1등, lootTop)의 직업. 전직 전이면 "" */
+function lootJob(m) {
+  var id = lootTop(m);
+  if (id === MY_ID) return P.job || "";
+  var o = others[id] || NET.players[id];
+  return (o && (o.job || o.j)) || "";
 }
 function rollDropsOnce(m, cnt) {
   var list = (DROPS[m.type] || []).slice(),
@@ -1168,7 +1187,7 @@ function rollDropsOnce(m, cnt) {
       list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
     }
   list.forEach(function (d) {
-    if (Math.random() < d[1]) dropLoot(m, d[0], cnt.n++);
+    if (Math.random() < d[1]) dropLoot(m, fitWeapon(d[0], cnt.job, m.type), cnt.n++);
   });
 }
 /* 전직 전(초보자)은 모든 무기를 쓸 수 있다. 전직하면 그 직업 무기만 */
@@ -1518,6 +1537,7 @@ function mobDie(m, ext) {
   var isBoss = MT[m.type] && MT[m.type].boss,
     mine = isBoss ? !!(m.dmgBy && m.dmgBy[MY_ID] > 0) : !ext || (m.dmgBy && m.dmgBy[MY_ID] > 0);
   if (isBoss) {
+    if (!m.ghost) netBossDied(m.type, Date.now()); /* 처치 시각을 모두와 나눔 → 재등장 시각이 같아짐 (net.js) */
     netBossFinal(m); /* 마지막 피해 합계를 바로 알려서 모두의 화면에서 같이 쓰러지게 */
     bossEpochUp(m.type); /* 다음 등장부터 새 피해 기록 */
   }
@@ -1541,14 +1561,15 @@ function mobDie(m, ext) {
       loot.push({ k: l.k, id: l.id, x: l.x, y: l.y, sx: m.x, sy: m.y, t: 0, own: l.own, d: l.d || 0 });
     });
   else if (isBoss) {
-    if (mine) rollDrops(m); /* 보스 아이템은 피해를 준 모두가 각자 5번씩 (자기 화면에서 굴림, 내 것으로) */
+    if (mine) rollDrops(m, P.job); /* 보스 아이템은 피해를 준 모두가 각자 5번씩, 내 직업에 맞춰 (자기 화면에서 굴림, 내 것으로) */
   } else {
-    rollDrops(m);
+    rollDrops(m, lootJob(m)); /* 일반 몬스터: 아이템 주인(피해 1등)의 직업에 맞는 무기 */
     netKillSend(m, loot.slice(n0));
   }
   if (!m.ghost && !MT[m.type].nor) netRespawn(m.type);
 }
 function netRespawn(type) {
+  if (MT[type].boss) return; /* 보스 재등장은 처치 시각 기준 (net.js netBossTick) */
   setTimeout(
     function () {
       spawn(type);
@@ -2051,9 +2072,9 @@ function hudUpdate() {
   $("hurtfx").style.opacity = P.dead ? 0 : Math.min(1, Math.max(P.hfx * 0.95, lowp));
   $("hp2").style.filter = P.hfx > 0.45 ? "brightness(1.7) saturate(1.3)" : "";
   hpI.style.clipPath = "inset(0 " + (100 - Math.max(0, (P.hp / P.max) * 100)) + "% 0 0)";
-  xpI.style.clipPath = "inset(0 " + (100 - Math.min(100, (P.xp / (45 * P.lv)) * 100)) + "% 0 0)";
+  xpI.style.clipPath = "inset(0 " + (100 - Math.min(100, (P.xp / xpNeed(P.lv)) * 100)) + "% 0 0)";
   $("ht").textContent = Math.ceil(Math.max(0, P.hp)) + "/" + P.max;
-  $("xt").textContent = P.xp + "/" + 45 * P.lv;
+  $("xt").textContent = P.xp + "/" + xpNeed(P.lv);
   $("mpw").style.display = P.job ? "block" : "none";
   mpI.style.width = (100 - Math.min(1, P.mp / P.mm) * 100) * 0.88 + "%";
   $("mt").textContent = Math.floor(P.mp) + "/" + P.mm;
@@ -2120,16 +2141,22 @@ function hudUpdate() {
     $("resp").classList.toggle("ok", r <= 0);
   }
 }
+/* 레벨업에 필요한 경험치. 예전 45×레벨은 너무 쉬워서 레벨이 오를수록 더 가파르게 (XP_K로 조절)
+   Lv.1 50 · Lv.10 900 · Lv.20 2700 · Lv.30 5400 · Lv.60 18900 */
+var XP_K = 10;
+function xpNeed(lv) {
+  return Math.round(45 * lv * (1 + lv / XP_K));
+}
 function gainXp(n) {
   P.xp += n;
-  var need = 45 * P.lv;
+  var need = xpNeed(P.lv);
   while (P.xp >= need && P.lv < 500) {
     P.xp -= need;
     P.lv++;
     recalc();
     P.hp = P.max;
     P.mp = P.mm;
-    need = 45 * P.lv;
+    need = xpNeed(P.lv);
     fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: "레벨 업! 능력치 +1 (O)", c: "#7fd67f" });
     if (!pfxList.some(function (e) {
       return e.k === "pfx_lvup";
@@ -2177,6 +2204,7 @@ function update(dt) {
   lzTick(dt);
   lootTick(dt);
   netTick(dt);
+  pcTick();
   tickPlayer(dt);
   rsTick();
   var ix = 0,
@@ -2575,6 +2603,7 @@ function draw() {
       R("#e0584a", m.x - 14, m.y + 7 - m.th, 28 * Math.max(0, m.hp / m.max), 4);
     }
   });
+  pcDrawLow(); /* 빠칭코 (플레이어보다 뒤) */
   netDrawOthers(); /* 다른 플레이어 (net.js) */
   g.fillStyle = "rgba(0,0,0,.2)";
   g.beginPath();
@@ -2615,6 +2644,7 @@ function draw() {
   g.fillText("여행 안내인", 900, 2226);
   drawCampNpcs();
   drawTownNpcs();
+  pcDrawTop(); /* 빠칭코 (플레이어보다 앞) */
   trees.forEach(function (t) {
     if (t[1] > P.y) dT(t);
   });
@@ -2653,6 +2683,14 @@ window.addEventListener("keydown", function (e) {
   if (e.code === "KeyJ") {
     keys.j = true; /* 누르고 있으면 계속 공격 (update) */
     attack();
+    return;
+  }
+  if (e.code === "KeyE" && pcNear()) {
+    togglePach();
+    return;
+  }
+  if (e.code === "KeyN") {
+    toggleNotice();
     return;
   }
   if (e.code === "KeyE" && nearInn) {
@@ -2715,7 +2753,7 @@ window.addEventListener("keydown", function (e) {
     return;
   }
   if (e.code === "Escape") {
-    var anyOpen = ["stat", "inv", "smith", "job", "shop", "quest", "travel", "qlog", "party"].some(function (id) {
+    var anyOpen = ["stat", "inv", "smith", "job", "shop", "quest", "travel", "qlog", "party", "notice", "pach"].some(function (id) {
       return $(id).style.display === "block";
     });
     if (!anyOpen) {
@@ -2732,6 +2770,8 @@ window.addEventListener("keydown", function (e) {
     travel.style.display = "none";
     toggleQLog(false);
     toggleParty(false);
+    toggleNotice(false);
+    togglePach(false);
   }
   var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   keys[k] = true;
@@ -4759,7 +4799,7 @@ $("treplay").addEventListener("click", function () {
         return m.type !== "boss";
       });
       quakes.length = 0;
-      spawn("boss");
+      netBossForce("boss");
     } else if (a === "b50") {
       var bm = bossOf();
       if (bm) devBossHp(bm, 0.49);
@@ -4782,7 +4822,7 @@ $("treplay").addEventListener("click", function () {
         return m.type !== "gbk" && m.type !== "gbmin";
       });
       gbClear();
-      spawn("gbk");
+      netBossForce("gbk");
     } else if (a === "g50") {
       var gm = gbOf();
       if (gm) devBossHp(gm, 0.49);
@@ -4803,7 +4843,7 @@ $("treplay").addEventListener("click", function () {
         return m.type !== "lich" && m.type !== "skmin";
       });
       lkClear();
-      spawn("lich");
+      netBossForce("lich");
     } else if (a === "l50") {
       var lm = mobs.filter(function (m) {
         return m.type === "lich" && !m.dead;
@@ -4830,7 +4870,7 @@ $("treplay").addEventListener("click", function () {
         return m.type !== "sking";
       });
       skClear();
-      spawn("sking");
+      netBossForce("sking");
     } else if (a === "k50") {
       var km = skOf();
       if (km) devBossHp(km, 0.49);
