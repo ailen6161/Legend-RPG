@@ -21,7 +21,7 @@ var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x"
   ZONES.push({ id: "l", x: LZX, y: LZY, w: LZ.w, h: LZ.h, i: 0, walk: LZ.walkRects, disc: LZ.walkCircles });
   var R = LZ.dragonRoom;
   SZ.ld = { x: R.x - R.r, y: R.y - R.r, w: R.r * 2, h: R.r * 2 };
-  MT.ldr = { name: "용암 드래곤 · 불꽃의 군주", lv: 60, hp: 20000, xp: 10000, g: 2500, dmg: 150, sp: 75, ad: 9999, th: 200, r: 60, z: "ld", boss: 1 };
+  MT.ldr = { name: "용암 드래곤 · 불꽃의 군주", lv: 60, hp: 20000, xp: 10800, g: 2700, dmg: 150, sp: 75, ad: 9999, th: 200, r: 60, z: "ld", boss: 1 };
   BHB.ldr = [94, 80, 74];
   PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [900, 2300, "마을 광장"] });
 })();

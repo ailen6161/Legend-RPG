@@ -292,7 +292,7 @@ var SZ = {
   e: { x: 4990, y: 40, w: 740, h: 752 },
 };
 // prettier-ignore
-var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:6000,g:1500,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:15000,xp:2400,g:400,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:3600,g:600,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:5400,xp:2880,g:420,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1}};
+var MT={slime:{name:'슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:10,hp:100,xp:40,g:4,dmg:11,sp:70,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:12000,xp:9000,g:2250,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:15000,xp:3600,g:600,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:6500,xp:5400,g:900,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:5400,xp:3600,g:600,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1}};
 var SKX = 1390,
   SKY = 420,
   LKX = 3248,
@@ -1075,8 +1075,14 @@ function atkMul() {
 function healMul() {
   return 1 + accSum("hl");
 }
+/* 보스는 5명이 나눠 먹을 만큼(5번) 굴린다. 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
 function rollDrops(m) {
   if (m.type === "skmin" || m.type === "gbmin") return;
+  var rolls = MT[m.type].boss ? 5 : 1,
+    c = { n: 0 };
+  for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
+}
+function rollDropsOnce(m, cnt) {
   var list = (DROPS[m.type] || []).slice(),
     n = 0,
     gr = ZG[m.type] || [1, 2];
@@ -1127,14 +1133,8 @@ function rollDrops(m) {
       list.push([pl[Math.floor(Math.random() * pl.length)], 1]);
     }
   list.forEach(function (d) {
-    if (Math.random() < d[1]) {
-      addItem(d[0], 1);
-      var it = ITEMS[d[0]];
-      fx.push({ x: m.x, y: m.y - 58 - n * 16, t: 1.8, s: "+ " + it.n, c: FXC[it.r] });
-      n++;
-    }
+    if (Math.random() < d[1]) dropLoot(m, d[0], cnt.n++);
   });
-  if (n && invEl && invEl.style.display === "block") renderInv();
 }
 function canUse(it) {
   return it.t !== "w" || !it.cls || it.cls === (P.job || "war");
@@ -1447,8 +1447,10 @@ function move(o, dx, dy, mb) {
   if (!B(o.x, o.y + dy, o.r)) o.y += dy;
 }
 function hitMob(m, dmg, kb) {
-  if (m.hide) return;
+  if (m.hide || m.dead) return;
+  if (!lootCanHit(m)) return; /* 다른 파티가 찜한 몬스터 (party-loot.js) */
   m.hp -= dmg;
+  lootOnHit(m, dmg);
   m.flash = 0.12;
   fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
   /* pixelfx 피격 불꽃 / 치명타 */
@@ -1462,10 +1464,7 @@ function hitMob(m, dmg, kb) {
     move(m, ((m.x - P.x) / d) * kb, ((m.y - P.y) / d) * kb, true);
   }
   if (m.hp <= 0 && !m.dead) {
-    gainXp(m.xp);
-    P.gold += m.g;
-    fx.push({ x: m.x, y: m.y - 26, t: 1, s: "+" + m.xp + " EXP", c: "#f2c94c" });
-    fx.push({ x: m.x, y: m.y - 42, t: 1, s: "+" + m.g + "G", c: "#ffd84d" });
+    lootReward(m); /* 입힌 피해 비율만큼 경험치·골드 (party-loot.js) */
     m.dead = true;
     pfx("poof", m.x, m.y + 14, { sc: MT[m.type].boss ? 1.6 : 0.75, sp: 1.3 });
     if (m.type === "boss") {
@@ -2038,6 +2037,7 @@ function update(dt) {
   lkTick(dt);
   gbTick(dt);
   lzTick(dt);
+  lootTick(dt);
   tickPlayer(dt);
   rsTick();
   var ix = 0,
@@ -2377,6 +2377,7 @@ function draw() {
     g.drawImage(im, Math.round(d[0] - im.width / 2), Math.round(d[1] + 4 - im.height));
   });
   drawExtras();
+  drawLoot();
   drawLZLow();
   trees.forEach(function (t) {
     if (t[1] <= P.y) dT(t);
@@ -2528,6 +2529,10 @@ window.addEventListener("keydown", function (e) {
   }
   if (e.code === "KeyE" && rsKey()) return;
   if (e.code === "KeyE" && lzKey()) return;
+  if (e.code === "KeyF") {
+    lootPick();
+    return;
+  }
   if (e.code === "KeyE" && nearPortal) {
     teleport(nearPortal.to[0], nearPortal.to[1], nearPortal.to[2]);
     return;
