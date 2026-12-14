@@ -44,8 +44,29 @@ var loot = [],
   lootSeq = 0;
 
 /* hitMob 맨 앞에서 부름. false면 이 공격은 무시 */
+/* (x, y)가 들어 있는 보스방의 보스 종류 (없으면 null) */
+function bossRoomAt(x, y) {
+  for (var k in MT) {
+    if (!MT[k].boss) continue;
+    if (k === "ldr" ? lzInRoom(x, y) : (function (z) {
+      return z && x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
+    })(SZ[MT[k].z]))
+      return k;
+  }
+  return null;
+}
 function lootCanHit(m) {
   if (P.safe) return false; /* 안전지대 안에서는 몬스터를 때릴 수 없다 (날아가던 화살 등도) */
+  /* 보스방 안에서는 그 방 몬스터(보스·졸개)만 때릴 수 있다.
+     방 밖 몬스터는 보스방에 못 들어와서, 방 안에 서서 맞지 않고 잡몹만 잡아 레벨을 올리던 꼼수를 막는다 */
+  var rk = MT[m.type] && !MT[m.type].boss ? bossRoomAt(P.x, P.y) : null;
+  if (rk && MT[m.type].z !== MT[rk].z) {
+    if (!lootCanHit.t || performance.now() - lootCanHit.t > 900) {
+      lootCanHit.t = performance.now();
+      fx.push({ x: P.x, y: P.y - 34, t: 1, s: "보스방 안에서는 보스만 공격할 수 있어요", c: "#ffb27a" });
+    }
+    return false;
+  }
   /* 보스는 내가 보스방 안에 있을 때만 (방 밖 통로·안전지대에서 보스는 나를 안 노리는데 나만 때리던 문제) */
   if (MT[m.type] && MT[m.type].boss && !bossInRoom(m, P.x, P.y)) {
     if (!lootCanHit.t || performance.now() - lootCanHit.t > 900) {
