@@ -11,11 +11,10 @@ var skB = [],
   skPt = [],
   skDead = [],
   skForce = "";
-/* 둥지는 빨강 슬라임 초원 동쪽으로 옮김 (SLR만큼 밀어서): 좌표표는 예전 초원(0,0) 기준 그대로 */
 SKTREE.forEach(function (t) {
-  trees.push([t[0] + SLR.x, t[1] + SLR.y, /^ft/.test(t[2]) ? t[2] : +t[2], 0, 10]);
+  trees.push([t[0], t[1], /^ft/.test(t[2]) ? t[2] : +t[2], 0, 10]);
 });
-DEC.push([SLR.x + 1110, SLR.y + 378, "torch"], [SLR.x + 1110, SLR.y + 502, "torch"]);
+DEC.push([1110, 378, "torch"], [1110, 502, "torch"]);
 function skInit(m) {
   m.st = "idle";
   m.tm = 0;
@@ -516,9 +515,9 @@ function skEll(x, y, R, ry, p, fill, line) {
   g.stroke();
 }
 function drawSKFx(t) {
-  if (Math.abs(P.x - SLR.x - 1098) < 560 && Math.abs(P.y - SLR.y - 436) < 380) {
-    var ox = SLR.x,
-      oy = SLR.y;
+  if (Math.abs(P.x - 1098) < 560 && Math.abs(P.y - 436) < 380 && P.y < 900) {
+    var ox = 0,
+      oy = 0;
     glow(1110 + ox, 350 + oy, 46 * (0.9 + 0.1 * Math.sin(t / 120)), "110,190,255", 0.28);
     glow(1110 + ox, 474 + oy, 46 * (0.9 + 0.1 * Math.sin(t / 127)), "110,190,255", 0.28);
     g.textAlign = "center";

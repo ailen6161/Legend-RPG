@@ -2371,6 +2371,8 @@ canvas {
   background: center/contain no-repeat;
 }
 .sign.t-gob { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_gob.webp); }
+.sign.t-gk { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_gk.webp); }
+.sign.t-go { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_go.webp); }
 .sign.t-skel { aspect-ratio: 480/161; background-image: url(../img/ui_t_s_skel.webp); }
 .sign.t-gol { aspect-ratio: 480/146; background-image: url(../img/ui_t_s_gol.webp); }
 .sign.t-sl { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_sl.webp); }
@@ -2383,6 +2385,8 @@ canvas {
   background: center/contain no-repeat;
 }
 .lore.t-gob { background-image: url(../img/ui_t_l_gob.webp); }
+.lore.t-gk { background-image: url(../img/ui_t_l_gk.webp); }
+.lore.t-go { background-image: url(../img/ui_t_l_go.webp); }
 .lore.t-skel { background-image: url(../img/ui_t_l_skel.webp); }
 .lore.t-gol { background-image: url(../img/ui_t_l_gol.webp); }
 .lore.t-sl { background-image: url(../img/ui_t_l_sl.webp); }
@@ -2398,6 +2402,8 @@ canvas {
   height: 70px;
 }
 .ent.t-gob { background-image: url(../img/ui_t_e_gob.webp); }
+.ent.t-gk { background-image: url(../img/ui_t_e_gk.webp); }
+.ent.t-go { background-image: url(../img/ui_t_e_go.webp); }
 .ent.t-skel { background-image: url(../img/ui_t_e_skel.webp); }
 .ent.t-gol { background-image: url(../img/ui_t_e_gol.webp); }
 .ent.t-sl { background-image: url(../img/ui_t_e_sl.webp); }

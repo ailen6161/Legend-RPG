@@ -1,7 +1,8 @@
-"""마을 광장 동쪽 길(슬라임 쪽)을 세 갈래로: 원본 assets-src/hubbg-orig.webp → img/hubbg.webp
+"""마을 광장 갈림길 그림. 동쪽 길(슬라임)·남쪽 길(고블린)을 세 갈래로: 원본 assets-src/hubbg-orig.webp → img/hubbg.webp
 - 길 중간(x 1586~1694)에서 위·아래로 갈라지는 세로 흙길 (가로 흙길을 90도 돌려 이어 붙임)
 - 북쪽 끝 회색 돌 원판(파랑 슬라임 포탈), 남쪽 끝 붉은 벽돌 원판(빨강 슬라임 포탈) — assets-src/slime-terrain-src.webp의 원형 바닥
 - 동쪽 끝(원래 포탈)은 초록 슬라임 초원
+- 남쪽 길(x 850~950) 끝 쪽에서 왼쪽·오른쪽으로 가로 흙길 → 왼쪽 어두운 돌 원판(칼 고블린), 오른쪽 붉은 원판(오크), 앞(원래 포탈)은 고블린
 그림 좌표 = 월드 좌표 - (0, 940). 포탈 그림 portal_g / portal_r(초록·빨강)도 여기서 만든다."""
 from PIL import Image, ImageDraw, ImageFilter
 import os, colorsys
@@ -13,6 +14,10 @@ COL = (1586, 1694)  # 세로 길 x 범위
 PATH_Y = (1106, 1214)  # 가로 길(테두리 포함) 그림 y 범위
 PADS = {"n": (1640, 1912 - OY), "s": (1640, 2286 - OY)}  # 원판 가운데 (그림 좌표)
 PAD_R = 64
+SOUTH_Y = 2820 - OY  # 남쪽 가로 갈림길 가운데 (그림 y)
+SCOL = (850, 950)  # 남쪽 세로 길 x 범위
+SPADS = {"w": (740, SOUTH_Y), "e": (1060, SOUTH_Y)}
+SOUTH_FILL = [(668, 1740, 850, 1992), (950, 1742, 1240, 1968)]  # 갈림길 자리의 나무·덤불을 풀로
 SRC_CIRCLE = (560, 208)  # 붉은 벽돌 원판 (원본 시트 좌표). 북쪽은 색을 빼서 회색 돌로
 SRC_R = 90
 
@@ -20,16 +25,20 @@ SRC_R = 90
 GRASS = (1728, 992)  # 깨끗한 풀 64x64 (바탕 격자에 맞춰 64 배수 간격으로 깐다)
 
 
-def grass_fill(im, box):
-    """나무·덤불을 풀로 덮기: 깨끗한 풀 한 칸을 바탕 격자에 맞춰 깔기"""
+GRASS_S = [(1056, 1984), (1440, 1760), (512, 2016), (1056, 2016)]  # 남쪽용: 무늬가 적은 풀 칸 여러 개 (번갈아 깔기)
+
+
+def grass_fill(im, box, tiles=None):
+    """나무·덤불을 풀로 덮기: 깨끗한 풀 칸을 바탕 격자(32px)에 맞춰 깔기. tiles가 여러 개면 칸마다 섞어서"""
     x0, y0, x1, y1 = box
-    tile = im.crop((GRASS[0], GRASS[1], GRASS[0] + 64, GRASS[1] + 64))
+    src = tiles or [GRASS]
+    tl = [im.crop((x, y, x + 64, y + 64)) for x, y in src]
     layer = im.copy()
-    gx = GRASS[0] - ((GRASS[0] - x0) // 64 + 1) * 64
-    gy = GRASS[1] - ((GRASS[1] - y0) // 64 + 1) * 64
+    gx = x0 // 64 * 64
+    gy = y0 // 64 * 64
     for yy in range(gy, y1, 64):
         for xx in range(gx, x1, 64):
-            layer.paste(tile, (xx, yy))
+            layer.paste(tl[(xx * 7 + yy * 13) // 64 % len(tl)], (xx, yy))
     im.paste(layer.crop(box), (x0, y0))
 
 
@@ -54,6 +63,23 @@ def main():
     inner = orig.crop((COL[0] + 8, PATH_Y[0] + 20, COL[1] - 8, PATH_Y[0] + 26))
     im.paste(inner, (COL[0] + 8, PATH_Y[0]))
     im.paste(inner, (COL[0] + 8, PATH_Y[1] - 6))
+    # 3-2) 남쪽 갈림길 (고블린): 가로 흙길이 세로 길(x 850~950)을 가로지름
+    for box in SOUTH_FILL:
+        grass_fill(im, box, GRASS_S)
+    hseg = orig.crop((1560, PATH_Y[0], 1660, PATH_Y[1]))  # 100 x 108
+    sy0 = SOUTH_Y - 54
+    row = Image.new("RGB", (800, 108))
+    for xx in range(0, 800, 100):
+        row.paste(hseg, (xx, 0))
+    x0, x1 = SPADS["w"][0], SPADS["e"][0]
+    im.paste(row.crop((0, 0, x1 - x0, 108)), (x0, sy0))
+    # 세로 길 안쪽을 다시 덮어 이음새 정리 (가로 길이 세로 길 테두리를 지우고, 세로 길 무늬는 그대로)
+    im.paste(orig.crop((SCOL[0] + 4, sy0 + 6, SCOL[1] - 4, sy0 + 102)), (SCOL[0] + 4, sy0 + 6))
+    # 가로 길 테두리가 세로 길 안을 지나가지 않게
+    vin = orig.crop((SCOL[0] + 20, sy0 - 40, SCOL[1] - 20, sy0 - 34))
+    im.paste(vin, (SCOL[0] + 20, sy0))
+    im.paste(vin, (SCOL[0] + 20, sy0 + 102))
+    PADS.update(SPADS)
     # 4) 원판
     sheet = Image.open(A("assets-src", "slime-terrain-src.webp")).convert("RGB")
     D = PAD_R * 2
@@ -62,6 +88,11 @@ def main():
     for k, (cx, cy) in PADS.items():
         sx, sy2 = SRC_CIRCLE
         c = sheet.crop((sx - SRC_R, sy2 - SRC_R, sx + SRC_R, sy2 + SRC_R)).resize((D, D), Image.NEAREST)
+        if k == "w":  # 어두운 이끼 돌 (칼 고블린)
+            g_ = c.convert("L")
+            c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.62 + 6)), g_.point(lambda v: int(v * 0.68 + 12)), g_.point(lambda v: int(v * 0.6 + 6))])
+        if k == "e":  # 진한 붉은 갈색 (오크)
+            c = c.point(lambda v: int(v * 0.82))
         if k == "n":  # 회색(살짝 푸른) 돌
             g_ = c.convert("L")
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.92 + 8)), g_.point(lambda v: int(v * 0.96 + 10)), g_.point(lambda v: min(255, int(v * 1.02 + 16)))])
@@ -76,7 +107,7 @@ def main():
 
     # 포탈 색 바꾸기 (원래 파랑): 초록·빨강
     p = Image.open(A("img", "portal.png")).convert("RGBA")
-    for name, dh in (("portal_g", -0.28), ("portal_r", 0.42)):
+    for name, dh in (("portal_g", -0.28), ("portal_r", 0.42), ("portal_p", 0.15)):
         q = p.copy()
         px = q.load()
         for yy in range(q.size[1]):
@@ -102,6 +133,22 @@ def main():
                     if s_ < 0.25 or not (0.12 < h < 0.45):  # 초록 계열만
                         continue
                     r2, g2, b2 = colorsys.hsv_to_rgb((h + dh) % 1, s_, v)
+                    px[xx, yy] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+            q.save(A("img", "ui_t_%s_%s.webp" % (part, z)), lossless=True)
+    # 고블린 간판 (붉은 천 → 칼 고블린 보라 · 오크 짙은 초록)
+    for z, dh in (("gk", 0.78), ("go", 0.27)):
+        for part in ("s", "l", "e"):
+            q = Image.open(A("img", "ui_t_%s_gob.webp" % part)).convert("RGBA")
+            px = q.load()
+            for yy in range(q.size[1]):
+                for xx in range(q.size[0]):
+                    r, g, b, a = px[xx, yy]
+                    if not a:
+                        continue
+                    h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                    if s_ < 0.55 or not (h < 0.05 or h > 0.93):  # 붉은 천만 (나무 틀은 그대로)
+                        continue
+                    r2, g2, b2 = colorsys.hsv_to_rgb((h + dh) % 1, s_ * (0.8 if z == "go" else 1), v * (0.72 if z == "go" else 1))
                     px[xx, yy] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
             q.save(A("img", "ui_t_%s_%s.webp" % (part, z)), lossless=True)
     print("ok")
