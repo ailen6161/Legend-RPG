@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>레전드 RPG 기록 옮기기</title>
+    <!-- 예전 html 파일(file://)에 남은 저장을 읽어 링크로 옮기는 파일.
+         예전 게임 파일과 같은 앱·브라우저로 열어야 같은 저장 칸을 읽을 수 있다. 게임 쪽은 js/save-move.js -->
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #2a1a12;
+        color: #3b2314;
+        font-family: sans-serif;
+      }
+      .box {
+        width: min(440px, 92vw);
+        background: #f3e2bd;
+        border: 4px solid #7a5230;
+        border-radius: 12px;
+        padding: 18px 18px 20px;
+        box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+      }
+      p {
+        line-height: 1.55;
+        margin: 8px 0;
+      }
+      .card {
+        background: #fff6df;
+        border: 2px solid #c79a5a;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 18px;
+        margin: 12px 0;
+      }
+      a.go,
+      button {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 10px 0 0;
+        padding: 14px;
+        border: 3px solid #3b2412;
+        border-radius: 10px;
+        background: linear-gradient(#ffe08a, #e0a640);
+        color: #3b2412;
+        font-size: 18px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button.sub {
+        background: #e9d3a6;
+        font-size: 15px;
+        padding: 10px;
+      }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        height: 70px;
+        font-size: 11px;
+        word-break: break-all;
+        margin-top: 10px;
+      }
+      .err {
+        color: #b3261e;
+      }
+      small {
+        color: #6b5a45;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box" id="box"></div>
+    <script>
+      "use strict";
+      var SITE = "https://ailen6161.github.io/Legend-RPG/",
+        SALT = "legend-move:";
+      function sum(s) {
+        var h = 0x811c9dc5;
+        for (var i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return ("0000000" + h.toString(16)).slice(-8);
+      }
+      function b64url(str) {
+        var u = new TextEncoder().encode(str),
+          b = "";
+        for (var i = 0; i < u.length; i++) b += String.fromCharCode(u[i]);
+        return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      var box = document.getElementById("box"),
+        sv = null,
+        nick = "";
+      try {
+        sv = localStorage.getItem("legendrpg_save_v1");
+        nick = localStorage.getItem("legendrpg_nick_v1") || "";
+      } catch (e) {}
+      var o = null;
+      try {
+        o = sv && JSON.parse(sv);
+      } catch (e) {}
+      if (!o || !o.lv) {
+        box.innerHTML =
+          "<h1>기록 옮기기</h1>" +
+          '<p class="err">여기에는 예전 기록이 없어요.</p>' +
+          "<p>예전에 <b>게임 html 파일을 열던 그 앱(그 브라우저)</b>으로 이 파일을 열어 주세요.<br>" +
+          "같은 기기, 같은 앱이어야 기록을 찾을 수 있어요.</p>";
+      } else {
+        var b = b64url(JSON.stringify({ s: sv, n: nick, t: Date.now() })),
+          code = "LR1." + b + "." + sum(SALT + b),
+          url = SITE + "#move=" + code;
+        box.innerHTML =
+          "<h1>기록 옮기기</h1>" +
+          '<div class="card">' +
+          (nick ? "<b>" + nick.replace(/[<>&]/g, "") + "</b> · " : "") +
+          "Lv." +
+          (o.lv | 0) +
+          " · " +
+          (o.gold | 0) +
+          " G</div>" +
+          "<p>이 기록을 게임 링크로 옮겨요.</p>" +
+          '<a class="go" id="go" href="' +
+          url +
+          '">링크로 옮기기 ▶</a>' +
+          '<p><small>눌러도 안 되거나 다른 앱에서 게임을 한다면: 아래 코드를 복사해서<br>게임 링크의 시작 화면 <b>"기록 옮기기"</b> 버튼에 붙여 넣어 주세요.</small></p>' +
+          '<button class="sub" id="cp">코드 복사하기</button>' +
+          '<textarea id="code" readonly></textarea>';
+        var ta = document.getElementById("code");
+        ta.value = code;
+        document.getElementById("cp").onclick = function () {
+          ta.select();
+          var ok = false;
+          try {
+            ok = document.execCommand("copy");
+          } catch (e) {}
+          if (navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {});
+          this.textContent = "복사했어요!";
+        };
+      }
+    </script>
+  </body>
+</html>
