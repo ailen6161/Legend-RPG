@@ -1060,8 +1060,8 @@ function wAtk(id) {
   return Math.round(it.b * (1 + 0.12 * l)) + l;
 }
 function lvAtk() {
-  // 1~100렙: 5렙마다 +1, 그 뒤: 10렙마다 +1  (500렙 = +60)
-  return P.lv <= 100 ? Math.floor(P.lv / 5) : 20 + Math.floor((P.lv - 100) / 10);
+  // 1~100렙: 4렙마다 +1, 그 뒤: 8렙마다 +1  (100렙 +25, 500렙 +75)
+  return P.lv <= 100 ? Math.floor(P.lv / 4) : 25 + Math.floor((P.lv - 100) / 8);
 }
 function atkB() {
   return P.eqW ? wAtk(P.eqW) : 0;
@@ -1085,7 +1085,8 @@ function healMul() {
 /* 보스는 5명이 나눠 먹을 만큼(5번) 굴린다. 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
 function rollDrops(m) {
   if (m.type === "skmin" || m.type === "gbmin") return;
-  var rolls = MT[m.type].boss ? 5 : 1,
+  /* 보스: 5인 기준 5번 → 내 피해 비율만큼 (최소 1번, 혼자면 5번) */
+  var rolls = MT[m.type].boss ? Math.max(1, Math.round(5 * lootShare(m))) : 1,
     c = { n: 0 };
   for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
 }
@@ -1143,8 +1144,17 @@ function rollDropsOnce(m, cnt) {
     if (Math.random() < d[1]) dropLoot(m, d[0], cnt.n++);
   });
 }
+/* 전직 전(초보자)은 모든 무기를 쓸 수 있다. 전직하면 그 직업 무기만 */
+/* 개발자 모드: 보스 체력을 비율로 맞춤 (보스 체력은 피해 합계로 계산되니 내 피해로 채운다) */
+function devBossHp(m, frac) {
+  if (!m.dmgBy) m.dmgBy = {};
+  var other = 0;
+  for (var k in m.dmgBy) if (k !== MY_ID) other += m.dmgBy[k];
+  m.dmgBy[MY_ID] = Math.max(m.dmgBy[MY_ID] || 0, m.max * (1 - frac) - other);
+  bossRecalc(m);
+}
 function canUse(it) {
-  return it.t !== "w" || !it.cls || it.cls === (P.job || "war");
+  return it.t !== "w" || !it.cls || !P.job || it.cls === P.job;
 }
 ITEMS.club_jelly.cls = "war";
 ITEMS.sword_bone.cls = "war";
@@ -1456,9 +1466,12 @@ function move(o, dx, dy, mb) {
 function hitMob(m, dmg, kb) {
   if (m.hide || m.dead) return;
   if (!lootCanHit(m)) return; /* 다른 파티가 찜한 몬스터 (party-loot.js) */
-  if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
-  m.hp -= dmg;
-  lootOnHit(m, dmg);
+  if (MT[m.type].boss) bossLocalHit(m, dmg); /* 보스: 각자 입힌 피해 합계를 나눠 갖고 체력 = 최대 - 합계 (net.js) */
+  else {
+    if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
+    m.hp -= dmg;
+    lootOnHit(m, dmg);
+  }
   m.flash = 0.12;
   fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
   /* pixelfx 피격 불꽃 / 치명타 */
@@ -1475,7 +1488,12 @@ function hitMob(m, dmg, kb) {
 }
 /* 몬스터 처치. ext = 멀티에서 호스트가 보낸 드랍 목록(있으면 내가 굴리지 않음) */
 function mobDie(m, ext) {
-  var mine = !ext || (m.dmgBy && m.dmgBy[MY_ID] > 0);
+  var isBoss = MT[m.type] && MT[m.type].boss,
+    mine = isBoss ? !!(m.dmgBy && m.dmgBy[MY_ID] > 0) : !ext || (m.dmgBy && m.dmgBy[MY_ID] > 0);
+  if (isBoss) {
+    netBossFinal(m); /* 마지막 피해 합계를 바로 알려서 모두의 화면에서 같이 쓰러지게 */
+    bossEpochUp(m.type); /* 다음 등장부터 새 피해 기록 */
+  }
   if (mine) lootReward(m); /* 입힌 피해 비율만큼 경험치·골드 (party-loot.js) */
   m.dead = true;
   if (!m.ghost) {
@@ -1495,7 +1513,9 @@ function mobDie(m, ext) {
     ext.forEach(function (l) {
       loot.push({ k: l.k, id: l.id, x: l.x, y: l.y, sx: m.x, sy: m.y, t: 0, own: l.own, d: l.d || 0 });
     });
-  else {
+  else if (isBoss) {
+    if (mine) rollDrops(m); /* 보스 아이템은 피해를 준 사람마다 자기 화면에서 따로 굴린다 */
+  } else {
     rollDrops(m);
     netKillSend(m, loot.slice(n0));
   }
@@ -1506,7 +1526,7 @@ function netRespawn(type) {
     function () {
       spawn(type);
     },
-    type === "ldr" ? 43200000 : MT[type].boss ? 10800000 : 5000,
+    type === "ldr" ? 43200000 : MT[type].boss ? 10800000 : 3000, /* 일반 몬스터 3초 뒤 다시 생김 */
   );
 }
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
@@ -2135,7 +2155,7 @@ function update(dt) {
         P.x < z.x + z.w &&
         P.y > z.y &&
         P.y < z.y + z.h &&
-        (!m.own || m.own === partyKey()) /* 다른 파티가 찜한 몬스터는 나를 노리지 않는다 */,
+        (!m.own || m.own === partyKey() || !!MT[m.type].boss) /* 다른 파티가 찜한 일반 몬스터는 나를 노리지 않는다 */,
       rg = m.type === "archer";
     m.cd -= dt;
     m.flash -= dt;
@@ -2917,7 +2937,7 @@ function bossAI(m, dt, pin, d, dx, dy) {
   m.vy = 0;
   if (!pin) {
     m.st = "idle";
-    if (!netBossBusy(m)) m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt); /* 다른 플레이어가 싸우는 중이면 회복 안 함 */
+    bossIdleHeal(m, dt); /* 아무도 방에 없을 때만 천천히 회복 (net.js) */
     if (m.hp >= m.max) m.enr = false;
     var hx = 5360 - m.x,
       hy = 420 - m.y,
@@ -4443,7 +4463,7 @@ $("treplay").addEventListener("click", function () {
       spawn("boss");
     } else if (a === "b50") {
       var bm = bossOf();
-      if (bm) bm.hp = Math.min(bm.hp, bm.max * 0.49);
+      if (bm) devBossHp(bm, 0.49);
     } else if (a === "bkill") {
       var bk = bossOf();
       if (bk) {
@@ -4466,7 +4486,7 @@ $("treplay").addEventListener("click", function () {
       spawn("gbk");
     } else if (a === "g50") {
       var gm = gbOf();
-      if (gm) gm.hp = Math.min(gm.hp, gm.max * 0.49);
+      if (gm) devBossHp(gm, 0.49);
     } else if (a === "gkill") {
       var gk = gbOf();
       if (gk) {
@@ -4489,7 +4509,7 @@ $("treplay").addEventListener("click", function () {
       var lm = mobs.filter(function (m) {
         return m.type === "lich" && !m.dead;
       })[0];
-      if (lm) lm.hp = Math.min(lm.hp, lm.max * 0.49);
+      if (lm) devBossHp(lm, 0.49);
     } else if (a === "lkill") {
       var lk = mobs.filter(function (m) {
         return m.type === "lich" && !m.dead;
@@ -4514,7 +4534,7 @@ $("treplay").addEventListener("click", function () {
       spawn("sking");
     } else if (a === "k50") {
       var km = skOf();
-      if (km) km.hp = Math.min(km.hp, km.max * 0.49);
+      if (km) devBossHp(km, 0.49);
     } else if (a === "kkill") {
       var kk = skOf();
       if (kk) {

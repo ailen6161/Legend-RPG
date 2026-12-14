@@ -47,6 +47,7 @@ var loot = [],
 
 /* hitMob 맨 앞에서 부름. false면 이 공격은 무시 */
 function lootCanHit(m) {
+  if (MT[m.type] && MT[m.type].boss) return true; /* 보스는 찜 없음: 누구나 때릴 수 있다 */
   if (m.own && m.own !== partyKey()) {
     if (!m._nmT || performance.now() - m._nmT > 900) {
       m._nmT = performance.now();
@@ -150,7 +151,7 @@ function lootTick(dt) {
   /* 찜 풀기: 20초 동안 안 맞으면 찜 해제 + 체력 회복 */
   for (i = 0; i < mobs.length; i++) {
     var m = mobs[i];
-    if (!m.own || m.dead || !netIsHost(m)) continue; /* 멀티: 찜 해제는 호스트가 */
+    if (!m.own || m.dead || MT[m.type].boss || !netIsHost(m)) continue; /* 멀티: 찜 해제는 호스트가 */
     m.ownT = (m.ownT || 0) + dt;
     if (m.ownT > (MT[m.type].boss ? 60 : OWN_RESET)) {
       m.own = null;

@@ -172,7 +172,7 @@ function lkAI(m, dt, pin, d, dx, dy) {
   m.vy = 0;
   if (!pin) {
     m.st = "idle";
-    if (!netBossBusy(m)) m.hp = Math.min(m.max, m.hp + m.max * 0.04 * dt); /* 다른 플레이어가 싸우는 중이면 회복 안 함 */
+    bossIdleHeal(m, dt); /* 아무도 방에 없을 때만 천천히 회복 (net.js) */
     if (m.hp >= m.max) m.enr = false;
     var hx = LKX - m.x,
       hy = LKY - m.y,

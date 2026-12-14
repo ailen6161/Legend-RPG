@@ -390,7 +390,7 @@ function lzTick(dt) {
       d.moving = true;
       d.face = hx >= 0 ? 1 : -1;
     }
-    if (!P.dead && !lzIn() && !netBossBusy(m)) m.hp = Math.min(m.max, m.hp + m.max * 0.05 * dt);
+    if (!lzIn()) bossIdleHeal(m, dt);
   } else if (d.atk) lzStep(dt);
   else {
     var R = LZ.dragonRoom,

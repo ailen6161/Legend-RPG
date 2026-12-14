@@ -27,7 +27,84 @@ var netSb = null,
   NET_TICK = 350, // 묶음 메시지 간격(ms). 무료 요금제는 초당 100메시지(받는 사람 수만큼 곱해짐)라 자주 보내면 끊긴다
   netTickT = 0,
   netQ = { h: {}, u: [], s: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)
-  netJoinT = Date.now();
+  netJoinT = Date.now(),
+  BEP = {}, // 보스 종류별 등장 번호(처치할 때마다 +1). 피해 합계는 같은 번호끼리만 더한다
+  netBdT = {}; // 보스별로 마지막에 보낸 내 피해 합계
+
+/* ---------- 보스 체력: 각자 입힌 피해 "합계"를 나눠 갖고, 체력 = 최대 - 모두의 합계 ----------
+   호스트 한 사람이 계산하면 호스트가 바뀌는 순간 공격이 버려지고, 화면마다 체력이 되돌아가는 문제가 있었다.
+   합계는 몇 번 다시 받아도 같으니 메시지가 빠지거나 겹쳐도 피해가 사라지지 않는다. */
+function bossRecalc(m) {
+  var s = 0,
+    b = m.dmgBy || {};
+  for (var k in b) s += b[k];
+  m.hp = Math.max(0, m.max - s);
+}
+function bossLocalHit(m, dmg) {
+  var real = Math.max(0, Math.min(dmg, m.hp));
+  if (!m.dmgBy) m.dmgBy = {};
+  m.dmgBy[MY_ID] = (m.dmgBy[MY_ID] || 0) + real;
+  m.idleT = 0;
+  bossRecalc(m);
+}
+function netBossFinal(m) {
+  if (!NET.online || !m.dmgBy || !(m.dmgBy[MY_ID] > 0)) return;
+  var bd = {};
+  bd[m.type] = [BEP[m.type] || 0, Math.round(m.dmgBy[MY_ID])];
+  NET.send("t", { bd: bd });
+}
+function bossEpochUp(type) {
+  BEP[type] = (BEP[type] || 0) + 1;
+  delete netBdT[type];
+}
+/* 보스방에 아무도(나 포함) 10초 넘게 없으면 피해 기록을 지워 체력을 채운다 */
+function bossIdleHeal(m, dt) {
+  var z = m.z,
+    meIn = !P.dead && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h;
+  if (meIn || netBossBusy(m)) {
+    m.idleT = 0;
+    return;
+  }
+  m.idleT = (m.idleT || 0) + dt;
+  if (m.idleT > 10 && m.dmgBy && Object.keys(m.dmgBy).length) {
+    m.dmgBy = {};
+    bossRecalc(m);
+  }
+}
+/* 다른 사람의 보스 피해 합계를 받음 */
+function netBossDmg(f, type, ep, tot) {
+  if (!MT[type] || !MT[type].boss) return;
+  var cur = BEP[type] || 0;
+  if (ep < cur) return; /* 이미 끝난 판의 기록 */
+  var m = null;
+  for (var i = 0; i < mobs.length; i++) if (mobs[i].type === type && !mobs[i].dead) m = mobs[i];
+  if (ep > cur) {
+    /* 다른 사람들은 다음 판을 싸우는 중: 맞춰서 새로 시작 */
+    BEP[type] = ep;
+    delete netBdT[type];
+    if (m) m.dmgBy = {};
+    else {
+      netSpawn0(type);
+      m = mobs[mobs.length - 1];
+      if (!m || m.type !== type) return;
+      m.nid = "B" + type;
+    }
+  }
+  if (!m) return;
+  if (!m.dmgBy) m.dmgBy = {};
+  tot = Math.max(0, Math.min(1e7, +tot || 0));
+  if (tot > (m.dmgBy[f] || 0)) {
+    m.dmgBy[f] = tot;
+    m.idleT = 0;
+    bossRecalc(m);
+  }
+  if (m.hp <= 0 && !m.dead) {
+    mobDie(m);
+    mobs = mobs.filter(function (q) {
+      return !q.dead;
+    });
+  }
+}
 
 /* 서버로 보내기: 모든 메시지에 보낸 사람 id(f)·이름(n)을 붙인다 */
 NET.send = function (ev, d) {
@@ -275,7 +352,7 @@ function netShotHit(s) {
 /* hitMob에서 lootCanHit 다음에 부름. true면 여기서 끝 */
 function netRemoteHit(m, dmg) {
   if (netIsHost(m)) return false;
-  var q = netQ.h[m.nid] || (netQ.h[m.nid] = { dmg: 0, pt: partyKey() });
+  var q = netQ.h[m.nid] || (netQ.h[m.nid] = { dmg: 0, pt: partyKey(), to: netHostOf(netGroup(m)) });
   q.dmg += dmg;
   /* 바로 보이게: 체력 미리 깎기(스냅샷이 오면 맞춰짐) */
   m.hp = Math.max(1, m.hp - dmg);
@@ -343,7 +420,7 @@ var NETH = {
     });
     if (d.h)
       Object.keys(d.h).forEach(function (nid) {
-        NETH.hit(f, n, { n: nid, dmg: d.h[nid].dmg, pt: d.h[nid].pt });
+        NETH.hit(f, n, { n: nid, dmg: d.h[nid].dmg, pt: d.h[nid].pt, to: d.h[nid].to });
       });
     (d.u || []).forEach(function (u) {
       NETH.hurt(f, n, u);
@@ -351,6 +428,10 @@ var NETH = {
     (d.s || []).forEach(function (sh) {
       NETH.shot(f, n, sh);
     });
+    if (d.bd)
+      Object.keys(d.bd).forEach(function (type) {
+        netBossDmg(f, type, d.bd[type][0] | 0, d.bd[type][1]);
+      });
   },
   /* 호스트가 보낸 몬스터 상태 */
   mob: function (f, n, d) {
@@ -362,6 +443,7 @@ var NETH = {
         type = e[1],
         boss = MT[type] && MT[type].boss;
       seen[nid] = 1;
+      if (boss) return; /* 보스는 피해 합계로 맞춘다 */
       var m = netById(nid);
       if (!m) {
         if (boss) {
@@ -402,7 +484,7 @@ var NETH = {
     });
     /* 호스트에 없는 몬스터는 지운다 (이미 죽었거나 다른 데서 다시 생김) */
     mobs = mobs.filter(function (m) {
-      if (!netSynced(m) || netGroup(m) !== gk || seen[m.nid]) return true;
+      if (!netSynced(m) || MT[m.type].boss || netGroup(m) !== gk || seen[m.nid]) return true;
       if (MT[m.type].boss && !m.dead) netBossGone(m);
       return false;
     });
@@ -411,7 +493,8 @@ var NETH = {
   hit: function (f, n, d) {
     var m = netById(d.n);
     /* 보스는 각자 화면에서 따로 움직이니(잠복 등) 호스트 쪽 숨음 상태로는 막지 않는다 */
-    if (!m || m.dead || (m.hide && !MT[m.type].boss) || !netIsHost(m)) return;
+    /* 보낸 사람이 호스트라고 본 사람(to)이 처리한다 → 호스트가 바뀌는 순간에도 공격이 버려지지 않는다 */
+    if (!m || m.dead || MT[m.type].boss || m.hide || (d.to ? d.to !== MY_ID : !netIsHost(m))) return;
     if (m.own && m.own !== d.pt) return;
     var dmg = Math.max(0, Math.min(99999, d.dmg | 0));
     m.hp -= dmg;
@@ -427,6 +510,7 @@ var NETH = {
   },
   /* 호스트가 처치를 알림 → 내 몫 보상 + 아이템 */
   kill: function (f, n, d) {
+    if (MT[d.t] && MT[d.t].boss) return; /* 보스는 각자 피해 합계로 처치를 판단 */
     var m = netById(d.n);
     if (m && m.dead) return;
     if (!m) {
@@ -557,7 +641,7 @@ function netTick(dt) {
   /* 내가 호스트인 구역 몬스터 상태 (근처에 다른 사람이 있을 때만) */
   var groups = {};
   mobs.forEach(function (m) {
-    if (!netSynced(m) || m.dead) return;
+    if (!netSynced(m) || m.dead || MT[m.type].boss) return;
     var gk = netGroup(m);
     if (netHostOf(gk) !== MY_ID) return;
     (groups[gk] = groups[gk] || []).push(m);
@@ -586,6 +670,14 @@ function netTick(dt) {
         ];
       }),
     });
+  });
+  mobs.forEach(function (m) {
+    if (!MT[m.type].boss || m.dead || !m.dmgBy || !(m.dmgBy[MY_ID] > 0)) return;
+    var tot = Math.round(m.dmgBy[MY_ID]),
+      lb = netBdT[m.type];
+    if (lb && lb.v === tot && now - lb.t < 2000) return;
+    netBdT[m.type] = { v: tot, t: now };
+    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot];
   });
   if (Object.keys(netQ.h).length) b.h = netQ.h;
   if (netQ.u.length) b.u = netQ.u;
