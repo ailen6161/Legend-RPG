@@ -23,6 +23,11 @@ var SLB = { x: 3800, y: 1000 },
 /* 칼 고블린·오크 숲의 왼쪽 위 (고블린 숲 zone b 의 숲 부분 (1792,0)~(2720,832)과 같은 모양을 옮겨 놓음) */
 var GKB = { x: 4800, y: 1000 },
   GOB = { x: 4800, y: 2000 };
+/* 스켈레톤 궁수·거대 스켈레톤 던전의 왼쪽 위 (스켈레톤 던전 zone c 의 위쪽 (2784,0)~(3712,832)과 같은 모양을 옮겨 놓음) */
+var SKA = { x: 3800, y: 3000 },
+  SKG = { x: 4800, y: 3000 };
+/* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
+var MOB_DMG_MUL = 0.7;
 var solid = [];
 var walls = [];
 var fountain = { x: 900, y: 2100, r: 54 };
@@ -279,6 +284,25 @@ var CAMPS = {
   });
   CAMPS.gk = { x: GKB.x + 48, y: GKB.y + 48, w: 200, h: 736 };
   CAMPS.go = { x: GOB.x + 48, y: GOB.y + 48, w: 200, h: 736 };
+  /* 스켈레톤 궁수·거대 스켈레톤 던전: 스켈레톤 던전 위쪽(묘비·관·제단·울타리·야영지) 복사. 해골 왕 통로는 없음 */
+  var st = trees.filter(function (t) {
+      return t[0] >= 2784 && t[0] < 3712 && t[1] < 832;
+    }),
+    sd = DEC.filter(function (d) {
+      return d[0] >= 2784 && d[0] < 3712 && d[1] < 832;
+    });
+  [SKA, SKG].forEach(function (o) {
+    var dx = o.x - 2784,
+      dy = o.y;
+    st.forEach(function (t) {
+      trees.push([t[0] + dx, t[1] + dy, t[2], t[3], t[4]]);
+    });
+    sd.forEach(function (d) {
+      DEC.push([d[0] + dx, d[1] + dy, d[2]]);
+    });
+  });
+  CAMPS.sa = { x: SKA.x + 48, y: SKA.y + 48, w: 200, h: 736 };
+  CAMPS.sg = { x: SKG.x + 48, y: SKG.y + 48, w: 200, h: 736 };
 })();
 
 var P = {
@@ -343,6 +367,14 @@ ZONES.push(
   var o = q[1];
   ZONES.push({ id: q[0], x: o.x, y: o.y, w: 928, h: 832, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: 864, h: 768 }] });
 });
+/* 스켈레톤 던전 3곳: 궁수(sa)·거대 스켈레톤(sg) 던전 = 스켈레톤 던전 위쪽과 같은 모양 (해골 왕의 방은 원래 던전에만) */
+[["sa", SKA], ["sg", SKG]].forEach(function (q) {
+  var o = q[1];
+  ZONES.push({ id: q[0], x: o.x, y: o.y, w: 928, h: 832, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: 864, h: 768 }] });
+});
+/* 광장 서쪽 갈림길: 세로 흙길 + 위(궁수)·아래(거대 스켈레톤) 포탈 원판 (그림 tools/build-hub-forks.py) */
+ZONES[4].walk.push({ x: 146, y: 1912, w: 108, h: 374 });
+ZONES[4].disc.push({ x: 200, y: 1912, r: 64 }, { x: 200, y: 2286, r: 64 });
 /* 광장 남쪽 갈림길: 가로 흙길 + 왼쪽(칼 고블린)·오른쪽(오크) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 740, y: 2772, w: 320, h: 96 });
 ZONES[4].disc.push({ x: 740, y: 2820, r: 64 }, { x: 1060, y: 2820, r: 64 });
@@ -358,13 +390,15 @@ var SZ = {
   sr: { x: SLR.x, y: SLR.y + 32, w: 860, h: 736 },
   gk: { x: GKB.x + 48, y: GKB.y + 48, w: 832, h: 736 },
   go: { x: GOB.x + 48, y: GOB.y + 48, w: 832, h: 736 },
+  sa: { x: SKA.x + 48, y: SKA.y + 48, w: 832, h: 736 },
+  sg: { x: SKG.x + 48, y: SKG.y + 48, w: 832, h: 736 },
   b: { x: 1840, y: 48, w: 832, h: 736 },
   c: { x: 2832, y: 48, w: 832, h: 736 },
   d: { x: 3824, y: 48, w: 832, h: 736 },
   e: { x: 4990, y: 40, w: 740, h: 752 },
 };
 // prettier-ignore
-var MT={slime:{name:'초록 슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:61,hp:2210,xp:400,g:60,dmg:90,sp:76,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:20,hp:280,xp:130,g:12,dmg:25,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:36000,xp:40000,g:10000,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:45000,xp:16000,g:2650,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:19500,xp:24000,g:4000,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1,sync:1},archer:{name:'스켈레톤 궁수',lv:22,hp:190,xp:160,g:16,dmg:20,sp:55,ad:330,th:40,r:15,z:'c'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:16200,xp:16000,g:2650,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1,sync:1},bslime:{name:'파랑 슬라임',lv:21,hp:272,xp:150,g:14,dmg:26,sp:66,ad:150,th:30,r:16,z:'sb'},rslime:{name:'빨강 슬라임',lv:41,hp:1445,xp:270,g:42,dmg:72,sp:70,ad:170,th:36,r:18,z:'sr'},gknife:{name:'칼 고블린',lv:81,hp:3230,xp:580,g:85,dmg:110,sp:84,ad:180,th:40,r:15,z:'gk'},orc:{name:'오크',lv:101,hp:4590,xp:800,g:115,dmg:135,sp:70,ad:190,th:54,r:22,z:'go'}};
+var MT={slime:{name:'초록 슬라임',lv:1,hp:20,xp:14,g:1,dmg:3,sp:60,ad:130,th:22,r:14,z:'a'},goblin:{name:'고블린',lv:61,hp:2210,xp:400,g:60,dmg:90,sp:76,ad:160,th:30,r:14,z:'b'},skel:{name:'스켈레톤 병사',lv:121,hp:6200,xp:1050,g:150,dmg:160,sp:62,ad:180,th:40,r:15,z:'c'},boss:{name:'고대 룬 골렘 · 유적의 수호자',lv:50,hp:36000,xp:40000,g:10000,dmg:220,sp:68,ad:9999,th:150,r:36,z:'e',boss:1},sking:{name:'킹 슬라임 · 초원의 폭군',lv:20,hp:45000,xp:16000,g:2650,dmg:55,sp:58,ad:9999,th:120,r:40,z:'sk',boss:1},lich:{name:'해골 왕 · 망자의 군주',lv:30,hp:19500,xp:24000,g:4000,dmg:60,sp:62,ad:9999,th:150,r:34,z:'lk',boss:1},skmin:{name:'해골 졸개',lv:28,hp:160,xp:20,g:0,dmg:12,sp:66,ad:9999,th:40,r:15,z:'lk',nor:1,sync:1},archer:{name:'스켈레톤 궁수',lv:141,hp:6800,xp:1350,g:190,dmg:150,sp:55,ad:330,th:40,r:15,z:'sa'},golem1:{name:'이끼 낀 화강암 골렘',lv:41,hp:1800,xp:250,g:40,dmg:70,sp:46,ad:200,th:58,r:20,z:'d'},golem2:{name:'과부하된 흑요석 룬 골렘',lv:45,hp:3000,xp:350,g:70,dmg:100,sp:52,ad:230,th:64,r:22,z:'d'},gbk:{name:'고블린 족장 · 피도끼 그론',lv:20,hp:16200,xp:16000,g:2650,dmg:48,sp:72,ad:9999,th:140,r:32,z:'gb',boss:1},gbmin:{name:'고블린 친위대',lv:18,hp:260,xp:20,g:0,dmg:16,sp:80,ad:9999,th:30,r:14,z:'gb',nor:1,sync:1},bslime:{name:'파랑 슬라임',lv:21,hp:272,xp:150,g:14,dmg:26,sp:66,ad:150,th:30,r:16,z:'sb'},rslime:{name:'빨강 슬라임',lv:41,hp:1445,xp:270,g:42,dmg:72,sp:70,ad:170,th:36,r:18,z:'sr'},gknife:{name:'칼 고블린',lv:81,hp:3230,xp:580,g:85,dmg:110,sp:84,ad:180,th:40,r:15,z:'gk'},orc:{name:'오크',lv:101,hp:4590,xp:800,g:115,dmg:135,sp:70,ad:190,th:54,r:22,z:'go'},sgiant:{name:'거대 스켈레톤',lv:161,hp:9500,xp:1700,g:240,dmg:195,sp:56,ad:200,th:66,r:24,z:'sg'}};
 var SKX = 1390,
   SKY = 420,
   LKX = 3248,
@@ -423,7 +457,7 @@ function spawn(type) {
     lv: t.lv,
     xp: t.xp,
     g: t.g,
-    dmg: t.dmg,
+    dmg: Math.round(t.dmg * MOB_DMG_MUL),
     sp: t.sp,
     ad: t.ad,
     th: t.th,
@@ -699,7 +733,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=ebd51625";
+SPR.hubbg = "img/hubbg.webp?v=1b900553";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -740,6 +774,11 @@ Object.keys(GTN).forEach(function (k) {
   Object.keys(GTN[k]).forEach(function (row) {
     for (var i = 0; i < GTN[k][row]; i++) SPR[k + "_" + row + "_" + i] = "img/" + k + "_" + row + "_" + i + ".png";
   });
+});
+/* 거대 스켈레톤 (tools/cut-skel-giant.py): 줄 0 가만히 · 1 걷기 · 2 휘두르기 · 4 맞음, 그림은 오른쪽을 봄 */
+var SGN = { 0: 7, 1: 8, 2: 8, 4: 2 };
+Object.keys(SGN).forEach(function (row) {
+  for (var i = 0; i < SGN[row]; i++) SPR["sg_" + row + "_" + i] = "img/sg_" + row + "_" + i + ".png";
 });
 /* 파랑·빨강 슬라임 (tools/cut-color-slimes.py): 줄 0 = 통통 튀기, 2 = 덮치기(공격), 4 = 맞음 */
 var SLC_N = { b: [7, 0, 6, 0, 6], r: [7, 0, 5, 0, 6] };
@@ -852,6 +891,7 @@ var DROPS={
  goblin:[['goblin_tooth',.40],['goblin_leather',.22],['dagger_goblin',.025],['helm_goblin',.04],['armor_goblin',.025]],
  skel:[['bone_shard',.40],['wraith_dust',.12],['sword_bone',.02],['helm_skel',.03],['armor_skel',.02]],
  archer:[['arrowhead',.40],['bowstring',.15],['blade_spirit',.02],['cloak_wraith',.03]],
+  sgiant:[['bone_shard',.5],['wraith_dust',.2],['tomb_shard',.3],['sword_bone',.02],['armor_skel',.02]],
   golem1:[['moss_stone',.45],['rune_shard',.06]],
   golem2:[['rune_shard',.40],['obsidian_core',.12]],
    boss:[['boss_crystal',1],['rune_shard',1],['rune_shard',.7],['obsidian_core',.8],['obsidian_core',.3]]
@@ -1262,7 +1302,7 @@ var DF = { head: 1, body: 1.5, feet: 0.8 },
     mkShop(id, p[3][i], 1);
   });
 });
-var ZG = { slime: [1, 2], bslime: [2, 3], rslime: [3, 4], goblin: [3, 4], gknife: [4, 5], orc: [4, 5], skel: [2, 5], archer: [2, 5], golem1: [3, 5], golem2: [4, 5] },
+var ZG = { slime: [1, 2], bslime: [2, 3], rslime: [3, 4], goblin: [3, 4], gknife: [4, 5], orc: [4, 5], skel: [4, 5], archer: [4, 5], sgiant: [4, 5], golem1: [3, 5], golem2: [4, 5] },
   GCH = [0, 0.025, 0.018, 0.011, 0.006, 0.002];
 var parr = [],
   sfx = [],
@@ -1624,6 +1664,22 @@ function drawCampFx(t) {
   glow(1950, 535, 72 * fl, "255,170,70", 0.3);
   glow(4000, 322, 54 * fl, "255,170,70", 0.3);
   glow(4000, 490, 54 * fl, "255,170,70", 0.3);
+  [SKA, SKG].forEach(function (o, i) {
+    var dx = o.x - 2784,
+      rgb = i ? "255,110,70" : "190,110,255";
+    glow(3000 + dx, 316 + o.y, 58 * fl, rgb, 0.28);
+    glow(3000 + dx, 476 + o.y, 58 * fl, rgb, 0.28);
+    glow(2918 + dx, 290 + o.y, 58 * fl, rgb, 0.28);
+    if (Math.abs(P.x - 3032 - dx) < 560 && Math.abs(P.y - 300 - o.y) < 380) {
+      g.textAlign = "center";
+      g.font = "12px DungGeunMo, sans-serif";
+      g.lineWidth = 3;
+      g.strokeStyle = "rgba(0,0,0,.6)";
+      g.fillStyle = "#c6dcff";
+      g.strokeText("안전지대", 3032 + dx, 250 + o.y);
+      g.fillText("안전지대", 3032 + dx, 250 + o.y);
+    }
+  });
   glow(3000, 316, 58 * fl, "110,170,255", 0.28);
   glow(3000, 476, 58 * fl, "110,170,255", 0.28);
   glow(2918, 290, 58 * fl, "110,170,255", 0.28);
@@ -2032,7 +2088,7 @@ function magCast() {
     t: 0.2,
     T: 0.2 /* 0.2초 동안 마법진이 커지다 폭발 (유저 요청. 처음 0.8초 → 즉발 → 0.2초) */,
     R: 95,
-    d: Math.round(baseDmg() * 2.4),
+    d: Math.round(baseDmg() * 4.8) /* 2.4 → 4.8 (유저 요청: 마법사 스킬 딜 2배) */,
     done: false,
   });
   return true;
@@ -2742,6 +2798,8 @@ function update(dt) {
   var zk =
       P.y >= 900 && /^(b|gk|go)$/.test(zoneOf(P.x, P.y).id)
         ? "b"
+        : P.y >= 900 && /^(sa|sg)$/.test(zoneOf(P.x, P.y).id)
+          ? "c"
         : P.y >= 900 && zoneOf(P.x, P.y).id === "l"
           ? "d"
         : P.y >= 900 && zoneOf(P.x, P.y).id !== "c"
@@ -2819,7 +2877,7 @@ function update(dt) {
             : P.x >= 2784
               ? P.safe
                 ? "묘지 야영지 (안전지대)"
-                : "스켈레톤 던전 (Lv.20~29)"
+                : "스켈레톤 던전 (Lv.121~140)"
               : P.x >= 1792
                 ? P.safe
                   ? "고블린 야영지 (안전지대)"
@@ -3295,6 +3353,8 @@ function drawGround(cx, cy, vw, vh) {
 }
 /* 슬라임 초원 3곳 바닥: 같은 풀 타일 + 색(파랑 = 푸른 저녁빛, 빨강 = 붉은 노을빛). 빨강 초원 동쪽은 킹 슬라임 둥지 그림 */
 /* 고블린 숲 3곳 색: 칼 고블린 = 어두운 보랏빛 밤 숲, 오크 = 붉은 흙먼지 */
+/* 스켈레톤 궁수 던전 = 보랏빛, 거대 스켈레톤 던전 = 붉은 잿빛 */
+var SK_TINT = { sa: "rgba(90,30,140,.2)", sg: "rgba(150,40,20,.17)" };
 var GB_TINT = { gk: "rgba(50,20,90,.24)", go: "rgba(150,60,20,.2)" };
 var SL_TINT = { sb: "rgba(40,80,240,.2)", sr: "rgba(255,70,30,.19)" };
 function drawTown(cx, cy, vw, vh, z) {
@@ -3325,6 +3385,8 @@ function hubLabel() {
   if (z.id === "sr") return P.safe ? "빨강 슬라임 야영지 (안전지대)" : "빨강 슬라임 초원 (Lv.41~60)";
   if (z.id === "gk") return P.safe ? "칼 고블린 야영지 (안전지대)" : "칼 고블린 숲 (Lv.81~100)";
   if (z.id === "go") return P.safe ? "오크 야영지 (안전지대)" : "오크 숲 (Lv.101~120)";
+  if (z.id === "sa") return P.safe ? "궁수 던전 야영지 (안전지대)" : "스켈레톤 궁수 던전 (Lv.141~160)";
+  if (z.id === "sg") return P.safe ? "거대 스켈레톤 야영지 (안전지대)" : "거대 스켈레톤 던전 (Lv.161~180)";
   return z.id === "h"
     ? "마을 광장"
     : z.id === "r"
@@ -3805,6 +3867,12 @@ function drawMob(m) {
       im = IMG[gk_ + "_0_" + (Math.floor(t / 170 + m.x / 29) % 5)];
       flip = false;
     }
+  } else if (ty === "sgiant") {
+    flip = face < 0; /* 그림은 오른쪽을 봄 */
+    if (m.atk > 0) im = IMG["sg_2_" + Math.min(7, Math.floor((1 - m.atk / 0.4) * 8))];
+    else if (m.flash > 0) im = IMG.sg_4_0;
+    else if (mv) im = IMG["sg_1_" + (Math.floor(t / 100 + m.x / 31) % 8)];
+    else im = IMG["sg_0_" + (Math.floor(t / 170 + m.x / 29) % 7)];
   } else if (ty === "bslime" || ty === "rslime") {
     var sc_ = ty.charAt(0);
     if (m.atk > 0) {
@@ -3850,7 +3918,7 @@ function drawMob(m) {
 }
 
 // prettier-ignore
-var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"초록 슬라임 초원으로","t":"초록 슬라임 초원","lv":"Lv.1~20","c":"g","to":[100,400,"초록 슬라임 초원"]},{"x":900,"y":1030,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","lv":"Lv.61~80","c":"g","to":[1904,420,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","to":[2896,420,"스켈레톤 던전"]},{"x":721,"y":2483,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[816,2493,"마을 광장"]}];
+var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"초록 슬라임 초원으로","t":"초록 슬라임 초원","lv":"Lv.1~20","c":"g","to":[100,400,"초록 슬라임 초원"]},{"x":900,"y":1030,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","lv":"Lv.61~80","c":"g","to":[1904,420,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","lv":"Lv.121~140","to":[2896,420,"스켈레톤 던전"]},{"x":721,"y":2483,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[816,2493,"마을 광장"]}];
 /* 슬라임 초원 갈림길 포탈 (위 파랑 · 아래 빨강) + 두 초원의 귀환 포탈 */
 PORTALS.push(
   { x: 1640, y: 1906, l: "파랑 슬라임 초원으로", t: "파랑 슬라임 초원", lv: "Lv.21~40", c: "b", to: [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"] },
@@ -3861,6 +3929,10 @@ PORTALS.push(
   { x: 1060, y: 2814, l: "오크 숲으로", t: "오크 숲", lv: "Lv.101~120", c: "r", to: [GOB.x + 112, GOB.y + 420, "오크 숲"] },
   { x: GKB.x + 76, y: GKB.y + 400, l: "마을 광장으로", t: "귀환", to: [820, 2820, "마을 광장"] },
   { x: GOB.x + 76, y: GOB.y + 400, l: "마을 광장으로", t: "귀환", to: [980, 2820, "마을 광장"] },
+  { x: 200, y: 1906, l: "스켈레톤 궁수 던전으로", t: "스켈레톤 궁수 던전", lv: "Lv.141~160", c: "p", to: [SKA.x + 112, SKA.y + 420, "스켈레톤 궁수 던전"] },
+  { x: 200, y: 2280, l: "거대 스켈레톤 던전으로", t: "거대 스켈레톤 던전", lv: "Lv.161~180", c: "r", to: [SKG.x + 112, SKG.y + 420, "거대 스켈레톤 던전"] },
+  { x: SKA.x + 76, y: SKA.y + 400, l: "마을 광장으로", t: "귀환", to: [200, 2010, "마을 광장"] },
+  { x: SKG.x + 76, y: SKG.y + 400, l: "마을 광장으로", t: "귀환", to: [200, 2190, "마을 광장"] },
 );
 var PT_GLOW = { g: "90,220,110", r: "255,90,70", p: "190,90,255" };
 function drawExtras() {
@@ -3927,7 +3999,7 @@ function drawZone(z, cx, cy, vw, vh) {
       var px = tx * 32,
         py = ty * 32,
         ring =
-          z.id === "c" || b
+          z.id === "c" || z.id === "sa" || z.id === "sg" || b
             ? !z.walk.some(function (Wk) {
                 return px >= Wk.x && px + 32 <= Wk.x + Wk.w && py >= Wk.y && py + 32 <= Wk.y + Wk.h;
               })
@@ -3963,8 +4035,8 @@ function drawZone(z, cx, cy, vw, vh) {
   if (z.id === "c" && cy + vh > 960 && IMG.lk_floor && IMG.lk_floor.complete)
     g.drawImage(IMG.lk_floor, 2848, 960);
   if (z.id === "b" && cy + vh > 800) drawGBFloor(cx, cy, vw, vh);
-  if (GB_TINT[z.id]) {
-    g.fillStyle = GB_TINT[z.id];
+  if (GB_TINT[z.id] || SK_TINT[z.id]) {
+    g.fillStyle = GB_TINT[z.id] || SK_TINT[z.id];
     g.fillRect(Math.max(cx, z.x), Math.max(cy, z.y), Math.min(vw, z.w), Math.min(vh, z.h));
   }
 }
@@ -3975,13 +4047,15 @@ var ZDEST = [
   { n: "고블린 숲", r: "Lv.61~80", lv: 61, x: 1904, y: 420 },
   { n: "칼 고블린 숲", r: "Lv.81~100", lv: 81, x: GKB.x + 112, y: GKB.y + 420 },
   { n: "오크 숲", r: "Lv.101~120", lv: 101, x: GOB.x + 112, y: GOB.y + 420 },
-  { n: "스켈레톤 던전", r: "Lv.20~29", lv: 20, x: 2896, y: 420 },
+  { n: "스켈레톤 던전", r: "Lv.121~140", lv: 121, x: 2896, y: 420 },
+  { n: "스켈레톤 궁수 던전", r: "Lv.141~160", lv: 141, x: SKA.x + 112, y: SKA.y + 420 },
+  { n: "거대 스켈레톤 던전", r: "Lv.161~180", lv: 161, x: SKG.x + 112, y: SKG.y + 420 },
   { n: "골렘 유적", r: "Lv.40~49", lv: 40, x: 3896, y: 420 },
   { n: "용암 지대", r: "Lv.55~", lv: 55, x: 2528, y: 3880 },
 ];
 var travel = document.getElementById("travel");
-var ZT = ["sl", "slb", "slr", "gob", "gk", "go", "skel", "gol", "lava"],
-  ZQ = ["a", "", "", "b", "", "", "", "d", ""] /* 그 지역 퀘스트 (LORE에 진행 중 퀘스트 붙임) */,
+var ZT = ["sl", "slb", "slr", "gob", "gk", "go", "skel", "ska", "skg", "gol", "lava"],
+  ZQ = ["a", "", "", "b", "", "", "", "", "", "d", ""] /* 그 지역 퀘스트 (LORE에 진행 중 퀘스트 붙임) */,
   LORE = [
     "끝이 없는 초원. 말랑한 초록 슬라임이 모여 사는 초보자 사냥터예요. 동쪽 통로 끝 둥지에는 킹 슬라임이 있어요.",
     "푸른 저녁빛이 내린 초원. 초록 슬라임보다 훨씬 단단한 파랑 슬라임이 살아요. 광장 동쪽 갈림길 위쪽 포탈로 가요.",
@@ -3989,7 +4063,9 @@ var ZT = ["sl", "slb", "slr", "gob", "gk", "go", "skel", "gol", "lava"],
     "고블린 무리가 진을 친 숲. 남쪽 통로 끝 전쟁터에는 고블린 족장이 있어요. 광장 남쪽 다리를 건너 앞으로 쭉.",
     "보랏빛 밤이 내린 숲. 날랜 칼 고블린이 두 자루 칼로 베어 와요. 광장 남쪽 갈림길 왼쪽 포탈로 가요.",
     "붉은 흙먼지가 날리는 숲. 도끼를 든 거대한 오크가 살아요. 광장 남쪽 갈림길 오른쪽 포탈로 가요.",
-    "버려진 지하 묘지. 잠들지 못한 병사와 궁수가 떠돌지만, 입구 야영지는 안전해요.",
+    "버려진 지하 묘지. 잠들지 못한 스켈레톤 병사가 떠돌지만, 입구 야영지는 안전해요. 남쪽 통로 끝 왕좌의 방에는 해골 왕이 있어요. 광장 서쪽 다리를 건너 앞으로 쭉.",
+    "보랏빛 불꽃이 타는 묘지. 멀리서 활을 쏘는 스켈레톤 궁수가 지켜요. 광장 서쪽 갈림길 위쪽 포탈로 가요.",
+    "붉은 불꽃이 타는 묘지. 뼈로 된 거대한 스켈레톤이 팔을 휘둘러요. 광장 서쪽 갈림길 아래쪽 포탈로 가요.",
     "고대 골렘이 깨어난 지하 유적. 이끼 낀 골렘은 땅을 내려치고, 흑요석 룬 골렘은 충격파로 이동속도를 늦춰요. 입구 야영지는 안전해요. 유적 동쪽 끝의 통로를 따라가면 보스방이 나와요.",
     "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(E)는 네 보스의 전리품(킹 슬라임의 왕관·피도끼 그론의 뿔 투구·해골 왕의 불꽃 해골·수호자의 수정 핵)을 모두 가지고 있어야 밝힐 수 있어요. 성화를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요.",
   ];
@@ -5143,6 +5219,8 @@ $("treplay").addEventListener("click", function () {
     [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"],
     [GKB.x + 112, GKB.y + 420, "칼 고블린 숲"],
     [GOB.x + 112, GOB.y + 420, "오크 숲"],
+    [SKA.x + 112, SKA.y + 420, "스켈레톤 궁수 던전"],
+    [SKG.x + 112, SKG.y + 420, "거대 스켈레톤 던전"],
     [SLR.x + 100, SLR.y + 400, "빨강 슬라임 초원"],
     [3520, 880, "해골 왕 통로"],
     [3248, 1560, "해골 왕 보스방"],
@@ -5387,7 +5465,7 @@ function wantTrack() {
     if (wz === "l") return lzInRoom(P.x, P.y) ? "lava" : null;
     if (wz === "sb") return "slime";
     if (wz === "sr") return "slime";
-    return /^(b|c|gk|go)$/.test(wz) ? null : "plaza";
+    return /^(b|c|gk|go|sa|sg)$/.test(wz) ? null : "plaza";
   }
   if (P.x >= 940 && P.x < 1740) return "sking";
   if (P.x < 1792) return "slime";

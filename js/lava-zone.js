@@ -171,13 +171,13 @@ function lzInFire(ang, px, py) {
 /* 드래곤 AI의 즉발 공격: 방 안 모든 플레이어 검사 (net.js bHitAll) */
 function lzHitAll(k, test) {
   var m = ldOf();
-  bHitAll(test, Math.round((m ? m.dmg : MT.ldr.dmg) * LZ_MUL[k]));
+  bHitAll(test, Math.round((m ? m.dmg : MT.ldr.dmg * MOB_DMG_MUL) * LZ_MUL[k]));
   if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
 }
 function lzHit(k) {
   if (P.dead) return;
   var m = ldOf();
-  hurt(Math.round((m ? m.dmg : MT.ldr.dmg) * LZ_MUL[k]));
+  hurt(Math.round((m ? m.dmg : MT.ldr.dmg * MOB_DMG_MUL) * LZ_MUL[k]));
   if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
 }
 function lzStart(k) {

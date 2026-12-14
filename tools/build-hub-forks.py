@@ -1,7 +1,8 @@
-"""마을 광장 갈림길 그림. 동쪽 길(슬라임)·남쪽 길(고블린)을 세 갈래로: 원본 assets-src/hubbg-orig.webp → img/hubbg.webp
+"""마을 광장 갈림길 그림. 동쪽 길(슬라임)·남쪽 길(고블린)·서쪽 길(스켈레톤)을 세 갈래로: 원본 assets-src/hubbg-orig.webp → img/hubbg.webp
 - 길 중간(x 1586~1694)에서 위·아래로 갈라지는 세로 흙길 (가로 흙길을 90도 돌려 이어 붙임)
 - 북쪽 끝 회색 돌 원판(파랑 슬라임 포탈), 남쪽 끝 붉은 벽돌 원판(빨강 슬라임 포탈) — assets-src/slime-terrain-src.webp의 원형 바닥
 - 동쪽 끝(원래 포탈)은 초록 슬라임 초원
+- 서쪽 길 끝(x 146~254)에서 위(보랏빛 돌 = 스켈레톤 궁수)·아래(잿빛 돌 = 거대 스켈레톤)로 세로 흙길, 서쪽 끝(원래 포탈)은 스켈레톤
 - 남쪽 길(x 850~950) 끝 쪽에서 왼쪽·오른쪽으로 가로 흙길 → 왼쪽 어두운 돌 원판(칼 고블린), 오른쪽 붉은 원판(오크), 앞(원래 포탈)은 고블린
 그림 좌표 = 월드 좌표 - (0, 940). 포탈 그림 portal_g / portal_r(초록·빨강)도 여기서 만든다."""
 from PIL import Image, ImageDraw, ImageFilter
@@ -18,6 +19,9 @@ SOUTH_Y = 2820 - OY  # 남쪽 가로 갈림길 가운데 (그림 y)
 SCOL = (850, 950)  # 남쪽 세로 길 x 범위
 SPADS = {"w": (740, SOUTH_Y), "e": (1060, SOUTH_Y)}
 SOUTH_FILL = [(668, 1740, 850, 1992), (950, 1742, 1240, 1968)]  # 갈림길 자리의 나무·덤불을 풀로
+WCOL = (146, 254)  # 서쪽 갈림길 세로 길 x 범위 (스켈레톤: 동쪽 갈림길을 좌우로 옮긴 모양)
+WPADS = {"wn": (200, 1912 - OY), "ws": (200, 2286 - OY)}
+WEST_FILL = [(76, 876, 292, 1106), (0, 1214, 306, 1460)]  # 서쪽 갈래 자리의 덤불·나무를 풀로
 SRC_CIRCLE = (560, 208)  # 붉은 벽돌 원판 (원본 시트 좌표). 북쪽은 색을 빼서 회색 돌로
 SRC_R = 90
 
@@ -79,7 +83,20 @@ def main():
     vin = orig.crop((SCOL[0] + 20, sy0 - 40, SCOL[1] - 20, sy0 - 34))
     im.paste(vin, (SCOL[0] + 20, sy0))
     im.paste(vin, (SCOL[0] + 20, sy0 + 102))
+    # 3-3) 서쪽 갈림길 (스켈레톤): 동쪽과 같은 세로 흙길
+    for box in WEST_FILL:
+        grass_fill(im, box)
+    wny, wsy = WPADS["wn"][1], WPADS["ws"][1]
+    im.paste(col.crop((0, 0, sw, PATH_Y[0] - wny)), (WCOL[0], wny))
+    im.paste(col.crop((0, 0, sw, wsy - PATH_Y[1])), (WCOL[0], PATH_Y[1]))
+    im.paste(orig.crop((WCOL[0], PATH_Y[0] + 6, WCOL[1], PATH_Y[1] - 6)), (WCOL[0], PATH_Y[0] + 6))
+    winner = orig.crop((WCOL[0] + 8, PATH_Y[0] + 20, WCOL[1] - 8, PATH_Y[0] + 26))
+    im.paste(winner, (WCOL[0] + 8, PATH_Y[0]))
+    im.paste(winner, (WCOL[0] + 8, PATH_Y[1] - 6))
+    # 서쪽 길 아래 테두리에 걸쳐 있던 나무 윗부분: 같은 길의 깨끗한 아래 테두리(x 154~300)로 덮기
+    im.paste(orig.crop((154, PATH_Y[1] - 28, 300, PATH_Y[1])), (0, PATH_Y[1] - 28))
     PADS.update(SPADS)
+    PADS.update(WPADS)
     # 4) 원판
     sheet = Image.open(A("assets-src", "slime-terrain-src.webp")).convert("RGB")
     D = PAD_R * 2
@@ -93,6 +110,12 @@ def main():
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.62 + 6)), g_.point(lambda v: int(v * 0.68 + 12)), g_.point(lambda v: int(v * 0.6 + 6))])
         if k == "e":  # 진한 붉은 갈색 (오크)
             c = c.point(lambda v: int(v * 0.82))
+        if k == "wn":  # 어두운 보랏빛 돌 (스켈레톤 궁수)
+            g_ = c.convert("L")
+            c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.66 + 14)), g_.point(lambda v: int(v * 0.6 + 10)), g_.point(lambda v: int(v * 0.78 + 22))])
+        if k == "ws":  # 잿빛 뼈색 돌 (거대 스켈레톤)
+            g_ = c.convert("L")
+            c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.8 + 22)), g_.point(lambda v: int(v * 0.76 + 20)), g_.point(lambda v: int(v * 0.66 + 16))])
         if k == "n":  # 회색(살짝 푸른) 돌
             g_ = c.convert("L")
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.92 + 8)), g_.point(lambda v: int(v * 0.96 + 10)), g_.point(lambda v: min(255, int(v * 1.02 + 16)))])
@@ -149,6 +172,22 @@ def main():
                     if s_ < 0.55 or not (h < 0.05 or h > 0.93):  # 붉은 천만 (나무 틀은 그대로)
                         continue
                     r2, g2, b2 = colorsys.hsv_to_rgb((h + dh) % 1, s_ * (0.8 if z == "go" else 1), v * (0.72 if z == "go" else 1))
+                    px[xx, yy] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+            q.save(A("img", "ui_t_%s_%s.webp" % (part, z)), lossless=True)
+    # 스켈레톤 간판 (푸른 불꽃 → 궁수 던전 보라 · 거대 스켈레톤 던전 붉은 불꽃)
+    for z, th in (("ska", 0.78), ("skg", 0.02)):
+        for part in ("s", "l", "e"):
+            q = Image.open(A("img", "ui_t_%s_skel.webp" % part)).convert("RGBA")
+            px = q.load()
+            for yy in range(q.size[1]):
+                for xx in range(q.size[0]):
+                    r, g, b, a = px[xx, yy]
+                    if not a:
+                        continue
+                    h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                    if s_ < 0.3 or not (0.45 < h < 0.75):  # 푸른 불꽃·글자 테두리만
+                        continue
+                    r2, g2, b2 = colorsys.hsv_to_rgb(th, s_, v)
                     px[xx, yy] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
             q.save(A("img", "ui_t_%s_%s.webp" % (part, z)), lossless=True)
     print("ok")
