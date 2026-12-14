@@ -46,6 +46,14 @@ var loot = [],
 /* hitMob 맨 앞에서 부름. false면 이 공격은 무시 */
 function lootCanHit(m) {
   if (P.safe) return false; /* 안전지대 안에서는 몬스터를 때릴 수 없다 (날아가던 화살 등도) */
+  /* 보스는 내가 보스방 안에 있을 때만 (방 밖 통로·안전지대에서 보스는 나를 안 노리는데 나만 때리던 문제) */
+  if (MT[m.type] && MT[m.type].boss && !bossInRoom(m, P.x, P.y)) {
+    if (!lootCanHit.t || performance.now() - lootCanHit.t > 900) {
+      lootCanHit.t = performance.now();
+      fx.push({ x: P.x, y: P.y - 34, t: 1, s: "보스방 안에서만 공격할 수 있어요", c: "#ffb27a" });
+    }
+    return false;
+  }
   return true;
 }
 /* 피해를 가장 많이 준 사람 id (아이템 주인). 같으면 id가 작은 쪽 — 모든 화면에서 같은 답 */
