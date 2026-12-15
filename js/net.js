@@ -723,7 +723,7 @@ var NETH = {
     if (!m) {
       var t = MT[d.t];
       if (!t) return;
-      m = { type: d.t, nid: d.n, x: d.x, y: d.y, xp: t.xp, g: t.g, max: t.hp, ghost: 1 };
+      m = { type: d.t, nid: d.n, x: d.x, y: d.y, xp: t.xp, g: t.g, max: mobHpOf(d.t), ghost: 1 };
     }
     m.dmgBy = d.by;
     m.own = d.own;

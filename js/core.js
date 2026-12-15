@@ -48,6 +48,12 @@ function nzOut(v, b, B) {
 }
 /* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
 var MOB_DMG_MUL = 0.7;
+/* 사냥터 몬스터 체력 0.7배 (유저 요청 "사냥터 몹들 체력이 너무 많음"). 보스·보스 졸개(nor)는 그대로. MT 숫자는 원래 값 */
+var MOB_HP_MUL = 0.7;
+function mobHpOf(type) {
+  var t = MT[type];
+  return t.boss || t.nor ? t.hp : Math.max(1, Math.round(t.hp * MOB_HP_MUL));
+}
 /* 일반 몬스터가 알아채고 쫓아오는 거리(MT.ad) 배율 (유저 요청: 어그로 범위 줄이기). 보스(9999)는 그대로, 궁수는 활 쏘는 거리 때문에 최소 240 */
 var MOB_AGGRO_MUL = 0.65;
 /* 골렘 내려찍기 범위·색 (이끼 · 흑요석 · 푸른 균열) */
@@ -536,8 +542,8 @@ function spawn(type) {
     x: x,
     y: y,
     r: t.r,
-    hp: t.hp,
-    max: t.hp,
+    hp: mobHpOf(type),
+    max: mobHpOf(type),
     vx: 0,
     vy: 0,
     wt: 0,
