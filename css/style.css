@@ -3747,3 +3747,8 @@ canvas {
     display: none;
   }
 }
+
+/* 닫아 둔 지역 (ZONE_OFF) */
+.dr.doff .sign,
+.dr.doff .ent { filter: grayscale(1) brightness(.7); }
+.dr.doff .ent { cursor: not-allowed; }

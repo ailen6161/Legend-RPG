@@ -101,8 +101,11 @@ ITEMS = [
     ("z9-giant-src", "feet_giant", (1010, 646, 1267, 1004), "i"),
     ("z9-giant-src", "ring_giant", (1284, 568, 1532, 733), "i"),
     ("z9-giant-src", "neck_giant", (1284, 733, 1532, 1005), "i"),
+    ("z10-archerwp-src", "sword_wknight", (31, 66, 267, 304), "w:bl"),
+    ("z10-archerwp-src", "rod_lantern", (306, 25, 540, 301), "w:bl"),
+    ("z10-archerwp-src", "staff_shadow", (582, 60, 827, 303), "w:bl"),
 ]
-STRICT = ("z8-skel-src", "z9-giant-src")
+STRICT = ("z8-skel-src", "z9-giant-src", "z10-archerwp-src")
 GREEN = {"awl_jelly", "vest_jelly"}
 ICON = 40
 WLEN = 44

@@ -28,6 +28,8 @@ var SKA = { x: 3800, y: 3000 },
   SKG = { x: 4800, y: 3000 };
 /* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
 var MOB_DMG_MUL = 0.7;
+/* 일반 몬스터가 알아채고 쫓아오는 거리(MT.ad) 배율 (유저 요청: 어그로 범위 줄이기). 보스(9999)는 그대로, 궁수는 활 쏘는 거리 때문에 최소 240 */
+var MOB_AGGRO_MUL = 0.65;
 var solid = [];
 var walls = [];
 var fountain = { x: 900, y: 2100, r: 54 };
@@ -459,7 +461,7 @@ function spawn(type) {
     g: t.g,
     dmg: Math.round(t.dmg * MOB_DMG_MUL),
     sp: t.sp,
-    ad: t.ad,
+    ad: t.ad >= 9999 ? t.ad : Math.max(type === "archer" ? 240 : 0, Math.round(t.ad * MOB_AGGRO_MUL)),
     th: t.th,
     z: z,
     x: x,
@@ -836,10 +838,10 @@ var QUESTS = [
   { t: "끝없는 소탕 (반복)", n: 20, g: 40, x: 100 },
 ];
 var QB = [
-  { t: "숲의 불청객", n: 10, g: 80, x: 150 },
-  { t: "고블린 소탕전", n: 25, g: 200, x: 450 },
-  { t: "숲의 수호자", n: 40, g: 340, x: 800 },
-  { t: "끝없는 소탕 (반복)", n: 30, g: 250, x: 500 },
+  { t: "숲의 불청객", n: 10, g: 480, x: 2000 },
+  { t: "고블린 소탕전", n: 25, g: 1200, x: 5000 },
+  { t: "숲의 수호자", n: 40, g: 1920, x: 8000 },
+  { t: "끝없는 소탕 (반복)", n: 30, g: 1440, x: 6000 },
 ];
 var QE = [
   { t: "깨어난 파수꾼", n: 10, g: 1000, x: 2000 },
@@ -848,10 +850,47 @@ var QE = [
   { t: "끝없는 파괴 (반복)", n: 30, g: 3000, x: 5500 },
 ];
 var QC = [
-  { t: "잠들지 못한 병사들", n: 8, g: 150, x: 350 },
-  { t: "묘지 정화", n: 20, g: 400, x: 900 },
-  { t: "망자의 수호자", n: 35, g: 750, x: 1500 },
-  { t: "끝없는 정화 (반복)", n: 25, g: 550, x: 1000 },
+  { t: "잠들지 못한 병사들", n: 10, g: 1200, x: 5250 },
+  { t: "묘지 정화", n: 25, g: 3000, x: 13100 },
+  { t: "망자의 수호자", n: 40, g: 4800, x: 21000 },
+  { t: "끝없는 정화 (반복)", n: 30, g: 3600, x: 15750 },
+];
+/* 새 사냥터 퀘스트 (유저 요청: 지역마다 퀘스트). 보상 = 처치 수 × 몬스터 경험치 0.5 · 골드 0.8 */
+var QSB = [
+  { t: "푸른 불청객", n: 10, g: 110, x: 750 },
+  { t: "파랑 슬라임 소탕", n: 25, g: 280, x: 1900 },
+  { t: "푸른 초원 수호자", n: 40, g: 450, x: 3000 },
+  { t: "끝없는 소탕 (반복)", n: 30, g: 340, x: 2250 },
+];
+var QSR = [
+  { t: "붉은 불청객", n: 10, g: 340, x: 1350 },
+  { t: "빨강 슬라임 소탕", n: 25, g: 840, x: 3400 },
+  { t: "노을 초원 수호자", n: 40, g: 1340, x: 5400 },
+  { t: "끝없는 소탕 (반복)", n: 30, g: 1010, x: 4050 },
+];
+var QGK = [
+  { t: "칼잡이 정찰", n: 10, g: 680, x: 2900 },
+  { t: "칼 고블린 소탕전", n: 25, g: 1700, x: 7250 },
+  { t: "독 칼날 꺾기", n: 40, g: 2720, x: 11600 },
+  { t: "끝없는 소탕 (반복)", n: 30, g: 2040, x: 8700 },
+];
+var QGO = [
+  { t: "오크 척후 처치", n: 10, g: 920, x: 4000 },
+  { t: "오크 전쟁대 소탕", n: 25, g: 2300, x: 10000 },
+  { t: "전쟁 북을 멈춰라", n: 40, g: 3680, x: 16000 },
+  { t: "끝없는 소탕 (반복)", n: 30, g: 2760, x: 12000 },
+];
+var QSA = [
+  { t: "망령 궁수 처치", n: 10, g: 1520, x: 6750 },
+  { t: "화살비 멈추기", n: 25, g: 3800, x: 16900 },
+  { t: "망령 사냥꾼", n: 40, g: 6080, x: 27000 },
+  { t: "끝없는 정화 (반복)", n: 30, g: 4560, x: 20250 },
+];
+var QSG = [
+  { t: "거인의 발소리", n: 10, g: 1920, x: 8500 },
+  { t: "거대 스켈레톤 토벌", n: 25, g: 4800, x: 21250 },
+  { t: "거인의 무덤", n: 40, g: 7680, x: 34000 },
+  { t: "끝없는 토벌 (반복)", n: 30, g: 5760, x: 25500 },
 ];
 
 var RARC = { 1: "#6b5a45", 2: "#1f6fd1", 3: "#c46a00", 4: "#8a2be2", 5: "#c79a00" },
@@ -1091,13 +1130,12 @@ var ZI = {
   set:['skl','해골 기사 세트',{hp:450},{ak:0.08}],
   x:[['ring_skull','해골 반지',{ak:16,mr:26},'푸른 눈의 해골이 박힌 반지.'],['neck_bone','뼈 목걸이',{hl:31,mr:26},'작은 해골과 송곳니를 꿴 목걸이.']],
   m:[['bone_shard',0.45],['wraith_dust',0.12],['tomb_shard',0.3]], ch:{w:0.004,a:0.008,x:0.006}},
- /* 궁수 던전 검사·힐러·마법사 무기는 아직 그림이 없어 궁수·암살자 무기만 (확률을 2.5배로 해서 합계는 다른 사냥터와 같음, 다른 직업은 fitWeapon이 w_직업4로) */
  archer:{zn:'sa',r:4,at:50,vi:8,from:'스켈레톤 궁수',
-  w:{arc:['bow_wraith'],ass:['blade_spirit']},
+  w:{war:['sword_wknight','망령 기사 장검','차가운 영기가 서린 푸른 장검.'],arc:['bow_wraith'],hea:['rod_lantern','망령 등불 홀','푸른 혼불이 갇힌 등불을 매단 홀.'],ass:['blade_spirit'],mag:['staff_shadow','그림자 해골 지팡이','보랏빛 해골이 얹힌 뒤틀린 지팡이.']},
   a:[['hood_archer','',12],['cloak_wraith','',17],['feet_wraith','망령 장화',10,'푸른 혼불이 감도는 뼈 장식 장화.']],
   set:['wrt','망령 궁수 세트',{cr:0.06},{as:0.12}],
   x:[['ring_wraith','망령 반지',{ak:18,mr:28},'푸른 혼불 보석이 박힌 뼈 반지.'],['neck_fletch','화살깃 목걸이',{hl:34,mr:28},'망령 깃털을 늘어뜨린 목걸이.']],
-  m:[['arrowhead',0.45],['bowstring',0.15],['feather_wraith',0.01,'망령 깃털',3,900,'푸른 혼불에 휩싸인 깃털. 아주 드물어요.']], ch:{w:0.01,a:0.008,x:0.006}},
+  m:[['arrowhead',0.45],['bowstring',0.15],['feather_wraith',0.01,'망령 깃털',3,900,'푸른 혼불에 휩싸인 깃털. 아주 드물어요.']], ch:{w:0.004,a:0.008,x:0.006}},
  sgiant:{zn:'sg',r:5,at:56,vi:9,from:'거대 스켈레톤',
   w:{war:['axe_giant','거인 뼈 도끼','거인의 뼈를 깎아 만든 커다란 도끼.'],arc:['bow_spine','거인 척추 장궁','거인의 척추뼈를 휘어 만든 장궁.'],hea:['rod_gskull','거인 두개골 홀','뿔 달린 거인 두개골을 매단 홀.'],ass:['dagger_fang','거인 송곳니 단검','붉은 보석이 박힌 거인 송곳니 단검.'],mag:['staff_redeye','붉은 눈 해골 지팡이','붉은 눈이 빛나는 해골 지팡이.']},
   a:[['head_giant','거인 두개골 투구',13,'굽은 뿔이 달린 거인 두개골 투구.'],['body_giant','거인 갈비뼈 갑옷',19,'거인의 갈비뼈로 짠 가시 갑옷.'],['feet_giant','거인 뼈 장화',11,'가시 뼈를 덧댄 무거운 장화.']],
@@ -1577,15 +1615,33 @@ function sellItem(id, all) {
 }
 var QD = {
   a: { list: QUESTS, mon: ["slime"], lbl: "초원의 슬라임", title: "촌장 퀘스트" },
+  sb: { list: QSB, mon: ["bslime"], lbl: "푸른 초원의 파랑 슬라임", title: "순찰대원 퀘스트" },
+  sr: { list: QSR, mon: ["rslime"], lbl: "노을 초원의 빨강 슬라임", title: "순찰대장 퀘스트" },
   b: { list: QB, mon: ["goblin"], lbl: "숲의 고블린", title: "토벌대장 퀘스트" },
-  c: { list: QC, mon: ["skel", "archer"], lbl: "던전의 스켈레톤(병사·궁수)", title: "묘지기 퀘스트" },
+  gk: { list: QGK, mon: ["gknife"], lbl: "숲의 칼 고블린", title: "정찰병 퀘스트" },
+  go: { list: QGO, mon: ["orc"], lbl: "숲의 오크", title: "전쟁 대장 퀘스트" },
+  c: { list: QC, mon: ["skel"], lbl: "던전의 스켈레톤 병사", title: "묘지기 퀘스트" },
+  sa: { list: QSA, mon: ["archer"], lbl: "던전의 스켈레톤 궁수", title: "사냥꾼 퀘스트" },
+  sg: { list: QSG, mon: ["sgiant"], lbl: "던전의 거대 스켈레톤", title: "퇴마사 퀘스트" },
   d: { list: QE, mon: ["golem1", "golem2"], lbl: "유적의 골렘", title: "유적 관리인 퀘스트" },
 };
+/* 저장 칸: 예전 네 곳은 qi/qk·bi/bk·ci/ck·di/dk, 새 곳은 <키>i/<키>k */
 var QPK = { a: ["qi", "qk"], b: ["bi", "bk"], c: ["ci", "ck"], d: ["di", "dk"] };
+Object.keys(QD).forEach(function (k) {
+  if (!QPK[k]) QPK[k] = [k + "i", k + "k"];
+  P[QPK[k][0]] = P[QPK[k][0]] | 0;
+  P[QPK[k][1]] = P[QPK[k][1]] | 0;
+});
 var NPCS = [
   { k: "a", x: 150, y: 310, pre: "gorman", name: "촌장 고르만", lbl: "촌장과 대화 (E)" },
+  { k: "sb", x: SLB.x + 150, y: SLB.y + 310, pre: "gorman", name: "순찰대원 하린", lbl: "순찰대원 하린과 대화 (E)", tint: "hue-rotate(190deg)" },
+  { k: "sr", x: SLR.x + 150, y: SLR.y + 310, pre: "gorman", name: "순찰대장 도윤", lbl: "순찰대장 도윤과 대화 (E)", tint: "hue-rotate(-35deg) saturate(1.3)" },
   { k: "b", x: 1980, y: 310, pre: "brak", name: "토벌대장 브락", lbl: "토벌대장 브락과 대화 (E)" },
+  { k: "gk", x: GKB.x + 188, y: GKB.y + 310, pre: "brak", name: "정찰병 카일", lbl: "정찰병 카일과 대화 (E)", tint: "hue-rotate(240deg)" },
+  { k: "go", x: GOB.x + 188, y: GOB.y + 310, pre: "brak", name: "전쟁 대장 그롬", lbl: "전쟁 대장 그롬과 대화 (E)", tint: "hue-rotate(-30deg) saturate(1.4)" },
   { k: "c", x: 2972, y: 310, pre: "ethan", name: "묘지기 에단", lbl: "묘지기 에단과 대화 (E)" },
+  { k: "sa", x: SKA.x + 188, y: SKA.y + 310, pre: "ethan", name: "사냥꾼 리안", lbl: "사냥꾼 리안과 대화 (E)", tint: "hue-rotate(70deg)" },
+  { k: "sg", x: SKG.x + 188, y: SKG.y + 310, pre: "ethan", name: "퇴마사 세라", lbl: "퇴마사 세라와 대화 (E)", tint: "hue-rotate(160deg) saturate(1.2)" },
   {
     k: "d",
     x: 3960,
@@ -1596,13 +1652,19 @@ var NPCS = [
     tint: "hue-rotate(150deg) saturate(.8)",
   },
 ];
+function qNpcName(k) {
+  var n = NPCS.filter(function (q) {
+    return q.k === k;
+  })[0];
+  return n ? n.name : "";
+}
 var qctx = "a",
   npcLbl = "";
 function qIdx(k) {
-  return P[QPK[k][0]];
+  return P[QPK[k][0]] | 0;
 }
 function qKills(k) {
-  return P[QPK[k][1]];
+  return P[QPK[k][1]] | 0;
 }
 function questKill(type) {
   Object.keys(QD).forEach(function (k) {
@@ -1765,14 +1827,11 @@ function applySave(sv) {
   P.lv = sv.lv || 1;
   P.xp = sv.xp | 0;
   P.wp = sv.wp | 0;
-  P.qi = Math.min(sv.qi | 0, 3);
-  P.qk = sv.qk | 0;
-  P.bi = Math.min(sv.bi | 0, 3);
-  P.bk = sv.bk | 0;
-  P.ci = Math.min(sv.ci | 0, 3);
-  P.ck = sv.ck | 0;
-  P.di = Math.min(sv.di | 0, 3);
-  P.dk = sv.dk | 0;
+  Object.keys(QPK).forEach(function (k) {
+    var p = QPK[k];
+    P[p[0]] = Math.min(sv[p[0]] | 0, QD[k].list.length - 1);
+    P[p[1]] = sv[p[1]] | 0;
+  });
   loadInv(sv);
   loadStats(sv);
   recalc();
@@ -1780,19 +1839,11 @@ function applySave(sv) {
   P.mp = P.mm;
 }
 function snapSave() {
-  return JSON.stringify({
+  var o = {
     gold: P.gold,
     lv: P.lv,
     xp: P.xp,
     wp: P.wp,
-    qi: P.qi,
-    qk: P.qk,
-    bi: P.bi,
-    bk: P.bk,
-    ci: P.ci,
-    ck: P.ck,
-    di: P.di,
-    dk: P.dk,
     inv: P.inv,
     eq: P.eq,
     eqW: P.eqW,
@@ -1801,7 +1852,12 @@ function snapSave() {
     mig: 1,
     st: P.st,
     peq: P.peq,
+  };
+  Object.keys(QPK).forEach(function (k) {
+    o[QPK[k][0]] = P[QPK[k][0]] | 0;
+    o[QPK[k][1]] = P[QPK[k][1]] | 0;
   });
+  return JSON.stringify(o);
 }
 function rectHit(x, y, r, b) {
   return x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h;
@@ -1875,6 +1931,7 @@ function hitMob(m, dmg, kb) {
     if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
     m.hp -= dmg;
     lootOnHit(m, dmg);
+    m.prov = 6; /* 맞으면 6초 동안은 어그로 거리 밖에서도 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
   }
   m.flash = 0.12;
   fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
@@ -2691,7 +2748,8 @@ function update(dt) {
         netAreaHurt(m.x, m.y + 10, sr, sr * 0.55, m.dmg, g2 ? 3 : 2);
       }
     }
-    if (pin && d < m.ad) {
+    if (m.prov > 0) m.prov -= dt;
+    if (pin && (d < m.ad || (m.prov > 0 && d < 600))) {
       m.ch = true;
       if (rg) {
         if (d < 140) {
@@ -2814,24 +2872,26 @@ function update(dt) {
       $("bbt").textContent = Math.ceil(Math.max(0, bm.hp)) + " / " + bm.max;
     } else if (bb.style.display !== "none") bb.style.display = "none";
   })();
-  var zk =
-      P.y >= 900 && /^(b|gk|go)$/.test(zoneOf(P.x, P.y).id)
-        ? "b"
-        : P.y >= 900 && /^(sa|sg)$/.test(zoneOf(P.x, P.y).id)
-          ? "c"
-        : P.y >= 900 && zoneOf(P.x, P.y).id === "l"
-          ? "d"
-        : P.y >= 900 && zoneOf(P.x, P.y).id !== "c"
+  var zid = zoneOf(P.x, P.y).id;
+  if (ZONE_OFF[zid] && !DEV_OK) {
+    teleport(900, 2300, "마을 광장");
+    zid = "h";
+  }
+  var zk = /^(sb|sr|gk|go|sa|sg)$/.test(zid)
+      ? zid
+      : P.y >= 900 && zid === "l"
+        ? "d"
+        : P.y >= 900 && zid !== "c"
           ? "a"
           : P.y >= 900
             ? "c"
-          : P.x >= 3776
-            ? "d"
-            : P.x >= 2784
-              ? "c"
-              : P.x >= 1792
-                ? "b"
-                : "a",
+            : P.x >= 3776
+              ? "d"
+              : P.x >= 2784
+                ? "c"
+                : P.x >= 1792
+                  ? "b"
+                  : "a",
     zq = QD[zk].list[qIdx(zk)];
   document.getElementById("qt").textContent = "퀘스트 " + Math.min(qKills(zk), zq.n) + "/" + zq.n;
   nearNpc = false;
@@ -3099,7 +3159,7 @@ window.addEventListener("keydown", function (e) {
     return;
   }
   if (e.code === "KeyE" && nearPortal) {
-    teleport(nearPortal.to[0], nearPortal.to[1], nearPortal.to[2]);
+    usePortal(nearPortal);
     return;
   }
   var dg = /^(Digit|Numpad)([1-3])$/.exec(e.code);
@@ -3385,7 +3445,7 @@ function drawTown(cx, cy, vw, vh, z) {
     for (var tx = x0; tx < x1; tx++) g.drawImage(IMG[gtile(tx, ty)], tx * 32, ty * 32);
   if (SL_TINT[z.id]) {
     g.fillStyle = SL_TINT[z.id];
-    g.fillRect(Math.max(cx, z.x), Math.max(cy, z.y), Math.min(vw, 928), Math.min(vh, z.h));
+    g.fillRect(z.x, z.y, z.w, z.h);
   }
   if (z.id === "a" && cx + vw > 874 && IMG.sk_floor && IMG.sk_floor.complete) g.drawImage(IMG.sk_floor, 874, 0);
 }
@@ -3939,6 +3999,9 @@ function drawMob(m) {
 // prettier-ignore
 var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"초록 슬라임 초원으로","t":"초록 슬라임 초원","lv":"Lv.1~20","c":"g","to":[100,400,"초록 슬라임 초원"]},{"x":900,"y":1030,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","lv":"Lv.61~80","c":"g","to":[1904,420,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","lv":"Lv.121~140","to":[2896,420,"스켈레톤 던전"]},{"x":721,"y":2483,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[816,2493,"마을 광장"]}];
 /* 슬라임 초원 갈림길 포탈 (위 파랑 · 아래 빨강) + 두 초원의 귀환 포탈 */
+PORTALS.forEach(function (p) {
+  if (p.t === "골렘 유적") p.off = 1;
+});
 PORTALS.push(
   { x: 1640, y: 1906, l: "파랑 슬라임 초원으로", t: "파랑 슬라임 초원", lv: "Lv.21~40", c: "b", to: [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"] },
   { x: 1640, y: 2280, l: "빨강 슬라임 초원으로", t: "빨강 슬라임 초원", lv: "Lv.41~60", c: "r", to: [SLR.x + 100, SLR.y + 400, "빨강 슬라임 초원"] },
@@ -3974,14 +4037,23 @@ function drawExtras() {
   });
   PORTALS.forEach(function (p) {
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
-    glow(p.x, p.y, 46, PT_GLOW[p.c] || "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
+    if (!p.off) glow(p.x, p.y, 46, PT_GLOW[p.c] || "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
     var im = IMG[p.c ? "portal_" + p.c : "portal"] || IMG.portal;
+    if (p.off) {
+      g.save();
+      g.globalAlpha = 0.35;
+      if ("filter" in g) g.filter = "grayscale(1)";
+    }
     if (im && im.complete) {
       var sc = 0.64 + 0.03 * Math.sin(t / 260);
       g.save();
       g.translate(p.x, p.y);
       g.rotate(t / 1100);
       g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
+      g.restore();
+    }
+    if (p.off) {
+      if ("filter" in g) g.filter = "none";
       g.restore();
     }
     g.font = "11px DungGeunMo, sans-serif";
@@ -3991,7 +4063,12 @@ function drawExtras() {
     g.strokeText(p.t || "귀환", p.x, p.y - 38);
     g.fillStyle = "#fff";
     g.fillText(p.t || "귀환", p.x, p.y - 38);
-    if (p.lv) {
+    if (p.off) {
+      g.font = "10px DungGeunMo, sans-serif";
+      g.strokeText("닫힘 (준비 중)", p.x, p.y - 26);
+      g.fillStyle = "#ff9a7a";
+      g.fillText("닫힘 (준비 중)", p.x, p.y - 26);
+    } else if (p.lv) {
       g.font = "10px DungGeunMo, sans-serif";
       g.strokeText("권장 " + p.lv, p.x, p.y - 26);
       g.fillStyle = P.lv < parseInt(p.lv.slice(3), 10) ? "#ff9a7a" : "#ffe9a8";
@@ -4056,7 +4133,7 @@ function drawZone(z, cx, cy, vw, vh) {
   if (z.id === "b" && cy + vh > 800) drawGBFloor(cx, cy, vw, vh);
   if (GB_TINT[z.id] || SK_TINT[z.id]) {
     g.fillStyle = GB_TINT[z.id] || SK_TINT[z.id];
-    g.fillRect(Math.max(cx, z.x), Math.max(cy, z.y), Math.min(vw, z.w), Math.min(vh, z.h));
+    g.fillRect(z.x, z.y, z.w, z.h);
   }
 }
 var ZDEST = [
@@ -4072,9 +4149,15 @@ var ZDEST = [
   { n: "골렘 유적", r: "Lv.40~49", lv: 40, x: 3896, y: 420 },
   { n: "용암 지대", r: "Lv.55~", lv: 55, x: 2528, y: 3880 },
 ];
+/* 닫아 둔 지역 (유저 요청: "골렘이랑 용암지대 폐쇄해줘 우선"). 여행 안내인·광장 북쪽 포탈이 막히고, 들어가 있으면 광장으로 돌려보냄(개발자 모드 제외) */
+var ZONE_OFF = { d: 1, l: 1 };
+ZDEST.forEach(function (d) {
+  if (/골렘 유적|용암 지대/.test(d.n)) d.off = 1;
+});
+QD.d.off = 1;
 var travel = document.getElementById("travel");
 var ZT = ["sl", "slb", "slr", "gob", "gk", "go", "skel", "ska", "skg", "gol", "lava"],
-  ZQ = ["a", "", "", "b", "", "", "", "", "", "d", ""] /* 그 지역 퀘스트 (LORE에 진행 중 퀘스트 붙임) */,
+  ZQ = ["a", "sb", "sr", "b", "gk", "go", "c", "sa", "sg", "d", ""] /* 그 지역 퀘스트 (LORE에 진행 중 퀘스트 붙임) */,
   LORE = [
     "끝이 없는 초원. 말랑한 초록 슬라임이 모여 사는 초보자 사냥터예요. 동쪽 통로 끝 둥지에는 킹 슬라임이 있어요.",
     "푸른 저녁빛이 내린 초원. 초록 슬라임보다 훨씬 단단한 파랑 슬라임이 살아요. 광장 동쪽 갈림길 위쪽 포탈로 가요.",
@@ -4097,13 +4180,14 @@ function renderTravel() {
     h +=
       '<div class="dr' +
       (t === "lava" ? " dlava" : "") +
+      (d.off ? " doff" : "") +
       '"><div class="dl"><div class="sign t-' +
       t +
       '"></div><div class="dm"><span>' +
       (t === "lava" ? '<b class="dimt">세 번째 차원</b> · ' : "") +
       "권장 " +
       d.r +
-      (P.lv < d.lv ? ' · <b class="dng">위험!</b>' : "") +
+      (d.off ? ' · <b class="dng">닫힘 (준비 중)</b>' : P.lv < d.lv ? ' · <b class="dng">위험!</b>' : "") +
       '</span><button class="lore t-' +
       t +
       '" data-l="' +
@@ -4124,6 +4208,13 @@ function toggleTravel() {
   travel.style.display = travel.style.display === "block" ? "none" : "block";
   renderTravel();
 }
+function usePortal(p) {
+  if (p.off && !DEV_OK) {
+    fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: p.t + "은(는) 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
+    return;
+  }
+  teleport(p.to[0], p.to[1], p.to[2]);
+}
 function teleport(x, y, n) {
   P.x = x;
   P.y = y;
@@ -4142,6 +4233,10 @@ document.getElementById("tbody").addEventListener("click", function (e) {
     dd;
   if (i !== null) {
     var d = ZDEST[+i];
+    if (d.off) {
+      fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: d.n + "은(는) 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
+      return;
+    }
     teleport(d.x, d.y, d.n);
     travel.style.display = "none";
     return;
@@ -4158,7 +4253,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
       "/" +
       qq.n +
       ") · 야영지의 " +
-      (k === "a" ? "촌장" : k === "b" ? "토벌대장" : "유적 관리인 로웬") +
+      qNpcName(k) +
       "에게 받아요.";
     dd.classList.toggle("on");
     return;
@@ -4178,7 +4273,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
         "/" +
         lq.n +
         ") · 야영지의 " +
-        (lk === "a" ? "촌장" : lk === "b" ? "토벌대장" : "유적 관리인 로웬") +
+        qNpcName(lk) +
         "에게 받아요.";
     }
     dd.textContent = lt;
@@ -4186,7 +4281,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
   }
 });
 document.getElementById("ptbtn").addEventListener("click", function () {
-  if (nearPortal) teleport(nearPortal.to[0], nearPortal.to[1], nearPortal.to[2]);
+  if (nearPortal) usePortal(nearPortal);
 });
 var quest = document.getElementById("quest");
 function renderQuest() {
