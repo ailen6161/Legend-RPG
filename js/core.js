@@ -59,9 +59,16 @@ var MOB_DMG_MUL = 0.7,
    초록 슬라임·보스는 그대로, 나머지 사냥터 몬스터와 보스 졸개(skmin·gbmin)는 0.7배. MT 숫자는 원래 값 */
 var MOB_HP_MUL = 0.7,
   MOB_HP_KEEP = { slime: 2 }; /* 값 = 원래 체력에 곱할 배율 (초록 슬라임: 유저 "초록 슬라임도 2배") */
+/* 사냥터 몬스터 레벨 곡선 (유저 "전체로 올려 버리니 레벨대별 밸런스가 안 맞음, 완만하게 증가하게"): [실제 체력, 실제 공격력].
+   이 표에 있는 종류는 위 배율들(MOB_HP_MUL·FIELD·TYPE_MUL·KEEP·MOB_DMG_MUL)을 안 쓰고 이 값을 그대로 씀. 보스·졸개는 예전 방식.
+   만든 법: 그 레벨 · 그 사냥터 장비 +0 풀세트 5직업 실측 DPS와 (체력 × 방어 효과)를 레벨에 매끈한 곡선으로 맞추고,
+   처치 시간 = 2초(Lv.1) → 40초(Lv.341) (2 + 38 × ((Lv-1)/340)^0.7), 한 대 = 실효 체력의 7% → 11% (레벨에 따라 고르게) */
+// prettier-ignore
+var MOB_BAL = {slime:[70,6],bslime:[470,19],rslime:[1040,39],goblin:[1750,64],gknife:[2610,94],orc:[3610,131],skel:[4740,174],archer:[5980,223],sgiant:[7350,278],golem1:[8830,339],golem2:[10420,407],golem3:[12110,481],lslime:[13910,563],lhound:[15820,651],lbeast:[17820,747],lgolem:[19920,850],lgarg:[22120,961],lreaper:[24420,1079]};
 function mobHpOf(type) {
   var t = MT[type];
   if (t.boss) return t.hp;
+  if (MOB_BAL[type]) return MOB_BAL[type][0];
   if (MOB_HP_KEEP[type]) return Math.round(t.hp * MOB_HP_KEEP[type]);
   /* 사냥터 일반 몬스터는 ×0.85 더 (유저 요청 "체력도 0.85배", 보스 졸개 nor은 제외) */
   return Math.max(1, Math.round(t.hp * MOB_HP_MUL * (t.nor ? 1 : MOB_FIELD_HP) * (MOB_TYPE_MUL[type] || 1)));
@@ -550,7 +557,9 @@ function spawn(type) {
     lv: t.lv,
     xp: t.xp,
     g: t.g,
-    dmg: Math.round(t.dmg * MOB_DMG_MUL * (t.boss || t.nor ? 1 : MOB_FIELD_DMG) * (MOB_TYPE_MUL[type] || 1)),
+    dmg: MOB_BAL[type]
+      ? MOB_BAL[type][1]
+      : Math.round(t.dmg * MOB_DMG_MUL * (t.boss || t.nor ? 1 : MOB_FIELD_DMG) * (MOB_TYPE_MUL[type] || 1)),
     sp: t.sp,
     ad: t.ad >= 9999 ? t.ad : Math.max(type === "archer" ? 240 : 0, Math.round(t.ad * MOB_AGGRO_MUL)),
     th: t.th,
