@@ -22,6 +22,9 @@ SOUTH_FILL = [(668, 1740, 850, 1992), (950, 1742, 1240, 1968)]  # 갈림길 자�
 WCOL = (146, 254)  # 서쪽 갈림길 세로 길 x 범위 (스켈레톤: 동쪽 갈림길을 좌우로 옮긴 모양)
 WPADS = {"wn": (200, 1912 - OY), "ws": (200, 2286 - OY)}
 WEST_FILL = [(76, 876, 292, 1106), (0, 1214, 306, 1460)]  # 서쪽 갈래 자리의 덤불·나무를 풀로
+NORTH_Y = 1014 - OY  # 북쪽 가로 갈림길 가운데 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
+NPADS = {"nw": (740, NORTH_Y), "ne": (1060, NORTH_Y)}
+NORTH_FILL = [(640, 0, 850, 128), (950, 0, 1150, 210)]  # 북쪽 갈래 자리의 덤불·나무·기둥을 풀로
 SRC_CIRCLE = (560, 208)  # 붉은 벽돌 원판 (원본 시트 좌표). 북쪽은 색을 빼서 회색 돌로
 SRC_R = 90
 
@@ -95,8 +98,26 @@ def main():
     im.paste(winner, (WCOL[0] + 8, PATH_Y[1] - 6))
     # 서쪽 길 아래 테두리에 걸쳐 있던 나무 윗부분: 같은 길의 깨끗한 아래 테두리(x 154~300)로 덮기
     im.paste(orig.crop((154, PATH_Y[1] - 28, 300, PATH_Y[1])), (0, PATH_Y[1] - 28))
+    # 3-4) 북쪽 갈림길 (골렘 유적): 남쪽과 같은 가로 흙길이 세로 길(x 850~950) 꼭대기를 가로지름
+    for box in NORTH_FILL:
+        grass_fill(im, box)
+    ny0 = NORTH_Y - 54
+    im.paste(row.crop((0, 0, NPADS["ne"][0] - NPADS["nw"][0], 108)), (NPADS["nw"][0], ny0))
+    im.paste(orig.crop((SCOL[0] + 4, ny0 + 6, SCOL[1] - 4, ny0 + 102)), (SCOL[0] + 4, ny0 + 6))
+    vin = orig.crop((SCOL[0] + 20, ny0 + 40, SCOL[1] - 20, ny0 + 46))
+    im.paste(vin, (SCOL[0] + 20, ny0 + 102))
+    # 바로 아래 꺾인 길(x 730~850, y 130~)과 붙는 곳: 두 테두리를 길 안쪽 흙으로 덮어 한 길로
+    dirt = orig.crop((744, 150, 846, 156))
+    for yy in range(ny0 + 96, 138, 6):
+        im.paste(dirt, (744, yy))
+        im.paste(dirt.crop((0, 0, 100, 6)), (846, yy))
+    for yy in range(108, 172, 6):  # 왼쪽 나무 기둥(갈림길 자리) 지우기
+        im.paste(dirt.crop((0, 0, 40, 6)), (812, yy))
+    for yy in range(108, 142, 6):  # 오른쪽 기둥 조각 (세로 길 오른쪽 테두리 안쪽)
+        im.paste(dirt.crop((0, 0, 32, 6)), (914, yy))
     PADS.update(SPADS)
     PADS.update(WPADS)
+    PADS.update(NPADS)
     # 4) 원판
     sheet = Image.open(A("assets-src", "slime-terrain-src.webp")).convert("RGB")
     D = PAD_R * 2
@@ -116,6 +137,12 @@ def main():
         if k == "ws":  # 잿빛 뼈색 돌 (거대 스켈레톤)
             g_ = c.convert("L")
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.8 + 22)), g_.point(lambda v: int(v * 0.76 + 20)), g_.point(lambda v: int(v * 0.66 + 16))])
+        if k == "nw":  # 검은 흑요석 (보랏빛)
+            g_ = c.convert("L")
+            c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.5 + 10)), g_.point(lambda v: int(v * 0.42 + 6)), g_.point(lambda v: int(v * 0.62 + 18))])
+        if k == "ne":  # 푸른 돌
+            g_ = c.convert("L")
+            c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.6 + 10)), g_.point(lambda v: int(v * 0.72 + 16)), g_.point(lambda v: min(255, int(v * 0.98 + 34)))])
         if k == "n":  # 회색(살짝 푸른) 돌
             g_ = c.convert("L")
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.92 + 8)), g_.point(lambda v: int(v * 0.96 + 10)), g_.point(lambda v: min(255, int(v * 1.02 + 16)))])
@@ -186,6 +213,22 @@ def main():
                         continue
                     h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
                     if s_ < 0.3 or not (0.45 < h < 0.75):  # 푸른 불꽃·글자 테두리만
+                        continue
+                    r2, g2, b2 = colorsys.hsv_to_rgb(th, s_, v)
+                    px[xx, yy] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
+            q.save(A("img", "ui_t_%s_%s.webp" % (part, z)), lossless=True)
+    # 골렘 간판 (붉은 눈·청록 수정 → 흑요석 보라 · 푸른 균열 파랑)
+    for z, th in (("gola", 0.78), ("goln", 0.62)):
+        for part in ("s", "l", "e"):
+            q = Image.open(A("img", "ui_t_%s_gol.webp" % part)).convert("RGBA")
+            px = q.load()
+            for yy in range(q.size[1]):
+                for xx in range(q.size[0]):
+                    r, g, b, a = px[xx, yy]
+                    if not a:
+                        continue
+                    h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                    if s_ < 0.35 or not (h < 0.12 or h > 0.93 or 0.42 < h < 0.56):  # 눈(빨강·주황)과 수정(청록)만
                         continue
                     r2, g2, b2 = colorsys.hsv_to_rgb(th, s_, v)
                     px[xx, yy] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
