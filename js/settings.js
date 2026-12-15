@@ -69,7 +69,13 @@ $("setbody").addEventListener("click", function (e) {
     playStory();
   } else if (t.id === "o_wipe") {
     var acc = typeof ACCT !== "undefined" && ACCT.user && !ACCT.off;
-    if (!confirm("정말 저장 데이터를 모두 지울까요? 되돌릴 수 없어요." + (acc ? "\n(학번 계정에 저장된 기록도 처음으로 돌아가요)" : ""))) return;
+    if (
+      !confirm(
+        "정말 저장 데이터를 모두 지울까요? 되돌릴 수 없어요." +
+          (acc ? "\n(학번 계정에 저장된 기록도 처음으로 돌아가요)" : ""),
+      )
+    )
+      return;
     started = false;
     try {
       localStorage.removeItem(SK);

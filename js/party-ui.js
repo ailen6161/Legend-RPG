@@ -44,19 +44,42 @@ function ptRender() {
   });
   if (ptSel && ids.indexOf(ptSel) < 0) ptSel = null;
   var h = "";
-  if (!NET.online) h = '<div class="ptempty">서버에 연결되지 않았어요<br><small>멀티 서버가 붙으면 접속 중인 플레이어가 여기에 떠요</small></div>';
-  else if (!ids.length) h = '<div class="ptempty">' + (q ? "검색 결과가 없어요" : "접속 중인 플레이어가 없어요") + "</div>";
+  if (!NET.online)
+    h =
+      '<div class="ptempty">서버에 연결되지 않았어요<br><small>멀티 서버가 붙으면 접속 중인 플레이어가 여기에 떠요</small></div>';
+  else if (!ids.length)
+    h = '<div class="ptempty">' + (q ? "검색 결과가 없어요" : "접속 중인 플레이어가 없어요") + "</div>";
   ids.forEach(function (id) {
     var p = NET.players[id],
-      tag = inMyParty(id) ? "<em>파티원</em>" : ptPending[id] && now - ptPending[id] < 20000 ? "<em>초대 중…</em>" : "";
+      tag = inMyParty(id)
+        ? "<em>파티원</em>"
+        : ptPending[id] && now - ptPending[id] < 20000
+          ? "<em>초대 중…</em>"
+          : "";
     h +=
-      '<button class="ptp' + (id === ptSel ? " on" : "") + (inMyParty(id) ? " in" : "") + '" data-id="' + ptEsc(id) + '">' +
-      "<b>" + ptEsc(p.name) + "</b><small>Lv." + (p.lv || 1) + "</small>" + tag + "</button>";
+      '<button class="ptp' +
+      (id === ptSel ? " on" : "") +
+      (inMyParty(id) ? " in" : "") +
+      '" data-id="' +
+      ptEsc(id) +
+      '">' +
+      "<b>" +
+      ptEsc(p.name) +
+      "</b><small>Lv." +
+      (p.lv || 1) +
+      "</small>" +
+      tag +
+      "</button>";
   });
   $("ptlist").innerHTML = h;
   var m = "";
   PARTY.members.forEach(function (id) {
-    m += '<div class="ptm">' + (id === PARTY.leader ? '<i title="파티장">★</i>' : "<i></i>") + ptEsc(ptName(id)) + (id === MY_ID ? " <small>(나)</small>" : "") + "</div>";
+    m +=
+      '<div class="ptm">' +
+      (id === PARTY.leader ? '<i title="파티장">★</i>' : "<i></i>") +
+      ptEsc(ptName(id)) +
+      (id === MY_ID ? " <small>(나)</small>" : "") +
+      "</div>";
   });
   for (var i = PARTY.members.length; i < PARTY_MAX; i++) m += '<div class="ptm empty">빈 자리</div>';
   $("ptmem").innerHTML = m;
@@ -71,7 +94,8 @@ function ptCanInvite(id) {
   if (inMyParty(id)) return { ok: false, why: "이미 파티원이에요" };
   if (PARTY.leader !== MY_ID) return { ok: false, why: "파티장만 초대할 수 있어요" };
   if (PARTY.members.length >= PARTY_MAX) return { ok: false, why: "파티가 꽉 찼어요" };
-  if (ptPending[id] && performance.now() - ptPending[id] < 20000) return { ok: false, why: "이미 초대했어요" };
+  if (ptPending[id] && performance.now() - ptPending[id] < 20000)
+    return { ok: false, why: "이미 초대했어요" };
   return { ok: true };
 }
 function toggleParty(on) {

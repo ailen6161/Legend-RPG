@@ -250,7 +250,10 @@ function lkAI(m, dt, pin, d, dx, dy) {
       shk = Math.max(shk, 9);
       bHitAll(
         function (x, y) {
-          return inEll(x, y + 12, m.x, m.y + 8, R2 * 0.95, R2 * 0.55 * 0.95) && !inEll(x, y + 12, m.x, m.y + 8, R1 * 1.05, R1 * 0.55 * 1.05);
+          return (
+            inEll(x, y + 12, m.x, m.y + 8, R2 * 0.95, R2 * 0.55 * 0.95) &&
+            !inEll(x, y + 12, m.x, m.y + 8, R1 * 1.05, R1 * 0.55 * 1.05)
+          );
         },
         Math.round(m.dmg * 1.2),
       );

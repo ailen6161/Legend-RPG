@@ -71,7 +71,8 @@ function acctLogin(isNew) {
     var e = r.error,
       msg = e ? (e.message || "") + " " + (e.code || "") : "";
     if (e) {
-      if (/already|registered|exists/i.test(msg)) tmsg("이미 가입된 학번이에요. [로그인]을 눌러 주세요.", true);
+      if (/already|registered|exists/i.test(msg))
+        tmsg("이미 가입된 학번이에요. [로그인]을 눌러 주세요.", true);
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
         tmsg("학번이나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
       else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
@@ -89,7 +90,8 @@ function acctLogin(isNew) {
 }
 function acctLogout() {
   if (started) return;
-  if (!confirm("로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요.")) return;
+  if (!confirm("로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요."))
+    return;
   sbClient().auth.signOut();
   try {
     localStorage.removeItem(SK);
@@ -118,7 +120,7 @@ async function acctBeforeStart() {
     return true;
   }
   var c = sbClient(),
-    uid = ACCT.email, /* 기록은 메일 주소 기준 */
+    uid = ACCT.email /* 기록은 메일 주소 기준 */,
     local = ls(SK),
     owner = ls(ACCT_OWNER) || "";
   tmsg("서버에서 기록을 불러오는 중…");
@@ -136,14 +138,29 @@ async function acctBeforeStart() {
   if (row) {
     var sj = JSON.stringify(row.data),
       llv = lvOf(local);
-    if (local && llv > (row.lv | 0) && !confirm(
-      "이 기기에 더 높은 기록(Lv." + llv + ")이 있어요.\n" +
-      "[확인] 서버 기록(Lv." + (row.lv | 0) + ")으로 시작\n[취소] 이 기기 기록을 내 계정에 올리기")) {
+    if (
+      local &&
+      llv > (row.lv | 0) &&
+      !confirm(
+        "이 기기에 더 높은 기록(Lv." +
+          llv +
+          ")이 있어요.\n" +
+          "[확인] 서버 기록(Lv." +
+          (row.lv | 0) +
+          ")으로 시작\n[취소] 이 기기 기록을 내 계정에 올리기",
+      )
+    ) {
       /* 이 기기 기록 유지 → 시작 후 서버에 올림 */
     } else ls(SK, sj);
     if (row.nick) ls(NK, row.nick);
   } else if (local) {
-    if (!confirm("이 기기의 기록(Lv." + lvOf(local) + ")을 내 학교 계정으로 가져갈까요?\n[취소]를 누르면 새로 시작해요.")) {
+    if (
+      !confirm(
+        "이 기기의 기록(Lv." +
+          lvOf(local) +
+          ")을 내 학교 계정으로 가져갈까요?\n[취소]를 누르면 새로 시작해요.",
+      )
+    ) {
       localStorage.removeItem(SK);
       localStorage.removeItem(NK);
     }
@@ -168,10 +185,13 @@ function acctPush(force) {
     ACCT.pend = true;
     /* 간격이 지나면 바로 다시 (레벨 업 직후 등) */
     if (!ACCT.tm)
-      ACCT.tm = setTimeout(function () {
-        ACCT.tm = 0;
-        acctPush(true);
-      }, Math.max(300, gap - (now - ACCT.t) + 50));
+      ACCT.tm = setTimeout(
+        function () {
+          ACCT.tm = 0;
+          acctPush(true);
+        },
+        Math.max(300, gap - (now - ACCT.t) + 50),
+      );
     return;
   }
   ACCT.t = now;

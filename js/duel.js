@@ -38,10 +38,36 @@ ZONES.push({
   }),
 });
 SZ.du = { x: ARX + 308, y: ARY + 295, w: 935, h: 430 };
-MT.duelp = { name: "결투 상대", lv: 1, hp: 1, xp: 0, g: 0, dmg: 0, sp: 0, ad: 0, th: 44, r: 14, z: "du", nor: 1 };
+MT.duelp = {
+  name: "결투 상대",
+  lv: 1,
+  hp: 1,
+  xp: 0,
+  g: 0,
+  dmg: 0,
+  sp: 0,
+  ad: 0,
+  th: 44,
+  r: 14,
+  z: "du",
+  nor: 1,
+};
 PORTALS.push(
-  { x: AR_PAD.x, y: AR_PAD.y, l: "결투장으로", t: "결투장 (1 대 1)", c: "r", to: [AR_IN.x, AR_IN.y, "결투장"] },
-  { x: ARX + 770, y: ARY + 712, l: "마을 광장으로", t: "귀환", to: [AR_PAD.x - 50, AR_PAD.y + 40, "마을 광장"] },
+  {
+    x: AR_PAD.x,
+    y: AR_PAD.y,
+    l: "결투장으로",
+    t: "결투장 (1 대 1)",
+    c: "r",
+    to: [AR_IN.x, AR_IN.y, "결투장"],
+  },
+  {
+    x: ARX + 770,
+    y: ARY + 712,
+    l: "마을 광장으로",
+    t: "귀환",
+    to: [AR_PAD.x - 50, AR_PAD.y + 40, "마을 광장"],
+  },
 );
 var AR_IMG = {};
 ["arena_bg", "arena_pad"].forEach(function (k) {
@@ -50,7 +76,19 @@ var AR_IMG = {};
   AR_IMG[k] = im;
 });
 
-var DUEL = { st: 0, op: null, opn: "", t: 0, side: 0, dm: null, out: 0, outT: 0, inv: null, res: "", gone: 0 };
+var DUEL = {
+  st: 0,
+  op: null,
+  opn: "",
+  t: 0,
+  side: 0,
+  dm: null,
+  out: 0,
+  outT: 0,
+  inv: null,
+  res: "",
+  gone: 0,
+};
 /* st: 0 없음 · 1 신청하고 기다림 · 2 시작 전 3초 · 3 결투 중 · 4 결과 보여 줌 */
 
 function arIn(x, y) {
@@ -260,7 +298,10 @@ NETH.duel = function (f, n, d) {
     hurt(Math.max(1, Math.min(999999, d.d | 0)));
   } else if (d.op === "end") {
     if (!duelOn() || DUEL.op !== f) return;
-    duelFinish(!d.w ? "draw" : d.w === MY_ID ? "win" : "lose", !d.w ? "" : d.w === MY_ID ? n + "님을 이겼어요!" : "");
+    duelFinish(
+      !d.w ? "draw" : d.w === MY_ID ? "win" : "lose",
+      !d.w ? "" : d.w === MY_ID ? n + "님을 이겼어요!" : "",
+    );
   }
 };
 
@@ -370,13 +411,22 @@ function duelUI(o) {
   var bar = function (p, cls) {
     var r = Math.max(0, Math.min(1, (p.hp || 0) / (p.mx || 1)));
     return (
-      '<div class="dhp ' + cls + '"><span>' + duelEsc(p.n) + "</span><b><i style=\"width:" + (r * 100).toFixed(1) + '%"></i></b><em>' +
-      Math.max(0, Math.round(p.hp || 0)) + "</em></div>"
+      '<div class="dhp ' +
+      cls +
+      '"><span>' +
+      duelEsc(p.n) +
+      '</span><b><i style="width:' +
+      (r * 100).toFixed(1) +
+      '%"></i></b><em>' +
+      Math.max(0, Math.round(p.hp || 0)) +
+      "</em></div>"
     );
   };
   $("duelhud").innerHTML =
     bar(a, "dhl") +
-    '<div class="dvs">⚔<small>' + (tm >= 0 ? Math.floor(tm / 60) + ":" + ("0" + (tm % 60)).slice(-2) : "구경 중") + "</small></div>" +
+    '<div class="dvs">⚔<small>' +
+    (tm >= 0 ? Math.floor(tm / 60) + ":" + ("0" + (tm % 60)).slice(-2) : "구경 중") +
+    "</small></div>" +
     bar(b, "dhr");
 }
 $("duelbtn").addEventListener("click", duelRequest);

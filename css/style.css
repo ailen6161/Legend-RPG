@@ -106,7 +106,8 @@ canvas {
   background: var(--panel);
   color: var(--ink);
   font:
-    700 16px "DungGeunMo", sans-serif;
+    700 16px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
 }
 #atk:focus-visible {
@@ -145,7 +146,8 @@ canvas {
   background: var(--panel);
   color: var(--ink);
   font:
-    700 14px "DungGeunMo", sans-serif;
+    700 14px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
 }
 #quest {
@@ -439,7 +441,8 @@ canvas {
   background: var(--panel);
   color: var(--ink);
   font:
-    700 14px "DungGeunMo", sans-serif;
+    700 14px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
 }
 #iclose {
@@ -525,7 +528,9 @@ canvas {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font: 700 12px "DungGeunMo", sans-serif;
+  font:
+    700 12px "DungGeunMo",
+    sans-serif;
   color: #3b2314;
   text-shadow:
     1px 1px 0 #fff8e1,
@@ -565,7 +570,8 @@ canvas {
 .ibtn {
   padding: 6px 12px;
   font:
-    700 13px "DungGeunMo", sans-serif;
+    700 13px "DungGeunMo",
+    sans-serif;
   border: 2px solid #2b1a0e;
   border-radius: 4px;
   background: #d9a432;
@@ -633,7 +639,9 @@ canvas {
   right: 0;
   top: 48%;
   text-align: center;
-  font: 700 15px/1 "DungGeunMo", monospace;
+  font:
+    700 15px/1 "DungGeunMo",
+    monospace;
   color: #f4f1ea;
   text-shadow:
     1px 1px 0 #000,
@@ -699,7 +707,9 @@ canvas {
 .mpb span {
   position: absolute;
   text-align: center;
-  font: 700 10px/1 "DungGeunMo", monospace;
+  font:
+    700 10px/1 "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow:
     1px 1px 0 #000,
@@ -743,7 +753,9 @@ canvas {
   display: flex;
   align-items: center;
   gap: 4px;
-  font: 700 14px "DungGeunMo", monospace;
+  font:
+    700 14px "DungGeunMo",
+    monospace;
   color: #ffd84d;
   text-shadow:
     1px 1px 0 #000,
@@ -774,7 +786,9 @@ canvas {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font: 700 11px "DungGeunMo", monospace;
+  font:
+    700 11px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -794,7 +808,9 @@ canvas {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font: 700 13px "DungGeunMo", monospace;
+  font:
+    700 13px "DungGeunMo",
+    monospace;
   text-shadow: 1px 1px 0 #000;
 }
 #skl img {
@@ -1132,7 +1148,9 @@ canvas {
   position: absolute;
   right: 2px;
   bottom: 0;
-  font: 700 11px "DungGeunMo", monospace;
+  font:
+    700 11px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow:
     1px 1px 0 #000,
@@ -1142,7 +1160,9 @@ canvas {
   position: absolute;
   left: 2px;
   top: 0;
-  font: 700 9px "DungGeunMo", monospace;
+  font:
+    700 9px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
   opacity: 0.9;
@@ -1327,7 +1347,8 @@ canvas {
     inset 0 0 0 4px #3f5550,
     0 3px 0 #141a18;
   font:
-    700 20px/1 "DungGeunMo", serif;
+    700 20px/1 "DungGeunMo",
+    serif;
   letter-spacing: 1px;
   color: #9ff0e6;
   text-shadow: 2px 2px 0 #0d1412;
@@ -1701,7 +1722,9 @@ canvas {
 #bbt {
   position: absolute;
   inset: 0;
-  font: 700 11px/18px "DungGeunMo", monospace;
+  font:
+    700 11px/18px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -1821,7 +1844,9 @@ canvas {
   position: absolute;
   right: 2px;
   bottom: 0;
-  font: 700 11px "DungGeunMo", monospace;
+  font:
+    700 11px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -1838,7 +1863,9 @@ canvas {
   background: #e0412f;
   border: 2px solid #fff;
   color: #fff;
-  font: 700 11px/16px "DungGeunMo", monospace;
+  font:
+    700 11px/16px "DungGeunMo",
+    monospace;
   font-style: normal;
   text-align: center;
   animation: spulse 0.7s infinite alternate;
@@ -2039,7 +2066,9 @@ canvas {
   border: 0;
   background: url(../img/ui_sb.png) center/100% 100% no-repeat;
   color: #fff;
-  font: 700 13px "DungGeunMo", monospace;
+  font:
+    700 13px "DungGeunMo",
+    monospace;
   text-shadow:
     1px 1px 0 #0d3d10,
     -1px -1px 0 #0d3d10,
@@ -2097,7 +2126,9 @@ canvas {
   inset: 0;
   display: grid;
   place-items: center;
-  font: 700 15px "DungGeunMo", monospace;
+  font:
+    700 15px "DungGeunMo",
+    monospace;
   font-style: normal;
   color: #fff;
   text-shadow:
@@ -2110,7 +2141,9 @@ canvas {
   position: absolute;
   left: 3px;
   top: 1px;
-  font: 700 11px "DungGeunMo", sans-serif;
+  font:
+    700 11px "DungGeunMo",
+    sans-serif;
   color: #1f7a2a;
 }
 .pstrip {
@@ -2145,7 +2178,9 @@ canvas {
   position: absolute;
   left: 2px;
   top: 0;
-  font: 700 10px "DungGeunMo", monospace;
+  font:
+    700 10px "DungGeunMo",
+    monospace;
   color: #3b2314;
 }
 /* 고블린 족장 보스바 / 등장 문구 */
@@ -2191,7 +2226,9 @@ canvas {
   position: absolute;
   right: 3px;
   bottom: 1px;
-  font: 700 11px "DungGeunMo", monospace;
+  font:
+    700 11px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
@@ -2207,7 +2244,9 @@ canvas {
   border: 2px solid #fff;
   box-sizing: border-box;
   color: #fff;
-  font: 700 12px/16px "DungGeunMo", monospace;
+  font:
+    700 12px/16px "DungGeunMo",
+    monospace;
   font-style: normal;
   text-align: center;
   animation: spulse 0.7s infinite alternate;
@@ -2314,7 +2353,9 @@ canvas {
   position: absolute;
   inset: 0;
   text-align: center;
-  font: 700 10px/12px "DungGeunMo", monospace;
+  font:
+    700 10px/12px "DungGeunMo",
+    monospace;
   color: #fff;
   text-shadow: 1px 1px 0 #3b2412;
 }
@@ -2341,7 +2382,9 @@ canvas {
   border-radius: 50%;
   background: #c9883e;
   color: #3b2412;
-  font: 800 18px/24px "DungGeunMo", sans-serif;
+  font:
+    800 18px/24px "DungGeunMo",
+    sans-serif;
   padding: 0;
   cursor: pointer;
 }
@@ -2398,33 +2441,88 @@ canvas {
   margin: -2px -8px 0;
   background: center/contain no-repeat;
 }
-.sign.t-gob { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_gob.webp); }
-.sign.t-gk { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_gk.webp); }
-.sign.t-go { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_go.webp); }
-.sign.t-skel { aspect-ratio: 480/161; background-image: url(../img/ui_t_s_skel.webp); }
-.sign.t-ska { aspect-ratio: 480/161; background-image: url(../img/ui_t_s_ska.webp); }
-.sign.t-skg { aspect-ratio: 480/161; background-image: url(../img/ui_t_s_skg.webp); }
-.sign.t-gol { aspect-ratio: 480/146; background-image: url(../img/ui_t_s_gol.webp); }
-.sign.t-sl { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_sl.webp); }
-.sign.t-slb { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_slb.webp); }
-.sign.t-slr { aspect-ratio: 480/162; background-image: url(../img/ui_t_s_slr.webp); }
-.sign.t-lava { aspect-ratio: 480/179; background-image: url(../img/ui_t_s_lava.webp); }
+.sign.t-gob {
+  aspect-ratio: 480/162;
+  background-image: url(../img/ui_t_s_gob.webp);
+}
+.sign.t-gk {
+  aspect-ratio: 480/162;
+  background-image: url(../img/ui_t_s_gk.webp);
+}
+.sign.t-go {
+  aspect-ratio: 480/162;
+  background-image: url(../img/ui_t_s_go.webp);
+}
+.sign.t-skel {
+  aspect-ratio: 480/161;
+  background-image: url(../img/ui_t_s_skel.webp);
+}
+.sign.t-ska {
+  aspect-ratio: 480/161;
+  background-image: url(../img/ui_t_s_ska.webp);
+}
+.sign.t-skg {
+  aspect-ratio: 480/161;
+  background-image: url(../img/ui_t_s_skg.webp);
+}
+.sign.t-gol {
+  aspect-ratio: 480/146;
+  background-image: url(../img/ui_t_s_gol.webp);
+}
+.sign.t-sl {
+  aspect-ratio: 480/162;
+  background-image: url(../img/ui_t_s_sl.webp);
+}
+.sign.t-slb {
+  aspect-ratio: 480/162;
+  background-image: url(../img/ui_t_s_slb.webp);
+}
+.sign.t-slr {
+  aspect-ratio: 480/162;
+  background-image: url(../img/ui_t_s_slr.webp);
+}
+.sign.t-lava {
+  aspect-ratio: 480/179;
+  background-image: url(../img/ui_t_s_lava.webp);
+}
 .lore[class*="t-"] {
   width: 92px;
   height: 52px;
   background: center/contain no-repeat;
 }
-.lore.t-gob { background-image: url(../img/ui_t_l_gob.webp); }
-.lore.t-gk { background-image: url(../img/ui_t_l_gk.webp); }
-.lore.t-go { background-image: url(../img/ui_t_l_go.webp); }
-.lore.t-skel { background-image: url(../img/ui_t_l_skel.webp); }
-.lore.t-ska { background-image: url(../img/ui_t_l_ska.webp); }
-.lore.t-skg { background-image: url(../img/ui_t_l_skg.webp); }
-.lore.t-gol { background-image: url(../img/ui_t_l_gol.webp); }
-.lore.t-sl { background-image: url(../img/ui_t_l_sl.webp); }
-.lore.t-slb { background-image: url(../img/ui_t_l_slb.webp); }
-.lore.t-slr { background-image: url(../img/ui_t_l_slr.webp); }
-.lore.t-lava { background-image: url(../img/ui_t_l_lava.webp); }
+.lore.t-gob {
+  background-image: url(../img/ui_t_l_gob.webp);
+}
+.lore.t-gk {
+  background-image: url(../img/ui_t_l_gk.webp);
+}
+.lore.t-go {
+  background-image: url(../img/ui_t_l_go.webp);
+}
+.lore.t-skel {
+  background-image: url(../img/ui_t_l_skel.webp);
+}
+.lore.t-ska {
+  background-image: url(../img/ui_t_l_ska.webp);
+}
+.lore.t-skg {
+  background-image: url(../img/ui_t_l_skg.webp);
+}
+.lore.t-gol {
+  background-image: url(../img/ui_t_l_gol.webp);
+}
+.lore.t-sl {
+  background-image: url(../img/ui_t_l_sl.webp);
+}
+.lore.t-slb {
+  background-image: url(../img/ui_t_l_slb.webp);
+}
+.lore.t-slr {
+  background-image: url(../img/ui_t_l_slr.webp);
+}
+.lore.t-lava {
+  background-image: url(../img/ui_t_l_lava.webp);
+}
 .lore[class*="t-"]:hover,
 .ent[class*="t-"]:hover {
   filter: brightness(1.12);
@@ -2433,16 +2531,36 @@ canvas {
   width: 76px;
   height: 70px;
 }
-.ent.t-gob { background-image: url(../img/ui_t_e_gob.webp); }
-.ent.t-gk { background-image: url(../img/ui_t_e_gk.webp); }
-.ent.t-go { background-image: url(../img/ui_t_e_go.webp); }
-.ent.t-skel { background-image: url(../img/ui_t_e_skel.webp); }
-.ent.t-ska { background-image: url(../img/ui_t_e_ska.webp); }
-.ent.t-skg { background-image: url(../img/ui_t_e_skg.webp); }
-.ent.t-gol { background-image: url(../img/ui_t_e_gol.webp); }
-.ent.t-sl { background-image: url(../img/ui_t_e_sl.webp); }
-.ent.t-slb { background-image: url(../img/ui_t_e_slb.webp); }
-.ent.t-slr { background-image: url(../img/ui_t_e_slr.webp); }
+.ent.t-gob {
+  background-image: url(../img/ui_t_e_gob.webp);
+}
+.ent.t-gk {
+  background-image: url(../img/ui_t_e_gk.webp);
+}
+.ent.t-go {
+  background-image: url(../img/ui_t_e_go.webp);
+}
+.ent.t-skel {
+  background-image: url(../img/ui_t_e_skel.webp);
+}
+.ent.t-ska {
+  background-image: url(../img/ui_t_e_ska.webp);
+}
+.ent.t-skg {
+  background-image: url(../img/ui_t_e_skg.webp);
+}
+.ent.t-gol {
+  background-image: url(../img/ui_t_e_gol.webp);
+}
+.ent.t-sl {
+  background-image: url(../img/ui_t_e_sl.webp);
+}
+.ent.t-slb {
+  background-image: url(../img/ui_t_e_slb.webp);
+}
+.ent.t-slr {
+  background-image: url(../img/ui_t_e_slr.webp);
+}
 .ent.t-lava {
   background-image: url(../img/ui_t_e_lava.webp);
   filter: drop-shadow(0 0 6px rgba(255, 110, 30, 0.55));
@@ -2504,7 +2622,9 @@ canvas {
   border: 2px solid #2b1a0e;
   background: #f6e3b4;
   color: #3b2314;
-  font: 14px "DungGeunMo", sans-serif;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
   z-index: 6;
   cursor: pointer;
 }
@@ -2520,7 +2640,9 @@ canvas {
   border-radius: 10px;
   background: linear-gradient(#e7b765, #b77a2c);
   color: #3b2412;
-  font: 15px/1 "DungGeunMo", sans-serif;
+  font:
+    15px/1 "DungGeunMo",
+    sans-serif;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
   cursor: pointer;
   z-index: 6;
@@ -2546,7 +2668,9 @@ canvas {
   background: #f3dfb2;
   border: 4px solid #3b2412;
   border-radius: 8px;
-  box-shadow: inset 0 0 0 3px #c9883e, 0 6px 14px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 0 0 3px #c9883e,
+    0 6px 14px rgba(0, 0, 0, 0.5);
   color: #3b2412;
   font-family: "DungGeunMo", sans-serif;
   display: none;
@@ -2575,7 +2699,9 @@ canvas {
   border-radius: 6px;
   background: #c9883e;
   color: #3b2412;
-  font: 22px/26px "DungGeunMo", sans-serif;
+  font:
+    22px/26px "DungGeunMo",
+    sans-serif;
   padding: 0;
   cursor: pointer;
 }
@@ -2748,7 +2874,9 @@ canvas {
   border-radius: 8px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   color: #3b2412;
-  font: 13px/1.4 "DungGeunMo", sans-serif;
+  font:
+    13px/1.4 "DungGeunMo",
+    sans-serif;
   text-align: center;
   animation: pinvin 0.25s ease-out;
 }
@@ -2811,7 +2939,9 @@ canvas {
   border-radius: 8px;
   background: linear-gradient(#ffe08a, #e0a640);
   color: #3b2412;
-  font: 14px "DungGeunMo", sans-serif;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   animation: verb 0.8s infinite alternate;
@@ -2834,7 +2964,9 @@ canvas {
   border-radius: 8px;
   background: #e06a5a;
   color: #fff;
-  font: 14px "DungGeunMo", sans-serif;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
   text-align: center;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
 }
@@ -2853,7 +2985,9 @@ canvas {
   border-radius: 6px;
   background: #f3e2bd;
   color: #3b2314;
-  font: 11px "DungGeunMo", sans-serif;
+  font:
+    11px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -2959,47 +3093,140 @@ canvas {
   animation: smno 1.8s 1s both;
 }
 @keyframes smdim {
-  0%, 100% { background: rgba(20, 10, 4, 0); }
-  8%, 85% { background: rgba(20, 10, 4, 0.62); }
+  0%,
+  100% {
+    background: rgba(20, 10, 4, 0);
+  }
+  8%,
+  85% {
+    background: rgba(20, 10, 4, 0.62);
+  }
 }
 @keyframes smhit {
   /* -30도 = 들어 올림, 47도 = 머리가 모루를 침 */
-  0% { opacity: 0; transform: rotate(-30deg); }
-  8% { opacity: 1; transform: rotate(-30deg); }
-  24% { transform: rotate(47deg); }
-  36% { transform: rotate(-25deg); }
-  52% { transform: rotate(47deg); }
-  64% { transform: rotate(-25deg); }
-  82% { transform: rotate(48deg); }
-  92% { opacity: 1; transform: rotate(44deg); }
-  100% { opacity: 0; transform: rotate(44deg); }
+  0% {
+    opacity: 0;
+    transform: rotate(-30deg);
+  }
+  8% {
+    opacity: 1;
+    transform: rotate(-30deg);
+  }
+  24% {
+    transform: rotate(47deg);
+  }
+  36% {
+    transform: rotate(-25deg);
+  }
+  52% {
+    transform: rotate(47deg);
+  }
+  64% {
+    transform: rotate(-25deg);
+  }
+  82% {
+    transform: rotate(48deg);
+  }
+  92% {
+    opacity: 1;
+    transform: rotate(44deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(44deg);
+  }
 }
 @keyframes smspk {
-  0%, 22% { opacity: 0; transform: scale(0.4); }
-  25% { opacity: 1; transform: scale(0.9) rotate(0deg); }
-  34% { opacity: 0; transform: scale(1.2) rotate(8deg); }
-  50% { opacity: 0; transform: scale(0.4); }
-  53% { opacity: 1; transform: scale(0.95) rotate(-10deg); }
-  62% { opacity: 0; transform: scale(1.25) rotate(-4deg); }
-  80% { opacity: 0; transform: scale(0.5); }
-  83% { opacity: 1; transform: scale(1.15) rotate(6deg); }
-  100% { opacity: 0; transform: scale(1.6) rotate(12deg); }
+  0%,
+  22% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(0.9) rotate(0deg);
+  }
+  34% {
+    opacity: 0;
+    transform: scale(1.2) rotate(8deg);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  53% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-10deg);
+  }
+  62% {
+    opacity: 0;
+    transform: scale(1.25) rotate(-4deg);
+  }
+  80% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  83% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6) rotate(12deg);
+  }
 }
 @keyframes smok {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); filter: drop-shadow(0 0 0 #ffd84d); }
-  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 0 14px #ffd84d); }
-  30% { transform: translate(-50%, -50%) scale(0.96); }
-  40%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 8px #ffd84d); }
-  100% { opacity: 0; transform: translate(-50%, -62%) scale(1); }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+    filter: drop-shadow(0 0 0 #ffd84d);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.18);
+    filter: drop-shadow(0 0 14px #ffd84d);
+  }
+  30% {
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  40%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    filter: drop-shadow(0 0 8px #ffd84d);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -62%) scale(1);
+  }
 }
 @keyframes smno {
-  0% { opacity: 0; transform: translate(-50%, -110%); }
-  14% { opacity: 1; transform: translate(-50%, -50%); }
-  20% { transform: translate(-54%, -50%) rotate(-3deg); }
-  26% { transform: translate(-46%, -50%) rotate(3deg); }
-  32% { transform: translate(-53%, -50%) rotate(-2deg); }
-  38%, 80% { opacity: 1; transform: translate(-50%, -50%); }
-  100% { opacity: 0; transform: translate(-50%, -40%); }
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -110%);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  20% {
+    transform: translate(-54%, -50%) rotate(-3deg);
+  }
+  26% {
+    transform: translate(-46%, -50%) rotate(3deg);
+  }
+  32% {
+    transform: translate(-53%, -50%) rotate(-2deg);
+  }
+  38%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -40%);
+  }
 }
 /* 시작 화면: 예전 html 파일 기록 옮기기 (js/save-move.js) */
 #tmove {
@@ -3011,7 +3238,9 @@ canvas {
   border-radius: 6px;
   background: rgba(30, 18, 16, 0.8);
   color: #ffe08a;
-  font: 13px "DungGeunMo", sans-serif;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
 }
 /* 가방: 장착한 것과 비교 */
@@ -3038,7 +3267,9 @@ canvas {
   border-radius: 6px;
   background: #ffe08a;
   color: #3b1212;
-  font: 13px "DungGeunMo", sans-serif;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
 }
 /* 성화 제단 버튼: 보스 전리품 4개 확인 */
@@ -3110,7 +3341,9 @@ canvas {
   border-radius: 8px;
   background: rgba(30, 18, 16, 0.85);
   color: #fff;
-  font: 12px "DungGeunMo", sans-serif;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
   text-align: center;
   z-index: 3;
 }
@@ -3119,7 +3352,9 @@ canvas {
 }
 #acct button,
 #acct input {
-  font: 13px "DungGeunMo", sans-serif;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
   border-radius: 6px;
 }
 #acct button {
@@ -3258,7 +3493,9 @@ canvas {
   background: #252030;
   border: 3px solid #050309;
   border-top: 0;
-  box-shadow: inset 0 0 0 2px #b98a52, inset 0 0 0 5px #15111c;
+  box-shadow:
+    inset 0 0 0 2px #b98a52,
+    inset 0 0 0 5px #15111c;
   border-radius: 0 0 10px 10px;
   padding: 8px 12px 10px;
 }
@@ -3408,7 +3645,9 @@ canvas {
   min-width: 22px;
   padding: 3px 5px 5px;
   text-align: center;
-  font: 12px/14px "DungGeunMo", sans-serif;
+  font:
+    12px/14px "DungGeunMo",
+    sans-serif;
   color: #1c2530;
   background: #e6e6e6;
   border: 2px solid #1c2530;
@@ -3759,7 +3998,9 @@ canvas {
   border-radius: 8px;
   background: linear-gradient(#e04a3a, #a32418);
   color: #fff;
-  font: 22px/26px "DungGeunMo", sans-serif;
+  font:
+    22px/26px "DungGeunMo",
+    sans-serif;
   padding: 0;
   cursor: pointer;
   z-index: 2;
@@ -3782,8 +4023,12 @@ canvas {
 
 /* 닫아 둔 지역 (ZONE_OFF) */
 .dr.doff .sign,
-.dr.doff .ent { filter: grayscale(1) brightness(.7); }
-.dr.doff .ent { cursor: not-allowed; }
+.dr.doff .ent {
+  filter: grayscale(1) brightness(0.7);
+}
+.dr.doff .ent {
+  cursor: not-allowed;
+}
 
 /* 결투장 (js/duel.js) */
 #duelbtn {
@@ -3805,7 +4050,9 @@ canvas {
   border: 2px solid #8a6a3a;
   border-radius: 8px;
   color: #fff;
-  font: 12px/1.2 "DungGeunMo", sans-serif;
+  font:
+    12px/1.2 "DungGeunMo",
+    sans-serif;
   pointer-events: none;
   align-items: center;
   gap: 8px;
@@ -3864,7 +4111,9 @@ canvas {
   top: 34%;
   transform: translate(-50%, -50%);
   z-index: 13;
-  font: 56px "DungGeunMo", sans-serif;
+  font:
+    56px "DungGeunMo",
+    sans-serif;
   text-shadow:
     0 3px 0 #000,
     0 0 14px rgba(0, 0, 0, 0.8);
@@ -3889,7 +4138,9 @@ canvas {
   position: absolute;
   left: 3px;
   top: 0;
-  font: 14px "DungGeunMo", sans-serif;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
   color: #1f7a2a;
   text-shadow: 1px 1px 0 #fff8e1;
 }
@@ -3897,9 +4148,13 @@ canvas {
   position: absolute;
   right: 3px;
   top: 1px;
-  font: 11px "DungGeunMo", sans-serif;
+  font:
+    11px "DungGeunMo",
+    sans-serif;
   color: #b8451c;
-  text-shadow: 1px 1px 0 #fff8e1, -1px -1px 0 #fff8e1;
+  text-shadow:
+    1px 1px 0 #fff8e1,
+    -1px -1px 0 #fff8e1;
 }
 .ibtn:disabled {
   opacity: 0.5;
@@ -3919,7 +4174,9 @@ canvas {
   border-radius: 6px;
   background: rgba(30, 10, 6, 0.78);
   color: #ffd2a8;
-  font: 13px "DungGeunMo", sans-serif;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
   white-space: nowrap;
   text-shadow: 1px 1px 0 #000;
 }

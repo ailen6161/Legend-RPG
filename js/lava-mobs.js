@@ -48,14 +48,22 @@ var LVM = {
     { k: "slam", T: 0.85, A: 0.45, cd: 6, rmin: 0, rmax: 110, dm: 1.4, R: 124, tf: "wind", af: "land", fk: "lv_lp_burst" },
     { k: "shot", T: 0.55, A: 0.3, cd: 4.5, rmin: 0, rmax: 330, dm: 1.1, tf: "wind", af: "swing", pk: "lv_lp_proj", ps: 300, hr: 14, bk: "lv_lp_boom" } ] },
 };
-var LV_SWAP = { rn_crys: "rn_stal", rn_rock: "rn_rock2" }; /* 골렘 유적 장식 중 용암에 안 어울리는 것: 수정 → 석순, 이끼 바위 → 회색 바위 */
-var LVZ = {}, /* 구역 id → LVG 줄 */
+var LV_SWAP = {
+  rn_crys: "rn_stal",
+  rn_rock: "rn_rock2",
+}; /* 골렘 유적 장식 중 용암에 안 어울리는 것: 수정 → 석순, 이끼 바위 → 회색 바위 */
+var LVZ = {} /* 구역 id → LVG 줄 */,
   lvFx = []; /* 잠깐 보이는 그림 {k, x, y, t, T, a(회전), sx(가로 배율), c(가운데 기준)} */
 (function () {
   /* 그림 */
-  var FR = { ls: ["air", "cast", "hurt", "land", "proj", "wind"], lh: ["cast", "dash", "fire", "hurt", "wind"], lr: ["cast", "dash", "erupt", "hurt", "wind"],
-    lm: ["boom", "cast", "hurt", "land", "proj", "throw", "wind"], lw: ["air", "breath", "cast", "fire", "hurt", "land", "proj"],
-    lp: ["boom", "burst", "dash", "dash0", "hurt", "land", "proj", "swing", "wind"] };
+  var FR = {
+    ls: ["air", "cast", "hurt", "land", "proj", "wind"],
+    lh: ["cast", "dash", "fire", "hurt", "wind"],
+    lr: ["cast", "dash", "erupt", "hurt", "wind"],
+    lm: ["boom", "cast", "hurt", "land", "proj", "throw", "wind"],
+    lw: ["air", "breath", "cast", "fire", "hurt", "land", "proj"],
+    lp: ["boom", "burst", "dash", "dash0", "hurt", "land", "proj", "swing", "wind"],
+  };
   Object.keys(FR).forEach(function (p) {
     FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3", "d0", "d1"]).forEach(function (f) {
       var k = "lv_" + p + "_" + f,
@@ -76,7 +84,15 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
       oy = o.y - GLD.y;
     LVZ[q.k] = q;
     MT[q.mt] = LV_MT[q.mt];
-    ZONES.push({ id: q.k, x: o.x, y: o.y, w: NZ_W, h: NZ_H, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: NZ_W - 64, h: NZ_H - 64 }] });
+    ZONES.push({
+      id: q.k,
+      x: o.x,
+      y: o.y,
+      w: NZ_W,
+      h: NZ_H,
+      i: 0,
+      walk: [{ x: o.x + 32, y: o.y + 32, w: NZ_W - 64, h: NZ_H - 64 }],
+    });
     SZ[q.k] = { x: o.x + 48, y: o.y + 48, w: 832 + NZ_BX, h: 736 + NZ_BY };
     CAMPS[q.k] = { x: o.x + 48, y: o.y + 48, w: 200, h: NZ_H - 96 };
     GL_TINT[q.k] = q.tint;
@@ -98,10 +114,17 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
       var x = o.x + 360 + rr() * (NZ_W - 460),
         y = o.y + 110 + rr() * (NZ_H - 200),
         ok = true;
-      for (var i = 0; i < trees.length && ok; i++) if (Math.abs(trees[i][0] - x) < 80 && Math.abs(trees[i][1] - y) < 60) ok = false;
+      for (var i = 0; i < trees.length && ok; i++)
+        if (Math.abs(trees[i][0] - x) < 80 && Math.abs(trees[i][1] - y) < 60) ok = false;
       for (i = DEC.length - 1; i >= 0 && ok; i--) {
         var dd = DEC[i];
-        if (typeof dd[2] === "string" && dd[2].indexOf("lv_") === 0 && Math.abs(dd[0] - x) < 170 && Math.abs(dd[1] - y) < 120) ok = false;
+        if (
+          typeof dd[2] === "string" &&
+          dd[2].indexOf("lv_") === 0 &&
+          Math.abs(dd[0] - x) < 170 &&
+          Math.abs(dd[1] - y) < 120
+        )
+          ok = false;
         if (dd[0] < o.x) break;
       }
       if (Math.abs(x - (o.x + NZ_W - 70)) < 120 && Math.abs(y - (o.y + 416)) < 90) ok = false;
@@ -117,8 +140,24 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
   /* 성화 제단 룬 타일 → 차원문 (용암 지대 좌표 LZX/LZY) + 각 사냥터 귀환 차원문 */
   LVG.forEach(function (q) {
     PORTALS.push(
-      { x: LZX + q.tile[0], y: LZY + q.tile[1], l: q.n + "으로", t: q.n, lv: "Lv." + q.lv + "~" + (q.lv + 19), c: "r", off: LV_OPEN ? 0 : 1, to: [q.o.x + 120, q.o.y + 420, q.n] },
-      { x: q.o.x + 76, y: q.o.y + 400, l: "용암 제단으로", t: "귀환", c: "r", to: [LZX + q.tile[0] + (q.tile[0] < 528 ? 46 : -46), LZY + q.tile[1] + 30, "용암 지대 · 성화 제단"] },
+      {
+        x: LZX + q.tile[0],
+        y: LZY + q.tile[1],
+        l: q.n + "으로",
+        t: q.n,
+        lv: "Lv." + q.lv + "~" + (q.lv + 19),
+        c: "r",
+        off: LV_OPEN ? 0 : 1,
+        to: [q.o.x + 120, q.o.y + 420, q.n],
+      },
+      {
+        x: q.o.x + 76,
+        y: q.o.y + 400,
+        l: "용암 제단으로",
+        t: "귀환",
+        c: "r",
+        to: [LZX + q.tile[0] + (q.tile[0] < 528 ? 46 : -46), LZY + q.tile[1] + 30, "용암 지대 · 성화 제단"],
+      },
     );
   });
   /* 퀘스트: 처치 수 10·25·40·30(반복), 보상 = 처치 수 × 경험치 0.5 · 골드 0.8 */
@@ -146,7 +185,15 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
     QPK[q.k] = [q.k + "i", q.k + "k"];
     P[q.k + "i"] = 0;
     P[q.k + "k"] = 0;
-    NPCS.push({ k: q.k, x: q.o.x + 184, y: q.o.y + 310, pre: a[2], name: a[1], lbl: a[1] + "와 대화 (E)", tint: a[3] });
+    NPCS.push({
+      k: q.k,
+      x: q.o.x + 184,
+      y: q.o.y + 310,
+      pre: a[2],
+      name: a[1],
+      lbl: a[1] + "와 대화 (E)",
+      tint: a[3],
+    });
     if (typeof QL_LV !== "undefined") {
       QL_LV[q.k] = q.lv;
       QL_ZN[q.k] = q.n;
@@ -204,7 +251,7 @@ function lvDrawBurn(x, y) {
     var ph = (t / 420 + i * 0.25) % 1,
       fx_ = x + Math.sin(i * 2.1 + t / 300) * 9,
       fy = y + 4 - ph * 30;
-    g.fillStyle = "rgba(255," + (120 + Math.round(100 * (1 - ph))) + ",40," + (0.75 * (1 - ph)) + ")";
+    g.fillStyle = "rgba(255," + (120 + Math.round(100 * (1 - ph))) + ",40," + 0.75 * (1 - ph) + ")";
     g.beginPath();
     g.ellipse(fx_, fy, 3.2 * (1 - ph * 0.5), 5 * (1 - ph * 0.5), 0, 0, 6.28);
     g.fill();
@@ -255,8 +302,31 @@ function lvFire(m, S, host) {
     var vx = Math.cos(m.la) * S.ps,
       vy = Math.sin(m.la) * S.ps,
       sy = m.y - 10;
-    shots.push({ x: m.x, y: sy, vx: vx, vy: vy, t: 1.5, dmg: dmg, net: 1, k: S.pk, bn: bn, hr: S.hr, bk: S.bk });
-    if (NET.online) netQ.s.push({ x: Math.round(m.x), y: Math.round(sy), vx: Math.round(vx), vy: Math.round(vy), dmg: dmg, k: S.pk, bn: bn, hr: S.hr, bk: S.bk });
+    shots.push({
+      x: m.x,
+      y: sy,
+      vx: vx,
+      vy: vy,
+      t: 1.5,
+      dmg: dmg,
+      net: 1,
+      k: S.pk,
+      bn: bn,
+      hr: S.hr,
+      bk: S.bk,
+    });
+    if (NET.online)
+      netQ.s.push({
+        x: Math.round(m.x),
+        y: Math.round(sy),
+        vx: Math.round(vx),
+        vy: Math.round(vy),
+        dmg: dmg,
+        k: S.pk,
+        bn: bn,
+        hr: S.hr,
+        bk: S.bk,
+      });
     return;
   }
   var cx, cy, R;
@@ -322,8 +392,8 @@ function lvAI(m, dt, tg, pin, d, dx, dy) {
     m.vy = 0;
     if (S.k === "dive" && m.lt > 0) {
       var r = Math.max(0.05, m.lt);
-      m.x += ((m.lx - m.x) * Math.min(1, dt / r));
-      m.y += ((m.ly - m.y) * Math.min(1, dt / r));
+      m.x += (m.lx - m.x) * Math.min(1, dt / r);
+      m.y += (m.ly - m.y) * Math.min(1, dt / r);
     }
     if (!m.lf && m.lt <= 0) {
       m.lf = 1;
@@ -426,7 +496,14 @@ function lvApply(m, e) {
   m.la = (+e[14] || 0) / 100;
 }
 function lvSnap(m, r) {
-  if (m.lk) r.push(m.lk, Math.round((m.lt || 0) * 100) / 100, Math.round(m.lx || 0), Math.round(m.ly || 0), Math.round((m.la || 0) * 100));
+  if (m.lk)
+    r.push(
+      m.lk,
+      Math.round((m.lt || 0) * 100) / 100,
+      Math.round(m.lx || 0),
+      Math.round(m.ly || 0),
+      Math.round((m.la || 0) * 100),
+    );
   return r;
 }
 

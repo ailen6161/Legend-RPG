@@ -40,8 +40,7 @@ var NET = {
 
 var LOOT_R = 44, // 줍기 거리
   LOOT_LIFE = 120; // 바닥에 남는 시간(초)
-var loot = [],
-  lootSeq = 0;
+var loot = [];
 
 /* hitMob 맨 앞에서 부름. false면 이 공격은 무시 */
 var LOOT_REACH = 0; /* 몬스터가 쫓아오는 조건(update의 pin)과 똑같이: 활동 범위 안이어야 함. 예전 40은 범위 밖 틈에서 원거리로 때리는데 몬스터는 안 쫓아옴 */
@@ -51,10 +50,24 @@ function lootCanHit(m) {
      몬스터는 활동 범위 밖으로 못 나오니, 보스방 길목·보스방 안처럼 몬스터가 닿지 않는 곳에 서서
      맞지 않고 잡몹만 잡아 레벨을 올리던 꼼수(유저 제보)를 막는다 — 안전지대와 같은 규칙 */
   var mz = MT[m.type] && !MT[m.type].boss ? m.z || SZ[MT[m.type].z] : null;
-  if (mz && !(P.x > mz.x - LOOT_REACH && P.x < mz.x + mz.w + LOOT_REACH && P.y > mz.y - LOOT_REACH && P.y < mz.y + mz.h + LOOT_REACH)) {
+  if (
+    mz &&
+    !(
+      P.x > mz.x - LOOT_REACH &&
+      P.x < mz.x + mz.w + LOOT_REACH &&
+      P.y > mz.y - LOOT_REACH &&
+      P.y < mz.y + mz.h + LOOT_REACH
+    )
+  ) {
     if (!lootCanHit.t || performance.now() - lootCanHit.t > 900) {
       lootCanHit.t = performance.now();
-      fx.push({ x: P.x, y: P.y - 34, t: 1, s: "몬스터가 올 수 없는 곳에서는 공격할 수 없어요", c: "#ffb27a" });
+      fx.push({
+        x: P.x,
+        y: P.y - 34,
+        t: 1,
+        s: "몬스터가 올 수 없는 곳에서는 공격할 수 없어요",
+        c: "#ffb27a",
+      });
     }
     return false;
   }
@@ -108,7 +121,9 @@ function bossXpCap(lv) {
 /* 보스 경험치 = 그 레벨 5명이 똑같이 나누면 1인당 약 3.5레벨 (xpNeed 곡선 기준으로 자동 계산) */
 Object.keys(MT).forEach(function (k) {
   var L = MT[k].lv;
-  if (MT[k].boss) MT[k].xp = Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
+  if (MT[k].boss)
+    MT[k].xp =
+      Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
 });
 function lootReward(m) {
   var sh = lootShare(m),
@@ -126,7 +141,13 @@ function lootReward(m) {
   if (xp > 0) gainXp(xp);
   P.gold += gd;
   var pct = sh < 0.999 ? " (" + Math.round(sh * 100) + "%)" : "";
-  fx.push({ x: m.x, y: m.y - 26, t: 1, s: "+" + xp * xpMul() + " EXP" + pct + (xpMul() > 1 ? " ✚×2" : ""), c: "#f2c94c" });
+  fx.push({
+    x: m.x,
+    y: m.y - 26,
+    t: 1,
+    s: "+" + xp * xpMul() + " EXP" + pct + (xpMul() > 1 ? " ✚×2" : ""),
+    c: "#f2c94c",
+  });
   if (gd > 0) fx.push({ x: m.x, y: m.y - 42, t: 1, s: "+" + gd + "G", c: "#ffd84d" });
 }
 /* 힐러 (유저 요청 "힐러는 파티 사냥 할 때 딜 기여도가 낮아도 아이템 먹을 수 있게"):
@@ -147,7 +168,15 @@ function lootHealers(m) {
       return z && x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
     };
   if (!pk || !z) return out;
-  if (top !== MY_ID && P.job === "hea" && !P.dead && PARTY.members.length > 1 && partyKey() === pk && inz(P.x, P.y)) out.push(MY_ID);
+  if (
+    top !== MY_ID &&
+    P.job === "hea" &&
+    !P.dead &&
+    PARTY.members.length > 1 &&
+    partyKey() === pk &&
+    inz(P.x, P.y)
+  )
+    out.push(MY_ID);
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (id === top || o.job !== "hea" || o.dead || o.pk !== pk || now - (o.last || 0) > 4000) return;
@@ -171,7 +200,17 @@ function dropLoot(m, id, i) {
     x = m.x;
     y = m.y + 8;
   }
-  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: MT[m.type] && MT[m.type].boss ? MY_ID : LOOT_OWN || lootTop(m), d: i * 0.08 }); /* 보스는 모두 각자, 일반 몹은 피해 1등 (+ 같은 파티 힐러 몫) */
+  loot.push({
+    k: Math.floor(Math.random() * 2e9) + 1,
+    id: id,
+    x: x,
+    y: y,
+    sx: m.x,
+    sy: m.y,
+    t: 0,
+    own: MT[m.type] && MT[m.type].boss ? MY_ID : LOOT_OWN || lootTop(m),
+    d: i * 0.08,
+  }); /* 보스는 모두 각자, 일반 몹은 피해 1등 (+ 같은 파티 힐러 몫) */
 }
 /* 가장 가까운 주울 수 있는 아이템 */
 function lootNear() {
@@ -222,7 +261,12 @@ function lootTick(dt) {
     var l = loot[i];
     l.t += dt;
     if (l.t > LOOT_LIFE) loot.splice(i, 1);
-    else if (!P.dead && l.own === MY_ID && l.t > 0.75 + l.d && Math.hypot(l.x - P.x, l.y - (P.y + 8)) < LOOT_AUTO)
+    else if (
+      !P.dead &&
+      l.own === MY_ID &&
+      l.t > 0.75 + l.d &&
+      Math.hypot(l.x - P.x, l.y - (P.y + 8)) < LOOT_AUTO
+    )
       lootTake(l);
   }
   var b = $("pkbtn"),
@@ -258,7 +302,7 @@ function drawLoot() {
     g.fill();
     /* 등급색 빛 기둥 */
     if (p >= 1 && it.r >= 3) {
-      var my = it.r >= 6, /* 신화: 무지개로 도는 더 높은 빛 기둥 */
+      var my = it.r >= 6 /* 신화: 무지개로 도는 더 높은 빛 기둥 */,
         ph = my ? 70 : 40,
         gr = g.createLinearGradient(0, l.y - ph, 0, l.y + 4);
       if (my) col = "hsl(" + Math.round((t * 90) % 360) + ",90%,65%)";
@@ -271,7 +315,13 @@ function drawLoot() {
     }
     if (im && im.complete && im.naturalWidth) {
       var s = 20 / Math.max(im.width, im.height);
-      g.drawImage(im, Math.round(x - (im.width * s) / 2), Math.round(y - bob - im.height * s + 4), im.width * s, im.height * s);
+      g.drawImage(
+        im,
+        Math.round(x - (im.width * s) / 2),
+        Math.round(y - bob - im.height * s + 4),
+        im.width * s,
+        im.height * s,
+      );
     } else {
       g.fillStyle = col;
       g.fillRect(x - 5, y - bob - 8, 10, 10);

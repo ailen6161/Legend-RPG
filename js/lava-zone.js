@@ -17,13 +17,35 @@ var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x"
   ["walkRects", "walkCircles", "blockRects", "blockCircles"].forEach(function (k) {
     LZ[k].forEach(o);
   });
-  [LZ.dragonRoom, LZ.dragonRoom.spawn, LZ.dragonRoom.entry, LZ.gate, LZ.flameSlot, LZ.entry, LZ.playerStart, LZ.flame].forEach(o);
+  [
+    LZ.dragonRoom,
+    LZ.dragonRoom.spawn,
+    LZ.dragonRoom.entry,
+    LZ.gate,
+    LZ.flameSlot,
+    LZ.entry,
+    LZ.playerStart,
+    LZ.flame,
+  ].forEach(o);
   ZONES.push({ id: "l", x: LZX, y: LZY, w: LZ.w, h: LZ.h, i: 0, walk: LZ.walkRects, disc: LZ.walkCircles });
   var R = LZ.dragonRoom;
   SZ.ld = { x: R.x - R.r, y: R.y - R.r, w: R.r * 2, h: R.r * 2 };
   /* Lv.400 밸런스 (유저 요청 "드래곤 400렙 맞춰서"): Lv.370~400 · 가고일 장비 +5(체력 약 4600 · 방어 약 124) 기준 밟기 약 10% · 잠복 기습 약 12%,
      골렘 장비(체력 3500 · 방어 80)면 20~25%. 체력은 5인 파티 약 3분. 예전 Lv.60 · 체력 60000 · 피해 150 · 골드 12000. 경험치는 party-loot.js가 레벨로 계산 */
-  MT.ldr = { name: "용암 드래곤 · 불꽃의 군주", lv: 400, hp: 450000, xp: 48000, g: 60000, dmg: 4500, sp: 75, ad: 9999, th: 200, r: 60, z: "ld", boss: 1 };
+  MT.ldr = {
+    name: "용암 드래곤 · 불꽃의 군주",
+    lv: 400,
+    hp: 450000,
+    xp: 48000,
+    g: 60000,
+    dmg: 4500,
+    sp: 75,
+    ad: 9999,
+    th: 200,
+    r: 60,
+    z: "ld",
+    boss: 1,
+  };
   BHB.ldr = [94, 80, 74];
   PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [900, 2300, "마을 광장"] });
 })();
@@ -40,7 +62,18 @@ LZI.ruin.src = LZ.flame.ruinImg;
 
 /* 패턴별 피해 배율 (몹 피해 150 기준. 원본: 밟기 180 · 꼬리 150 · 폭발 170 · 브레스 45/0.2초 · 잠복 220) */
 var LZ_MUL = { stomp: 1.2, tail: 1.0, blast: 1.13, breath: 0.3, burrow: 1.47 };
-var LZ_CFG = { speed: 75, cd: [1.5, 2.3], enrageAt: 0.5, stompR: 250, tailR: 200, blastR: 85, burrowR: 160, fireLen: 400, fireHalf: 44, roomLimit: 300 };
+var LZ_CFG = {
+  speed: 75,
+  cd: [1.5, 2.3],
+  enrageAt: 0.5,
+  stompR: 250,
+  tailR: 200,
+  blastR: 85,
+  burrowR: 160,
+  fireLen: 400,
+  fireHalf: 44,
+  roomLimit: 300,
+};
 var LZ_SC = LZ.dragon.scale,
   lzD = null,
   lzEm = [],
@@ -131,7 +164,27 @@ function ldInit(m) {
   var s = LZ.dragonRoom.spawn;
   m.x = s.x;
   m.y = s.y;
-  lzD = { x: s.x, y: s.y, hp: m.hp, max: m.max, face: 1, atk: null, cd: 2.5, anim: 0, flash: 0, dead: false, dt: 0, en: false, moving: false, blasts: [], ring: null, last: "", pref: 170, back: 0, want: null };
+  lzD = {
+    x: s.x,
+    y: s.y,
+    hp: m.hp,
+    max: m.max,
+    face: 1,
+    atk: null,
+    cd: 2.5,
+    anim: 0,
+    flash: 0,
+    dead: false,
+    dt: 0,
+    en: false,
+    moving: false,
+    blasts: [],
+    ring: null,
+    last: "",
+    pref: 170,
+    back: 0,
+    want: null,
+  };
 }
 function ldDie(m) {
   var d = lzD;
@@ -227,9 +280,11 @@ function lzChoose() {
     k,
     forced = d.want;
   d.want = null;
-  if (dist < 250) k = r < 0.28 ? "stomp" : r < 0.48 ? "tail" : r < 0.63 ? "breath" : r < 0.78 ? "blast" : "burrow";
+  if (dist < 250)
+    k = r < 0.28 ? "stomp" : r < 0.48 ? "tail" : r < 0.63 ? "breath" : r < 0.78 ? "blast" : "burrow";
   else k = r < 0.35 ? "breath" : r < 0.65 ? "blast" : "burrow";
-  if (k === d.last && Math.random() < 0.7) k = k === "stomp" ? "tail" : k === "tail" ? "stomp" : k === "breath" ? "blast" : "breath";
+  if (k === d.last && Math.random() < 0.7)
+    k = k === "stomp" ? "tail" : k === "tail" ? "stomp" : k === "breath" ? "blast" : "breath";
   d.face = P.x >= d.x ? 1 : -1;
   if (forced) k = forced;
   if (k === "breath") {
@@ -348,11 +403,18 @@ function lzFrame() {
     A = d.atk,
     t = A ? A.t : 0;
   if (d.dead) return 25 + Math.min(4, (d.dt / 0.14) | 0);
-  if (!A) return d.moving ? 5 + ((d.anim * 8) | 0) % 5 : ((d.anim * 7) | 0) % 5;
+  if (!A) return d.moving ? 5 + (((d.anim * 8) | 0) % 5) : ((d.anim * 7) | 0) % 5;
   if (A.k === "stomp") return t < A.wu ? 15 : t < A.wu + 0.5 ? 16 + Math.min(3, ((t - A.wu) / 0.125) | 0) : 0;
   if (A.k === "tail") return t < A.wu ? 9 : t < A.wu + 0.5 ? 20 + Math.min(4, ((t - A.wu) / 0.1) | 0) : 0;
   if (A.k === "breath") return t < A.wu + A.dur ? 10 : 11;
-  if (A.k === "burrow") return A.ph === 0 ? 25 + Math.min(4, (A.pt / 0.12) | 0) : A.ph === 1 || A.ph === 2 ? -1 : A.ph === 3 ? 29 - Math.min(4, (A.pt / 0.11) | 0) : 0;
+  if (A.k === "burrow")
+    return A.ph === 0
+      ? 25 + Math.min(4, (A.pt / 0.12) | 0)
+      : A.ph === 1 || A.ph === 2
+        ? -1
+        : A.ph === 3
+          ? 29 - Math.min(4, (A.pt / 0.11) | 0)
+          : 0;
   return t < A.wu ? 10 : 11;
 }
 /* update()에서 매 프레임 */
@@ -367,7 +429,13 @@ function lzTick(dt) {
     if (lzIg > 1.2) lzIg = -1;
   }
   if (F.lit && Math.random() < dt * 14)
-    lzEm.push({ x: F.x + (Math.random() - 0.5) * F.w * 0.28, y: F.footY - F.ay + F.h * 0.38, vx: (Math.random() - 0.5) * 14, vy: -(30 + Math.random() * 30), t: 0 });
+    lzEm.push({
+      x: F.x + (Math.random() - 0.5) * F.w * 0.28,
+      y: F.footY - F.ay + F.h * 0.38,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -(30 + Math.random() * 30),
+      t: 0,
+    });
   for (i = lzEm.length - 1; i >= 0; i--) {
     var e = lzEm[i];
     e.t += dt;
@@ -653,7 +721,17 @@ function drawLZDragon() {
         fb2 = LZ.dragon.fx.blast,
         bs = C.burrowR / 94;
       g.globalAlpha = Math.max(0, 1 - e2 * e2);
-      g.drawImage(LZI.dr, fb2[0], fb2[1], fb2[2], fb2[3], A.mx - (fb2[2] * bs) / 2, A.my - fb2[3] * bs * 0.8, fb2[2] * bs, fb2[3] * bs);
+      g.drawImage(
+        LZI.dr,
+        fb2[0],
+        fb2[1],
+        fb2[2],
+        fb2[3],
+        A.mx - (fb2[2] * bs) / 2,
+        A.my - fb2[3] * bs * 0.8,
+        fb2[2] * bs,
+        fb2[3] * bs,
+      );
       g.globalAlpha = 1;
     }
   }
@@ -683,7 +761,17 @@ function drawLZDragon() {
       var e = (b.t - b.fuse) / 0.55,
         fb = LZ.dragon.fx.blast;
       g.globalAlpha = Math.max(0, 1 - e * e);
-      g.drawImage(LZI.dr, fb[0], fb[1], fb[2], fb[3], b.x - fb[2] * 0.45, b.y - fb[3] * 0.8, fb[2] * 0.9, fb[3] * 0.9);
+      g.drawImage(
+        LZI.dr,
+        fb[0],
+        fb[1],
+        fb[2],
+        fb[3],
+        b.x - fb[2] * 0.45,
+        b.y - fb[3] * 0.8,
+        fb[2] * 0.9,
+        fb[3] * 0.9,
+      );
       g.globalAlpha = 1;
     }
   }

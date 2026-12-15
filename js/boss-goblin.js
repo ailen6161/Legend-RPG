@@ -342,7 +342,8 @@ function gbAI(m, dt, pin, d, dx, dy) {
     bossMove(m, dt, 1);
     var moved = Math.hypot(m.x - ox, m.y - oy);
     m.dd -= moved;
-    if (Math.random() < 0.6) gbDust.push({ x: m.x - Math.cos(m.ca) * 20, y: m.y + 12, t: 0.4, T: 0.4, R: 16 });
+    if (Math.random() < 0.6)
+      gbDust.push({ x: m.x - Math.cos(m.ca) * 20, y: m.y + 12, t: 0.4, T: 0.4, R: 16 });
     if (!m.hitP) m.hitL = {};
     m.hitP = true;
     bHitAll(

@@ -6,7 +6,6 @@
    그림: tools/cut-pachinko-ui.py 가 assets-src/pachinko-ui-src.webp 에서 자른 img/pc_*.webp */
 var PC_COST = 5000, // 한 번 가격 (유저 요청 300 → 5000)
   PC_GOLD = 2500, // 골드 칸 상품
-
   PCX = 1112,
   PCY = 2196; /* 기계 발밑 (월드 좌표) */
 /* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값 */
@@ -120,8 +119,17 @@ function pcFinish(res) {
   $("pcrtx").innerHTML =
     (res.kind === "leg" ? '<b class="pcleg">★ 전설 ★</b><br>' : "") +
     (it ? '<span class="pcric">' + iconHtml(it) + "</span>" : "") +
-    '<b style="color:' + (it ? rcol(it.r) : "#ffd84d") + '">' + nm + "</b><small>가방에 넣었어요</small>";
-  $("pcrimg").src = res.kind === "leg" ? "img/pc_chest_gold.webp" : res.kind === "gold" || res.kind === "pot" ? "img/pc_chest.webp" : "img/pc_chest_open.webp";
+    '<b style="color:' +
+    (it ? rcol(it.r) : "#ffd84d") +
+    '">' +
+    nm +
+    "</b><small>가방에 넣었어요</small>";
+  $("pcrimg").src =
+    res.kind === "leg"
+      ? "img/pc_chest_gold.webp"
+      : res.kind === "gold" || res.kind === "pot"
+        ? "img/pc_chest.webp"
+        : "img/pc_chest_open.webp";
   $("pcres").className = "show" + (res.kind === "leg" ? " leg" : "");
   if (res.kind === "leg") {
     fx.push({ x: P.x, y: P.y - 50, t: 2.6, s: "빠칭코 전설 무기 당첨! " + it.n, c: "#ffe066" });
@@ -161,8 +169,8 @@ function pcDraw(dt) {
   g2.fillRect(0, 0, 500, 500);
   /* 반짝이 */
   for (var s = 0; s < 18; s++) {
-    var sx = (s * 137) % 480 + 10,
-      sy = (s * 89) % 300 + 40,
+    var sx = ((s * 137) % 480) + 10,
+      sy = ((s * 89) % 300) + 40,
       a = 0.25 + 0.25 * Math.sin(t * 2 + s);
     g2.fillStyle = "rgba(220,200,255," + a + ")";
     g2.fillRect(sx, sy, 2, 2);
@@ -181,7 +189,11 @@ function pcDraw(dt) {
       kind = pcKindOfBin(j),
       pr = PC_PRIZE[kind],
       lit = pcRes && pcBall === null && pcRes.t < 3 && pcRes.kind === kind;
-    g2.fillStyle = lit ? "rgba(255,230,120,.35)" : kind === "leg" ? "rgba(255,210,80,.18)" : "rgba(0,0,0,.25)";
+    g2.fillStyle = lit
+      ? "rgba(255,230,120,.35)"
+      : kind === "leg"
+        ? "rgba(255,210,80,.18)"
+        : "rgba(0,0,0,.25)";
     g2.fillRect(bx - PC_D / 2 + 2, by, PC_D - 4, 92);
     g2.fillStyle = "#c9a24a";
     g2.fillRect(bx - PC_D / 2 - 1, by - 4, 3, 96);
@@ -199,7 +211,11 @@ function pcDraw(dt) {
     g2.font = "13px DungGeunMo, sans-serif";
     g2.textAlign = "center";
     g2.fillStyle = pr.c;
-    g2.fillText(kind === "leg" ? "전설" : kind === "pot" ? "물약" : kind === "gold" ? PC_GOLD + "G" : pr.n, bx, by + 70);
+    g2.fillText(
+      kind === "leg" ? "전설" : kind === "pot" ? "물약" : kind === "gold" ? PC_GOLD + "G" : pr.n,
+      bx,
+      by + 70,
+    );
   }
   g2.fillStyle = "#c9a24a";
   g2.fillRect(binX(PC_ROWS) + PC_D / 2 - 2, by - 4, 3, 96);
@@ -266,7 +282,13 @@ function pcDraw(dt) {
   if (pcRes) pcRes.t += dt;
 }
 function pcIcon(kind) {
-  return { leg: "w_" + (P.job || "war") + "5", acc: "i_ring4", arm: "i_body3", pot: "p_hp3", gold: "ic_coin_goblin" }[kind];
+  return {
+    leg: "w_" + (P.job || "war") + "5",
+    acc: "i_ring4",
+    arm: "i_body3",
+    pot: "p_hp3",
+    gold: "ic_coin_goblin",
+  }[kind];
 }
 function pcLoop(t) {
   if (pcEl.style.display !== "block") {
@@ -313,9 +335,19 @@ function pcPanel() {
       var it = c[0] && ITEMS[c[0]],
         pr = PC_PRIZE[c[1]];
       return (
-        '<div class="pcc' + (c[1] === "leg" ? " leg" : "") + '" title="' + (it ? it.n : PC_GOLD + "G") + " · " + pr.n + " " + Math.round(pr.p * 1000) / 10 + '%">' +
+        '<div class="pcc' +
+        (c[1] === "leg" ? " leg" : "") +
+        '" title="' +
+        (it ? it.n : PC_GOLD + "G") +
+        " · " +
+        pr.n +
+        " " +
+        Math.round(pr.p * 1000) / 10 +
+        '%">' +
         (it ? iconHtml(it) : '<img src="' + SPR.ic_coin_goblin + '" alt="">') +
-        "<small>" + (Math.round(pr.p * 1000) / 10) + "%</small></div>"
+        "<small>" +
+        Math.round(pr.p * 1000) / 10 +
+        "%</small></div>"
       );
     })
     .join("");

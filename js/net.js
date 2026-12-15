@@ -15,10 +15,8 @@ var netSb = null,
   netCh = null,
   netSeq = 0,
   netShort = MY_ID.slice(1, 6),
-  netPosT = 0,
   netPosKey = "",
   netPosLast = 0,
-  netSnapT = 0,
   netHostT = 0,
   netHosts = {}, // 구역 키 -> 호스트 id
   netMeta = "",
@@ -240,19 +238,32 @@ function netConnect() {
   }
   netCh = netSb.channel(NET_CH, { config: { presence: { key: MY_ID }, broadcast: { self: false } } });
   netCh.on("presence", { event: "sync" }, netPresence);
-  ["t", "pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave", "duel"].forEach(
-    function (ev) {
-      netCh.on("broadcast", { event: ev }, function (m) {
-        var p = m.payload;
-        if (!p || p.f === MY_ID) return;
-        try {
-          NETH[ev](p.f, p.n, p.d || {});
-        } catch (e) {
-          console.error(e);
-        }
-      });
-    },
-  );
+  [
+    "t",
+    "pos",
+    "mob",
+    "hit",
+    "kill",
+    "pick",
+    "hurt",
+    "heal",
+    "shot",
+    "pinvite",
+    "preply",
+    "pupdate",
+    "pleave",
+    "duel",
+  ].forEach(function (ev) {
+    netCh.on("broadcast", { event: ev }, function (m) {
+      var p = m.payload;
+      if (!p || p.f === MY_ID) return;
+      try {
+        NETH[ev](p.f, p.n, p.d || {});
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  });
   netCh.subscribe(function (st) {
     var was = NET.online;
     NET.online = st === "SUBSCRIBED";
@@ -260,7 +271,8 @@ function netConnect() {
       netMeta = "";
       netTrack();
       if (!was) fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "서버에 연결됐어요", c: "#9fe3a0" });
-    } else if (was) fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "서버 연결이 끊겼어요 (다시 연결 중)", c: "#ff9a8a" });
+    } else if (was)
+      fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "서버 연결이 끊겼어요 (다시 연결 중)", c: "#ff9a8a" });
     netLabel();
     ptRender();
   });
@@ -315,7 +327,13 @@ function netDupName(map) {
     if (!taken[nn] && !isDevName(nn)) {
       myName = nn;
       ls(NK, nn);
-      fx.push({ x: P.x, y: P.y - 40, t: 2.6, s: "같은 이름이 접속 중이라 '" + nn + "'(으)로 바꿨어요", c: "#ffe28a" });
+      fx.push({
+        x: P.x,
+        y: P.y - 40,
+        t: 2.6,
+        s: "같은 이름이 접속 중이라 '" + nn + "'(으)로 바꿨어요",
+        c: "#ffe28a",
+      });
       netTrack();
       return;
     }
@@ -346,7 +364,9 @@ function netGroup(m) {
 }
 function netNear(x, y, gk) {
   var z = SZ[gk];
-  return z && x > z.x - NET_NEAR && x < z.x + z.w + NET_NEAR && y > z.y - NET_NEAR && y < z.y + z.h + NET_NEAR;
+  return (
+    z && x > z.x - NET_NEAR && x < z.x + z.w + NET_NEAR && y > z.y - NET_NEAR && y < z.y + z.h + NET_NEAR
+  );
 }
 /* 구역 호스트는 "붙박이": 이미 몬스터를 돌리고 있는 사람이 근처에 있는 동안 계속 호스트.
    예전엔 근처에서 id가 가장 작은 사람이 바로 호스트가 돼서, 새로 들어온 사람(아직 몬스터 상태를 못 받음)이
@@ -507,7 +527,8 @@ function netAreaHurt(cx, cy, rx, ry, dmg, slow) {
   if (!NET.online) return;
   Object.keys(others).forEach(function (id) {
     var o = others[id];
-    if (!o.dead && !o.safe && inEll(netPX(o), netPY(o) + 12, cx, cy, rx, ry)) netHurt(o, dmg, slow, { ax: cx, ay: cy, rx: rx, ry: ry });
+    if (!o.dead && !o.safe && inEll(netPX(o), netPY(o) + 12, cx, cy, rx, ry))
+      netHurt(o, dmg, slow, { ax: cx, ay: cy, rx: rx, ry: ry });
   });
 }
 /* 화살이 원격 플레이어에게 맞았나 (호스트) */
@@ -735,7 +756,15 @@ var NETH = {
     pfx("heal", P.x, P.y + 12, { follow: 1 });
   },
   shot: function (f, n, d) {
-    var sh = { x: d.x, y: d.y, vx: d.vx, vy: d.vy, t: 1.5, dmg: Math.max(0, Math.min(9999, d.dmg | 0)), v: 1 };
+    var sh = {
+      x: d.x,
+      y: d.y,
+      vx: d.vx,
+      vy: d.vy,
+      t: 1.5,
+      dmg: Math.max(0, Math.min(9999, d.dmg | 0)),
+      v: 1,
+    };
     /* 용암 몬스터 투사체: 그림(lv_ 그림만) · 화상 · 맞는 반경 */
     if (typeof d.k === "string" && /^lv_[a-z]{2}_[a-z]+$/.test(d.k)) {
       sh.k = d.k;
@@ -766,7 +795,8 @@ function netBossBusy(m) {
     now = performance.now();
   for (var id in others) {
     var o = others[id];
-    if (!o.dead && now - o.last < 4000 && o.x > z.x && o.x < z.x + z.w && o.y > z.y && o.y < z.y + z.h) return true;
+    if (!o.dead && now - o.last < 4000 && o.x > z.x && o.x < z.x + z.w && o.y > z.y && o.y < z.y + z.h)
+      return true;
   }
   return false;
 }
@@ -831,7 +861,7 @@ function netTick(dt) {
       sf: P.safe ? 1 : 0,
       si: P.sit ? 1 : 0,
       pk: partyKey(),
-      du: duelTag(), /* 결투 상대 id (duel.js) */
+      du: duelTag() /* 결투 상대 id (duel.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {

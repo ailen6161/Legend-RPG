@@ -38,11 +38,6 @@ function skInit(m) {
   m.sx = m.x;
   m.sy = m.y;
 }
-function skHit(m, x, y, pad) {
-  var a = (x - m.x) / (62 + pad),
-    b = (y - (m.y - 28)) / (46 + pad);
-  return a * a + b * b < 1;
-}
 function skClear() {
   skB = [];
   skP = [];

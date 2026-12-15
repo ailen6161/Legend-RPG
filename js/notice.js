@@ -31,7 +31,20 @@ function ntKeys(list) {
 }
 /* 공지 목록 [분류, 제목, 오른쪽 작은 글씨, 내용 HTML(또는 함수), NEW 여부] */
 /* 사냥터 장비 표: core.js ZI·SETS에서 자동 (무기 공격력·방어구·세트 효과·장신구·재료) */
-var NT_ZN = { a: "초록 슬라임 초원 (Lv.1~20)", sb: "파랑 슬라임 초원 (Lv.21~40)", sr: "빨강 슬라임 초원 (Lv.41~60)", b: "고블린 숲 (Lv.61~80)", gk: "칼 고블린 숲 (Lv.81~100)", go: "오크 숲 (Lv.101~120)", c: "스켈레톤 던전 (Lv.121~140)", sa: "스켈레톤 궁수 던전 (Lv.141~160)", sg: "거대 스켈레톤 던전 (Lv.161~180)", d: "골렘 유적 (Lv.181~200)", ga: "흑요석 골렘 유적 (Lv.201~220)", gn: "푸른 균열 골렘 유적 (Lv.221~240)" };
+var NT_ZN = {
+  a: "초록 슬라임 초원 (Lv.1~20)",
+  sb: "파랑 슬라임 초원 (Lv.21~40)",
+  sr: "빨강 슬라임 초원 (Lv.41~60)",
+  b: "고블린 숲 (Lv.61~80)",
+  gk: "칼 고블린 숲 (Lv.81~100)",
+  go: "오크 숲 (Lv.101~120)",
+  c: "스켈레톤 던전 (Lv.121~140)",
+  sa: "스켈레톤 궁수 던전 (Lv.141~160)",
+  sg: "거대 스켈레톤 던전 (Lv.161~180)",
+  d: "골렘 유적 (Lv.181~200)",
+  ga: "흑요석 골렘 유적 (Lv.201~220)",
+  gn: "푸른 균열 골렘 유적 (Lv.221~240)",
+};
 function ntGear() {
   return Object.keys(ZI)
     .map(function (mob) {
@@ -40,7 +53,17 @@ function ntGear() {
         h = "<h4 class='ntzh'>" + NT_ZN[z.zn] + " · " + GN[z.r] + "</h4><div class='ntdl'>";
       function row(id, txt) {
         var it = ITEMS[id];
-        return '<div class="ntd"><span class="ntic">' + iconHtml(it) + '</span><b style="color:' + rcol(it.r) + '">' + it.n + "</b><small>" + txt + "</small></div>";
+        return (
+          '<div class="ntd"><span class="ntic">' +
+          iconHtml(it) +
+          '</span><b style="color:' +
+          rcol(it.r) +
+          '">' +
+          it.n +
+          "</b><small>" +
+          txt +
+          "</small></div>"
+        );
       }
       Object.keys(z.w).forEach(function (c) {
         var id = z.w[c][0];
@@ -51,12 +74,24 @@ function ntGear() {
       });
       z.x.forEach(function (x) {
         var it = ITEMS[x[0]];
-        h += row(x[0], (it.ak ? "공격력 +" + it.ak + "%" : "피회복 +" + it.hl + "%") + " · 마나 재생 +" + it.mr + "%");
+        h += row(
+          x[0],
+          (it.ak ? "공격력 +" + it.ak + "%" : "피회복 +" + it.hl + "%") + " · 마나 재생 +" + it.mr + "%",
+        );
       });
       z.m.forEach(function (m) {
         h += row(m[0], "재료");
       });
-      return h + "</div><p class='ntnote'><b>" + s.n + "</b> — 2개: " + setBonTxt(s.b2) + " · 3개: " + setBonTxt(s.b3) + "</p>";
+      return (
+        h +
+        "</div><p class='ntnote'><b>" +
+        s.n +
+        "</b> — 2개: " +
+        setBonTxt(s.b2) +
+        " · 3개: " +
+        setBonTxt(s.b3) +
+        "</p>"
+      );
     })
     .join("");
 }
@@ -212,7 +247,9 @@ function ntList() {
         Object.keys(SETS)
           .map(function (k) {
             var s = SETS[k];
-            return "<li><b>" + s.n + "</b> — 2개: " + setBonTxt(s.b2) + " · 3개: " + setBonTxt(s.b3) + "</li>";
+            return (
+              "<li><b>" + s.n + "</b> — 2개: " + setBonTxt(s.b2) + " · 3개: " + setBonTxt(s.b3) + "</li>"
+            );
           })
           .join("") +
         "</ul>",
@@ -393,7 +430,8 @@ function ntDrops(k) {
   });
   var extra = "";
   if (ZG[k]) extra = GN[ZG[k][0]] + "~" + GN[ZG[k][1]] + " 등급 장비가 낮은 확률로 추가로 떨어져요.";
-  if (k === "ldr") rows.push('<div class="ntd"><b style="color:#ffe066">영웅 등급 장비</b><em>높음</em></div>');
+  if (k === "ldr")
+    rows.push('<div class="ntd"><b style="color:#ffe066">영웅 등급 장비</b><em>높음</em></div>');
   if (MT[k].boss) {
     /* 무작위 전설 장비: 혼자 잡았을 때(5번 굴림) 적어도 1개 나올 확률 */
     var lg = 1 - Math.pow(1 - bossLegCh(k), 5);
@@ -403,7 +441,8 @@ function ntDrops(k) {
         "%</em></div>",
     );
   }
-  if (MT[k].boss) extra = "보스는 무작위 상급 장비가 추가로 떨어지고, 참여한 사람마다 각자 굴려요 (혼자 잡으면 5번).";
+  if (MT[k].boss)
+    extra = "보스는 무작위 상급 장비가 추가로 떨어지고, 참여한 사람마다 각자 굴려요 (혼자 잡으면 5번).";
   return (
     '<div class="ntdl">' +
     rows.join("") +
@@ -422,7 +461,16 @@ function ntRender() {
       }),
     )
     .map(function (t) {
-      return '<button class="' + (ntTab === t[0] ? "on" : "") + '" data-t="' + t[0] + '">' + (ntTab === t[0] ? "✦ " : "◆ ") + t[1] + "</button>";
+      return (
+        '<button class="' +
+        (ntTab === t[0] ? "on" : "") +
+        '" data-t="' +
+        t[0] +
+        '">' +
+        (ntTab === t[0] ? "✦ " : "◆ ") +
+        t[1] +
+        "</button>"
+      );
     })
     .join("");
   L.forEach(function (r, i) {
@@ -432,8 +480,20 @@ function ntRender() {
       key = r[0] + ":" + r[1],
       open = ntOpen === key;
     h +=
-      '<div class="ntr' + (open ? " open" : "") + '" data-k="' + key.replace(/"/g, "") + '">' +
-      '<span class="ntp ' + c[1] + '">' + c[0] + "</span><b>" + r[1] + "</b><small>" + r[2] + "</small>" +
+      '<div class="ntr' +
+      (open ? " open" : "") +
+      '" data-k="' +
+      key.replace(/"/g, "") +
+      '">' +
+      '<span class="ntp ' +
+      c[1] +
+      '">' +
+      c[0] +
+      "</span><b>" +
+      r[1] +
+      "</b><small>" +
+      r[2] +
+      "</small>" +
       (r[4] ? '<i class="ntnew">NEW</i>' : "") +
       "</div>";
     if (open) h += '<div class="ntbody">' + (typeof r[3] === "function" ? r[3]() : r[3]) + "</div>";
