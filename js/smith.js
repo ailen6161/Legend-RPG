@@ -281,7 +281,7 @@ $("smbody").addEventListener("click", function (e) {
   smPlay(win, function () {
     smBusy = false;
     if (win) {
-      P.enh[q.id] = q.n;
+      if (P.eqW === q.id || eqIds().indexOf(q.id) >= 0) P.enh[q.id] = q.n; /* 장착 중인 그 한 개만 */
       delete P.smp[q.id];
       smMsg = "✨ " + nm + " +" + q.n + " 강화 성공!";
       fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });

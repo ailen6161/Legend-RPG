@@ -372,7 +372,8 @@ var P = {
   hfx: 0,
   inv: {},
   eq: { head: null, body: null, feet: null, ring: null, neck: null },
-  enh: {},
+  enh: {} /* 장착 중인 장비의 강화 단계 */,
+  enb: {} /* 가방 속 같은 장비 칸별 강화 단계 (enbLv) */,
   smp: {} /* 강화 실패 보정: 장비 id → 다음 시도에 더하는 확률(%p) */,
   job: "",
   mp: 50,
@@ -1391,7 +1392,9 @@ Object.keys(ZI).forEach(function (mob) {
     if (!it) {
       it = ITEMS[x[0]] = {
         t: "x",
-        slot: x[0].indexOf("ring") === 0 ? "ring" : "neck",
+        slot: /^ring|_ring$/.test(x[0])
+          ? "ring"
+          : "neck" /* 예전엔 ring으로 시작할 때만 반지라 ls_ring·dr_ring 등 용암 반지가 목걸이 칸에 들어감 */,
         i: "ic_" + x[0],
         n: x[1],
         d: x[3],
@@ -1612,11 +1615,30 @@ function loadInv(sv) {
       if (!id || !ITEMS[id]) return;
       var it = ITEMS[id];
       if (e.hasOwnProperty(sl) && (it.t === "a" || it.t === "x") && it.slot === sl) e[sl] = id;
+      else if ((it.t === "a" || it.t === "x") && e.hasOwnProperty(it.slot) && !e[it.slot] && !sv.eq[it.slot])
+        e[it.slot] = id; /* 다른 칸에 잘못 끼워져 있던 것(용암 반지 → 목걸이 칸)은 맞는 칸으로 */
       else addItem(id, 1);
     });
   P.eq = e;
   P.eqW = sv.eqW && ITEMS[sv.eqW] && ITEMS[sv.eqW].t === "w" ? sv.eqW : null;
   P.enh = sv.enh && typeof sv.enh === "object" ? sv.enh : {};
+  P.enb = {};
+  if (sv.enb && typeof sv.enb === "object")
+    Object.keys(sv.enb).forEach(function (id) {
+      var a = sv.enb[id];
+      if (!Array.isArray(a) || !P.inv[id]) return;
+      a = a.slice(0, P.inv[id]).map(function (v) {
+        return Math.max(0, Math.min(10, v | 0));
+      });
+      if (a.some(Boolean)) P.enb[id] = a;
+    });
+  /* P.enh = 장착 중인 그 한 개의 강화 단계. 장착 안 한 id의 강화(예전 기록: 같은 장비 전부가 같이 강화됨)는 가방 한 개로 옮김 */
+  Object.keys(P.enh).forEach(function (id) {
+    var on = P.eqW === id || eqIds().indexOf(id) >= 0;
+    if (on && P.enh[id] > 0) return;
+    if (!on && P.enh[id] > 0 && P.inv[id]) enbPut(id, P.enh[id] | 0);
+    delete P.enh[id];
+  });
   P.smp = sv.smp && typeof sv.smp === "object" ? sv.smp : {};
   P.job = JOBS[sv.job] ? sv.job : "";
   if (P.eqW && !canUse(ITEMS[P.eqW])) {
@@ -1624,6 +1646,21 @@ function loadInv(sv) {
     P.eqW = null;
   }
   if (sv.wp > 0 && !sv.mig) addItem("w_war" + [0, 1, 1, 2, 3][Math.min(sv.wp | 0, 4)], 1);
+}
+/* 가방 속 같은 장비 여러 개의 강화 단계: P.enb[id] = [k번째 칸 단계, ...] (뒤쪽 빈 칸은 +0). 장착 중인 것은 P.enh[id]
+   (유저 제보 "무기 하나 올리면 그 종류 전체가 강화됨": 예전엔 강화가 id마다 하나라 같은 장비 전부가 같이 올라갔다) */
+function enbLv(id, k) {
+  return (P.enb[id] || [])[k | 0] | 0 || 0;
+}
+function enbTake(id, k) {
+  var a = P.enb[id];
+  if (!a || k >= a.length) return 0;
+  var v = a.splice(k, 1)[0] | 0;
+  if (!a.some(Boolean)) delete P.enb[id];
+  return v;
+}
+function enbPut(id, l) {
+  if (l > 0) (P.enb[id] = P.enb[id] || []).unshift(l);
 }
 function addItem(id, n) {
   P.inv[id] = (P.inv[id] | 0) + n;
@@ -1799,44 +1836,49 @@ ITEMS.club_jelly.cls = "war";
 ITEMS.sword_bone.cls = "war";
 ITEMS.dagger_goblin.cls = "ass";
 ITEMS.blade_spirit.cls = "ass";
-function equip(id) {
+function equip(id, k) {
   var it = ITEMS[id];
   if (!it || !P.inv[id]) return;
+  if (k === undefined || k >= P.inv[id]) k = P.inv[id] - 1; /* 칸을 안 정하면 맨 뒤(강화 안 된 것) */
   if (!canUse(it)) {
     fx.push({ x: P.x, y: P.y - 30, t: 1.3, s: JOBS[it.cls].n + " 전용 무기예요", c: "#ff8a7a" });
     return;
   }
-  if (it.t === "w") {
-    if (P.eqW) addItem(P.eqW, 1);
-    P.eqW = id;
-  } else if (it.t === "a" || it.t === "x") {
-    if (P.eq[it.slot]) addItem(P.eq[it.slot], 1);
-    P.eq[it.slot] = id;
-  } else return;
+  if (it.t !== "w" && it.t !== "a" && it.t !== "x") return;
+  var lv = enbTake(id, k),
+    old = it.t === "w" ? P.eqW : P.eq[it.slot];
   P.inv[id]--;
   if (P.inv[id] <= 0) delete P.inv[id];
+  if (old) {
+    addItem(old, 1);
+    enbPut(old, P.enh[old] | 0);
+    delete P.enh[old];
+  }
+  if (it.t === "w") P.eqW = id;
+  else P.eq[it.slot] = id;
+  if (lv) P.enh[id] = lv;
   recalc();
 }
 function unequip(k) {
-  if (k === "w") {
-    if (P.eqW) {
-      addItem(P.eqW, 1);
-      P.eqW = null;
-    }
-  } else if (P.eq[k]) {
-    addItem(P.eq[k], 1);
-    P.eq[k] = null;
+  var id = k === "w" ? P.eqW : P.eq[k];
+  if (id) {
+    addItem(id, 1);
+    enbPut(id, P.enh[id] | 0);
+    delete P.enh[id];
+    if (k === "w") P.eqW = null;
+    else P.eq[k] = null;
   }
   recalc();
 }
-function sellItem(id, all) {
+function sellItem(id, all, k) {
   var n = all ? P.inv[id] : 1,
     g = ITEMS[id].v * n;
   P.gold += g;
+  if (!all) enbTake(id, k | 0);
   P.inv[id] -= n;
   if (P.inv[id] <= 0) {
     delete P.inv[id];
-    if (P.eqW !== id && eqIds().indexOf(id) < 0) delete P.enh[id];
+    delete P.enb[id];
   }
   fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "+" + g + " G", c: "#ffd84d" });
 }
@@ -2146,6 +2188,7 @@ function snapSave() {
     eqW: P.eqW,
     job: P.job,
     enh: P.enh,
+    enb: P.enb,
     smp: P.smp,
     mig: 1,
     st: P.st,
@@ -5123,6 +5166,17 @@ function invPickCnt() {
   });
   return o;
 }
+/* 여러 개 팔기에서 그 장비의 고른 칸 번호들 */
+function invPickKs(id) {
+  if (!invOne(ITEMS[id])) return [];
+  return Object.keys(invPick)
+    .filter(function (key) {
+      return key.split("|")[0] === id && +key.split("|")[1] < (P.inv[id] | 0);
+    })
+    .map(function (key) {
+      return +key.split("|")[1];
+    });
+}
 function invPickTidy() {
   Object.keys(invPick).forEach(function (key) {
     var a = key.split("|");
@@ -5140,8 +5194,9 @@ function sellPicked() {
     n += o[id];
     g += ITEMS[id].v * o[id];
     var all = o[id] >= P.inv[id];
-    if (all && P.enh[id] && P.eqW !== id && eqIds().indexOf(id) < 0)
-      warn.push("⚠ " + ITEMS[id].n + " +" + P.enh[id] + ": 강화 단계가 사라져요");
+    invPickKs(id).forEach(function (k) {
+      if (enbLv(id, k)) warn.push("⚠ " + ITEMS[id].n + " +" + enbLv(id, k) + ": 강화된 장비예요");
+    });
     if (all && LZ_KEYS.indexOf(id) >= 0) warn.push("⚠ " + ITEMS[id].n + ": 용암 지대 성화 제단 열쇠예요");
   });
   if (
@@ -5153,10 +5208,17 @@ function sellPicked() {
   ids.forEach(function (id) {
     var k = o[id];
     P.gold += ITEMS[id].v * k;
+    invPickKs(id)
+      .sort(function (a, b) {
+        return b - a;
+      })
+      .forEach(function (j) {
+        enbTake(id, j); /* 고른 칸의 강화 단계도 같이 없앰 (뒤 칸부터) */
+      });
     P.inv[id] -= k;
     if (P.inv[id] <= 0) {
       delete P.inv[id];
-      if (P.eqW !== id && eqIds().indexOf(id) < 0) delete P.enh[id];
+      delete P.enb[id];
       if (P.peq) for (var pk in P.peq) if (P.peq[pk] === id) P.peq[pk] = null;
     }
   });
@@ -5174,15 +5236,15 @@ function iconHtml(it) {
   return '<img src="' + SPR[it.i] + '" alt="">';
 }
 /* 가방 아이템 ↔ 같은 칸에 장착한 것 비교: "장착한 것보다 공격력 ▲3" */
-function cmpTxt(id) {
+function cmpTxt(id, l) {
   var it = ITEMS[id];
   if (!it || (it.t !== "w" && it.t !== "a" && it.t !== "x")) return "";
   var cur = it.t === "w" ? P.eqW : P.eq[it.slot];
-  if (!cur || cur === id) return "";
+  if (!cur || (cur === id && (l | 0) === (P.enh[id] | 0))) return "";
   var fs = it.t === "w" ? ["b"] : it.t === "a" ? ["df"] : ["ak", "hl", "mr"],
     out = [];
   fs.forEach(function (f) {
-    var dv = enhStat(id, f) - enhStat(cur, f),
+    var dv = enhStat(id, f, l | 0) - enhStat(cur, f),
       u = STN[f][1];
     if (!dv) return;
     out.push(
@@ -5214,20 +5276,20 @@ var STN = {
   hl: ["피회복", "%"],
   mr: ["마나 재생", "%"],
 };
-function stLine(it, id, f) {
+function stLine(it, id, f, lv) {
   var base = it[f] || 0,
-    l = id ? P.enh[id] | 0 : 0,
+    l = !id ? 0 : lv !== undefined ? lv | 0 : P.enh[id] | 0 /* lv = 가방 속 그 칸의 단계 */,
     v = l ? enhStat(id, f, l) : base,
     u = STN[f][1];
   return (
     STN[f][0] + " +" + v + u + (l && v > base ? ' <em class="enup">(강화 +' + (v - base) + u + ")</em>" : "")
   );
 }
-function stTxt(it, id) {
-  if (it.t === "w") return stLine(it, id, "b");
-  if (it.t === "a") return stLine(it, id, "df") + setTxt(it);
+function stTxt(it, id, lv) {
+  if (it.t === "w") return stLine(it, id, "b", lv);
+  if (it.t === "a") return stLine(it, id, "df", lv) + setTxt(it);
   if (it.t === "x")
-    return (it.ak ? stLine(it, id, "ak") : stLine(it, id, "hl")) + " · " + stLine(it, id, "mr");
+    return (it.ak ? stLine(it, id, "ak", lv) : stLine(it, id, "hl", lv)) + " · " + stLine(it, id, "mr", lv);
   if (it.t === "p") return it.d;
   return "";
 }
@@ -5343,7 +5405,7 @@ function renderInv() {
       '개">' +
       iconHtml(it) +
       (c > 1 ? '<span class="ct">' + c + "</span>" : "") +
-      (P.enh[id] && invOne(it) ? '<span class="en">+' + P.enh[id] + "</span>" : "") +
+      (enbLv(id, k) && invOne(it) ? '<span class="en">+' + enbLv(id, k) + "</span>" : "") +
       "</button>"
     );
   }
@@ -5423,15 +5485,15 @@ function renderInv() {
       GN[it.r] +
       "] " +
       it.n +
-      (P.enh[invSel] ? " +" + P.enh[invSel] : "") +
+      (enbLv(invSel, invSelK) ? " +" + enbLv(invSel, invSelK) : "") +
       "</b> <span>(" +
       ty +
       (c > 1 ? " · " + c + "개" : "") +
       ")</span></p><p>" +
       (it.d || "") +
       "</p><p>" +
-      stTxt(it, invSel) +
-      cmpTxt(invSel) +
+      stTxt(it, invSel, enbLv(invSel, invSelK)) +
+      cmpTxt(invSel, enbLv(invSel, invSelK)) +
       "</p><p>드랍: " +
       (it.from || "-") +
       " · 판매가 " +
@@ -5525,18 +5587,17 @@ invEl.addEventListener("click", function (e) {
   } else if (a === "punq" && invSel) {
     P.peq[ITEMS[invSel].k] = null;
   } else if (a === "eq" && invSel) {
-    equip(invSel);
+    equip(invSel, invSelK);
   } else if (a === "use" && invSel) {
     usePotion(invSel);
   } else if ((a === "sell" || a === "sellall") && invSel && sellOK()) {
     var si = ITEMS[invSel],
       sb = si.t === "w" || si.t === "a" || si.t === "x",
-      en = P.enh[invSel] | 0;
+      en = enbLv(invSel, invSelK);
     if (sb && a === "sellall") return;
     if (sb) {
       var msg = si.n + (en ? " +" + en : "") + "을(를) 판매할까요?";
-      if (en && P.eqW !== invSel && eqIds().indexOf(invSel) < 0 && P.inv[invSel] <= 1)
-        msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
+      if (en) msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
       if (!confirm(msg)) return;
     }
     /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
@@ -5547,7 +5608,7 @@ invEl.addEventListener("click", function (e) {
         )
       )
         return;
-    sellItem(invSel, a === "sellall");
+    sellItem(invSel, a === "sellall", invSelK);
     if (P.inv[invSel] && invSelK >= P.inv[invSel]) invSelK = P.inv[invSel] - 1;
   }
   renderInv();
