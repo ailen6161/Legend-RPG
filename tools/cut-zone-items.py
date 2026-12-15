@@ -78,7 +78,31 @@ ITEMS = [
     ("z7-goblinwp2-src", "axe_goblin", (79, 87, 562, 1015), "w:bl"),
     ("z7-goblinwp2-src", "rod_shaman", (586, 12, 1024, 1018), "w:b"),
     ("z7-goblinwp2-src", "staff_goblin", (1115, 26, 1500, 1009), "w:bl"),
+    # z8 스켈레톤·망령 / z9 거대 스켈레톤 (투명 바탕, 칸이 겹쳐서 가장 큰 덩어리만 남김: STRICT)
+    ("z8-skel-src", "bow_rib", (60, 9, 422, 505), "w:bow"),
+    ("z8-skel-src", "awl_bone", (331, 17, 672, 505), "w:tr:36"),
+    ("z8-skel-src", "staff_soul", (675, 4, 985, 505), "w:bl"),
+    ("z8-skel-src", "ring_skull", (965, 132, 1226, 418), "i"),
+    ("z8-skel-src", "neck_bone", (1221, 10, 1532, 482), "i"),
+    ("z8-skel-src", "feather_wraith", (22, 513, 395, 967), "i"),
+    ("z8-skel-src", "feet_wraith", (382, 519, 759, 953), "i"),
+    ("z8-skel-src", "ring_wraith", (811, 530, 1125, 908), "i"),
+    ("z8-skel-src", "neck_fletch", (1185, 497, 1531, 1015), "i"),
+    ("z9-giant-src", "bone_giant", (1, 4, 348, 603), "i"),
+    ("z9-giant-src", "marrow_giant", (290, 74, 512, 481), "i"),
+    ("z9-giant-src", "skull_giant", (518, 81, 848, 510), "i"),
+    ("z9-giant-src", "axe_giant", (794, 7, 1077, 580), "w:bl"),
+    ("z9-giant-src", "bow_spine", (1057, 12, 1338, 591), "w:bow"),
+    ("z9-giant-src", "rod_gskull", (1291, 76, 1534, 565), "w:bow:40"),
+    ("z9-giant-src", "dagger_fang", (4, 599, 243, 992), "w:tr:36"),
+    ("z9-giant-src", "staff_redeye", (201, 496, 427, 1013), "w:bl"),
+    ("z9-giant-src", "head_giant", (419, 532, 740, 899), "i"),
+    ("z9-giant-src", "body_giant", (712, 567, 1083, 1015), "i"),
+    ("z9-giant-src", "feet_giant", (1010, 646, 1267, 1004), "i"),
+    ("z9-giant-src", "ring_giant", (1284, 568, 1532, 733), "i"),
+    ("z9-giant-src", "neck_giant", (1284, 733, 1532, 1005), "i"),
 ]
+STRICT = ("z8-skel-src", "z9-giant-src")
 GREEN = {"awl_jelly", "vest_jelly"}
 ICON = 40
 WLEN = 44
@@ -136,7 +160,7 @@ def clear_dark(im):
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
-def keep_main(im):
+def keep_main(im, strict=False):
     """떨어진 작은 조각(옆 칸 글자·틀 부스러기) 지우기: 가장 큰 덩어리와 그 근처만 남긴다."""
     a = np.asarray(im).copy()
     m = a[..., 3] > 30
@@ -146,7 +170,7 @@ def keep_main(im):
         big = 1 + int(np.argmax(sizes))
         keep = np.zeros_like(m)
         for i in range(1, n + 1):
-            if i == big or sizes[i - 1] > sizes.max() * 0.04:
+            if i == big or (not strict and sizes[i - 1] > sizes.max() * 0.04):
                 keep |= lab == i
         a[..., 3] = np.where(keep, a[..., 3], 0)
     return Image.fromarray(a, "RGBA")
@@ -192,8 +216,12 @@ def orient(im, h):
 
 
 def main():
+    import sys
+    only = sys.argv[1:]
     sheets = {}
     for sh, id_, box, kind in ITEMS:
+        if only and sh not in only:
+            continue
         if sh not in sheets:
             sheets[sh] = Image.open(os.path.join(SRC, "items-" + sh + ".webp")).convert("RGBA")
         if kind == "id":
@@ -201,7 +229,7 @@ def main():
         im = sheets[sh].crop(box)
         if kind == "id":
             im = clear_dark(im)
-        im = keep_main(im)
+        im = keep_main(im, sh in STRICT)
         if id_ in GREEN:
             im = to_green(im)
         im = tight(im)
