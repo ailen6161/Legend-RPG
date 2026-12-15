@@ -29,6 +29,7 @@ var pcEl = $("pach"),
   pcG = pcCv.getContext("2d"),
   pcBall = null, // 굴러가는 공 {path, i, t}
   pcHit = {}, // 반짝이는 핀 "r,j" -> 남은 시간
+  PC_RES_T = 2, // 결과 창이 떠 있는 시간 (초, 유저 요청)
   pcRes = null, // 결과 표시 {kind, id, n, t}
   pcRaf = 0,
   pcLast = 0,
@@ -107,6 +108,7 @@ function pcStart() {
   }
   P.gold -= PC_COST;
   pcRes = null;
+  $("pcres").className = ""; /* 한 번 더 뽑으면 앞 결과는 바로 사라짐 */
   var res = pcRoll();
   pcBall = { path: pcPath(pcBinOf(res.kind)), i: 0, t: 0, res: res };
   pcUi();
@@ -284,7 +286,10 @@ function pcDraw(dt) {
   g2.ellipse(170, 120, 120, 60, -0.6, 0, 6.2832);
   g2.fill();
   g2.restore();
-  if (pcRes) pcRes.t += dt;
+  if (pcRes) {
+    pcRes.t += dt;
+    if (pcRes.t >= PC_RES_T && $("pcres").className) $("pcres").className = ""; /* 결과는 2초 뒤 사라짐 */
+  }
 }
 function pcIcon(kind) {
   return {

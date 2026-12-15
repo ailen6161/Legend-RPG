@@ -48,14 +48,17 @@ function nzOut(v, b, B) {
 }
 /* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
 var MOB_DMG_MUL = 0.7,
-  MOB_FIELD_DMG = 1.15; /* 사냥터 일반 몬스터만 공격력 ×1.15 (유저 요청, 보스·보스 졸개 제외) */
+  MOB_FIELD_DMG = 1.15 /* 사냥터 일반 몬스터만 공격력 ×1.15 (유저 요청, 보스·보스 졸개 제외) */,
+  MOB_FIELD_HP = 0.85; /* 사냥터 일반 몬스터만 체력 ×0.85 (초록 슬라임·보스·졸개 제외) */
 /* 몬스터 체력 0.7배 (유저 요청 "사냥터 몹들 체력이 너무 많음" → "초록 슬라임 나두고 … 보스는 놔두고 보스가 소환하는 몹들 0.7배").
    초록 슬라임·보스는 그대로, 나머지 사냥터 몬스터와 보스 졸개(skmin·gbmin)는 0.7배. MT 숫자는 원래 값 */
 var MOB_HP_MUL = 0.7,
   MOB_HP_KEEP = { slime: 1 };
 function mobHpOf(type) {
   var t = MT[type];
-  return t.boss || MOB_HP_KEEP[type] ? t.hp : Math.max(1, Math.round(t.hp * MOB_HP_MUL));
+  if (t.boss || MOB_HP_KEEP[type]) return t.hp;
+  /* 사냥터 일반 몬스터는 ×0.85 더 (유저 요청 "체력도 0.85배", 보스 졸개 nor은 제외) */
+  return Math.max(1, Math.round(t.hp * MOB_HP_MUL * (t.nor ? 1 : MOB_FIELD_HP)));
 }
 /* 일반 몬스터가 알아채고 쫓아오는 거리(MT.ad) 배율 (유저 요청: 어그로 범위 줄이기). 보스(9999)는 그대로, 궁수는 활 쏘는 거리 때문에 최소 240 */
 var MOB_AGGRO_MUL = 0.65;
