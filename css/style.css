@@ -130,6 +130,7 @@ canvas {
 #sitbtn,
 #lzbtn,
 #pcbtn,
+#duelbtn,
 #smbtn,
 #jobbtn,
 #innbtn {
@@ -2733,7 +2734,8 @@ canvas {
   cursor: default;
 }
 /* 받은 초대 (오른쪽 위) */
-#pinv {
+#pinv,
+#dinv {
   display: none;
   position: absolute;
   right: 12px;
@@ -2756,7 +2758,8 @@ canvas {
     opacity: 0;
   }
 }
-#pinv b {
+#pinv b,
+#dinv b {
   font-weight: 400;
   color: #a0520f;
 }
@@ -2774,10 +2777,12 @@ canvas {
   font-size: 14px;
   cursor: pointer;
 }
-#pinvok {
+#pinvok,
+#dinvok {
   background: #4fa844;
 }
-#pinvno {
+#pinvno,
+#dinvno {
   background: #c0453a;
 }
 .pinvbar {
@@ -3779,3 +3784,98 @@ canvas {
 .dr.doff .sign,
 .dr.doff .ent { filter: grayscale(1) brightness(.7); }
 .dr.doff .ent { cursor: not-allowed; }
+
+/* 결투장 (js/duel.js) */
+#duelbtn {
+  z-index: 4;
+  background: #5a1e1a;
+  color: #ffe9c8;
+  border-color: #2a0c08;
+}
+#duelhud {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: calc(58px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(520px, 88%);
+  padding: 6px 10px;
+  background: rgba(28, 18, 14, 0.82);
+  border: 2px solid #8a6a3a;
+  border-radius: 8px;
+  color: #fff;
+  font: 12px/1.2 "DungGeunMo", sans-serif;
+  pointer-events: none;
+  align-items: center;
+  gap: 8px;
+}
+.dhp {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dhp span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dhp b {
+  display: block;
+  height: 9px;
+  background: #3a1612;
+  border: 1px solid #000;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dhp i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ff7a6a, #c0352a);
+}
+.dhp em {
+  font-style: normal;
+  font-size: 10px;
+  color: #ffd9c8;
+}
+.dhp.dhr {
+  text-align: right;
+}
+.dhp.dhr b {
+  transform: scaleX(-1);
+}
+.dvs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+  color: #ffe28a;
+}
+.dvs small {
+  font-size: 11px;
+  color: #fff;
+}
+#duelbig {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  z-index: 13;
+  font: 56px "DungGeunMo", sans-serif;
+  text-shadow:
+    0 3px 0 #000,
+    0 0 14px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+#duelbig.pop {
+  animation: duelpop 0.5s ease-out;
+}
+@keyframes duelpop {
+  from {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}

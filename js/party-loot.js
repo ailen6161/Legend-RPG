@@ -126,8 +126,38 @@ function lootReward(m) {
   if (xp > 0) gainXp(xp);
   P.gold += gd;
   var pct = sh < 0.999 ? " (" + Math.round(sh * 100) + "%)" : "";
-  fx.push({ x: m.x, y: m.y - 26, t: 1, s: "+" + xp + " EXP" + pct, c: "#f2c94c" });
+  fx.push({ x: m.x, y: m.y - 26, t: 1, s: "+" + xp * xpMul() + " EXP" + pct + (xpMul() > 1 ? " ✚×2" : ""), c: "#f2c94c" });
   if (gd > 0) fx.push({ x: m.x, y: m.y - 42, t: 1, s: "+" + gd + "G", c: "#ffd84d" });
+}
+/* 힐러 (유저 요청 "힐러는 파티 사냥 할 때 딜 기여도가 낮아도 아이템 먹을 수 있게"):
+   일반 몬스터 아이템 주인(피해 1등)과 같은 파티이고 그 사냥터 안에 있는 힐러는 피해와 상관없이 자기 몫 아이템을 따로 한 번 더 굴려 받는다 */
+var LOOT_OWN = null; // rollDrops 동안 아이템 주인을 바꿔 끼움 (힐러 몫)
+function lootPk(id) {
+  if (id === MY_ID) return partyKey();
+  var o = others[id];
+  return o ? o.pk : null;
+}
+function lootHealers(m) {
+  var top = lootTop(m),
+    pk = lootPk(top),
+    z = m.z,
+    now = performance.now(),
+    out = [],
+    inz = function (x, y) {
+      return z && x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
+    };
+  if (!pk || !z) return out;
+  if (top !== MY_ID && P.job === "hea" && !P.dead && PARTY.members.length > 1 && partyKey() === pk && inz(P.x, P.y)) out.push(MY_ID);
+  Object.keys(others).forEach(function (id) {
+    var o = others[id];
+    if (id === top || o.job !== "hea" || o.dead || o.pk !== pk || now - (o.last || 0) > 4000) return;
+    if (inz(netPX(o), netPY(o))) out.push(id);
+  });
+  return out;
+}
+/* 힐러 패시브: 경험치 2배 (유저 요청). gainXp와 경험치 표시에서 씀 */
+function xpMul() {
+  return P.job === "hea" ? 2 : 1;
 }
 /* 아이템을 바닥에 떨어뜨림 */
 function dropLoot(m, id, i) {
@@ -141,7 +171,7 @@ function dropLoot(m, id, i) {
     x = m.x;
     y = m.y + 8;
   }
-  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: MT[m.type] && MT[m.type].boss ? MY_ID : lootTop(m), d: i * 0.08 }); /* 보스는 모두 각자, 일반 몹은 피해 1등 */
+  loot.push({ k: Math.floor(Math.random() * 2e9) + 1, id: id, x: x, y: y, sx: m.x, sy: m.y, t: 0, own: MT[m.type] && MT[m.type].boss ? MY_ID : LOOT_OWN || lootTop(m), d: i * 0.08 }); /* 보스는 모두 각자, 일반 몹은 피해 1등 (+ 같은 파티 힐러 몫) */
 }
 /* 가장 가까운 주울 수 있는 아이템 */
 function lootNear() {

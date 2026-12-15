@@ -217,7 +217,7 @@ function netConnect() {
   }
   netCh = netSb.channel(NET_CH, { config: { presence: { key: MY_ID }, broadcast: { self: false } } });
   netCh.on("presence", { event: "sync" }, netPresence);
-  ["t", "pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave"].forEach(
+  ["t", "pos", "mob", "hit", "kill", "pick", "hurt", "heal", "shot", "pinvite", "preply", "pupdate", "pleave", "duel"].forEach(
     function (ev) {
       netCh.on("broadcast", { event: ev }, function (m) {
         var p = m.payload;
@@ -559,6 +559,7 @@ var NETH = {
     o.safe = !!d.sf;
     o.sit = !!d.si;
     o.pk = d.pk || f;
+    o.du = d.du || 0;
     var spd = +d.sp || 0;
     o.vx = o.mv ? o.face.x * spd : 0;
     o.vy = o.mv ? o.face.y * spd : 0;
@@ -805,6 +806,7 @@ function netTick(dt) {
       sf: P.safe ? 1 : 0,
       si: P.sit ? 1 : 0,
       pk: partyKey(),
+      du: duelTag(), /* 결투 상대 id (duel.js) */
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {
