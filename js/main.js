@@ -18,6 +18,7 @@ for (i = 0; i < 12; i++) spawn("lhound");
 for (i = 0; i < 11; i++) spawn("lbeast");
 for (i = 0; i < 10; i++) spawn("lgolem");
 for (i = 0; i < 10; i++) spawn("lgarg");
+for (i = 0; i < 10; i++) spawn("lreaper");
 spawn("boss");
 spawn("sking");
 spawn("lich");

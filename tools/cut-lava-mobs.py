@@ -1,7 +1,7 @@
 """용암 사냥터 몬스터 5종 시트(assets-src/lava-m1~m5-*-src.webp, 어두운 바탕 + 이름표)를 잘라 img/lv_<몬스터>_<이름>.png 로 저장.
 바탕: 가장자리 색과 가까운 칸을 투명하게. 칸 상자는 손으로 정한 표(F). 상자 왼쪽·오른쪽 끝에 걸친 작은 조각(옆 칸)은 지운다.
 flip=1 이면 좌우 반전(모든 몸 그림이 오른쪽 또는 정면을 보게). 크기는 몬스터마다 첫 대기 그림 높이를 H로 맞춘 배율.
-몬스터: ls 용암 슬라임 · lh 불꽃 늑대 · lr 용암 바위 짐승 · lm 용암 골렘 · lw 불꽃 가고일."""
+몬스터: ls 용암 슬라임 · lh 불꽃 늑대 · lr 용암 바위 짐승 · lm 용암 골렘 · lw 불꽃 가고일 · lp 용암 사신(m6, 투명 바탕 → 알파로 자름)."""
 from PIL import Image
 import numpy as np
 from scipy import ndimage
@@ -35,14 +35,29 @@ M = {
         "cast": (806, 475, 950, 596), "breath": (1076, 455, 1200, 603), "fire": (1190, 455, 1355, 603),
         "air": (278, 445, 443, 582), "land": (442, 442, 611, 602),
         "hurt": (15, 657, 171, 788), "proj": (951, 876, 1010, 944), "d0": (694, 823, 899, 990), "d1": (416, 819, 668, 991)}),
+    "lp": ("m6-reaper", 70, {
+        "i0": (11, 55, 168, 223), "i1": (158, 51, 312, 223), "i2": (305, 53, 455, 223), "i3": (459, 59, 596, 223),
+        "m0": (622, 65, 759, 223), "m1": (754, 59, 865, 223), "m2": (871, 57, 978, 223), "m3": (990, 61, 1107, 223),
+        "swing": (149, 300, 380, 475), "wind": (792, 298, 953, 474), "land": (939, 295, 1143, 481),
+        "dash0": (9, 555, 242, 714), "dash": (361, 560, 613, 715), "hurt": (774, 567, 922, 719),
+        "proj": (1121, 842, 1252, 925), "boom": (1408, 821, 1523, 945), "burst": (213, 840, 381, 970),
+        "d0": (9, 799, 207, 964), "d1": (393, 808, 569, 959)}),
 }
+ALPHA = {"m6-reaper"}  # 투명 바탕 시트: 알파로 몸을 찾음
+LAB = None
 
 
-def cut(im, bg, box):
+def cut(im, bg, box, al=None):
     x0, y0, x1, y1 = box[:4]
     a = np.asarray(im.crop((x0, y0, x1, y1))).astype(int)
-    d = np.abs(a - bg).max(axis=2)
-    m = d > 22
+    if al is not None:
+        # 시트 전체에서 이어진 덩어리(조금 부풀려서) 중 이 상자 안에 가장 많은 것만: 옆 칸의 낫·불꽃 조각이 섞이지 않게
+        lb = LAB[y0:y1, x0:x1]
+        ids, cnt = np.unique(lb[lb > 0], return_counts=True)
+        m = (al[y0:y1, x0:x1] > 40) & (lb == ids[cnt.argmax()])
+    else:
+        d = np.abs(a - bg).max(axis=2)
+        m = d > 22
     lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=2))
     if n > 1:
         sz = ndimage.sum(m, lab, range(1, n + 1))
@@ -63,12 +78,17 @@ def cut(im, bg, box):
 
 def main():
     for k, (sh, H, F) in M.items():
-        im = Image.open(os.path.join(ROOT, "assets-src", "lava-%s-src.webp" % sh)).convert("RGB")
+        src = Image.open(os.path.join(ROOT, "assets-src", "lava-%s-src.webp" % sh))
+        al = np.asarray(src.convert("RGBA"))[..., 3] if sh in ALPHA else None
+        global LAB
+        if al is not None:
+            LAB = ndimage.label(ndimage.binary_dilation(al > 40, iterations=5))[0]
+        im = src.convert("RGB")
         a = np.asarray(im).astype(int)
         bg = np.median(np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]]), axis=0)
-        sc = H / cut(im, bg, F["i0"]).size[1]
+        sc = H / cut(im, bg, F["i0"], al).size[1]
         for name, box in F.items():
-            c = cut(im, bg, box)
+            c = cut(im, bg, box, al)
             w, h = max(2, round(c.size[0] * sc)), max(2, round(c.size[1] * sc))
             s = c.resize((w, h), Image.BOX)
             q = np.asarray(s).copy()

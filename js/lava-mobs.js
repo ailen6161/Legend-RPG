@@ -1,6 +1,6 @@
 "use strict";
-/* 용암 지대 사냥터 5곳 (유저 요청: 성화 제단 둘레 룬 타일 6개 → 사냥터 가는 차원문, 6번째는 닫힌 차원문).
-   몬스터 Lv.241 · 261 · 281 · 301 · 321, 종류마다 특기 공격 2개(바닥 경고 → 발동) + 모든 공격에 화상(5초).
+/* 용암 지대 사냥터 6곳 (유저 요청: 성화 제단 둘레 룬 타일 6개 → 사냥터 가는 차원문. 6번째 = 마지막 용암 사신).
+   몬스터 Lv.241 · 261 · 281 · 301 · 321 · 341, 종류마다 특기 공격 2개(사신은 3개, 바닥 경고 → 발동) + 모든 공격에 화상(5초).
    모양 = 골렘 유적(nd) 복사 + 용암 색·장식. 아이템은 보류(드랍 없음). 아직 닫힘(LV_OPEN). 그림 = tools/cut-lava-mobs.py → img/lv_<p>_<프레임>.png
    이 파일은 core.js·lava-zone.js·quest-log.js·notice.js 다음, main.js 앞에 로드한다 (최상위에서 ZONES·SZ·MT·QD 등에 넣음) */
 var LV_OPEN = 1; /* 열림 (유저 요청 "용암 사냥터 열기"). 0이면 사냥터 5곳·제단 차원문 5개가 닫힘 (용암 지대 자체는 core.js ZONE_OFF.l) */
@@ -12,8 +12,8 @@ var LVG = [
   { k: "lr", mt: "lbeast", p: "lr", o: { x: 11136, y: 2304 }, n: "용암 바위 짐승 지대", lv: 281, tile: [410, 1104], rgb: "255,120,60", tint: "rgba(200,50,20,.24)" },
   { k: "lm", mt: "lgolem", p: "lm", o: { x: 12416, y: 0 }, n: "용암 골렘 지대", lv: 301, tile: [646, 1104], rgb: "255,150,60", tint: "rgba(230,70,10,.26)" },
   { k: "lw", mt: "lgarg", p: "lw", o: { x: 12416, y: 1152 }, n: "불꽃 가고일 지대", lv: 321, tile: [763, 1308], rgb: "255,90,60", tint: "rgba(170,20,30,.28)" },
+  { k: "lp", mt: "lreaper", p: "lp", o: { x: 12416, y: 2304 }, n: "용암 사신 지대", lv: 341, tile: [646, 1512], rgb: "255,90,110", tint: "rgba(110,15,55,.3)" },
 ];
-var LV_TILE6 = [646, 1512]; /* 6번째 룬 타일: 닫힌 차원문 (준비 중) */
 /* 몬스터 (피해는 유저 요청으로 처음 안의 0.85배 + 화상). bn = 화상 1초 피해(최대 체력 비율) */
 // prettier-ignore
 var LV_MT = {
@@ -22,6 +22,7 @@ var LV_MT = {
   lbeast: { name: "용암 바위 짐승", lv: 281, hp: 22000, xp: 4600, g: 590, dmg: 255, sp: 60, ad: 210, th: 56, r: 22, z: "lr" },
   lgolem: { name: "용암 골렘", lv: 301, hp: 25000, xp: 5200, g: 660, dmg: 272, sp: 52, ad: 230, th: 76, r: 24, z: "lm" },
   lgarg: { name: "불꽃 가고일", lv: 321, hp: 28000, xp: 5900, g: 740, dmg: 289, sp: 70, ad: 260, th: 96, r: 24, z: "lw" },
+  lreaper: { name: "용암 사신", lv: 341, hp: 31000, xp: 6600, g: 820, dmg: 306, sp: 74, ad: 270, th: 76, r: 22, z: "lp" },
 };
 /* 특기: k 종류 · T 경고 시간 · A 동작 시간 · cd 쿨타임 · rmin/rmax 거리 · dm 피해 배율 · tf/af 경고·동작 그림
    shot 투사체(pk 그림, ps 속도, hr 맞는 반경) · dive 뛰어올라 목표에 착지(R) · dash 직선 돌진(L 길이, w 폭) · erupt 목표 자리 분출(R) · slam 제자리 내려찍기(R) · breath 앞쪽 직선 불길(L, w) */
@@ -42,6 +43,10 @@ var LVM = {
   lgarg: { p: "lw", bn: 0.01, mel: "cast", idle: ["i1", "i2", "i3", "i2"], s: [
     { k: "breath", T: 0.7, A: 0.5, cd: 5, rmin: 0, rmax: 190, dm: 1.2, L: 210, w: 56, tf: "cast", af: "breath", fk: "lv_lw_fire" },
     { k: "dive", T: 0.95, A: 0.4, cd: 6.5, rmin: 0, rmax: 280, dm: 1.4, R: 96, tf: "air", af: "land" } ] },
+  lreaper: { p: "lp", bn: 0.011, mel: "swing", idle: ["i0", "i1", "i2", "i3"], s: [
+    { k: "dash", T: 0.7, A: 0.4, cd: 5.5, rmin: 0, rmax: 240, dm: 1.3, L: 270, w: 46, tf: "dash0", af: "dash" },
+    { k: "slam", T: 0.85, A: 0.45, cd: 6, rmin: 0, rmax: 110, dm: 1.4, R: 124, tf: "wind", af: "land", fk: "lv_lp_burst" },
+    { k: "shot", T: 0.55, A: 0.3, cd: 4.5, rmin: 0, rmax: 330, dm: 1.1, tf: "wind", af: "swing", pk: "lv_lp_proj", ps: 300, hr: 14, bk: "lv_lp_boom" } ] },
 };
 var LV_SWAP = { rn_crys: "rn_stal", rn_rock: "rn_rock2" }; /* 골렘 유적 장식 중 용암에 안 어울리는 것: 수정 → 석순, 이끼 바위 → 회색 바위 */
 var LVZ = {}, /* 구역 id → LVG 줄 */
@@ -49,7 +54,8 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
 (function () {
   /* 그림 */
   var FR = { ls: ["air", "cast", "hurt", "land", "proj", "wind"], lh: ["cast", "dash", "fire", "hurt", "wind"], lr: ["cast", "dash", "erupt", "hurt", "wind"],
-    lm: ["boom", "cast", "hurt", "land", "proj", "throw", "wind"], lw: ["air", "breath", "cast", "fire", "hurt", "land", "proj"] };
+    lm: ["boom", "cast", "hurt", "land", "proj", "throw", "wind"], lw: ["air", "breath", "cast", "fire", "hurt", "land", "proj"],
+    lp: ["boom", "burst", "dash", "dash0", "hurt", "land", "proj", "swing", "wind"] };
   Object.keys(FR).forEach(function (p) {
     FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3", "d0", "d1"]).forEach(function (f) {
       var k = "lv_" + p + "_" + f,
@@ -115,7 +121,6 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
       { x: q.o.x + 76, y: q.o.y + 400, l: "용암 제단으로", t: "귀환", c: "r", to: [LZX + q.tile[0] + (q.tile[0] < 528 ? 46 : -46), LZY + q.tile[1] + 30, "용암 지대 · 성화 제단"] },
     );
   });
-  PORTALS.push({ x: LZX + LV_TILE6[0], y: LZY + LV_TILE6[1], l: "닫힌 차원문", t: "닫힌 차원문", c: "p", off: 1, to: [LZX + 528, LZY + 1600, "용암 지대"] });
   /* 퀘스트: 처치 수 10·25·40·30(반복), 보상 = 처치 수 × 경험치 0.5 · 골드 0.8 */
   // prettier-ignore
   var QT = {
@@ -124,6 +129,7 @@ var LVZ = {}, /* 구역 id → LVG 줄 */
     lr: [["흔들리는 바위", "바위 짐승 토벌", "협곡의 포식자", "끝없는 분출 (반복)"], "광맥 탐사가 벨라", "ethan", "hue-rotate(-60deg) saturate(1.3)", "탐사가 퀘스트"],
     lm: [["타오르는 거인", "용암 골렘 파괴", "화산의 심장", "끝없는 파괴 (반복)"], "화산 대장장이 하르크", "brak", "hue-rotate(-15deg) saturate(1.8) brightness(.9)", "대장장이 퀘스트"],
     lw: [["날개 달린 불꽃", "가고일 사냥", "첨탑의 수호자", "끝없는 화염 (반복)"], "화염 감시자 세린", "ethan", "hue-rotate(-90deg) saturate(1.5)", "감시자 퀘스트"],
+    lp: [["낫을 든 그림자", "용암 사신 사냥", "죽음의 불꽃", "끝없는 심판 (반복)"], "망자 사냥꾼 카엘", "ethan", "hue-rotate(-30deg) saturate(.7) brightness(.85)", "망자 사냥꾼 퀘스트"],
   };
   LVG.forEach(function (q) {
     var m = LV_MT[q.mt],
@@ -346,7 +352,15 @@ function lvAI(m, dt, tg, pin, d, dx, dy) {
   for (var i = 0; i < m.lcd.length; i++) m.lcd[i] -= dt;
   m.lg -= dt;
   if (!pin || !tg || m.lg > 0 || m.atk > 0) return false;
-  var order = Math.random() < 0.5 ? [0, 1] : [1, 0];
+  var order = L.s.map(function (_, i) {
+    return i;
+  });
+  for (var oi = order.length - 1; oi > 0; oi--) {
+    var oj = Math.floor(Math.random() * (oi + 1)),
+      ot = order[oi];
+    order[oi] = order[oj];
+    order[oj] = ot;
+  }
   for (var j = 0; j < order.length; j++) {
     var k = order[j],
       s = L.s[k];
@@ -536,12 +550,13 @@ function lvDrawShot(s) {
   glow(s.x, s.y, 26, "255,130,40", 0.35);
   g.save();
   g.translate(s.x, s.y);
-  if (s.k !== "lv_lh_fire") g.rotate(performance.now() / 160);
+  var dir = s.k === "lv_lh_fire" || s.k === "lv_lp_proj"; /* 앞쪽이 있는 불덩이: 날아가는 방향으로 */
+  if (!dir) g.rotate(performance.now() / 160);
   else {
     g.rotate(Math.atan2(s.vy, s.vx));
     if (s.vx < 0) g.scale(1, -1);
   }
-  var sc = s.k === "lv_lh_fire" ? 0.7 : 0.6;
+  var sc = dir ? 0.7 : 0.6;
   g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
   g.restore();
   return true;
