@@ -104,8 +104,41 @@ ITEMS = [
     ("z10-archerwp-src", "sword_wknight", (31, 66, 267, 304), "w:bl"),
     ("z10-archerwp-src", "rod_lantern", (306, 25, 540, 301), "w:bl"),
     ("z10-archerwp-src", "staff_shadow", (582, 60, 827, 303), "w:bl"),
+    # z11 = 이끼 골렘(윗줄) · 흑요석 골렘(가운데 줄). 아랫줄 흑요석 그림은 같은 것의 다른 모양이라 안 씀(첫 칸 초록 결정만 씀)
+    ("z11-golem-src", "bow_moss", (16, 5, 273, 372), "w:bow"),
+    ("z11-golem-src", "rod_mossslab", (231, 42, 412, 334), "w:b:36"),
+    ("z11-golem-src", "dagger_granite", (416, 34, 560, 353), "w:bl:36"),
+    ("z11-golem-src", "staff_mosscrys", (573, 6, 720, 448), "w:bl"),
+    ("z11-golem-src", "helm_granite", (701, 73, 875, 327), "i"),
+    ("z11-golem-src", "armor_granite", (871, 68, 1111, 372), "i"),
+    ("z11-golem-src", "ring_moss", (1098, 131, 1254, 334), "i"),
+    ("z11-golem-src", "neck_granite", (1241, 65, 1404, 359), "i"),
+    ("z11-golem-src", "granite_heart", (1410, 68, 1530, 358), "i"),
+    ("z11-golem-src", "moss_crystal", (7, 704, 206, 1001), "i"),
+    ("z11-golem-src", "sword_obsidian", (4, 340, 279, 775), "w:tr"),
+    ("z11-golem-src", "bow_obsidian", (270, 359, 468, 681), "w:bow"),
+    ("z11-golem-src", "rod_obsidian", (460, 446, 670, 673), "w:b:36"),
+    ("z11-golem-src", "helm_obsidian", (680, 406, 884, 688), "i"),
+    ("z11-golem-src", "armor_obsidian", (890, 406, 1108, 688), "i"),
+    ("z11-golem-src", "boots_obsidian", (1089, 442, 1240, 669), "i"),
+    ("z11-golem-src", "ring_overload", (1240, 442, 1380, 669), "i"),
+    ("z11-golem-src", "core_overload", (1373, 403, 1536, 659), "i"),
+    # z12 = 푸른 균열 골렘. 쌍단검은 왼쪽 한 자루만, 테두리 속 보석(가운데 아래)은 안 씀
+    ("z12-crack-src", "gaunt_crack", (10, 11, 343, 425), "w:tr:40"),
+    ("z12-crack-src", "bow_crack", (357, 16, 707, 441), "w:r125"),
+    ("z12-crack-src", "rod_crack", (633, 71, 923, 397), "w:b:36"),
+    ("z12-crack-src", "dagger_crack", (906, 73, 1100, 403), "w:tr:36"),
+    ("z12-crack-src", "staff_crack", (1277, 1, 1522, 491), "w:bl"),
+    ("z12-crack-src", "helm_crack", (17, 444, 264, 741), "i"),
+    ("z12-crack-src", "armor_crack", (270, 436, 596, 735), "i"),
+    ("z12-crack-src", "boots_crack", (556, 438, 784, 726), "i"),
+    ("z12-crack-src", "ring_crack", (801, 462, 1010, 701), "i"),
+    ("z12-crack-src", "neck_crack", (1013, 443, 1270, 741), "i"),
+    ("z12-crack-src", "shard_crack", (1296, 427, 1501, 743), "i"),
+    ("z12-crack-src", "crys_crack", (57, 718, 363, 1024), "i"),
+    ("z12-crack-src", "heart_golem", (812, 714, 1150, 1024), "i"),
 ]
-STRICT = ("z8-skel-src", "z9-giant-src", "z10-archerwp-src")
+STRICT = ("z8-skel-src", "z9-giant-src", "z10-archerwp-src", "z11-golem-src", "z12-crack-src")
 GREEN = {"awl_jelly", "vest_jelly"}
 ICON = 40
 WLEN = 44
@@ -202,6 +235,8 @@ def orient(im, h):
         return im.rotate(90, expand=True, resample=Image.BICUBIC)
     if h == "b":
         return im.rotate(-90, expand=True, resample=Image.BICUBIC)
+    if h[0] == "r":  # r<각도>: 정해진 각도로 돌림 (대각선 활)
+        return im.rotate(int(h[1:]), expand=True, resample=Image.BICUBIC)
     a = np.asarray(im)[..., 3] > 60
     ys, xs = np.nonzero(a)
     mx, my = xs.mean(), ys.mean()

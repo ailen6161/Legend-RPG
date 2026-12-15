@@ -990,7 +990,6 @@ var DROPS={
   sgiant:[['bone_shard',.5],['wraith_dust',.2],['tomb_shard',.3],['sword_bone',.02],['armor_skel',.02]],
   golem1:[['moss_stone',.45],['rune_shard',.06]],
   golem2:[['rune_shard',.40],['obsidian_core',.12]],
-  golem3:[['obsidian_core',.40],['rune_shard',.25],['boss_crystal',.004]],
    boss:[['boss_crystal',1],['rune_shard',1],['rune_shard',.7],['obsidian_core',.8],['obsidian_core',.3]]
 };
 ITEMS.moss_stone = {
@@ -1082,8 +1081,6 @@ Object.keys(NEWITEMS).forEach(function (k) {
  ['goblin','sling_goblin',.025],['goblin','neck_shaman',.02],['goblin','boots_goblin',.04],['goblin','coin_goblin',.3],
  ['skel','boots_skel',.03],['skel','mace_grave',.02],['skel','tomb_shard',.35],
  ['archer','bow_wraith',.02],['archer','hood_archer',.03],
- ['golem1','hammer_granite',.015],['golem1','boots_moss',.02],
- ['golem2','dagger_obsidian',.015],['golem2','staff_rune',.015],['golem2','neck_rune',.015],
  ['sking','crown_jelly',.2],['gbk','helm_chief',.2],['lich','staff_dead',.12],['lich','ring_lich',.12],['boss','armor_guardian',.08]
 ].forEach(function (d) {
   DROPS[d[0]].push([d[1], d[2]]);
@@ -1143,8 +1140,8 @@ var GEN = { 1: [], 2: [], 3: [], 4: [], 5: [] };
    그림: assets-src/items-z1~z7-*.webp → tools/cut-zone-items.py → img/wp_<id>.png(무기) · img/ic_<id>.png
    ZI: 사냥터(몬스터)별 [사냥터 키, 등급, 검사 기준 공격력, 무기 {직업: [id, 이름, 설명]}, 방어구 [[id, 이름, 방어]×3], 세트, 장신구, 재료, 드랍 확률]
    이미 있던 아이템(젤리 곤봉·고블린 단검·새총·고블린 방어구 등)은 이름·그림을 두고 능력치만 그 사냥터에 맞춤 */
-var ZW_V = [0, 40, 150, 350, 500, 800, 1100, 1400, 1700, 2200],
-  ZA_V = [0, 25, 120, 300, 420, 650, 900, 1100, 1350, 1700];
+var ZW_V = [0, 40, 150, 350, 500, 800, 1100, 1400, 1700, 2200, 2700, 3200, 3800],
+  ZA_V = [0, 25, 120, 300, 420, 650, 900, 1100, 1350, 1700, 2100, 2500, 3000];
 // prettier-ignore
 var ZI = {
  slime:{zn:'a',r:1,at:6,vi:1,from:'초록 슬라임',
@@ -1199,7 +1196,26 @@ var ZI = {
   a:[['head_giant','거인 두개골 투구',13,'굽은 뿔이 달린 거인 두개골 투구.'],['body_giant','거인 갈비뼈 갑옷',19,'거인의 갈비뼈로 짠 가시 갑옷.'],['feet_giant','거인 뼈 장화',11,'가시 뼈를 덧댄 무거운 장화.']],
   set:['gnt','거인 뼈 세트',{hp:700},{dr:0.12}],
   x:[['ring_giant','거인 반지',{ak:21,mr:30},'붉은 보석을 뼈가 감싼 반지.'],['neck_giant','거인 뼈 목걸이',{hl:38,mr:30},'거인의 송곳니를 꿴 목걸이.']],
-  m:[['bone_giant',0.45,'거대한 뼈마디',1,110,'거대 스켈레톤의 굵은 뼈마디.'],['marrow_giant',0.12,'거인의 골수',2,240,'붉게 빛나는 거인의 골수가 든 병.'],['skull_giant',0.01,'고대 거인 두개골',3,1200,'오래된 거인의 두개골. 아주 드물어요.']], ch:{w:0.003,a:0.006,x:0.005}}
+  m:[['bone_giant',0.45,'거대한 뼈마디',1,110,'거대 스켈레톤의 굵은 뼈마디.'],['marrow_giant',0.12,'거인의 골수',2,240,'붉게 빛나는 거인의 골수가 든 병.'],['skull_giant',0.01,'고대 거인 두개골',3,1200,'오래된 거인의 두개골. 아주 드물어요.']], ch:{w:0.003,a:0.006,x:0.005}},
+ /* 골렘 유적 3곳 (유저 그림 z11·z12). 예전 골렘 아이템(화강암 망치·이끼 바위 장화·흑요석 단검·과부하 룬 지팡이·룬 각인 목걸이)은 이름·그림 그대로 */
+ golem1:{zn:'d',r:5,at:62,vi:10,from:'이끼 낀 화강암 골렘',
+  w:{war:['hammer_granite'],arc:['bow_moss','이끼 덩굴 장궁','이끼 덩굴을 감은 돌 장궁.'],hea:['rod_mossslab','이끼 석판 홀','초록 보석이 박힌 이끼 석판을 매단 홀.'],ass:['dagger_granite','화강암 송곳 단검','날카롭게 쪼갠 화강암 단검.'],mag:['staff_mosscrys','이끼 수정 지팡이','끝에 초록 수정이 자라난 덩굴 지팡이.']},
+  a:[['helm_granite','화강암 투구',15,'이끼 낀 돌 투구.'],['armor_granite','화강암 흉갑',22,'이끼 낀 돌판을 이어 붙인 흉갑.'],['boots_moss','',13]],
+  set:['grn','화강암 세트',{hp:900},{dr:0.14}],
+  x:[['ring_moss','이끼 돌 반지',{ak:23,mr:32},'초록 보석을 이끼 낀 돌이 감싼 반지.'],['neck_granite','화강암 부적 목걸이',{hl:42,mr:32},'초록 보석을 단 돌 사슬 목걸이.']],
+  m:[['moss_stone',0.45],['granite_heart',0.12,'화강암 심장석',2,300,'초록빛이 흐르는 골렘의 심장 돌.'],['moss_crystal',0.01,'고대 이끼 결정',3,1500,'유적 깊은 곳에서 자란 초록 결정. 아주 드물어요.']], ch:{w:0.003,a:0.005,x:0.004}},
+ golem2:{zn:'ga',r:5,at:68,vi:11,from:'과부하된 흑요석 룬 골렘',
+  w:{war:['sword_obsidian','흑요석 대검','보라 룬이 흐르는 검은 대검.'],arc:['bow_obsidian','룬 흑요석 활','흑요석 활대에 보랏빛 룬이 새겨진 활.'],hea:['rod_obsidian','흑요석 룬 홀','보랏빛 핵을 흑요석 고리가 감싼 홀.'],ass:['dagger_obsidian'],mag:['staff_rune']},
+  a:[['helm_obsidian','흑요석 룬 투구',16,'뿔이 달리고 이마에 룬이 빛나는 투구.'],['armor_obsidian','흑요석 룬 갑옷',24,'갈라진 틈으로 보랏빛이 새는 갑옷.'],['boots_obsidian','흑요석 장화',14,'보라 룬이 박힌 흑요석 장화.']],
+  set:['obs','흑요석 룬 세트',{cr:0.07},{as:0.14}],
+  x:[['ring_overload','과부하 룬 반지',{ak:25,mr:34},'보랏빛 불꽃이 타오르는 흑요석 반지.'],['neck_rune','',{hl:46,mr:34}]],
+  m:[['rune_shard',0.45],['obsidian_core',0.12],['core_overload',0.01,'과부하 룬 핵',3,1800,'보랏빛 힘이 넘쳐흐르는 룬 핵. 아주 드물어요.']], ch:{w:0.003,a:0.005,x:0.004}},
+ golem3:{zn:'gn',r:5,at:75,vi:12,from:'푸른 균열 골렘',
+  w:{war:['gaunt_crack','균열 거인 건틀릿','푸른 균열이 흐르는 돌 손톱 건틀릿.'],arc:['bow_crack','푸른 번개 장궁','활대를 따라 푸른 번개가 흐르는 장궁.'],hea:['rod_crack','균열 핵 홀','푸른 핵이 갈라져 빛나는 홀.'],ass:['dagger_crack','균열 파편 단검','푸른 파편을 갈아 만든 단검.'],mag:['staff_crack','푸른 균열 지팡이','푸른 균열 핵을 감싼 돌 지팡이.']},
+  a:[['helm_crack','균열 거인 투구',17,'푸른 결정이 솟은 투구.'],['armor_crack','균열 거인 갑옷',26,'가슴에 푸른 균열이 빛나는 갑옷.'],['boots_crack','균열 거인 장화',15,'푸른 결정이 박힌 무거운 장화.']],
+  set:['crk','푸른 균열 세트',{hp:1000},{ak:0.12}],
+  x:[['ring_crack','푸른 균열 반지',{ak:28,mr:36},'푸른 결정이 솟은 돌 반지.'],['neck_crack','균열 핵 목걸이',{hl:50,mr:36},'푸른 핵을 단 돌 사슬 목걸이.']],
+  m:[['shard_crack',0.45,'푸른 균열 파편',1,140,'푸른 빛이 새는 골렘의 파편.'],['crys_crack',0.12,'균열 에너지 결정',2,340,'균열의 힘이 뭉친 푸른 결정.'],['heart_golem',0.01,'고대 골렘의 심장',3,2000,'푸른 균열이 뛰는 고대 골렘의 심장. 아주 드물어요.']], ch:{w:0.003,a:0.005,x:0.004}}
 };
 /* 세트 효과 이름 (setBon의 키) */
 var SET_N = { hp: ["최대 체력", "", 1], sp: ["이동 속도", "%", 100], dr: ["받는 피해", "%", -100], ak: ["공격력", "%", 100], cr: ["치명타 확률", "%", 100], as: ["공격 속도", "%", 100], gd: ["골드 획득", "%", 100] },
@@ -4911,9 +4927,9 @@ var SM_ZONE = [
   ["skel", "bone_shard", "wraith_dust", "lich_skull"],
   ["archer", "arrowhead", "bowstring", "lich_skull"],
   ["sgiant", "bone_giant", "marrow_giant", "lich_skull"],
-  ["golem1", "moss_stone", "rune_shard", "boss_crystal"],
+  ["golem1", "moss_stone", "granite_heart", "boss_crystal"],
   ["golem2", "rune_shard", "obsidian_core", "boss_crystal"],
-  ["golem3", "obsidian_core", "rune_shard", "boss_crystal"],
+  ["golem3", "shard_crack", "crys_crack", "boss_crystal"],
 ],
   SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "golem2" },
   SM_GENZ = { 1: "slime", 2: "bslime", 3: "rslime", 4: "goblin", 5: "gknife" },
