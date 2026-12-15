@@ -193,13 +193,29 @@ function acctBoostLeft() {
     ("0" + (s % 60)).slice(-2)
   );
 }
+/* 확인 모드: 주소 끝에 ?boostdbg=1 → 시작할 때 버프를 어떻게 읽었는지 알림 창으로 보여 줌 (자기 줄만 보임) */
+var BOOST_DBG = /[?&]boostdbg=1/.test(location.search);
 function acctBoostLoad(first) {
   var c = ACCT.user && sbClient();
-  if (!c) return;
+  if (!c) {
+    if (BOOST_DBG && first) alert("[버프 확인] 로그인이 안 돼 있어요");
+    return;
+  }
   c.from("boosts")
     .select("xp,until")
     .gt("until", new Date().toISOString())
     .then(function (r) {
+      if (BOOST_DBG && first)
+        alert(
+          "[버프 확인]\n계정: " +
+            ACCT.email +
+            "\n지금: " +
+            new Date().toISOString() +
+            "\n" +
+            (r.error
+              ? "오류: " + r.error.code + " " + r.error.message
+              : "받은 줄 " + (r.data || []).length + "개: " + JSON.stringify(r.data)),
+        );
       if (r.error) return; /* 표가 아직 없음 → 버프 없음 */
       var best = { xp: 1, until: 0 };
       (r.data || []).forEach(function (b) {
