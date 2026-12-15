@@ -1438,6 +1438,8 @@ function setCnt(s) {
     return P.eq.head === id || P.eq.body === id || P.eq.feet === id;
   }).length;
 }
+/* 세트 효과 배율 (유저 "세트 효과가 개사기" → 0.5배). 표(set:)의 숫자는 원래 값, 화염 면역(bi)은 그대로 */
+var SET_MUL = 0.5;
 function setBon(k) {
   var t = 0;
   Object.keys(SETS).forEach(function (s) {
@@ -1445,14 +1447,14 @@ function setBon(k) {
     if (n >= 2) t += SETS[s].b2[k] || 0;
     if (n >= 3) t += SETS[s].b3[k] || 0;
   });
-  return t;
+  return k === "bi" ? t : t * SET_MUL;
 }
 function setBonTxt(b) {
   return Object.keys(b)
     .map(function (k) {
       var q = SET_N[k];
       if (k === "bi") return q[0];
-      return q[0] + (q[2] < 0 ? " -" : " +") + Math.round(b[k] * Math.abs(q[2])) + q[1];
+      return q[0] + (q[2] < 0 ? " -" : " +") + Math.round(b[k] * SET_MUL * Math.abs(q[2])) + q[1];
     })
     .join(", ");
 }
@@ -4114,6 +4116,19 @@ function camOf(cw, ch) {
   CCY = cy + vh / 2;
   return [cx, cy];
 }
+/* 방어력 효과: 받는 피해 × 100/(100 + 방어 × K). 유저 "고렙 몬스터들이 너무 쉬움" → 사냥터는 K 6 → 2.
+   보스방·결투는 그 숫자로 맞춰 둔 밸런스라 6 그대로 */
+var DEF_K = 2,
+  DEF_K_BOSS = 6;
+function defK() {
+  if (typeof duelOn === "function" && duelOn()) return DEF_K_BOSS;
+  if (typeof lzInRoom === "function" && lzInRoom(P.x, P.y)) return DEF_K_BOSS;
+  for (var t in MT) {
+    var z = MT[t].boss && SZ[MT[t].z];
+    if (z && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h) return DEF_K_BOSS;
+  }
+  return DEF_K;
+}
 function hurt(n) {
   if (P.dead || DEV.god) return;
   P.nd = 0;
@@ -4123,7 +4138,7 @@ function hurt(n) {
   }
   if (P.job === "war") n *= WAR_DR;
   n *= 1 - setBon("dr"); /* 세트 효과: 받는 피해 감소 */
-  n = Math.max(1, Math.round((n * 100) / (100 + defTot() * 6)));
+  n = Math.max(1, Math.round((n * 100) / (100 + defTot() * defK())));
   P.hp -= n;
   P.hit = 0.15;
   P.hfx = 1;
