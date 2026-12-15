@@ -3,7 +3,7 @@
    몬스터 Lv.241 · 261 · 281 · 301 · 321, 종류마다 특기 공격 2개(바닥 경고 → 발동) + 모든 공격에 화상(5초).
    모양 = 골렘 유적(nd) 복사 + 용암 색·장식. 아이템은 보류(드랍 없음). 아직 닫힘(LV_OPEN). 그림 = tools/cut-lava-mobs.py → img/lv_<p>_<프레임>.png
    이 파일은 core.js·lava-zone.js·quest-log.js·notice.js 다음, main.js 앞에 로드한다 (최상위에서 ZONES·SZ·MT·QD 등에 넣음) */
-var LV_OPEN = 0; /* 1로 바꾸면 사냥터 5곳·제단 차원문 5개가 열림 (용암 지대 자체는 ZONE_OFF.l) */
+var LV_OPEN = 1; /* 열림 (유저 요청 "용암 사냥터 열기"). 0이면 사냥터 5곳·제단 차원문 5개가 닫힘 (용암 지대 자체는 core.js ZONE_OFF.l) */
 var LV_BURN_T = 5; /* 화상 지속 시간(초): 1초마다 최대 체력 × bn */
 // prettier-ignore
 var LVG = [
