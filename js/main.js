@@ -12,6 +12,12 @@ for (i = 0; i < 14; i++) spawn("sgiant");
 for (i = 0; i < 10; i++) spawn("golem1");
 for (i = 0; i < 9; i++) spawn("golem2");
 for (i = 0; i < 9; i++) spawn("golem3");
+/* 용암 사냥터 5곳 (lava-mobs.js) */
+for (i = 0; i < 12; i++) spawn("lslime");
+for (i = 0; i < 12; i++) spawn("lhound");
+for (i = 0; i < 11; i++) spawn("lbeast");
+for (i = 0; i < 10; i++) spawn("lgolem");
+for (i = 0; i < 10; i++) spawn("lgarg");
 spawn("boss");
 spawn("sking");
 spawn("lich");

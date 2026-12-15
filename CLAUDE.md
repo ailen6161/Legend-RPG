@@ -34,6 +34,7 @@ js/boss-slime.js    킹 슬라임 (Lv.20 파티 보스, Lv.18 5인 기준) — �
 js/boss-lich.js     해골 왕 (Lv.30) — 스켈레톤 던전 남쪽 왕좌의 방
 js/boss-goblin.js   고블린 족장 (Lv.20) — 고블린 숲 남쪽 전쟁터
 js/lava-zone.js     용암 지대(세 번째 차원): 스테이지·성화 제단·봉인된 문·용암 드래곤(보스 ldr, Lv.60)
+js/lava-mobs.js     용암 사냥터 5곳·용암 몬스터 특기 공격·화상 (version.js 다음, main.js 바로 앞)
 js/pfx-data.js      pixelfx 이펙트 시트 정보 (tools/build-pfx.py가 만듦, 직접 고치지 않음)
 js/pfx.js           pixelfx 이펙트 재생: pfx(이름, x, y, {a, fy, sc, sp, follow, oy})
 js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼, 배경 img/ui_qscroll.png)
@@ -90,6 +91,13 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
     새 골렘 그림 = `assets-src/golem-new-src.webp`를 `tools/cut-golem3.py`로 자른 `img/g3_0_*`(가만히) · `g3_1_*`(걷기, 오른쪽을 봄) · `g3_wind`(포효) · `g3_slam` · `g3_hit`.
     내려찍기 범위·색 `GL_SR`/`GL_RC`, 바닥 색 `GL_TINT`. 광장 북쪽 길 끝 갈림길(`build-hub-forks.py` NORTH_*): 왼쪽(740,1010) 흑요석 · 앞(900,1030) 이끼 · 오른쪽(1060,1010) 푸른 균열. 여행 간판 `ui_t_*_gola/goln`.
     퀘스트 QE(d, golem1만)·QGA·QGN. 강화 지역 순서 `SM_ZONE`에서 골렘을 거대 스켈레톤 뒤로. 골렘 보스방은 원래 자리(nd 안 포탈 → (4640,416)). 장비 = ZI golem1·golem2·golem3(z11 `items-z11-golem-src`: 윗줄 이끼·가운데 줄 흑요석, 아랫줄 흑요석 다른 모양은 안 씀 · z12 `items-z12-crack-src`: 쌍단검은 한 자루만, 테두리 보석은 안 씀). 검사 공격 62·68·75, 세트 grn(체력 900/피해 -14%)·obs(치명 7%/공속 14%)·crk(체력 1000/공격 12%). 자르기 종류 `w:r<각도>`(대각선 활)를 추가. **열림**(유저 요청 "골렘 유적 열기", 보스방 포함).
+  - **용암 사냥터 5곳**(유저 요청: 성화 제단 둘레 룬 타일 6개 → 차원문, 6번째는 닫힌 차원문 · Lv.241·261·281·301·321 · 아이템은 보류): **js/lava-mobs.js**(main.js 바로 앞에 로드, 최상위에서 ZONES·SZ·CAMPS·MT·QD·QPK·NPCS·PORTALS·QL_LV·NT_ZN에 넣음).
+    구역 `ls`(용암 슬라임 `lslime`, 11136,0) · `lh`(불꽃 늑대 `lhound`, 11136,1152) · `lr`(용암 바위 짐승 `lbeast`, 11136,2304) · `lm`(용암 골렘 `lgolem`, 12416,0) · `lw`(불꽃 가고일 `lgarg`, 12416,1152), W=13700. 표 `LVG`·`LV_MT`·`LVM`, 구역 id → `LVZ`.
+    모양 = 골렘 유적 nd 복사(`LV_SWAP`: 수정 → 석순, 이끼 바위 → 회색 바위) + 용암 장식 `lv_<p>_d0/d1`(DEC) + 색 `GL_TINT`. 그림 = `assets-src/lava-m1~m5-*-src.webp`를 `tools/cut-lava-mobs.py`로 자른 `img/lv_<ls|lh|lr|lm|lw>_<프레임>.png`(i0~3 · m0~3 · hurt · 특기 그림, 오른쪽을 봄).
+    **특기**(`LVM[종류].s`, 2개씩): 바닥 경고(T초) → 발동 → 동작(A초). shot 투사체(`shots`에 k 그림·bn 화상·hr 맞는 반경, netQ.s로 보냄) · dive 뛰어올라 목표에 착지(원) · dash 직선 돌진 · erupt 목표 자리 분출 · slam 제자리 내려찍기 · breath 앞쪽 직선 불길.
+    호스트만 `lvAI`(core 몬스터 루프, 특기 중이면 움직임까지 맡음), 다른 사람은 몬스터 상태 뒤에 붙은 [lk, lt, lx, ly, la×100](`lvSnap`/`lvApply`)로 `lvMirror`가 그림만. 피해는 `lvHurtMe`(나) + `lvHitOthers`(원격, netHurt).
+    **화상**(유저 요청 "딜 조금 낮추고 화상 5초"): MT 피해는 처음 안의 0.85배, 모든 공격(근접 포함)에 `applyBurn(bn)` → `P.burn` 5초 동안 1초마다 최대 체력 × bn(0.6%~1%), 방어 무시, 회피·무적이면 안 걸림. netHurt·hurt 메시지에 `bn`. 버프 줄 "🔥 화상".
+    **닫힘**: `LV_OPEN`=0 → ZONE_OFF에 5곳, 제단 차원문 `off`, `QD[k].off`. 열려면 LV_OPEN=1 + 용암 지대 자체(ZONE_OFF.l, ZDEST off)도. 퀘스트 NPC 5명(각 야영지). 여행 안내인 목록에는 안 넣음(제단 차원문으로만).
   - **용암 지대(l) 닫음**(유저 요청 "우선 폐쇄", 골렘 유적은 3곳으로 나눈 뒤 다시 엶): `ZONE_OFF`, ZDEST·포탈에 `off`(`usePortal`이 막고 회색으로 그림, 여행 창 `.doff`), 들어가 있으면 광장으로(개발자 모드 제외), 퀘스트는 `QD[k].off`.
   - **어그로 범위 0.65배**(`MOB_AGGRO_MUL`, spawn에서 m.ad, 궁수 최소 240). 맞으면 `m.prov`=6초 동안 600까지 쫓아옴(멀리서 때리는 꼼수 방지).
   - **사냥터 퀘스트**: `QD`에 sb·sr·gk·go·sa·sg 추가(퀘스트 NPC는 각 야영지, 원래 NPC 그림 + `tint`), 저장 칸 `<키>i/<키>k`(QPK 자동), 보상 = 처치 수 × 경험치 0.5 · 골드 0.8. 퀘스트 목록(P)은 내 레벨에 맞는 곳(그 레벨~+39) + 진행 기록 있는 곳만.

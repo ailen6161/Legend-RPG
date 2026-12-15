@@ -422,13 +422,16 @@ function netPY(o) {
   return o.y + (o.vy || 0) * Math.min(0.4, (performance.now() - (o.last || 0)) / 1000);
 }
 /* src: 때린 몬스터(근접) 또는 {ax,ay,rx,ry}(범위). 맞는 사람 화면에서 다시 확인한다 */
-function netHurt(tg, dmg, slow, src) {
+function netHurt(tg, dmg, slow, src, bn) {
   if (tg === P) {
+    var h0 = P.hp;
     hurt(dmg);
     if (slow && !P.dead) applySlow(slow);
+    if (bn && P.hp < h0 && !P.dead) applyBurn(bn); /* 화상 (용암 몬스터) */
     return;
   }
   var u = { to: tg.id, dmg: dmg, sl: slow || 0 };
+  if (bn) u.bn = bn;
   if (src && src.nid) u.n = src.nid;
   else if (src && src.ax !== undefined) {
     u.ax = Math.round(src.ax);
@@ -588,6 +591,7 @@ var NETH = {
         m.vy = e[7];
         m.atk = e[8];
         m.wind = e[9];
+        lvApply(m, e); /* 용암 몬스터 특기 상태 */
         if (Math.abs(m.x - m.tx) + Math.abs(m.y - m.ty) > 200) {
           m.x = m.tx;
           m.y = m.ty;
@@ -647,8 +651,10 @@ var NETH = {
       if (hm && Math.hypot(P.x - hm.x, P.y - hm.y) > hm.r + P.r + 30) return;
     }
     if (d.ax !== undefined && !inEll(P.x, P.y + 12, d.ax, d.ay, d.rx * 1.1 + 6, d.ry * 1.1 + 4)) return;
+    var h0 = P.hp;
     hurt(Math.max(0, Math.min(99999, +d.dmg || 0)));
     if (d.sl && !P.dead) applySlow(d.sl);
+    if (d.bn && P.hp < h0 && !P.dead) applyBurn(d.bn);
   },
   heal: function (f, n, d) {
     if (d.to !== MY_ID || P.dead) return;
@@ -658,7 +664,15 @@ var NETH = {
     pfx("heal", P.x, P.y + 12, { follow: 1 });
   },
   shot: function (f, n, d) {
-    shots.push({ x: d.x, y: d.y, vx: d.vx, vy: d.vy, t: 1.5, dmg: Math.max(0, Math.min(9999, d.dmg | 0)), v: 1 });
+    var sh = { x: d.x, y: d.y, vx: d.vx, vy: d.vy, t: 1.5, dmg: Math.max(0, Math.min(9999, d.dmg | 0)), v: 1 };
+    /* 용암 몬스터 투사체: 그림(lv_ 그림만) · 화상 · 맞는 반경 */
+    if (typeof d.k === "string" && /^lv_[a-z]{2}_[a-z]+$/.test(d.k)) {
+      sh.k = d.k;
+      sh.bn = Math.max(0, Math.min(0.05, +d.bn || 0));
+      sh.hr = Math.max(3, Math.min(20, +d.hr || 3));
+      if (typeof d.bk === "string" && /^lv_[a-z]{2}_[a-z]+$/.test(d.bk)) sh.bk = d.bk;
+    }
+    shots.push(sh);
   },
   pinvite: function (f, n, d) {
     if (d.to === MY_ID) netInvite(f, n, d.party);
@@ -771,7 +785,7 @@ function netTick(dt) {
     (b.m = b.m || []).push({
       g: gk,
       l: (groups[gk] || []).map(function (m) {
-        return [
+        var r = [
           m.nid,
           m.type,
           Math.round(m.x),
@@ -783,6 +797,8 @@ function netTick(dt) {
           Math.round((m.atk || 0) * 100) / 100,
           Math.round((m.wind || 0) * 100) / 100,
         ];
+        if (LVM[m.type]) lvSnap(m, r);
+        return r;
       }),
     });
   });

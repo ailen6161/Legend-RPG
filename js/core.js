@@ -9,7 +9,7 @@ function isDevName(n) {
   return String(n || "").replace(/\s/g, "") === "개발자";
 }
 var T = 32,
-  W = 11100,
+  W = 13700,
   H = 4100,
   VIEW = 448,
   sc = 1;
@@ -1782,6 +1782,8 @@ function campTint(px, py, h) {
             ? "rgba(122,84,44," + (0.26 + ((h >>> 5) % 4) * 0.05) + ")"
             : k === "d" || k === "nd" || k === "ga" || k === "gn"
               ? "rgba(70,130,140," + (0.22 + ((h >>> 5) % 4) * 0.04) + ")"
+              : LVZ[k]
+                ? "rgba(120,60,40," + (0.26 + ((h >>> 5) % 4) * 0.04) + ")"
               : "rgba(70,74,96," + (0.3 + ((h >>> 5) % 4) * 0.04) + ")";
       g.fillRect(px, py, 32, 32);
       return;
@@ -1823,6 +1825,7 @@ function drawCampFx(t) {
   glow(1950, 535, 72 * fl, "255,170,70", 0.3);
   glow(4000, 322, 54 * fl, "255,170,70", 0.3);
   glow(4000, 490, 54 * fl, "255,170,70", 0.3);
+  lvCampFx(fl); /* 용암 사냥터 5곳 (lava-mobs.js) */
   [GLD, GLA, GLN].forEach(function (o, i) {
     var rgb = ["255,170,70", "190,110,255", "110,160,255"][i];
     glow(o.x + 224, o.y + 322, 54 * fl, rgb, 0.3);
@@ -2316,6 +2319,7 @@ function skill() {
 function tickPlayer(dt) {
   if (P.aim > 0) P.aim -= dt;
   if (P.slow > 0) P.slow -= dt;
+  lvBurnTick(dt); /* 화상 (lava-mobs.js) */
   P.hfx = Math.max(0, P.hfx - dt * 2.2);
   nearSmith = !P.dead && Math.hypot(P.x - SMX, P.y - SMY) < 80;
   nearJob = !P.dead && Math.hypot(P.x - JOBX, P.y - JOBY) < 80;
@@ -2633,6 +2637,7 @@ function hudUpdate() {
       "  ";
   });
   if (P.slow > 0) bt += "🐌 이동속도 -50% " + Math.ceil(P.slow) + "초  ";
+  if (P.burn > 0) bt += "🔥 화상 " + Math.ceil(P.burn) + "초  ";
   setH("buffs", bt);
   var sk = $("skl");
   setDisp(sk, P.job ? "flex" : "none");
@@ -2692,6 +2697,7 @@ function die() {
   P.crit = 0;
   P.hp = 0;
   P.slow = 0;
+  P.burn = 0;
   $("dead").style.display = "flex";
 }
 function respawn() {
@@ -2806,6 +2812,7 @@ function update(dt) {
     }
     /* 멀티: 다른 사람이 호스트인 구역이면 받은 위치로 따라가기만, 호스트면 가장 가까운 플레이어를 노림 (net.js) */
     if (netMirror(m)) {
+      if (LVM[m.type]) lvMirror(m, dt); /* 용암 몬스터 특기 그림 (lava-mobs.js) */
       netInterp(m, dt);
       return;
     }
@@ -2817,6 +2824,8 @@ function update(dt) {
       d = Math.hypot(dx, dy) || 1;
       pin = true;
     }
+    /* 용암 몬스터: 특기 공격(바닥 경고 → 발동) 중이면 lvAI가 움직임까지 맡음 (lava-mobs.js) */
+    if (LVM[m.type] && lvAI(m, dt, tg, pin, d, dx, dy)) return;
     var gl = m.type === "golem1" || m.type === "golem2" || m.type === "golem3";
     if (gl && m.wind > 0) {
       m.wind -= dt;
@@ -2884,18 +2893,20 @@ function update(dt) {
     } else if (!rg && pin && d < m.r + P.r + 4 && m.cd <= 0) {
       m.cd = 1;
       m.atk = 0.3;
-      netHurt(tg, m.dmg, 0, m);
+      netHurt(tg, m.dmg, 0, m, lvBurn(m)); /* 용암 몬스터는 화상도 */
     }
   });
+  lvTickFx(dt);
   shots.forEach(function (s) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.t -= dt;
     if (P.safe || inMex(s.x, s.y, 0)) {
       s.t = 0;
-    } else if (Math.hypot(P.x - s.x, P.y - s.y) < P.r + 3) {
+    } else if (Math.hypot(P.x - s.x, P.y - s.y) < P.r + (s.hr || 3)) {
       s.t = 0;
-      if (s.dmg) hurt(s.dmg); /* s.v = 다른 사람 화면에서 날아온 화살: 내 화면에서 맞았는지로 판정 */
+      if (s.k) lvShotHit(s); /* 용암 몬스터 투사체: 피해 + 화상 */
+      else if (s.dmg) hurt(s.dmg); /* s.v = 다른 사람 화면에서 날아온 화살: 내 화면에서 맞았는지로 판정 */
     } else if (s.net && netShotHit(s)) s.t = 0;
     else if (blocked(s.x, s.y, 1)) s.t = 0;
   });
@@ -2962,7 +2973,7 @@ function update(dt) {
     teleport(900, 2300, "마을 광장");
     zid = "h";
   }
-  var zk = /^(sb|sr|gk|go|sa|sg|ga|gn)$/.test(zid)
+  var zk = /^(sb|sr|gk|go|sa|sg|ga|gn|ls|lh|lr|lm|lw)$/.test(zid)
       ? zid
       : /^n[abcd]$/.test(zid)
         ? zid.charAt(1)
@@ -3125,12 +3136,14 @@ function draw() {
       R("#e0584a", m.x - 14, m.y + 7 - m.th, 28 * Math.max(0, m.hp / m.max), 4);
     }
   });
+  lvDrawFx(); /* 용암 몬스터 발동 그림 */
   pcDrawLow(); /* 빠칭코 (플레이어보다 뒤) */
   netDrawOthers(); /* 다른 플레이어 (net.js) */
   g.fillStyle = "rgba(0,0,0,.2)";
   g.beginPath();
   g.ellipse(P.x, P.y + 11, 12, 5, 0, 0, 6.28);
   g.fill();
+  if (P.burn > 0 && !P.dead) lvDrawBurn(P.x, P.y);
   if (P.slow > 0 && !P.dead) {
     g.strokeStyle = "rgba(140,220,255,.85)";
     g.lineWidth = 2;
@@ -3549,6 +3562,7 @@ function drawHub(z, cx, cy, vw, vh) {
 }
 function hubLabel() {
   var z = zoneOf(P.x, P.y);
+  if (LVZ[z.id]) return lvLabel(z.id);
   if (z.id === "nd") return P.safe ? "골렘 유적 야영지 (안전지대)" : "골렘 유적 (Lv.181~200)";
   if (z.id === "ga") return P.safe ? "흑요석 유적 야영지 (안전지대)" : "흑요석 골렘 유적 (Lv.201~220)";
   if (z.id === "gn") return P.safe ? "푸른 균열 유적 야영지 (안전지대)" : "푸른 균열 골렘 유적 (Lv.221~240)";
@@ -3998,6 +4012,10 @@ function drawMob(m) {
     drawBoss(m);
     return;
   }
+  if (LVM[m.type]) {
+    lvDrawMob(m);
+    return;
+  }
   var gbob = 0,
     t = performance.now(),
     mv = Math.abs(m.vx) + Math.abs(m.vy) > 8,
@@ -4163,6 +4181,7 @@ function drawExtras() {
     g.fillStyle = "rgba(" + r.c + "," + (1 - p) * 0.18 + ")";
     g.fill();
   });
+  lvDrawTele(); /* 용암 몬스터 바닥 경고 */
   PORTALS.forEach(function (p) {
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
     if (!p.off) glow(p.x, p.y, 46, PT_GLOW[p.c] || "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
@@ -4204,6 +4223,7 @@ function drawExtras() {
     }
   });
   shots.forEach(function (s) {
+    if (s.k && lvDrawShot(s)) return;
     g.strokeStyle = "#e8d9a8";
     g.lineWidth = 2;
     g.beginPath();
@@ -4218,7 +4238,7 @@ function drawZone(z, cx, cy, vw, vh) {
     x1 = Math.min((z.id === "d" ? 4704 : z.x + z.w) >> 5, Math.ceil((cx + vw) / 32)),
     y1 = Math.min((z.y + z.h) >> 5, Math.ceil((cy + vh) / 32)),
     b = z.id === "b" || z.id === "gk" || z.id === "go" || z.id === "nb",
-    dz = z.id === "d" || z.id === "nd" || z.id === "ga" || z.id === "gn";
+    dz = z.id === "d" || z.id === "nd" || z.id === "ga" || z.id === "gn" || !!LVZ[z.id];
   for (var ty = y0; ty < y1; ty++)
     for (var tx = x0; tx < x1; tx++) {
       var px = tx * 32,
@@ -5494,6 +5514,12 @@ $("treplay").addEventListener("click", function () {
     [GLD.x + 120, GLD.y + 420, "골렘 유적"],
     [GLA.x + 120, GLA.y + 420, "흑요석 골렘 유적"],
     [GLN.x + 120, GLN.y + 420, "푸른 균열 골렘 유적"],
+    [2528, 3640, "용암 성화 제단"] /* 용암 사냥터 5곳 (lava-mobs.js LVG) */,
+    [11256, 420, "용암 슬라임 지대"],
+    [11256, 1572, "불꽃 늑대 지대"],
+    [11256, 2724, "용암 바위 짐승 지대"],
+    [12536, 420, "용암 골렘 지대"],
+    [12536, 1572, "불꽃 가고일 지대"],
     [4800, 416, "보스방 통로"],
     [5100, 420, "보스방"],
     [1050, 436, "킹 슬라임 둥지"],
@@ -5746,7 +5772,7 @@ function wantTrack() {
     if (wz === "l") return lzInRoom(P.x, P.y) ? "lava" : null;
     if (wz === "sb" || wz === "na") return "slime";
     if (wz === "sr") return "slime";
-    return /^(b|c|gk|go|sa|sg|nb|nc|nd|ga|gn)$/.test(wz) ? null : "plaza";
+    return /^(b|c|gk|go|sa|sg|nb|nc|nd|ga|gn)$/.test(wz) || LVZ[wz] ? null : "plaza";
   }
   if (P.x >= 940 && P.x < 1740) return "sking";
   if (P.x < 1792) return "slime";
