@@ -25,3 +25,6 @@ create policy "boosts_select_own" on public.boosts for select to authenticated
     sid = '*'
     or lower(auth.jwt() ->> 'email') = sid || '@hanilgo.cnehs.kr'
   );
+
+-- 로그인한 학생이 읽을 수 있게 권한 주기 (이 프로젝트는 새 표에 권한이 저절로 안 붙음. 읽기만, 위 정책이 자기 줄만 보이게 거름)
+grant select on public.boosts to authenticated;
