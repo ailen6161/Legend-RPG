@@ -172,8 +172,55 @@ async function acctBeforeStart() {
   }
   ls(ACCT_OWNER, uid);
   ACCT.pend = true; /* 시작하면 한 번 올린다 */
+  acctBoostLoad(true);
   return true;
 }
+/* ===== 경험치 버프 (유저 요청 "몇몇 애들한테 경험치 2배", 표 boosts — tools/supabase-boosts.sql) =====
+   Supabase 대시보드 Table Editor → boosts에 줄을 넣는다: sid = 학번 8자리(또는 * = 모두), xp = 배율, until = 끝나는 시각.
+   학생은 자기 학번 줄(과 * 줄)만 읽을 수 있고 아무도 쓸 수 없다(RLS, 대시보드만 씀). 시작할 때 + 5분마다 다시 읽는다. */
+var BOOST = { xp: 1, until: 0 };
+function acctBoostXp() {
+  return BOOST.xp > 1 && Date.now() < BOOST.until ? BOOST.xp : 1;
+}
+function acctBoostLeft() {
+  var s = Math.max(0, Math.floor((BOOST.until - Date.now()) / 1000));
+  if (s >= 86400) return Math.floor(s / 86400) + "일 " + Math.floor((s % 86400) / 3600) + "시간";
+  return (
+    Math.floor(s / 3600) +
+    ":" +
+    ("0" + Math.floor((s % 3600) / 60)).slice(-2) +
+    ":" +
+    ("0" + (s % 60)).slice(-2)
+  );
+}
+function acctBoostLoad(first) {
+  var c = ACCT.user && sbClient();
+  if (!c) return;
+  c.from("boosts")
+    .select("xp,until")
+    .gt("until", new Date().toISOString())
+    .then(function (r) {
+      if (r.error) return; /* 표가 아직 없음 → 버프 없음 */
+      var best = { xp: 1, until: 0 };
+      (r.data || []).forEach(function (b) {
+        var x = Math.max(1, Math.min(10, +b.xp || 1)),
+          u = Date.parse(b.until) || 0;
+        if (x > best.xp || (x === best.xp && u > best.until)) best = { xp: x, until: u };
+      });
+      var was = acctBoostXp();
+      BOOST.xp = best.xp;
+      BOOST.until = best.until;
+      var now = acctBoostXp();
+      if (now > 1 && (first || now !== was))
+        (function show() {
+          if (!started) return setTimeout(show, 1000); /* 시작 화면에서 불러왔으면 시작한 뒤에 알림 */
+          fx.push({ x: P.x, y: P.y - 46, t: 3, s: "📈 경험치 ×" + now + " 버프 받는 중!", c: "#8affc1" });
+        })();
+    });
+}
+setInterval(function () {
+  if (started) acctBoostLoad(false);
+}, 300000);
 /* core.js saveNow에서 부름: 15초마다, force(레벨 업 등)는 3초 간격으로 서버에 올린다 */
 function acctPush(force) {
   if (!ACCT.user || ACCT.off || !started || tabLock) return;

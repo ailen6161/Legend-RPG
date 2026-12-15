@@ -464,6 +464,11 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - **`ACCT_ON`=true**(유저가 Supabase 설정 끝냄: Confirm email 끔 + saves 표). **`ACCT_REQUIRED`=true**: 로그인해야만 시작(유저 요청).
 - 주의: 서버 저장도 자기 기록은 자기가 쓰는 구조라 개발자 도구로 조작은 여전히 가능(막으려면 서버 함수로 검증해야 함).
 
+## 경험치 버프 (account.js `BOOST`·`acctBoostLoad`, tools/supabase-boosts.sql, 유저 요청 "몇몇 애들한테 경험치 2배")
+- Supabase 표 `boosts`(sid 학번 8자리 또는 `*`=모두 · xp 배율 1~10 · until 끝나는 시각 · memo). 학생은 자기 학번 줄과 `*` 줄만 읽기, 쓰기 정책 없음 → 대시보드 Table Editor로만 넣음. 학번을 코드(공개 저장소)에 적지 않으려고 표로 함.
+- 시작할 때(acctBeforeStart) + 5분마다 읽고, 여러 줄이면 가장 높은 배율. `xpMul`(party-loot.js) = 힐러 2 × `acctBoostXp()` → 힐러 + 버프 2배 = 4배. 버프 줄 "📈 경험치 ×2 남은 시간". 표가 없으면 조용히 1배.
+- 개발자 창·네트워크 메시지로 주는 방식은 공개 키로 누구나 흉내 낼 수 있어서 안 씀.
+
 ## 저장 · 창 두 개
 - 같은 브라우저에서 창 두 개로 열면 저장 칸이 하나라 오래된 창이 덮어써서 "새로고침하면 스탯 초기화"가 났다.
   `legendrpg_tab_v1`에 가장 나중에 시작한 창을 적고(`tabClaim`), 앞의 창은 `storage` 이벤트로 알아채 저장을 멈추고 `#tablock` 알림.

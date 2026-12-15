@@ -145,7 +145,12 @@ function lootReward(m) {
     x: m.x,
     y: m.y - 26,
     t: 1,
-    s: "+" + xp * xpMul() + " EXP" + pct + (xpMul() > 1 ? " ✚×2" : ""),
+    s:
+      "+" +
+      Math.round(xp * xpMul()) +
+      " EXP" +
+      pct +
+      (xpMul() > 1 ? (P.job === "hea" ? " ✚×" : " ×") + xpMul() : ""),
     c: "#f2c94c",
   });
   if (gd > 0) fx.push({ x: m.x, y: m.y - 42, t: 1, s: "+" + gd + "G", c: "#ffd84d" });
@@ -186,7 +191,8 @@ function lootHealers(m) {
 }
 /* 힐러 패시브: 경험치 2배 (유저 요청). gainXp와 경험치 표시에서 씀 */
 function xpMul() {
-  return P.job === "hea" ? 2 : 1;
+  /* 힐러 2배 × 경험치 버프(account.js, Supabase 표 boosts) */
+  return (P.job === "hea" ? 2 : 1) * (typeof acctBoostXp === "function" ? acctBoostXp() : 1);
 }
 /* 아이템을 바닥에 떨어뜨림 */
 function dropLoot(m, id, i) {

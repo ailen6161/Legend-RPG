@@ -3001,6 +3001,8 @@ function hudUpdate() {
   });
   if (P.slow > 0) bt += "🐌 이동속도 -50% " + Math.ceil(P.slow) + "초  ";
   if (P.burn > 0) bt += "🔥 화상 " + Math.ceil(P.burn) + "초  ";
+  if (typeof acctBoostXp === "function" && acctBoostXp() > 1)
+    bt += "📈 경험치 ×" + acctBoostXp() + " " + acctBoostLeft() + "  "; /* 경험치 버프 (account.js) */
   setH("buffs", bt);
   var sk = $("skl");
   setDisp(sk, P.job ? "flex" : "none");
