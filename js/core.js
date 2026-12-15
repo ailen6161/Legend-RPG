@@ -373,6 +373,7 @@ var P = {
   inv: {},
   eq: { head: null, body: null, feet: null, ring: null, neck: null },
   enh: {},
+  smp: {} /* 강화 실패 보정: 장비 id → 다음 시도에 더하는 확률(%p) */,
   job: "",
   mp: 50,
   nd: 0,
@@ -1616,6 +1617,7 @@ function loadInv(sv) {
   P.eq = e;
   P.eqW = sv.eqW && ITEMS[sv.eqW] && ITEMS[sv.eqW].t === "w" ? sv.eqW : null;
   P.enh = sv.enh && typeof sv.enh === "object" ? sv.enh : {};
+  P.smp = sv.smp && typeof sv.smp === "object" ? sv.smp : {};
   P.job = JOBS[sv.job] ? sv.job : "";
   if (P.eqW && !canUse(ITEMS[P.eqW])) {
     addItem(P.eqW, 1);
@@ -2144,6 +2146,7 @@ function snapSave() {
     eqW: P.eqW,
     job: P.job,
     enh: P.enh,
+    smp: P.smp,
     mig: 1,
     st: P.st,
     peq: P.peq,

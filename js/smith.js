@@ -76,16 +76,24 @@ var SM_SLOTS = ["w", "head", "body", "feet", "ring", "neck"],
 function smIdOf(k) {
   return k === "w" ? P.eqW : P.eq[k];
 }
+/* 실패 보정 (유저 선택 "실패 보정 추가"): 실패할 때마다 그 장비의 다음 시도 확률 +SM_PITY%p, 성공하면 0 */
+var SM_PITY = 5;
+function smPity(id) {
+  if (!P.smp) P.smp = {};
+  return (id && P.smp[id]) | 0;
+}
 function smInfo() {
   var id = smIdOf(smSel),
     l = id ? P.enh[id] | 0 : 0,
-    n = l + 1;
+    n = l + 1,
+    pb = smPity(id);
   return {
     id: id,
     l: l,
     n: n,
     cost: 100 + 50 * (n - 1),
-    ch: 110 - 10 * n,
+    ch: Math.min(100, 110 - 10 * n + pb),
+    pb: pb,
     mats: id && n <= 10 ? smMats(id, n) : {},
   };
 }
@@ -174,7 +182,9 @@ function renderSmith() {
       smGain(q.id, q.n) +
       "</p><p>성공 확률 <b>" +
       q.ch +
-      '%</b> · 비용 <i class="coin"></i><b style="color:' +
+      "%</b>" +
+      (q.pb ? ' <small style="color:#2e7d32">(실패 보정 +' + q.pb + "%)</small>" : "") +
+      ' · 비용 <i class="coin"></i><b style="color:' +
       (P.gold >= q.cost ? "inherit" : "#b3261e") +
       '">' +
       q.cost +
@@ -272,10 +282,12 @@ $("smbody").addEventListener("click", function (e) {
     smBusy = false;
     if (win) {
       P.enh[q.id] = q.n;
+      delete P.smp[q.id];
       smMsg = "✨ " + nm + " +" + q.n + " 강화 성공!";
       fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });
     } else {
-      smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요.";
+      P.smp[q.id] = smPity(q.id) + SM_PITY;
+      smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요. 다음 확률 +" + P.smp[q.id] + "%";
       fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "강화 실패", c: "#ff8a7a" });
     }
     renderSmith();
