@@ -355,9 +355,18 @@ function netMirror(m) {
 }
 function netInterp(m, dt) {
   if (m.tx === undefined) return;
-  if (performance.now() - (m.snapT || 0) < 600) {
+  if (performance.now() - (m.snapT || 0) < 400) {
     m.tx += (m.vx || 0) * dt;
     m.ty += (m.vy || 0) * dt;
+  }
+  /* 받은 위치가 걷는 방향의 반대쪽이면(밀려남·앞질러 간 것 되돌림) 미끄러지듯 따라가지 않고 바로 옮긴다.
+     천천히 따라가면 앞을 보고 걸으면서 뒤로 미끄러져 "문워크"처럼 보였다(유저 제보). */
+  var ex = m.tx - m.x,
+    ey = m.ty - m.y;
+  if (ex * (m.vx || 0) + ey * (m.vy || 0) < 0 && Math.abs(ex) + Math.abs(ey) > 6) {
+    m.x = m.tx;
+    m.y = m.ty;
+    return;
   }
   var k = Math.min(1, dt * 8);
   m.x += (m.tx - m.x) * k;
