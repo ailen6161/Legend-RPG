@@ -1,7 +1,8 @@
 "use strict";
-/* 결투장 (유저 요청 "전직 교관 쪽에 결투장 만들어줘. 아직은 1 대 1만")
-   - 광장 전직 교관 위쪽 검은 돌 원판(img/arena_pad.png)의 붉은 차원문 → 결투장 구역 du (그림 img/arena_bg.webp, tools/cut-arena.py)
-   - 결투장 안에서 다른 사람 가까이 가면 [결투 신청] → 상대가 수락하면 양쪽 끝으로 옮겨 3초 뒤 시작 (한 번에 한 판)
+/* 결투장 (유저 요청 "전직 교관 쪽에 결투장 만들어줘. 아직은 1 대 1만", "결투장 전체 쓰고 기다리는 거는 따로")
+   - 광장 전직 교관 위쪽 검은 돌 원판(img/arena_pad.png)의 붉은 차원문 → 결투장 대기실 dw (그림 img/arena_lobby.webp, tools/build-arena-lobby.py)
+   - 대기실에서 다른 사람 가까이 가면 [결투 신청] → 상대가 수락하면 둘 다 결투장 du(그림 img/arena_bg.webp 바닥 전체)의 양쪽 끝으로 옮겨 3초 뒤 시작 (한 번에 한 판)
+   - 끝나면 3.5초 뒤 대기실로 돌아감. 결투장 안 철문 포탈 = 기권하고 대기실로. 결투 중이 아닌데 결투장 안에 있으면 대기실로 보냄
    - 상대 캐릭터 자리에 보이지 않는 "과녁 몬스터"(m.pvp)를 두어 원래 공격·스킬이 그대로 맞는다. 맞힌 피해는 duel 메시지로 상대에게,
      상대 화면에서 hurt()로 방어력·회피를 계산. 체력이 0이 되면 죽지 않고 패배(체력 1) → 끝나면 둘 다 체력·마나 가득.
    - 메시지 duel: req(신청) · ans(수락/거절) · hit(피해) · end(끝, w = 이긴 사람 id, 0이면 무승부). pos에 du(결투 상대 id)를 실어 구경꾼도 안다.
@@ -12,16 +13,24 @@ var ARX = 13800,
   AR_W = 1536,
   AR_H = 1024,
   AR_PAD = { x: 1182, y: 2398 }, // 광장 입구 원판 (전직 교관 1067,2459 오른쪽 위, 화분과 물가 사이)
-  AR_IN = { x: ARX + 770, y: ARY + 615 }, // 결투장에 들어오면 서는 곳 (아래 철문 앞)
+  DWX = 13800, // 대기실 (결투장 아래)
+  DWY = 1100,
+  DW_W = 1088,
+  DW_H = 768,
+  AR_IN = { x: DWX + 544, y: DWY + 650 }, // 대기실에 들어오면 서는 곳 (아래 출구 앞)
   AR_SPOT = [
-    { x: ARX + 520, y: ARY + 500 },
-    { x: ARX + 1020, y: ARY + 500 },
-  ], // 결투 시작 자리 (신청한 사람 왼쪽 · 받은 사람 오른쪽)
+    { x: ARX + 430, y: ARY + 520 },
+    { x: ARX + 1110, y: ARY + 520 },
+  ], // 결투 시작 자리 (신청한 사람 왼쪽 · 받은 사람 오른쪽) — 바닥 전체를 씀
+  /* 대기실 장식 충돌 상자 (tools/build-arena-lobby.py가 출력한 DW_SOLID, 대기실 왼쪽 위 기준) */
+  // prettier-ignore
+  DW_SOLID = [[475, 132, 137, 92], [436, 202, 16, 18], [636, 202, 16, 18], [93, 205, 45, 48], [951, 204, 43, 48], [205, 171, 18, 23], [865, 171, 18, 23], [355, 171, 18, 23], [715, 171, 18, 23], [76, 361, 100, 45], [910, 360, 103, 46], [76, 541, 100, 45], [910, 540, 103, 46], [235, 684, 98, 32], [386, 686, 16, 20], [757, 692, 73, 18], [686, 690, 15, 16]],
   DUEL_MUL = 0.8, // 사람끼리 피해 배율: 받는 쪽 방어력(hurt)까지 들어가면 같은 장비끼리 25~50초쯤 (Lv.110·210 골렘·오크 장비 +5로 잼)
   DUEL_TIME = 120, // 결투 시간 (초). 지나면 무승부
   DUEL_ASK = 15; // 신청 기다리는 시간 (초)
 
-/* 걸을 수 있는 곳: 바닥 (그림 좌표, 위로 갈수록 살짝 좁아지는 사다리꼴을 세 칸으로) */
+/* 걸을 수 있는 곳: 바닥 전체 (그림 좌표, 위로 갈수록 살짝 좁아지는 사다리꼴을 겹치는 네 칸으로 — 예전 세 칸은 칸 사이에 틈이 있어서
+   위쪽 결투 자리에서 아래 출구로 못 내려갔다: "결투장 끝나고 안 나가짐") */
 ZONES.push({
   id: "du",
   x: ARX,
@@ -30,14 +39,30 @@ ZONES.push({
   h: AR_H,
   i: 0,
   walk: [
-    [345, 295, 860, 130],
-    [325, 425, 900, 150],
-    [308, 575, 935, 150],
+    [345, 288, 850, 150],
+    [330, 400, 880, 150],
+    [315, 520, 910, 140],
+    [302, 630, 936, 98],
   ].map(function (r) {
     return { x: ARX + r[0], y: ARY + r[1], w: r[2], h: r[3] };
   }),
 });
-SZ.du = { x: ARX + 308, y: ARY + 295, w: 935, h: 430 };
+SZ.du = { x: ARX + 300, y: ARY + 288, w: 940, h: 440 };
+ZONES.push({
+  id: "dw",
+  x: DWX,
+  y: DWY,
+  w: DW_W,
+  h: DW_H,
+  i: 0,
+  walk: [
+    { x: DWX + 72, y: DWY + 166, w: 944, h: 560 },
+    { x: DWX + 470, y: DWY + 700, w: 148, h: 60 } /* 아래 출구 */,
+  ],
+});
+DW_SOLID.forEach(function (r) {
+  solid.push({ x: DWX + r[0], y: DWY + r[1], w: r[2], h: r[3] });
+});
 MT.duelp = {
   name: "결투 상대",
   lv: 1,
@@ -59,20 +84,27 @@ PORTALS.push(
     l: "결투장으로",
     t: "결투장 (1 대 1)",
     c: "r",
-    to: [AR_IN.x, AR_IN.y, "결투장"],
+    to: [AR_IN.x, AR_IN.y, "결투장 대기실"],
   },
   {
-    x: ARX + 770,
-    y: ARY + 712,
+    x: DWX + 544,
+    y: DWY + 728,
     l: "마을 광장으로",
     t: "귀환",
     to: [AR_PAD.x - 50, AR_PAD.y + 40, "마을 광장"],
   },
+  {
+    x: ARX + 770,
+    y: ARY + 712,
+    l: "기권하고 대기실로",
+    t: "대기실",
+    to: [AR_IN.x, AR_IN.y - 60, "결투장 대기실"],
+  },
 );
 var AR_IMG = {};
-["arena_bg", "arena_pad"].forEach(function (k) {
+["arena_bg", "arena_pad", "arena_lobby"].forEach(function (k) {
   var im = new Image();
-  im.src = "img/" + k + (k === "arena_bg" ? ".webp" : ".png");
+  im.src = "img/" + k + (k === "arena_pad" ? ".png" : ".webp");
   AR_IMG[k] = im;
 });
 
@@ -93,6 +125,14 @@ var DUEL = {
 
 function arIn(x, y) {
   return x >= ARX && x < ARX + AR_W && y >= ARY && y < ARY + AR_H;
+}
+/* 대기실 안 */
+function dwIn(x, y) {
+  return x >= DWX && x < DWX + DW_W && y >= DWY && y < DWY + DW_H;
+}
+function duelToLobby(why) {
+  teleport(AR_IN.x + (Math.random() * 120 - 60), AR_IN.y - 80, "결투장 대기실");
+  if (why) duelMsg(why);
 }
 /* pos 메시지에 싣는 값 (net.js): 결투 중이면 상대 id */
 function duelTag() {
@@ -120,13 +160,13 @@ function duelMsg(s, c) {
 }
 /* 신청할 수 있는 가장 가까운 사람 */
 function duelNear() {
-  if (!NET.online || DUEL.st !== 0 || P.dead || !arIn(P.x, P.y)) return null;
+  if (!NET.online || DUEL.st !== 0 || P.dead || !dwIn(P.x, P.y)) return null;
   var best = null,
     bd = 90,
     now = performance.now();
   Object.keys(others).forEach(function (id) {
     var o = others[id];
-    if (o.dead || o.du || now - (o.last || 0) > 3000 || !arIn(o.x, o.y)) return;
+    if (o.dead || o.du || now - (o.last || 0) > 3000 || !dwIn(o.x, o.y)) return;
     var d = Math.hypot(o.x - P.x, o.y - P.y);
     if (d < bd) {
       bd = d;
@@ -154,7 +194,7 @@ function duelAnswer(ok) {
   if (!v) return;
   DUEL.inv = null;
   $("dinv").style.display = "none";
-  if (ok && (DUEL.st !== 0 || !arIn(P.x, P.y) || P.dead || duelBusyArena())) ok = false;
+  if (ok && (DUEL.st !== 0 || !dwIn(P.x, P.y) || P.dead || duelBusyArena())) ok = false;
   NET.send("duel", { op: "ans", to: v.id, ok: ok ? 1 : 0 });
   if (ok) duelBegin(v.id, v.name, 1);
 }
@@ -278,7 +318,7 @@ die = function () {
 NETH.duel = function (f, n, d) {
   if (d.to !== MY_ID) return;
   if (d.op === "req") {
-    if (DUEL.st !== 0 || DUEL.inv || !arIn(P.x, P.y) || P.dead || duelBusyArena()) {
+    if (DUEL.st !== 0 || DUEL.inv || !dwIn(P.x, P.y) || P.dead || duelBusyArena()) {
       NET.send("duel", { op: "ans", to: f, ok: 0, busy: 1 });
       return;
     }
@@ -315,14 +355,14 @@ function duelTick(dt) {
   if (DUEL.inv) {
     DUEL.inv.t -= dt;
     $("dinvt").style.width = Math.max(0, (DUEL.inv.t / DUEL_ASK) * 100) + "%";
-    if (DUEL.inv.t <= 0 || !arIn(P.x, P.y)) duelAnswer(false);
+    if (DUEL.inv.t <= 0 || !dwIn(P.x, P.y)) duelAnswer(false);
   }
   var o = DUEL.op ? others[DUEL.op] : null,
     now = performance.now(),
     stale = !o || now - (o.last || 0) > 6000;
   if (DUEL.st === 1) {
     DUEL.t -= dt;
-    if (DUEL.t <= 0 || stale || !arIn(P.x, P.y)) {
+    if (DUEL.t <= 0 || stale || !dwIn(P.x, P.y)) {
       DUEL.st = 0;
       if (DUEL.t <= 0) duelMsg(DUEL.opn + "님이 답하지 않았어요", "#ff9a8a");
     }
@@ -330,12 +370,14 @@ function duelTick(dt) {
     /* 내가 결투장을 나감 → 기권 */
     if (!arIn(P.x, P.y)) {
       duelEnd(DUEL.op, "결투장을 나가서 기권했어요");
-    } else if (stale || !arIn(o.x, o.y)) {
+    } else if (stale || ((DUEL.st === 3 || DUEL.t < 1.8) && !arIn(o.x, o.y))) {
+      /* 시작 전 3초 앞부분은 상대가 대기실에서 옮겨 오는 중일 수 있음 */
       /* 상대가 나감·끊김 */
       if (DUEL.st === 3) duelEnd(MY_ID, DUEL.opn + "님이 나가서 이겼어요");
       else {
         DUEL.st = 0;
-        duelMsg(DUEL.opn + "님이 나가서 결투가 취소됐어요", "#ff9a8a");
+        DUEL.op = null;
+        duelToLobby(DUEL.opn + "님이 나가서 결투가 취소됐어요");
       }
     } else if (DUEL.st === 2) {
       var c0 = Math.ceil(DUEL.t);
@@ -372,14 +414,18 @@ function duelTick(dt) {
     if (DUEL.t <= 0) {
       DUEL.st = 0;
       DUEL.op = null;
+      if (arIn(P.x, P.y)) duelToLobby(); /* 끝나면 대기실로 */
     }
+  } else if (DUEL.st === 0 && arIn(P.x, P.y) && !DEV_OK) {
+    /* 결투 중이 아닌데 결투장 안 (새로고침 등) → 대기실로 */
+    duelToLobby();
   }
   duelUI(o);
 }
 var duelUIKey = "";
 function duelUI(o) {
   var near = duelNear(),
-    inA = arIn(P.x, P.y);
+    inA = arIn(P.x, P.y) || dwIn(P.x, P.y);
   setDisp("duelbtn", near && !nearPortal ? "block" : "none");
   if (near) {
     var bt = "⚔ " + (near.name || "상대") + "에게 결투 신청 (E)";
@@ -449,11 +495,12 @@ update = function (dt) {
 };
 var duelGround0 = drawGround;
 drawGround = function (cx, cy, vw, vh) {
-  if (zoneOf(P.x, P.y).id !== "du") return duelGround0(cx, cy, vw, vh);
+  var zid = zoneOf(P.x, P.y).id;
+  if (zid !== "du" && zid !== "dw") return duelGround0(cx, cy, vw, vh);
   g.fillStyle = "#1c1814";
   g.fillRect(cx, cy, vw, vh);
-  var im = AR_IMG.arena_bg;
-  if (im.complete && im.naturalWidth) g.drawImage(im, ARX, ARY, AR_W, AR_H);
+  var im = zid === "du" ? AR_IMG.arena_bg : AR_IMG.arena_lobby;
+  if (im.complete && im.naturalWidth) g.drawImage(im, zid === "du" ? ARX : DWX, zid === "du" ? ARY : DWY);
 };
 var duelExtras0 = drawExtras;
 drawExtras = function () {
@@ -461,6 +508,19 @@ drawExtras = function () {
   if (im.complete && im.naturalWidth && Math.abs(P.x - AR_PAD.x) < 700 && Math.abs(P.y - AR_PAD.y) < 500)
     g.drawImage(im, AR_PAD.x - im.width / 2, AR_PAD.y - im.height / 2 + 4);
   duelExtras0();
+  if (zoneOf(P.x, P.y).id === "dw") {
+    /* 대기실 안내 글 (위 계단 앞) */
+    g.textAlign = "center";
+    g.font = "12px DungGeunMo, sans-serif";
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(0,0,0,.7)";
+    g.fillStyle = "#ffe28a";
+    var busy = duelBusyArena(),
+      tx = busy ? "⚔ 결투 중 · 끝나면 신청할 수 있어요" : "가까이 가서 결투 신청 (E) → 수락하면 결투장으로";
+    g.strokeText(tx, DWX + 544, DWY + 250);
+    g.fillText(tx, DWX + 544, DWY + 250);
+    return;
+  }
   /* 결투 중인 사람 발밑 붉은 원 */
   if (zoneOf(P.x, P.y).id !== "du") return;
   var t = performance.now(),
@@ -479,6 +539,8 @@ drawExtras = function () {
 };
 var duelLabel0 = hubLabel;
 hubLabel = function () {
-  if (zoneOf(P.x, P.y).id === "du") return duelOn() ? "결투장 · 결투 중!" : "결투장 (1 대 1)";
+  var zid = zoneOf(P.x, P.y).id;
+  if (zid === "du") return duelOn() ? "결투장 · 결투 중!" : "결투장 (1 대 1)";
+  if (zid === "dw") return "결투장 대기실 (1 대 1)";
   return duelLabel0();
 };

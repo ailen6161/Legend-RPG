@@ -393,7 +393,7 @@ function rnd(a, b) {
   return a + Math.random() * (b - a);
 }
 // prettier-ignore
-var ZONES=[{id:'a',x:0,y:0,w:1728,h:832,i:0,walk:[{x:0,y:0,w:928,h:832},{x:868,y:384,w:280,h:104},{x:1090,y:56,w:600,h:720}]},{id:'b',x:1792,y:0,w:928,h:1728,i:0,walk:[{x:1824,y:32,w:864,h:768},{x:2400,y:768,w:128,h:224},{x:1856,y:960,w:800,h:736}]},{id:'c',x:2784,y:0,w:928,h:1728,i:0,walk:[{x:2816,y:32,w:864,h:768},{x:3456,y:768,w:128,h:224},{x:2848,y:960,w:800,h:736}]},{id:'d',x:3776,y:0,w:1984,h:832,i:32,walk:[{x:3808,y:32,w:864,h:768},{x:4600,y:360,w:450,h:112},{x:4990,y:40,w:740,h:752}]},{"id":"h","x":0,"y":940,"w":1800,"h":2100,"i":0,"walk":[{"x":1252,"y":2052,"w":546,"h":96},{"x":2,"y":2052,"w":546,"h":96},{"x":852,"y":2452,"w":96,"h":556},{"x":852,"y":1352,"w":96,"h":416},{"x":852,"y":1352,"w":216,"h":96},{"x":972,"y":1212,"w":96,"h":236},{"x":732,"y":1212,"w":336,"h":96},{"x":732,"y":1072,"w":96,"h":236},{"x":732,"y":1072,"w":216,"h":96},{"x":852,"y":952,"w":96,"h":216}],"disc":[{"x":900,"y":2100,"r":476}]},{"id":"r","x":0,"y":3200,"w":634,"h":458,"i":0,"walk":[{"x":31,"y":3285,"w":572,"h":351},{"x":275,"y":3585,"w":84,"h":69}]}];
+var ZONES=[{id:'a',x:868,y:0,w:860,h:832,i:0,walk:[{x:868,y:384,w:280,h:104},{x:1090,y:56,w:600,h:720}]},{id:'b',x:1792,y:736,w:928,h:992,i:0,walk:[{x:2400,y:768,w:128,h:224},{x:1856,y:960,w:800,h:736}]},{id:'c',x:2784,y:736,w:928,h:992,i:0,walk:[{x:3456,y:768,w:128,h:224},{x:2848,y:960,w:800,h:736}]},{id:'d',x:4568,y:0,w:1192,h:832,i:32,walk:[{x:4600,y:360,w:450,h:112},{x:4990,y:40,w:740,h:752}]},{"id":"h","x":0,"y":940,"w":1800,"h":2100,"i":0,"walk":[{"x":1252,"y":2052,"w":546,"h":96},{"x":2,"y":2052,"w":546,"h":96},{"x":852,"y":2452,"w":96,"h":556},{"x":852,"y":1352,"w":96,"h":416},{"x":852,"y":1352,"w":216,"h":96},{"x":972,"y":1212,"w":96,"h":236},{"x":732,"y":1212,"w":336,"h":96},{"x":732,"y":1072,"w":96,"h":236},{"x":732,"y":1072,"w":216,"h":96},{"x":852,"y":952,"w":96,"h":216}],"disc":[{"x":900,"y":2100,"r":476}]},{"id":"r","x":0,"y":3200,"w":634,"h":458,"i":0,"walk":[{"x":31,"y":3285,"w":572,"h":351},{"x":275,"y":3585,"w":84,"h":69}]}];
 /* 슬라임 사냥터 3곳 (유저 요청: 사냥터마다 3단계, 20레벨 간격). 초록 = zone a(0,0), 파랑·빨강은 사냥터 부분만 같은 모양으로 오른쪽 아래 빈 땅에.
    킹 슬라임 둥지는 원래 자리(초록 초원 동쪽) 그대로 (유저 요청: 보스는 원래 있던 곳) */
 ZONES.push(
@@ -1944,16 +1944,6 @@ function glow(x, y, r, rgb, a) {
 }
 function drawCampFx(t) {
   var fl = 0.85 + 0.15 * Math.sin(t / 110) + 0.05 * Math.sin(t / 37);
-  glow(130, 535, 72 * fl, "255,170,70", 0.3);
-  if (Math.abs(P.x - 216) < 560 && Math.abs(P.y - 300) < 380 && P.y < 900) {
-    g.textAlign = "center";
-    g.font = "12px DungGeunMo, sans-serif";
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(0,0,0,.6)";
-    g.fillStyle = "#d6f0b8";
-    g.strokeText("안전지대", 216, 232);
-    g.fillText("안전지대", 216, 232);
-  }
   [
     SLB,
     SLR,
@@ -1973,9 +1963,6 @@ function drawCampFx(t) {
       g.fillText("안전지대", o.x + 216, o.y + 232);
     }
   });
-  glow(1950, 535, 72 * fl, "255,170,70", 0.3);
-  glow(4000, 322, 54 * fl, "255,170,70", 0.3);
-  glow(4000, 490, 54 * fl, "255,170,70", 0.3);
   lvCampFx(fl); /* 용암 사냥터 5곳 (lava-mobs.js) */
   [GLD, GLA, GLN].forEach(function (o, i) {
     var rgb = ["255,170,70", "190,110,255", "110,160,255"][i];
@@ -1998,36 +1985,6 @@ function drawCampFx(t) {
       g.fillText("안전지대", 3032 + dx, 250 + o.y);
     }
   });
-  glow(3000, 316, 58 * fl, "110,170,255", 0.28);
-  glow(3000, 476, 58 * fl, "110,170,255", 0.28);
-  glow(2918, 290, 58 * fl, "110,170,255", 0.28);
-  if (Math.abs(P.x - 2040) < 560 && Math.abs(P.y - 300) < 380) {
-    g.textAlign = "center";
-    g.font = "12px DungGeunMo, sans-serif";
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(0,0,0,.6)";
-    g.fillStyle = "#d6f0b8";
-    g.strokeText("안전지대", 2040, 232);
-    g.fillText("안전지대", 2040, 232);
-  }
-  if (Math.abs(P.x - 3032) < 560 && Math.abs(P.y - 300) < 380) {
-    g.textAlign = "center";
-    g.font = "12px DungGeunMo, sans-serif";
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(0,0,0,.6)";
-    g.fillStyle = "#c6dcff";
-    g.strokeText("안전지대", 3032, 250);
-    g.fillText("안전지대", 3032, 250);
-  }
-  if (Math.abs(P.x - 4024) < 560 && Math.abs(P.y - 300) < 380) {
-    g.textAlign = "center";
-    g.font = "12px DungGeunMo, sans-serif";
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(0,0,0,.6)";
-    g.fillStyle = "#bfeee8";
-    g.strokeText("안전지대", 4024, 250);
-    g.fillText("안전지대", 4024, 250);
-  }
 }
 /* 색 바꾼 그림은 한 번만 만들어 둠 (매 프레임 g.filter는 느림) */
 var TINTC = {};
@@ -4722,16 +4679,18 @@ function drawZone(z, cx, cy, vw, vh) {
         var px = tx * 32,
           py = ty * 32,
           ring =
-            z.id === "c" || z.id === "sa" || z.id === "sg" || z.id === "nc" || b || (dz && z.id !== "d")
-              ? !z.walk.some(function (Wk) {
-                  return px >= Wk.x && px + 32 <= Wk.x + Wk.w && py >= Wk.y && py + 32 <= Wk.y + Wk.h;
-                })
-              : z.id === "d" && px >= 4672 && py >= 352 && py < 480
-                ? false
-                : px < z.x + 32 ||
-                  px >= (z.id === "d" ? 4704 : z.x + z.w) - 32 ||
-                  py < z.y + 32 ||
-                  py >= z.y + z.h - 32,
+            z.id === "d" && px >= 4576 && py >= 352 && py < 480
+              ? false /* 골렘 보스방 통로 (걷는 곳 112px를 타일 4줄로) */
+              : z.id === "c" || z.id === "sa" || z.id === "sg" || z.id === "nc" || b || dz
+                ? !z.walk.some(function (Wk) {
+                    return px >= Wk.x && px + 32 <= Wk.x + Wk.w && py >= Wk.y && py + 32 <= Wk.y + Wk.h;
+                  })
+                : z.id === "d" && px >= 4672 && py >= 352 && py < 480
+                  ? false
+                  : px < z.x + 32 ||
+                    px >= (z.id === "d" ? 4704 : z.x + z.w) - 32 ||
+                    py < z.y + 32 ||
+                    py >= z.y + z.h - 32,
           h = hs(tx, ty);
         var tn = dz
           ? ring
@@ -5943,3 +5902,33 @@ function loop(t) {
   }
   requestAnimationFrame(loop);
 }
+
+/* 옛 사냥터 지우기 (유저 요청 "보스방으로 이동하면 그 뒤에 의미 없는 그게 남아 있던데 삭제"):
+   초록 초원·고블린 숲·스켈레톤 던전·골렘 유적의 원래 사냥터는 넓힌 복사본(na·nb·nc·nd)으로 옮겨서 비어 있었다.
+   보스방 가는 통로와 보스방만 남기고(ZONES a~d 사각형·walk도 줄임) 그 자리의 나무·장식·귀환 포탈·야영지를 지운다.
+   복사본을 다 만든 뒤라야 하므로 core.js 맨 끝에서. */
+var OLD_FIELDS = [
+  { x: 0, y: 0, w: 868, h: 832 },
+  { x: 1792, y: 0, w: 928, h: 736 },
+  { x: 2784, y: 0, w: 928, h: 736 },
+  { x: 3776, y: 0, w: 792, h: 832 },
+  { x: 4568, y: 0, w: 136, h: 360 } /* 골렘 보스방 통로 위아래 */,
+  { x: 4568, y: 472, w: 136, h: 360 },
+];
+function inOldField(x, y) {
+  return OLD_FIELDS.some(function (r) {
+    return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  });
+}
+trees = trees.filter(function (t) {
+  return !inOldField(t[0], t[1]);
+});
+DEC = DEC.filter(function (d) {
+  return !inOldField(d[0], d[1]);
+});
+PORTALS = PORTALS.filter(function (p) {
+  return !inOldField(p.x, p.y);
+});
+["a", "b", "c", "d"].forEach(function (k) {
+  delete CAMPS[k];
+});
