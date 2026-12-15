@@ -48,12 +48,35 @@ try {
 } catch (e) {
   BOSS_DEATH = {};
 }
+/* 재등장은 정시에 (유저 요청): 보스는 처치한 뒤 다음 정각, 용암 드래곤은 한국 시각 0·6·12·18시 */
 function bossRespawnMs(type) {
-  return type === "ldr" ? 43200000 : 10800000; /* 용암 드래곤 12시간, 나머지 3시간 */
+  return type === "ldr" ? 21600000 : 3600000; /* 용암 드래곤 6시간, 나머지 1시간 */
+}
+var BOSS_TZ = 9 * 3600000; /* 한국 시각(UTC+9) 기준으로 칸을 나눔 */
+function bossNextAt(type, t) {
+  var s = bossRespawnMs(type);
+  return Math.floor((t + BOSS_TZ) / s) * s + s - BOSS_TZ;
 }
 function netBossDead(type) {
   var t = BOSS_DEATH[type];
-  return !!t && Date.now() < t + bossRespawnMs(type);
+  return !!t && Date.now() < bossNextAt(type, t);
+}
+/* 다음 등장까지 남은 ms (살아 있으면 0) */
+function bossLeft(type) {
+  var t = BOSS_DEATH[type];
+  return t ? Math.max(0, bossNextAt(type, t) - Date.now()) : 0;
+}
+function bossLeftTxt(type) {
+  var ms = bossLeft(type),
+    s = Math.ceil(ms / 1000),
+    h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    d = new Date(bossNextAt(type, BOSS_DEATH[type]) + BOSS_TZ);
+  s %= 60;
+  return {
+    at: d.getUTCHours() + ":00",
+    left: (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s,
+  };
 }
 function netBossDied(type, at) {
   if (!MT[type] || !MT[type].boss) return;
@@ -660,6 +683,8 @@ var NETH = {
     var dmg = Math.max(0, Math.min(99999, d.dmg | 0));
     m.hp -= dmg;
     lootOnHit(m, dmg, f, d.pt);
+    m.prov = 8; /* 멀리서 때린 사람도 쫓아감 (core.js mobProvTg) */
+    m.provId = f;
     m.flash = 0.12;
     fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#cfe8ff" });
     if (m.hp <= 0) {

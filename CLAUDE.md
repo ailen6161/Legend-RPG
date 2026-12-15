@@ -211,6 +211,24 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 강화 연출(`smPlay`, `#smfx`): 화면 어둡게 → 망치가 모루(`.anv` 위치를 재서 맞춤)를 3번 내려침 + 불꽃 → "강화 성공"(튀어 오름·금빛) / "강화 실패"(떨어져 흔들림).
   결과는 누를 때 정하고 1.5초(`SM_ANIM`) 뒤에 적용·표시. 그림 `img/sm_{hammer,spark,ok,fail}.webp` = `assets-src/smith-fx-src.png`을 `tools/cut-smith-fx.py`로 자른 것.
 
+## 가방 (유저 요청 "무기 같은 거 겹치지 말고, 여관에서 골라 일괄 판매")
+- 저장은 그대로 `P.inv`{id: 개수}. 장비(`invOne`: 무기·방어구·장신구)는 `renderInv`에서 개수만큼 칸을 따로 그림(`data-k` = 몇 번째, `invSelK`). 강화 단계는 여전히 id별(`P.enh`) — 같은 장비 여러 개는 강화도 같이 보임.
+- 일괄 판매(`invMulti`, `invPick` "id|칸"): 판매 가능할 때(여관·상점 근처, `sellOK`) "여러 개 골라 팔기" → 칸 누르면 고름(초록 ✓, `.pk`), 재료·물약은 묶음 전체. "이 탭 모두 고르기"는 물약·성화 열쇠(LZ_KEYS) 빼고. `sellPicked`가 확인 창(강화 장비·마지막 열쇠 경고) 후 판매·바로 저장.
+
+## 최적화 (유저 "렉 걸린다")
+- `blocked()`의 나무 충돌은 128px 격자(`treeGrid`, `TG_C`), 나무 그리기도 화면 근처 칸만(`treesVisible`). trees 배열이 바뀌면(참조·길이) 다시 만듦.
+- 나와 다른 플레이어 모두에게서 먼(1100×800) 몬스터는 돌아다니지 않음(`mobFar`, 쫓는 중이면 그대로). 화면 밖 몬스터는 그리지 않음(draw 몬스터 루프).
+- 바닥 타일(`drawZone`·`drawTown`)은 256px 묶음 캔버스로 한 번 그려 둠(`tileChunks`/`TC`, 최대 72개, 그림이 덜 받아졌으면 저장 안 함 `tcBad`). 바닥 그림을 바꾸면 `TC={}`.
+- 퀘스트 NPC 색(`n.tint`)은 `tintImg`로 한 번 만든 그림(매 프레임 g.filter는 느림).
+- 측정(데스크톱, 몬스터 258마리): 프레임당 JS 약 8.6ms → 1.3ms.
+
+## 몬스터 어그로 (원거리)
+- 맞으면 8초(`m.prov`) 동안 **때린 사람**(`m.provId`, 원격이면 그 id — net.js hit에서도 설정)을 거리 상관없이 쫓아감(`mobProvTg`: 그 사람이 활동 범위 안에 살아 있을 때). 예전엔 원격 공격에 prov가 안 붙어 호스트 화면 몬스터가 원거리 직업을 안 쫓아왔다.
+
+## 개발자 창 (core.js 끝, F2)
+- 아이템 지급: 등급(전체·1~6) × 종류(무기·방어구·장신구·재료·물약) 버튼으로 거른 목록, "목록 전종 지급"(장비 1개씩, 나머지 개수만큼) · 물약/재료 전종. 예전 "물약 전종"은 없는 `PQ`를 써서 안 됐음.
+- 이동: 마을 · 사냥터(ZDEST에서 자동) · 용암 사냥터(LVG에서 자동) · 보스방. 보스: `DV_B` 표(소환·49%·처치·패턴, 다음 등장 시각) + 재등장 기록 지우기.
+
 ## 결투장 (js/duel.js, 유저 요청 "전직 교관 쪽에 결투장, 아직은 1 대 1만")
 - 광장 입구: 전직 교관 오른쪽 위 검은 돌 원판 `AR_PAD`(1182,2398, `img/arena_pad.png`) + 붉은 차원문 → 구역 `du`(`ARX`=13800,0, 1536×1024, W=15400). 바닥 그림 `img/arena_bg.webp` 그대로(1배).
   그림 원본 `assets-src/arena-src.webp`(결투장 전체) · `arena-tiles-src.webp`(타일·장식 시트, 원판만 씀) → `tools/cut-arena.py`. 걸을 곳 = 바닥 사다리꼴 3칸, 귀환 포탈은 아래 철문 앞.
@@ -281,7 +299,9 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 활 아이콘 `img/w_arc1~5.png`의 시위와 활대 사이 흰 바탕은 `tools/clean-bows.py`로 투명하게(유저 요청).
 
 ## 보스 재등장 (net.js `BOSS_DEATH`)
-- 용암 드래곤 12시간, 나머지 보스 3시간(`bossRespawnMs`). **처치 시각**을 `BOSS_DEATH[종류]`(localStorage `legendrpg_bossd_v1`)에 적고
+- **정시 등장**(유저 요청): 잡은 뒤 다음 정각(`bossNextAt`, 한국 시각 `BOSS_TZ`), 용암 드래곤은 6시간 칸(0·6·12·18시), 나머지 1시간(`bossRespawnMs`).
+  남은 시간 `bossLeft`/`bossLeftTxt` → 보스방 안 `#bosstimer`(보스가 없을 때) · 보스방 포탈(`p.bt`) 아래 글씨 · 개발자 창 보스 줄. 예전: 드래곤 12시간·나머지 3시간(처치 시각부터).
+- **처치 시각**을 `BOSS_DEATH[종류]`(localStorage `legendrpg_bossd_v1`)에 적고
   Presence 정보(`bd`, 판 번호 `be`=BEP)로 모두와 나눈다(가장 늦은 시각을 씀, `netBossMerge`). setTimeout은 쓰지 않는다(`netRespawn`은 보스면 아무것도 안 함).
 - `netBossTick`(2초마다, 오프라인에서도): 죽어 있어야 하는데 살아 있으면 조용히 치우고(`netBossGone`), 시간이 지났는데 없으면 `spawn`.
   다른 사람 피해가 이미 들어간 보스는 치우지 않는다(시계 차이). `spawn` 감싸기는 재등장 전 보스·이미 있는 보스를 만들지 않는다.

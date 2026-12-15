@@ -1879,6 +1879,23 @@ function drawCampFx(t) {
     g.fillText("안전지대", 4024, 250);
   }
 }
+/* 색 바꾼 그림은 한 번만 만들어 둠 (매 프레임 g.filter는 느림) */
+var TINTC = {};
+function tintImg(im, f) {
+  if (!im || !im.complete || !im.naturalWidth || !("filter" in g)) return im;
+  var key = im.src + "|" + f,
+    c = TINTC[key];
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = im.naturalWidth;
+    c.height = im.naturalHeight;
+    var cx = c.getContext("2d");
+    cx.filter = f;
+    cx.drawImage(im, 0, 0);
+    TINTC[key] = c;
+  }
+  return c;
+}
 function drawCampNpcs() {
   NPCS.forEach(function (n) {
     if (!n.pre || Math.abs(n.x - P.x) > 560 || Math.abs(n.y - P.y) > 380) return;
@@ -1894,9 +1911,7 @@ function drawCampNpcs() {
         : P.y < n.y
           ? "back"
           : "front";
-    if (n.tint && "filter" in g) g.filter = n.tint;
-    g.drawImage(IMG[n.pre + "_" + nd], n.x - 16, n.y - 20, 32, 32);
-    if (n.tint && "filter" in g) g.filter = "none";
+    g.drawImage(n.tint ? tintImg(IMG[n.pre + "_" + nd], n.tint) : IMG[n.pre + "_" + nd], n.x - 16, n.y - 20, 32, 32);
     var q = QD[n.k].list[qIdx(n.k)],
       done = qKills(n.k) >= q.n;
     g.textAlign = "center";
@@ -1990,17 +2005,86 @@ function blocked(x, y, r) {
   var dx = x - fountain.x,
     dy = y - fountain.y;
   if (dx * dx + dy * dy < Math.pow(fountain.r * 0.92 + rs, 2)) return true;
-  for (i = 0; i < trees.length; i++) {
-    var T = trees[i];
-    if (Math.abs(x - T[0]) > 48 || Math.abs(y - T[1]) > 48) continue;
-    var tr = T[3] === undefined ? 16 : T[3];
-    if (tr <= 0) continue;
-    if (!(typeof T[2] === "string" && /fence|post|pil/.test(T[2]))) tr *= 0.6;
-    dx = x - T[0];
-    dy = y - T[1];
-    if (dx * dx + dy * dy < Math.pow(tr + rs, 2)) return true;
-  }
+  /* 나무·장식 충돌: 128px 칸 격자로 근처 것만 (예전엔 매번 나무 수천 개를 다 봐서 몬스터가 많으면 느렸음) */
+  var cl = treeGrid()[((Math.floor(x / TG_C) & 1023) << 10) | (Math.floor(y / TG_C) & 1023)];
+  if (cl)
+    for (i = 0; i < cl.length; i++) {
+      var T = cl[i];
+      dx = x - T[0];
+      dy = y - T[1];
+      if (dx * dx + dy * dy < (T[2] + rs) * (T[2] + rs)) return true;
+    }
   return false;
+}
+var TG_C = 128,
+  tgSrc = null,
+  tgLen = -1,
+  tgCol = null /* 충돌용: 칸 → [x, y, 반지름] */,
+  tgDraw = null /* 그리기용: 칸 → 나무 */;
+function treeGrid() {
+  if (tgSrc === trees && tgLen === trees.length) return tgCol;
+  tgSrc = trees;
+  tgLen = trees.length;
+  tgCol = {};
+  tgDraw = {};
+  trees.forEach(function (T, ti) {
+    var k = ((Math.floor(T[0] / TG_C) & 1023) << 10) | (Math.floor(T[1] / TG_C) & 1023);
+    (tgDraw[k] || (tgDraw[k] = [])).push(ti);
+    var tr = T[3] === undefined ? 16 : T[3];
+    if (tr <= 0) return;
+    if (!(typeof T[2] === "string" && /fence|post|pil/.test(T[2]))) tr *= 0.6;
+    /* 원래 검사 범위(48px) 안이면 닿을 수 있으니 둘레 칸에도 넣음 */
+    var x0 = Math.floor((T[0] - 48) / TG_C),
+      x1 = Math.floor((T[0] + 48) / TG_C),
+      y0 = Math.floor((T[1] - 48) / TG_C),
+      y1 = Math.floor((T[1] + 48) / TG_C);
+    for (var gx = x0; gx <= x1; gx++)
+      for (var gy = y0; gy <= y1; gy++) {
+        var c = ((gx & 1023) << 10) | (gy & 1023);
+        (tgCol[c] || (tgCol[c] = [])).push([T[0], T[1], tr]);
+      }
+  });
+  return tgCol;
+}
+/* 화면 근처 나무만 (그리기용, 위에서 아래 순서 유지) */
+var tvList = [],
+  tvKey = "";
+function treesVisible() {
+  treeGrid();
+  var x0 = Math.floor((CCX - 560) / TG_C),
+    x1 = Math.floor((CCX + 560) / TG_C),
+    y0 = Math.floor((CCY - 380) / TG_C),
+    y1 = Math.floor((CCY + 380) / TG_C),
+    key = x0 + "," + y0 + "," + tgLen;
+  if (key === tvKey) return tvList;
+  tvKey = key;
+  tvList = [];
+  for (var gx = x0; gx <= x1 + 1; gx++)
+    for (var gy = y0; gy <= y1 + 1; gy++) {
+      var c = tgDraw[((gx & 1023) << 10) | (gy & 1023)];
+      if (c) for (var i = 0; i < c.length; i++) tvList.push(c[i]);
+    }
+  tvList.sort(function (a, b) {
+    return a - b;
+  });
+  for (var j = 0; j < tvList.length; j++) tvList[j] = trees[tvList[j]];
+  return tvList;
+}
+/* 나를 때린 사람(m.provId)이 아직 이 몬스터 활동 범위 안에 살아 있으면 그 사람 */
+function mobProvTg(m) {
+  var z = m.z,
+    id = m.provId;
+  if (!id || id === MY_ID)
+    return !P.safe && !P.dead && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h ? P : null;
+  var o = others[id];
+  if (!o || o.dead || o.safe || performance.now() - o.last > 3000) return null;
+  var ox = netPX(o),
+    oy = netPY(o);
+  return ox > z.x && ox < z.x + z.w && oy > z.y && oy < z.y + z.h ? o : null;
+}
+function mobFar(m, e) {
+  for (var i = 0; i < e.length; i += 2) if (Math.abs(m.x - e[i]) < 1100 && Math.abs(m.y - e[i + 1]) < 800) return false;
+  return true;
 }
 function inSafe(x, y) {
   return y >= 900;
@@ -2018,7 +2102,8 @@ function hitMob(m, dmg, kb) {
     if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
     m.hp -= dmg;
     lootOnHit(m, dmg);
-    m.prov = 6; /* 맞으면 6초 동안은 어그로 거리 밖에서도 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
+    m.prov = 8; /* 맞으면 8초 동안은 어그로 거리 밖에서도 때린 사람을 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
+    m.provId = MY_ID;
   }
   m.flash = 0.12;
   fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
@@ -2076,13 +2161,14 @@ function mobDie(m, ext) {
   }
   if (!m.ghost && !MT[m.type].nor) netRespawn(m.type);
 }
+var bossTmTxt = "";
 function netRespawn(type) {
   if (MT[type].boss) return; /* 보스 재등장은 처치 시각 기준 (net.js netBossTick) */
   setTimeout(
     function () {
       spawn(type);
     },
-    type === "ldr" ? 43200000 : MT[type].boss ? 10800000 : 3000, /* 일반 몬스터 3초 뒤 다시 생김 */
+    3000, /* 일반 몬스터 3초 뒤 다시 생김 */
   );
 }
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
@@ -2783,6 +2869,9 @@ function update(dt) {
   P.cd -= dt;
   P.swing -= dt;
   P.hit -= dt;
+  /* 나와 다른 사람 모두에게서 멀리 있는 몬스터는 돌아다니지 않음 (안 보이는 곳 계산 줄이기) */
+  var eyes = [P.x, P.y];
+  for (var oid in others) if (others[oid] && others[oid].x !== undefined) eyes.push(others[oid].x, others[oid].y);
   mobs.forEach(function (m) {
     if (m.pvp) return; /* 결투 상대 자리 과녁 (duel.js): 움직이지 않음 */
     var dx = P.x - m.x,
@@ -2825,7 +2914,9 @@ function update(dt) {
       netInterp(m, dt);
       return;
     }
-    var tg = netTarget(m, pin, d);
+    var tg = netTarget(m, pin, d),
+      pv = m.prov > 0 ? mobProvTg(m) : null; /* 맞았으면: 멀리서 때린 사람(원거리 직업 포함)을 쫓아감 */
+    if (pv) tg = pv;
     if (!tg) pin = false;
     else if (tg !== P) {
       dx = netPX(tg) - m.x;
@@ -2852,7 +2943,7 @@ function update(dt) {
       }
     }
     if (m.prov > 0) m.prov -= dt;
-    if (pin && (d < m.ad || (m.prov > 0 && d < 600))) {
+    if (pin && (d < m.ad || pv)) {
       m.ch = true;
       if (rg) {
         if (d < 140) {
@@ -2876,6 +2967,10 @@ function update(dt) {
         m.vx = (dx / d) * m.sp;
         m.vy = (dy / d) * m.sp;
       }
+    } else if (!m.ch && mobFar(m, eyes)) {
+      m.vx = 0;
+      m.vy = 0;
+      return;
     } else if (m.wt <= 0 || m.ch) {
       m.ch = false;
       m.wt = rnd(1, 3);
@@ -2976,6 +3071,14 @@ function update(dt) {
       $("bbi").style.width = Math.max(0, (bm.hp / bm.max) * 100) + "%";
       $("bbt").textContent = Math.ceil(Math.max(0, bm.hp)) + " / " + bm.max;
     } else if (bb.style.display !== "none") bb.style.display = "none";
+    /* 보스방 안인데 보스가 없으면: 다음 등장 시각 + 남은 시간 */
+    var btm = br && !bm && bossLeft(br.t) > 0 ? bossLeftTxt(br.t) : null,
+      btx = btm ? MT[br.t].name.split(" · ")[0] + " · " + btm.at + " 등장 · 남은 시간 " + btm.left : "";
+    if (btx !== bossTmTxt) {
+      bossTmTxt = btx;
+      $("bosstimer").textContent = btx;
+      setDisp("bosstimer", btx ? "block" : "none");
+    }
   })();
   var zid = zoneOf(P.x, P.y).id;
   if (ZONE_OFF[zid] && !DEV_OK) {
@@ -3113,9 +3216,8 @@ function draw() {
   drawExtras();
   drawLoot();
   drawLZLow();
-  trees.forEach(function (t) {
-    if (t[1] <= P.y) dT(t);
-  });
+  var tvis = treesVisible();
+  for (var ti = 0; ti < tvis.length; ti++) if (tvis[ti][1] <= P.y) dT(tvis[ti]);
   mobs.forEach(function (m) {
     if (m.pvp) return; /* 결투 과녁은 그리지 않음 (상대 캐릭터는 netDrawOthers가 그림) */
     if (m.type === "sking") {
@@ -3131,6 +3233,9 @@ function draw() {
       return;
     }
     if (m.type === "ldr") return; /* drawLZLow/drawLZTop에서 그림 */
+    /* 화면 밖 몬스터는 그리지 않음 (예전엔 세계 전체 몬스터의 그림자·이름·체력 막대를 매번 그림) */
+    var mg = m.type === "boss" ? 900 : 640;
+    if (Math.abs(m.x - CCX) > mg || Math.abs(m.y - CCY) > mg - 200) return;
     g.fillStyle = "rgba(0,0,0,.2)";
     g.beginPath();
     g.ellipse(m.x, m.y + 11, 13, 5, 0, 0, 6.28);
@@ -3190,9 +3295,7 @@ function draw() {
   drawCampNpcs();
   drawTownNpcs();
   pcDrawTop(); /* 빠칭코 (플레이어보다 앞) */
-  trees.forEach(function (t) {
-    if (t[1] > P.y) dT(t);
-  });
+  for (ti = 0; ti < tvis.length; ti++) if (tvis[ti][1] > P.y) dT(tvis[ti]);
   drawSKTop();
   drawLKTop();
   drawGBTop();
@@ -3553,8 +3656,9 @@ function drawTown(cx, cy, vw, vh, z) {
     y0 = Math.max(z.y >> 5, Math.floor(cy / 32)),
     x1 = Math.min((z.x + z.w) >> 5, Math.ceil((cx + vw) / 32)),
     y1 = Math.min((z.y + z.h) >> 5, Math.ceil((cy + vh) / 32));
-  for (var ty = y0; ty < y1; ty++)
-    for (var tx = x0; tx < x1; tx++) g.drawImage(IMG[gtile(tx, ty)], tx * 32, ty * 32);
+  tileChunks(z, x0, y0, x1, y1, function (ax, ay, bx, by) {
+    for (var ty = ay; ty < by; ty++) for (var tx = ax; tx < bx; tx++) tcImg(IMG[gtile(tx, ty)], tx * 32, ty * 32);
+  });
   if (SL_TINT[z.id]) {
     g.fillStyle = SL_TINT[z.id];
     g.fillRect(z.x, z.y, z.w, z.h);
@@ -4147,16 +4251,16 @@ PORTALS.push(
   { x: NA.x + 30, y: NA.y + 330, l: "마을 광장으로", t: "귀환", to: [1610, 2100, "마을 광장"] },
   { x: NB.x + 76, y: NB.y + 400, l: "마을 광장으로", t: "귀환", to: [900, 2720, "마을 광장"] },
   { x: NC.x + 76, y: NC.y + 400, l: "마을 광장으로", t: "귀환", to: [190, 2100, "마을 광장"] },
-  { x: NA.x + NZ_W - 70, y: NA.y + 436, l: "킹 슬라임 둥지로", t: "킹 슬라임 둥지", c: "r", to: [1000, 436, "킹 슬라임 둥지 가는 길"] },
-  { x: NB.x + 960, y: NB.y + NZ_H - 120, l: "고블린 족장 전쟁터로", t: "고블린 족장", c: "r", to: [2464, 860, "고블린 족장 가는 길"] },
-  { x: NC.x + 1024, y: NC.y + NZ_H - 120, l: "해골 왕의 방으로", t: "해골 왕", c: "p", to: [3520, 860, "해골 왕 가는 길"] },
+  { x: NA.x + NZ_W - 70, y: NA.y + 436, l: "킹 슬라임 둥지로", t: "킹 슬라임 둥지", c: "r", bt: "sking", to: [1000, 436, "킹 슬라임 둥지 가는 길"] },
+  { x: NB.x + 960, y: NB.y + NZ_H - 120, l: "고블린 족장 전쟁터로", t: "고블린 족장", c: "r", bt: "gbk", to: [2464, 860, "고블린 족장 가는 길"] },
+  { x: NC.x + 1024, y: NC.y + NZ_H - 120, l: "해골 왕의 방으로", t: "해골 왕", c: "p", bt: "lich", to: [3520, 860, "해골 왕 가는 길"] },
   /* 골렘 유적 3곳 (광장 북쪽 갈림길 왼쪽 흑요석 · 오른쪽 푸른 균열, 앞 = 이끼 골렘). 닫혀 있음 */
   { x: 600, y: 1116, l: "흑요석 골렘 유적으로", t: "흑요석 골렘 유적", lv: "Lv.201~220", c: "p", to: [GLA.x + 120, GLA.y + 420, "흑요석 골렘 유적"] },
   { x: 1200, y: 1116, l: "푸른 균열 골렘 유적으로", t: "푸른 균열 골렘 유적", lv: "Lv.221~240", to: [GLN.x + 120, GLN.y + 420, "푸른 균열 골렘 유적"] },
   { x: GLD.x + 76, y: GLD.y + 400, l: "마을 광장으로", t: "귀환", to: [900, 1140, "마을 광장"] },
   { x: GLA.x + 76, y: GLA.y + 400, l: "마을 광장으로", t: "귀환", to: [680, 1120, "마을 광장"] },
   { x: GLN.x + 76, y: GLN.y + 400, l: "마을 광장으로", t: "귀환", to: [1120, 1120, "마을 광장"] },
-  { x: GLD.x + NZ_W - 70, y: GLD.y + 416, l: "골렘 보스방으로", t: "골렘 보스방", c: "r", to: [4640, 416, "골렘 보스 가는 길"] },
+  { x: GLD.x + NZ_W - 70, y: GLD.y + 416, l: "골렘 보스방으로", t: "골렘 보스방", c: "r", bt: "boss", to: [4640, 416, "골렘 보스 가는 길"] },
 );
 PORTALS.push(
   { x: 1640, y: 1906, l: "파랑 슬라임 초원으로", t: "파랑 슬라임 초원", lv: "Lv.21~40", c: "b", to: [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"] },
@@ -4225,6 +4329,14 @@ function drawExtras() {
       g.strokeText("닫힘 (준비 중)", p.x, p.y - 26);
       g.fillStyle = "#ff9a7a";
       g.fillText("닫힘 (준비 중)", p.x, p.y - 26);
+    } else if (p.bt && bossLeft(p.bt) > 0) {
+      /* 보스방 포탈: 다음 등장까지 남은 시간 */
+      var bl = bossLeftTxt(p.bt),
+        bs = bl.at + " 등장 · " + bl.left;
+      g.font = "10px DungGeunMo, sans-serif";
+      g.strokeText(bs, p.x, p.y - 26);
+      g.fillStyle = "#ffb27a";
+      g.fillText(bs, p.x, p.y - 26);
     } else if (p.lv) {
       g.font = "10px DungGeunMo, sans-serif";
       g.strokeText("권장 " + p.lv, p.x, p.y - 26);
@@ -4242,6 +4354,60 @@ function drawExtras() {
     g.stroke();
   });
 }
+/* 바닥 타일 묶음 그림 (최적화): 바닥은 늘 같은 그림이라 8×8칸(256px)씩 한 번 그려 두고 통째로 붙인다.
+   예전엔 매 프레임 칸마다 타일 그림 + 벽 계산 + 야영지 색을 다시 해서 사냥터에서 느렸다. 그림이 아직 덜 받아졌으면 저장하지 않음 */
+var TC = {},
+  TC_ORD = [],
+  TC_MAX = 72,
+  tcBad = false;
+function tcImg(im, x, y) {
+  if (!im || !im.complete || !im.naturalWidth) {
+    tcBad = true;
+    return;
+  }
+  g.drawImage(im, x, y);
+}
+function tileChunks(z, x0, y0, x1, y1, fn) {
+  for (var cy = y0 >> 3; cy <= (y1 - 1) >> 3; cy++)
+    for (var cx = x0 >> 3; cx <= (x1 - 1) >> 3; cx++) {
+      var ax = Math.max(x0z(z), cx * 8),
+        ay = Math.max(z.y >> 5, cy * 8),
+        bx = Math.min(x1z(z), cx * 8 + 8),
+        by = Math.min((z.y + z.h) >> 5, cy * 8 + 8);
+      if (bx <= ax || by <= ay) continue;
+      var key = z.id + ":" + cx + ":" + cy,
+        c = TC[key];
+      if (!c) {
+        c = document.createElement("canvas");
+        c.width = c.height = 256;
+        var g0 = g;
+        g = c.getContext("2d");
+        g.imageSmoothingEnabled = false;
+        g.translate(-cx * 256, -cy * 256);
+        tcBad = false;
+        try {
+          fn(ax, ay, bx, by);
+        } finally {
+          g = g0;
+        }
+        if (tcBad) {
+          /* 그림이 덜 받아짐: 이번엔 그냥 그리고 저장 안 함 */
+          fn(Math.max(ax, x0), Math.max(ay, y0), Math.min(bx, x1), Math.min(by, y1));
+          continue;
+        }
+        TC[key] = c;
+        TC_ORD.push(key);
+        if (TC_ORD.length > TC_MAX) delete TC[TC_ORD.shift()];
+      }
+      g.drawImage(c, cx * 256, cy * 256);
+    }
+}
+function x0z(z) {
+  return z.x >> 5;
+}
+function x1z(z) {
+  return (z.id === "d" ? 4704 : z.x + z.w) >> 5;
+}
 function drawZone(z, cx, cy, vw, vh) {
   var x0 = Math.max(z.x >> 5, Math.floor(cx / 32)),
     y0 = Math.max(z.y >> 5, Math.floor(cy / 32)),
@@ -4249,8 +4415,9 @@ function drawZone(z, cx, cy, vw, vh) {
     y1 = Math.min((z.y + z.h) >> 5, Math.ceil((cy + vh) / 32)),
     b = z.id === "b" || z.id === "gk" || z.id === "go" || z.id === "nb",
     dz = z.id === "d" || z.id === "nd" || z.id === "ga" || z.id === "gn" || !!LVZ[z.id];
-  for (var ty = y0; ty < y1; ty++)
-    for (var tx = x0; tx < x1; tx++) {
+  tileChunks(z, x0, y0, x1, y1, function (ax, ay, bx, by) {
+  for (var ty = ay; ty < by; ty++)
+    for (var tx = ax; tx < bx; tx++) {
       var px = tx * 32,
         py = ty * 32,
         ring =
@@ -4283,9 +4450,10 @@ function drawZone(z, cx, cy, vw, vh) {
             : b
               ? "fl" + (h % 4)
               : "df" + (h % 8);
-      g.drawImage(IMG[tn], px, py);
+      tcImg(IMG[tn], px, py);
       if (!ring) campTint(px, py, h);
     }
+  });
   if (z.id === "d") drawBossRoom(cx, vw);
   if (z.id === "c" && cy + vh > 960 && IMG.lk_floor && IMG.lk_floor.complete)
     g.drawImage(IMG.lk_floor, 2848, 960);
@@ -4513,7 +4681,63 @@ var shop = document.getElementById("shop");
 var invEl = document.getElementById("inv"),
   invSel = null,
   invEqSel = null /* 누른 장착 칸 (w/head/body/…) */,
+  invSelK = 0 /* 같은 장비가 여러 개일 때 누른 칸 번호 */,
+  invMulti = false /* 일괄 판매: 여러 칸 골라 한 번에 팔기 */,
+  invPick = {} /* "id|칸번호" → true */,
   lastNS = false;
+/* 장비(무기·방어구·장신구)는 가방에서 겹치지 않고 한 칸에 하나씩 (저장은 그대로 개수) */
+function invOne(it) {
+  return it.t === "w" || it.t === "a" || it.t === "x";
+}
+/* 고른 칸 → 팔 개수 {id: n}. 재료·물약 칸은 그 묶음 전부 */
+function invPickCnt() {
+  var o = {};
+  Object.keys(invPick).forEach(function (key) {
+    var id = key.split("|")[0],
+      c = P.inv[id] | 0;
+    if (!c || !ITEMS[id]) return;
+    o[id] = invOne(ITEMS[id]) ? Math.min(c, (o[id] | 0) + 1) : c;
+  });
+  return o;
+}
+function invPickTidy() {
+  Object.keys(invPick).forEach(function (key) {
+    var a = key.split("|");
+    if (!P.inv[a[0]] || (invOne(ITEMS[a[0]]) ? +a[1] >= P.inv[a[0]] : +a[1] > 0)) delete invPick[key];
+  });
+}
+function sellPicked() {
+  var o = invPickCnt(),
+    ids = Object.keys(o),
+    n = 0,
+    g = 0,
+    warn = [];
+  if (!ids.length || !sellOK()) return;
+  ids.forEach(function (id) {
+    n += o[id];
+    g += ITEMS[id].v * o[id];
+    var all = o[id] >= P.inv[id];
+    if (all && P.enh[id] && P.eqW !== id && eqIds().indexOf(id) < 0)
+      warn.push("⚠ " + ITEMS[id].n + " +" + P.enh[id] + ": 강화 단계가 사라져요");
+    if (all && LZ_KEYS.indexOf(id) >= 0) warn.push("⚠ " + ITEMS[id].n + ": 용암 지대 성화 제단 열쇠예요");
+  });
+  if (!confirm("고른 아이템 " + n + "개를 " + g + " G에 팔까요?" + (warn.length ? "\n\n" + warn.join("\n") : ""))) return;
+  ids.forEach(function (id) {
+    var k = o[id];
+    P.gold += ITEMS[id].v * k;
+    P.inv[id] -= k;
+    if (P.inv[id] <= 0) {
+      delete P.inv[id];
+      if (P.eqW !== id && eqIds().indexOf(id) < 0) delete P.enh[id];
+      if (P.peq) for (var pk in P.peq) if (P.peq[pk] === id) P.peq[pk] = null;
+    }
+  });
+  fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "+" + g + " G", c: "#ffd84d" });
+  invPick = {};
+  invMulti = false;
+  invSel = null;
+  if (typeof saveNow === "function") saveNow(true);
+}
 function rcol(r) {
   return RARC[r] || "#6b5a45";
 }
@@ -4618,8 +4842,11 @@ function renderInv() {
   var ids = Object.keys(P.inv),
     cnt = { w: 0, a: 0, x: 0, m: 0 };
   ids.forEach(function (id) {
-    cnt[tabOf(ITEMS[id])]++;
+    cnt[tabOf(ITEMS[id])] += invOne(ITEMS[id]) ? P.inv[id] : 1;
   });
+  if (!sellOK()) invMulti = false;
+  if (!invMulti) invPick = {};
+  else invPickTidy();
   $("itabs").innerHTML = TABS.map(function (t) {
     return (
       '<button class="' +
@@ -4646,15 +4873,22 @@ function renderInv() {
   var bag = "";
   ids.forEach(function (id) {
     var it = ITEMS[id],
-      c = P.inv[id];
-    bag +=
+      one = invOne(it),
+      n = one ? P.inv[id] : 1;
+    for (var k = 0; k < n; k++) bag += bagBtn(id, it, one ? 1 : P.inv[id], k);
+  });
+  function bagBtn(id, it, c, k) {
+    return (
       '<button class="it2 r' +
       it.r +
-      (invSel === id ? " sel" : "") +
+      (!invMulti && invSel === id && invSelK === k ? " sel" : "") +
+      (invMulti && invPick[id + "|" + k] ? " pk" : "") +
       (it.t === "p" && P.peq[it.k] === id ? " pe" : "") +
       (it.t === "w" && !canUse(it) ? " unu" : "") +
       '" data-id="' +
       id +
+      '" data-k="' +
+      k +
       '" aria-label="' +
       it.n +
       " " +
@@ -4662,8 +4896,10 @@ function renderInv() {
       '개">' +
       iconHtml(it) +
       (c > 1 ? '<span class="ct">' + c + "</span>" : "") +
-      "</button>";
-  });
+      (P.enh[id] && invOne(it) ? '<span class="en">+' + P.enh[id] + "</span>" : "") +
+      "</button>"
+    );
+  }
   if (invTab === "m")
     bag =
       '<div class="pstrip"><span>장착 물약</span>' +
@@ -4689,7 +4925,23 @@ function renderInv() {
   if (invEqSel && !(invEqSel === "w" ? P.eqW : P.eq[invEqSel])) invEqSel = null;
   if (invSel && !P.inv[invSel]) invSel = null;
   var d = "";
-  if (invEqSel) {
+  if (invMulti) {
+    var po = invPickCnt(),
+      pn = 0,
+      pg = 0;
+    Object.keys(po).forEach(function (id) {
+      pn += po[id];
+      pg += ITEMS[id].v * po[id];
+    });
+    d =
+      "<p><b>일괄 판매</b> <span>팔 아이템을 눌러 고르세요 (재료·물약은 묶음 전체)</span></p><p>" +
+      (pn ? "고른 아이템 " + pn + "개 · 합계 <b>" + pg + " G</b>" : "아직 고른 아이템이 없어요") +
+      '</p><div class="ib"><button class="ibtn" data-a="msell"' +
+      (pn ? "" : " disabled") +
+      ">판매하기 (" +
+      pg +
+      ' G)</button><button class="ibtn" data-a="mall">이 탭 모두 고르기</button><button class="ibtn" data-a="mnone">고른 것 비우기</button><button class="ibtn" data-a="mexit">그만두기</button></div>';
+  } else if (invEqSel) {
     /* 장착 칸을 누름: 장착한 아이템 자세히 + 장착 해제 */
     var eid = invEqSel === "w" ? P.eqW : P.eq[invEqSel],
       eit = ITEMS[eid];
@@ -4753,9 +5005,13 @@ function renderInv() {
     if (sellOK()) {
       d += '<button class="ibtn" data-a="sell">판매 (' + it.v + " G)</button>";
       if (c > 1 && !big) d += '<button class="ibtn" data-a="sellall">모두 판매 (' + it.v * c + " G)</button>";
+      d += '<button class="ibtn" data-a="multi">여러 개 골라 팔기</button>';
     } else d += '<span class="mt">상점이나 여관 근처에서 판매할 수 있어요</span>';
     d += "</div>";
-  } else d = '<p class="mt">아이템을 눌러 자세히 보세요.</p>';
+  } else
+    d =
+      '<p class="mt">아이템을 눌러 자세히 보세요.</p>' +
+      (sellOK() ? '<div class="ib"><button class="ibtn" data-a="multi">여러 개 골라 팔기</button></div>' : "");
   $("idet").innerHTML = d;
 }
 function toggleInv() {
@@ -4764,6 +5020,7 @@ function toggleInv() {
   if (on) {
     invSel = null;
     invEqSel = null;
+    invMulti = false;
     lastNS = sellOK();
     renderInv();
   }
@@ -4780,9 +5037,32 @@ invEl.addEventListener("click", function (e) {
     invTab = b.getAttribute("data-tab");
     invSel = null;
     invEqSel = null;
+  } else if (b.getAttribute("data-id") && invMulti) {
+    var pkey = b.getAttribute("data-id") + "|" + (b.getAttribute("data-k") | 0);
+    if (invPick[pkey]) delete invPick[pkey];
+    else invPick[pkey] = true;
   } else if (b.getAttribute("data-id")) {
     invSel = b.getAttribute("data-id");
+    invSelK = b.getAttribute("data-k") | 0;
     invEqSel = null;
+  } else if (a === "multi" && sellOK()) {
+    invMulti = true;
+    invPick = {};
+    if (invSel) invPick[invSel + "|" + invSelK] = true;
+    invSel = null;
+    invEqSel = null;
+  } else if (a === "mexit") {
+    invMulti = false;
+  } else if (a === "mnone") {
+    invPick = {};
+  } else if (a === "mall") {
+    Object.keys(P.inv).forEach(function (id) {
+      var it = ITEMS[id];
+      if (!it || tabOf(it) !== invTab || it.t === "p" || LZ_KEYS.indexOf(id) >= 0) return;
+      for (var k = 0; k < (invOne(it) ? P.inv[id] : 1); k++) invPick[id + "|" + k] = true;
+    });
+  } else if (a === "msell" && invMulti) {
+    sellPicked();
   } else if (b.getAttribute("data-pu")) {
     P.peq[b.getAttribute("data-pu")] = null;
   } else if (b.getAttribute("data-u")) {
@@ -4814,6 +5094,7 @@ invEl.addEventListener("click", function (e) {
     if (LZ_KEYS.indexOf(invSel) >= 0 && (a === "sellall" || P.inv[invSel] <= 1))
       if (!confirm(si.n + "은(는) 용암 지대 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?")) return;
     sellItem(invSel, a === "sellall");
+    if (P.inv[invSel] && invSelK >= P.inv[invSel]) invSelK = P.inv[invSel] - 1;
   }
   renderInv();
 });
@@ -5399,7 +5680,7 @@ $("treplay").addEventListener("click", function () {
 (function () {
   var st = document.createElement("style");
   st.textContent =
-    '#dev{display:none;position:fixed;right:8px;top:8px;bottom:8px;width:min(300px,92vw);z-index:90;overflow:auto;background:rgba(14,18,22,.94);color:#dfe8ee;border:2px solid #3fd0e8;border-radius:8px;padding:10px;font:12px "DungGeunMo",sans-serif}#dev h3{margin:0 0 6px;font-size:14px;color:#7fe8ff;display:flex;justify-content:space-between}#dev h4{margin:10px 0 4px;font-size:12px;color:#ffd84d;border-top:1px solid #35444d;padding-top:6px}#dev button,#dev select,#dev input{font:inherit;color:#fff;background:#26343c;border:1px solid #4f6672;border-radius:4px;padding:4px 7px;margin:2px 2px 2px 0;cursor:pointer}#dev button:hover{background:#34505c}#dev button.on{background:#1b8aa0;border-color:#7fe8ff}#dev input{width:64px;cursor:text}#dev select{max-width:100%}#dev small{opacity:.7;display:block;margin-top:6px}';
+    '#dev{display:none;position:fixed;right:8px;top:8px;bottom:8px;width:min(300px,92vw);z-index:90;overflow:auto;background:rgba(14,18,22,.94);color:#dfe8ee;border:2px solid #3fd0e8;border-radius:8px;padding:10px;font:12px "DungGeunMo",sans-serif}#dev h3{margin:0 0 6px;font-size:14px;color:#7fe8ff;display:flex;justify-content:space-between}#dev h4{margin:10px 0 4px;font-size:12px;color:#ffd84d;border-top:1px solid #35444d;padding-top:6px}#dev button,#dev select,#dev input{font:inherit;color:#fff;background:#26343c;border:1px solid #4f6672;border-radius:4px;padding:4px 7px;margin:2px 2px 2px 0;cursor:pointer}#dev button:hover{background:#34505c}#dev button.on{background:#1b8aa0;border-color:#7fe8ff}#dev input{width:64px;cursor:text}#dev select{max-width:100%}#dev small{opacity:.7;display:block;margin-top:6px}#dev .dvsub{margin:6px 0 2px;color:#9fd6e6}#dev .dvt{color:#ffb27a}#dev .dvrow{display:flex;flex-wrap:wrap}#dev .dvrow button{padding:3px 6px}#dev select[size]{width:100%;background:#162026}';
   document.head.appendChild(st);
   var el = document.createElement("div");
   el.id = "dev";
@@ -5408,38 +5689,133 @@ $("treplay").addEventListener("click", function () {
   function mk(id, label) {
     return '<button data-d="' + id + '">' + label + "</button>";
   }
-  function build() {
-    var ids = Object.keys(ITEMS).sort(function (a, b) {
-      var A = ITEMS[a],
-        B = ITEMS[b];
-      return (A.t < B.t ? -1 : A.t > B.t ? 1 : 0) || B.r - A.r || (A.n < B.n ? -1 : 1);
+  /* 아이템 지급: 등급 · 종류로 거른 목록 (아이템이 많아서 한 줄로 내려 찾기 어려움 → 유저 요청) */
+  var dvR = 0 /* 0 = 모든 등급 */,
+    dvT = "" /* "" 모든 종류 · w 무기 · a 방어구 · x 장신구 · m 재료 · p 물약 */,
+    DV_T = [["", "전체"], ["w", "무기"], ["a", "방어구"], ["x", "장신구"], ["m", "재료"], ["p", "물약"]],
+    DV_TP = [
+      ["마을", [[900, 2300, "마을 광장"], [317, 3563, "음식점"], [14570, 655, "결투장"]]],
+      ["사냥터", null] /* ZDEST에서 (레벨 순) */,
+      ["용암 사냥터", null] /* LVG에서 */,
+      [
+        "보스방",
+        [
+          [1050, 436, "킹 슬라임 둥지"],
+          [2256, 1560, "고블린 족장"],
+          [3248, 1560, "해골 왕"],
+          [5100, 420, "골렘 보스방"],
+          [2528, 3640, "용암 성화 제단"],
+          [2528, 2860, "용암 드래곤 둥지"],
+        ],
+      ],
+    ],
+    /* 보스: 소환·분노·처치 + 패턴 강제 (힘 = 패턴 글자를 받는 함수) */
+    DV_B = [
+      { t: "sking", p: [["j", "점프"], ["d", "돌진"], ["b", "잠복"], ["t", "던지기"]], f: function (c) { skForce = c; }, clr: function () { skClear(); } },
+      { t: "gbk", p: [["c", "내려찍기"], ["d", "돌진"], ["r", "함성"], ["a", "도끼"]], f: function (c) { gbForce = c; }, clr: function () { gbClear(); }, min: "gbmin" },
+      { t: "lich", p: [["b", "다크 볼트"], ["e", "뼈 폭발"], ["s", "해골 소환"], ["c", "마법진"]], f: function (c) { lkForce = c; }, clr: function () { lkClear(); }, min: "skmin" },
+      { t: "boss", p: [["w", "대지 가르기"]], clr: function () { quakes.length = 0; } },
+      { t: "ldr", p: [] },
+    ];
+  function dvTp() {
+    var L = [];
+    DV_TP.forEach(function (gr, gi) {
+      var list = gr[1];
+      if (gi === 1)
+        list = ZDEST.filter(function (d) {
+          return !/용암/.test(d.n);
+        }).map(function (d) {
+          return [d.x, d.y, d.n + " " + d.r];
+        });
+      if (gi === 2)
+        list = LVG.map(function (v) {
+          return [v.o.x + 120, v.o.y + 420, v.n + " Lv." + v.lv];
+        });
+      L.push([gr[0], list]);
     });
-    var opts = ids
-      .map(function (k) {
+    return L;
+  }
+  var dvTpL = [];
+  function dvList() {
+    return Object.keys(ITEMS)
+      .filter(function (k) {
         var it = ITEMS[k];
-        return '<option value="' + k + '">[' + GN[it.r] + "] " + it.n + "</option>";
+        return (!dvR || it.r === dvR) && (!dvT || it.t === dvT);
       })
-      .join("");
+      .sort(function (a, b) {
+        var A = ITEMS[a],
+          B = ITEMS[b];
+        return (A.t < B.t ? -1 : A.t > B.t ? 1 : 0) || B.r - A.r || (A.n < B.n ? -1 : 1);
+      });
+  }
+  function dvItems() {
+    var ids = dvList(),
+      tn = { w: "무기", a: "방어구", x: "장신구", m: "재료", p: "물약" };
+    return (
+      '<div class="dvrow">' +
+      [0, 1, 2, 3, 4, 5, 6]
+        .map(function (r) {
+          return '<button data-d="r' + r + '" class="' + (dvR === r ? "on" : "") + '"' + (r > 1 ? ' style="color:' + rcol(r) + '"' : "") + ">" + (r ? GN[r] : "전체") + "</button>";
+        })
+        .join("") +
+      '</div><div class="dvrow">' +
+      DV_T.map(function (t) {
+        return '<button data-d="y' + t[0] + '" class="' + (dvT === t[0] ? "on" : "") + '">' + t[1] + "</button>";
+      }).join("") +
+      '</div><select id="dvit" size="7">' +
+      (ids.length
+        ? ids
+            .map(function (k, i) {
+              var it = ITEMS[k];
+              return '<option value="' + k + '"' + (i ? "" : " selected") + ">[" + GN[it.r] + "] " + (dvT ? "" : tn[it.t] + " · ") + it.n + "</option>";
+            })
+            .join("")
+        : "<option disabled>없음</option>") +
+      '</select><br>개수 <input id="dvn" type="number" min="1" max="999" value="1">' +
+      mk("give", "고른 것 지급") +
+      mk("giveall", "목록 전종 지급 (" + ids.length + "종)") +
+      "<br>" +
+      mk("givepot", "물약 전종 지급") +
+      mk("givemat", "재료 전종 지급") +
+      "<small>목록 전종: 장비는 1개씩, 재료·물약은 위 개수만큼</small>"
+    );
+  }
+  function build() {
+    dvTpL = dvTp();
+    var tpi = 0,
+      tp = dvTpL
+        .map(function (gr) {
+          return (
+            '<div class="dvsub">' +
+            gr[0] +
+            "</div>" +
+            gr[1]
+              .map(function (t) {
+                return mk("t" + tpi++, t[2]);
+              })
+              .join("")
+          );
+        })
+        .join("");
     el.innerHTML =
       '<h3><span>🛠 개발자 모드</span><button data-d="close">✕</button></h3>' +
       "<h4>치트</h4>" +
       mk("god", "무적") +
       mk("ohk", "한방 공격") +
       mk("spd", "이동속도 x2") +
-      mk("heal", "체력·마나 전체 회복") +
+      mk("heal", "체력·마나 회복") +
       '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="500" value="' +
       P.lv +
       '">' +
       mk("setlv", "레벨 설정") +
       "<br>" +
-      mk("g1", "+1,000G") +
-      mk("g2", "+100,000G") +
+      mk("g1", "+1만 G") +
+      mk("g2", "+100만 G") +
       mk("g3", "골드 0") +
-      '<h4>아이템 지급</h4><select id="dvit">' +
-      opts +
-      '</select><br><input id="dvn" type="number" min="1" max="999" value="1">' +
-      mk("give", "지급") +
-      mk("givepot", "물약 전종 x20") +
+      "<h4>아이템 지급</h4>" +
+      '<div id="dvitems">' +
+      dvItems() +
+      "</div>" +
       '<h4>직업</h4><select id="dvjob">' +
       Object.keys(JOBS)
         .map(function (k) {
@@ -5450,52 +5826,30 @@ $("treplay").addEventListener("click", function () {
       mk("setjob", "직업 변경") +
       mk("nojob", "직업 해제") +
       "<h4>이동</h4>" +
-      mk("t0", "마을") +
-      mk("t10", "음식점") +
-      mk("t1", "슬라임 초원") +
-      mk("t2", "고블린 숲") +
-      mk("t3", "스켈레톤 던전") +
-      mk("t4", "골렘 유적") +
-      mk("t5", "보스방 통로") +
-      mk("t6", "보스방 입구") +
-      mk("t7", "킹 슬라임 둥지") +
-      mk("t8", "해골 왕 통로") +
-      mk("t9", "해골 왕 보스방") +
-      mk("t11", "고블린 족장 통로") +
-      mk("t12", "고블린 족장 보스방") +
-      "<h4>골렘 보스 (Lv.50)</h4>" +
-      mk("bspawn", "보스 소환/초기화") +
-      mk("b50", "체력 49% (분노)") +
-      mk("bkill", "보스 처치") +
-      "<br>골렘 패턴: " +
-      mk("gw", "대지 가르기") +
-      "<h4>고블린 족장 (Lv.20)</h4>" +
-      mk("gspawn", "소환/초기화") +
-      mk("g50", "체력 49% (분노)") +
-      mk("gkill", "처치") +
-      "<br>패턴: " +
-      mk("gc", "내려찍기") +
-      mk("gd", "돌진") +
-      mk("gr", "전쟁의 함성") +
-      mk("ga", "도끼 투척") +
-      "<h4>해골 왕 (Lv.30)</h4>" +
-      mk("lspawn", "소환/초기화") +
-      mk("l50", "체력 49% (분노)") +
-      mk("lkill", "처치") +
-      "<br>패턴: " +
-      mk("lb", "다크 볼트") +
-      mk("le", "뼈 폭발") +
-      mk("ls", "해골 소환") +
-      mk("lc", "마법진") +
-      "<h4>킹 슬라임 (Lv.20 · 5인)</h4>" +
-      mk("kspawn", "소환/초기화") +
-      mk("k50", "체력 49% (분노)") +
-      mk("kkill", "처치") +
-      "<br>패턴: " +
-      mk("kj", "점프") +
-      mk("kd", "돌진") +
-      mk("kb", "잠복") +
-      mk("kt", "던지기") +
+      tp +
+      "<h4>보스</h4>" +
+      DV_B.map(function (B) {
+        var t = MT[B.t],
+          lf = bossLeft(B.t);
+        return (
+          '<div class="dvsub">' +
+          t.name.split(" · ")[0] +
+          " Lv." +
+          t.lv +
+          (lf ? ' <span class="dvt">' + bossLeftTxt(B.t).at + " 등장</span>" : "") +
+          "</div>" +
+          mk("bs:" + B.t, "소환") +
+          mk("bh:" + B.t, "체력 49%") +
+          mk("bk:" + B.t, "처치") +
+          B.p
+            .map(function (q) {
+              return mk("bp:" + B.t + ":" + q[0], q[1]);
+            })
+            .join("")
+        );
+      }).join("") +
+      "<br>" +
+      mk("bclr", "보스 재등장 기록 지우기 (바로 다시 생김)") +
       "<h4>기타</h4>" +
       mk("story", "프롤로그 보기") +
       mk("mobs", "필드 몬스터 전부 처치") +
@@ -5516,48 +5870,9 @@ $("treplay").addEventListener("click", function () {
     el.style.display = open ? "block" : "none";
     if (open) build();
   }
-  var TP = [
-    [900, 2300, "마을 광장"],
-    [NA.x + 100, NA.y + 400, "슬라임 초원"],
-    [NB.x + 112, NB.y + 420, "고블린 숲"],
-    [NC.x + 112, NC.y + 420, "스켈레톤 던전"],
-    [GLD.x + 120, GLD.y + 420, "골렘 유적"],
-    [GLA.x + 120, GLA.y + 420, "흑요석 골렘 유적"],
-    [GLN.x + 120, GLN.y + 420, "푸른 균열 골렘 유적"],
-    [2528, 3640, "용암 성화 제단"] /* 용암 사냥터 5곳 (lava-mobs.js LVG) */,
-    [11256, 420, "용암 슬라임 지대"],
-    [11256, 1572, "불꽃 늑대 지대"],
-    [11256, 2724, "용암 바위 짐승 지대"],
-    [12536, 420, "용암 골렘 지대"],
-    [12536, 1572, "불꽃 가고일 지대"],
-    [12536, 2724, "용암 사신 지대"],
-    [14570, 655, "결투장"],
-    [4800, 416, "보스방 통로"],
-    [5100, 420, "보스방"],
-    [1050, 436, "킹 슬라임 둥지"],
-    [SLB.x + 100, SLB.y + 400, "파랑 슬라임 초원"],
-    [GKB.x + 112, GKB.y + 420, "칼 고블린 숲"],
-    [GOB.x + 112, GOB.y + 420, "오크 숲"],
-    [SKA.x + 112, SKA.y + 420, "스켈레톤 궁수 던전"],
-    [SKG.x + 112, SKG.y + 420, "거대 스켈레톤 던전"],
-    [SLR.x + 100, SLR.y + 400, "빨강 슬라임 초원"],
-    [3520, 880, "해골 왕 통로"],
-    [3248, 1560, "해골 왕 보스방"],
-    [317, 3563, "음식점"],
-    [2464, 880, "고블린 족장 통로"],
-    [2256, 1560, "고블린 족장 보스방"],
-    [2528, 3880, "용암 지대"],
-    [2528, 3080, "용암 드래곤 둥지"],
-  ];
-  function skOf() {
-    return mobs.filter(function (m) {
-      return m.type === "sking" && !m.dead;
-    })[0];
-  }
-  function bossOf() {
-    return mobs.filter(function (m) {
-      return m.type === "boss" && !m.dead;
-    })[0];
+  function bOf(t) {
+    for (var i = 0; i < mobs.length; i++) if (mobs[i].type === t && !mobs[i].dead) return mobs[i];
+    return null;
   }
   el.addEventListener("click", function (e) {
     var b = e.target.closest("button");
@@ -5591,11 +5906,29 @@ $("treplay").addEventListener("click", function () {
       P.gold += 100000;
     } else if (a === "g3") {
       P.gold = 0;
+    } else if (/^r\d$/.test(a) || /^y[waxmp]?$/.test(a)) {
+      if (a.charAt(0) === "r") dvR = +a.slice(1);
+      else dvT = a.slice(1);
+      $("dvitems").innerHTML = dvItems();
+      return;
     } else if (a === "give") {
       var id = $("dvit").value,
         n2 = Math.max(1, Math.min(999, parseInt($("dvn").value) || 1));
+      if (!ITEMS[id]) return;
       addItem(id, n2);
       fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: "+ " + ITEMS[id].n + " x" + n2, c: "#7fe8ff" });
+    } else if (a === "giveall" || a === "givepot" || a === "givemat") {
+      var gn = Math.max(1, Math.min(999, parseInt($("dvn").value) || 1)),
+        gl =
+          a === "giveall"
+            ? dvList()
+            : Object.keys(ITEMS).filter(function (k) {
+                return ITEMS[k].t === (a === "givepot" ? "p" : "m");
+              });
+      gl.forEach(function (k) {
+        addItem(k, invOne(ITEMS[k]) ? 1 : gn);
+      });
+      fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: gl.length + "종 지급", c: "#7fe8ff" });
     } else if (a === "setjob") {
       var jk = $("dvjob").value;
       P.job = jk;
@@ -5613,107 +5946,52 @@ $("treplay").addEventListener("click", function () {
         addItem(P.eqW, 1);
         P.eqW = null;
       }
-    } else if (a === "givepot") {
-      PQ.forEach(function (id) {
-        addItem(id, 20);
-      });
-      fx.push({ x: P.x, y: P.y - 40, t: 1.4, s: "물약 지급", c: "#7fe8ff" });
     } else if (/^t\d+$/.test(a)) {
-      var t = TP[+a.slice(1)];
-      teleport(t[0], t[1], t[2]);
-    } else if (a === "bspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "boss";
+      var ti = +a.slice(1),
+        tt = null;
+      dvTpL.forEach(function (gr) {
+        if (!tt && ti < gr[1].length) tt = gr[1][ti];
+        else if (!tt) ti -= gr[1].length;
       });
-      quakes.length = 0;
-      netBossForce("boss");
-    } else if (a === "b50") {
-      var bm = bossOf();
-      if (bm) devBossHp(bm, 0.49);
-    } else if (a === "bkill") {
-      var bk = bossOf();
-      if (bk) {
-        hitMob(bk, bk.hp + 1, 0);
+      if (tt) teleport(tt[0], tt[1], tt[2]);
+    } else if (/^b[shkp]:/.test(a)) {
+      var bp = a.split(":"),
+        bt = bp[1],
+        BB = DV_B.filter(function (q) {
+          return q.t === bt;
+        })[0],
+        bm = bOf(bt);
+      if (bp[0] === "bs") {
         mobs = mobs.filter(function (m) {
-          return !m.dead;
+          return m.type !== bt && m.type !== BB.min;
         });
+        if (BB.clr) BB.clr();
+        netBossForce(bt);
+      } else if (bp[0] === "bh") {
+        if (bm) devBossHp(bm, 0.49);
+      } else if (bp[0] === "bk") {
+        if (bm) {
+          bm.hide = false;
+          devBossHp(bm, 0);
+          if (!bm.dead) mobDie(bm);
+          mobs = mobs.filter(function (m) {
+            return !m.dead;
+          });
+        }
+      } else if (bm) {
+        if (bt === "boss") {
+          bm.cd4 = 0;
+          bm.st = "idle";
+        } else if (BB.f) {
+          BB.f(bp[2]);
+          if (bm.st === "idle") bm.gcd = 0;
+        }
       }
-    } else if (a === "gw") {
-      var gb = bossOf();
-      if (gb) {
-        gb.cd4 = 0;
-        gb.st = "idle";
-      }
-    } else if (a === "gspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "gbk" && m.type !== "gbmin";
-      });
-      gbClear();
-      netBossForce("gbk");
-    } else if (a === "g50") {
-      var gm = gbOf();
-      if (gm) devBossHp(gm, 0.49);
-    } else if (a === "gkill") {
-      var gk = gbOf();
-      if (gk) {
-        hitMob(gk, gk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (/^g[cdra]$/.test(a)) {
-      gbForce = a.charAt(1);
-      var gf = gbOf();
-      if (gf && gf.st === "idle") gf.gcd = 0;
-    } else if (a === "lspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "lich" && m.type !== "skmin";
-      });
-      lkClear();
-      netBossForce("lich");
-    } else if (a === "l50") {
-      var lm = mobs.filter(function (m) {
-        return m.type === "lich" && !m.dead;
-      })[0];
-      if (lm) devBossHp(lm, 0.49);
-    } else if (a === "lkill") {
-      var lk = mobs.filter(function (m) {
-        return m.type === "lich" && !m.dead;
-      })[0];
-      if (lk) {
-        hitMob(lk, lk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (/^l[besc]$/.test(a)) {
-      lkForce = a.charAt(1);
-      var lf = mobs.filter(function (m) {
-        return m.type === "lich" && !m.dead;
-      })[0];
-      if (lf && lf.st === "idle") lf.gcd = 0;
-    } else if (a === "kspawn") {
-      mobs = mobs.filter(function (m) {
-        return m.type !== "sking";
-      });
-      skClear();
-      netBossForce("sking");
-    } else if (a === "k50") {
-      var km = skOf();
-      if (km) devBossHp(km, 0.49);
-    } else if (a === "kkill") {
-      var kk = skOf();
-      if (kk) {
-        kk.hide = false;
-        hitMob(kk, kk.hp + 1, 0);
-        mobs = mobs.filter(function (m) {
-          return !m.dead;
-        });
-      }
-    } else if (/^k[jdbt]$/.test(a)) {
-      skForce = a.charAt(1);
-      var kf = skOf();
-      if (kf && kf.st === "idle") kf.gcd = 0;
+    } else if (a === "bclr") {
+      BOSS_DEATH = {};
+      try {
+        localStorage.setItem(BOSS_DK, "{}");
+      } catch (e2) {}
     } else if (a === "story") {
       toggle();
       playStory();
