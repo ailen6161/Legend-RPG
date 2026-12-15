@@ -17,12 +17,13 @@ var LVG = [
 /* 몬스터 (피해는 유저 요청으로 처음 안의 0.85배 + 화상). bn = 화상 1초 피해(최대 체력 비율) */
 // prettier-ignore
 var LV_MT = {
-  lslime: { name: "용암 슬라임", lv: 241, hp: 17000, xp: 3500, g: 460, dmg: 230, sp: 62, ad: 200, th: 40, r: 18, z: "ls" },
-  lhound: { name: "불꽃 늑대", lv: 261, hp: 19000, xp: 4000, g: 520, dmg: 242, sp: 90, ad: 230, th: 50, r: 18, z: "lh" },
-  lbeast: { name: "용암 바위 짐승", lv: 281, hp: 22000, xp: 4600, g: 590, dmg: 255, sp: 60, ad: 210, th: 56, r: 22, z: "lr" },
-  lgolem: { name: "용암 골렘", lv: 301, hp: 25000, xp: 5200, g: 660, dmg: 272, sp: 52, ad: 230, th: 76, r: 24, z: "lm" },
-  lgarg: { name: "불꽃 가고일", lv: 321, hp: 28000, xp: 5900, g: 740, dmg: 289, sp: 70, ad: 260, th: 96, r: 24, z: "lw" },
-  lreaper: { name: "용암 사신", lv: 341, hp: 31000, xp: 6600, g: 820, dmg: 306, sp: 74, ad: 270, th: 76, r: 22, z: "lp" },
+  /* 체력은 처음 값의 0.6배 (유저 "용암지대 애들 체력이 개많음, 신화 풀강으로 한세월") */
+  lslime: { name: "용암 슬라임", lv: 241, hp: 10200, xp: 3500, g: 460, dmg: 230, sp: 62, ad: 200, th: 40, r: 18, z: "ls" },
+  lhound: { name: "불꽃 늑대", lv: 261, hp: 11400, xp: 4000, g: 520, dmg: 242, sp: 90, ad: 230, th: 50, r: 18, z: "lh" },
+  lbeast: { name: "용암 바위 짐승", lv: 281, hp: 13200, xp: 4600, g: 590, dmg: 255, sp: 60, ad: 210, th: 56, r: 22, z: "lr" },
+  lgolem: { name: "용암 골렘", lv: 301, hp: 15000, xp: 5200, g: 660, dmg: 272, sp: 52, ad: 230, th: 76, r: 24, z: "lm" },
+  lgarg: { name: "불꽃 가고일", lv: 321, hp: 16800, xp: 5900, g: 740, dmg: 289, sp: 70, ad: 260, th: 96, r: 24, z: "lw" },
+  lreaper: { name: "용암 사신", lv: 341, hp: 18600, xp: 6600, g: 820, dmg: 306, sp: 74, ad: 270, th: 76, r: 22, z: "lp" },
 };
 /* 특기: k 종류 · T 경고 시간 · A 동작 시간 · cd 쿨타임 · rmin/rmax 거리 · dm 피해 배율 · tf/af 경고·동작 그림
    shot 투사체(pk 그림, ps 속도, hr 맞는 반경) · dive 뛰어올라 목표에 착지(R) · dash 직선 돌진(L 길이, w 폭) · erupt 목표 자리 분출(R) · slam 제자리 내려찍기(R) · breath 앞쪽 직선 불길(L, w) */
