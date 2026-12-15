@@ -24,7 +24,7 @@ var netSb = null,
   NET_NEAR = 360, // 구역 근처 판정 여유
   NET_TICK = 350, // 묶음 메시지 간격(ms). 무료 요금제는 초당 100메시지(받는 사람 수만큼 곱해짐)라 자주 보내면 끊긴다
   netTickT = 0,
-  netQ = { h: {}, u: [], s: [], bh: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)·보스 투사체(bh)
+  netQ = { h: {}, u: [], s: [], bh: [], f: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)·보스 투사체(bh)·내 공격 이펙트(f)
   netJoinT = Date.now(),
   BEP = {}, // 보스 종류별 등장 번호(처치할 때마다 +1). 피해 합계는 같은 번호끼리만 더한다
   netBdT = {}; // 보스별로 마지막에 보낸 내 피해 합계
@@ -625,6 +625,7 @@ var NETH = {
     (d.s || []).forEach(function (sh) {
       NETH.shot(f, n, sh);
     });
+    if (d.f) netFxRecv(f, d.f);
     if (d.bs || d.bh) bossRecv(f, d);
     if (d.bd)
       Object.keys(d.bd).forEach(function (type) {
@@ -749,7 +750,7 @@ var NETH = {
     if (d.bn && P.hp < h0 && !P.dead) applyBurn(d.bn);
   },
   heal: function (f, n, d) {
-    if (d.to !== MY_ID || P.dead) return;
+    if (d.to !== MY_ID || P.dead || duelOn()) return; /* 결투 중에는 회복 안 받음 (1 대 1) */
     var h = Math.round(P.max * Math.min(1, +d.p || 0));
     P.hp = Math.min(P.max, P.hp + h);
     fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h + " (" + n + ")", c: "#7fe08a" });
@@ -827,6 +828,7 @@ function netTick(dt) {
     netMetaT = now;
     netTrack();
   }
+  netFxStep(now);
   /* 원격 플레이어 공격 동작 시간 줄이기 */
   Object.keys(others).forEach(function (id) {
     var o = others[id];
@@ -838,7 +840,7 @@ function netTick(dt) {
   netTickT = now;
   var any = Object.keys(NET.players).length > 0;
   if (!any) {
-    netQ = { h: {}, u: [], s: [], bh: [] };
+    netQ = { h: {}, u: [], s: [], bh: [], f: [] };
     return;
   }
   var b = {},
@@ -917,10 +919,118 @@ function netTick(dt) {
   if (Object.keys(netQ.h).length) b.h = netQ.h;
   if (netQ.u.length) b.u = netQ.u;
   if (netQ.s.length) b.s = netQ.s;
-  netQ = { h: {}, u: [], s: [], bh: [] };
+  if (netQ.f.length) {
+    var f0 = netQ.f[0][0];
+    b.f = netQ.f.map(function (e) {
+      return [Math.round(e[0] - f0)].concat(e.slice(1));
+    });
+  }
+  netQ = { h: {}, u: [], s: [], bh: [], f: [] };
   if (Object.keys(b).length) {
     NET.count = (NET.count || 0) + 1;
     NET.send("t", b);
+  }
+}
+
+/* ---------- 다른 사람 공격 이펙트 (유저 요청 "남들 공격 이펙트 보이게") ----------
+   내가 공격·스킬을 쓰면 [종류, x, y, 각도, 덧값]을 묶음 t의 f에 싣는다(메시지 수는 그대로).
+   받는 쪽은 묶음 안 시간 차(첫 칸)를 지켜 그림만 재생: 피해 판정은 원래대로 공격한 사람 화면에서.
+   종류: w 검사 베기 · s 암살자 베기 · h 힐러 원형 · ar 화살 · mo 마법 구슬 · W 회전 베기 · A 부채 화살 · D 사방 단검 · M 화염 폭발(x,y=폭발 자리) · H 힐러 스킬 */
+var NET_FXQ = [];
+function netFx(e) {
+  if (!NET.online || netQ.f.length >= 24) return;
+  netQ.f.push([
+    performance.now(),
+    e[0],
+    Math.round(e[1]),
+    Math.round(e[2]),
+    Math.round((e[3] || 0) * 100),
+    e[4] || 0,
+  ]);
+}
+function netFxRecv(f, list) {
+  if (!Array.isArray(list)) return;
+  var now = performance.now();
+  list.slice(0, 24).forEach(function (e) {
+    if (!Array.isArray(e) || typeof e[1] !== "string") return;
+    NET_FXQ.push({ t: now + Math.max(0, Math.min(400, +e[0] || 0)), f: f, e: e });
+  });
+}
+function netFxStep(now) {
+  if (!NET_FXQ.length) return;
+  var keep = [];
+  NET_FXQ.forEach(function (q) {
+    if (q.t > now) keep.push(q);
+    else netFxPlay(q.f, q.e);
+  });
+  NET_FXQ = keep;
+}
+function netFxPlay(f, e) {
+  var k = e[1],
+    x = +e[2] || 0,
+    y = +e[3] || 0,
+    a = (+e[4] || 0) / 100,
+    ex = e[5] | 0,
+    o = others[f],
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    i;
+  if (Math.abs(x - CCX) > 700 || Math.abs(y - CCY) > 520) return; /* 화면에서 먼 것은 건너뜀 */
+  if (o) {
+    if (k === "w" || k === "s" || k === "h") o.swing = 0.25;
+    if (k === "ar" || k === "mo" || k === "M") {
+      o.aim = k === "M" ? 0.4 : 0.2;
+      o.aa = a;
+    }
+  }
+  if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex, oy: 40, sp: 1.3 });
+  else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.8, sp: 1.6 });
+  else if (k === "h") {
+    var R = CLS.hea.R;
+    rings.push({ x: x, y: y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
+    rings.push({ x: x, y: y + 10, r: R * 0.55, t: 0.3, T: 0.3, c: "255,240,160" });
+  } else if (k === "ar")
+    parr.push({ x: x + ca * 10, y: y - 4 + sa * 10, vx: ca * 460, vy: sa * 460, t: 0.75, d: 0, rm: 1 });
+  else if (k === "mo")
+    parr.push({
+      x: x + ca * 10,
+      y: y - 8 + sa * 10,
+      vx: ca * 300,
+      vy: sa * 300,
+      t: 0.9,
+      d: 0,
+      orb: 1,
+      rm: 1,
+    });
+  else if (k === "M") mcast.push({ tg: null, x: x, y: y, t: 0.2, T: 0.2, R: 95, d: 0, done: false, rm: 1 });
+  else if (k === "W") sfx.push({ k: "fx_spin", x: x, y: y, t: 0.45, T: 0.45, sc: 1.25, spin: 1 });
+  else if (k === "A") {
+    for (i = -3; i <= 3; i++) {
+      var aa = a + i * 0.17;
+      parr.push({ x: x, y: y - 4, vx: Math.cos(aa) * 320, vy: Math.sin(aa) * 320, t: 0.7, d: 0, rm: 1 });
+    }
+    sfx.push({ k: "fx_fan", x: x + ca * 40, y: y + sa * 40, t: 0.35, T: 0.35, a: a, sc: 1 });
+  } else if (k === "D") {
+    for (i = 0; i < ASS_KN; i++) {
+      var da = a + (i / ASS_KN) * 6.283;
+      parr.push({
+        x: x,
+        y: y - 6,
+        vx: Math.cos(da) * 400,
+        vy: Math.sin(da) * 400,
+        t: 0.55,
+        d: 0,
+        dg: 1,
+        rm: 1,
+      });
+    }
+    sfx.push({ k: "fx_shadow", x: x, y: y, t: 0.35, T: 0.35, a: a, sc: 0.9 });
+    rings.push({ x: x, y: y + 6, r: 60, t: 0.3, T: 0.3, c: "214,163,255" });
+  } else if (k === "H") {
+    sfx.push({ k: "fx_heal", x: x, y: y, t: 0.6, T: 0.6, sc: 1 });
+    pfx("heal", x, y + 12, {});
+    rings.push({ x: x, y: y + 10, r: HEALR, t: 0.8, T: 0.8, c: "120,255,150" });
+    if (ex) rings.push({ x: x, y: y + 10, r: HEALR * 0.92, t: 0.6, T: 0.6, c: "255,70,70" });
   }
 }
 

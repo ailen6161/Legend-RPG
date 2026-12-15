@@ -251,6 +251,14 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   pos에 `du`(결투 상대 id) → 구경꾼도 위쪽 결투 막대(`#duelhud`)와 발밑 붉은 원을 봄. net.js 이벤트 "duel"(NETH.duel은 duel.js). core 몬스터 루프·그리기에서 `m.pvp`는 건너뜀.
   피해 배율 기준: Lv.110 오크 · Lv.210 흑요석 장비 +5끼리 서로 기본 공격만으로 약 25~50초.
 
+## 다른 사람 공격 이펙트 (net.js `netFx`, 유저 요청 "남들 공격 이펙트 보이게")
+- 공격·스킬을 쓰는 곳(core.js attack·arrowShot·magBolt·magCast·skill, classes.js heaPulse·healAura)에서 `netFx([종류, x, y, 각도, 덧값])` → 묶음 t의 `f`(묶음 안 시간 차 ms를 첫 칸에, 최대 24개). 메시지 수는 그대로.
+- 받는 쪽 `netFxRecv` → `NET_FXQ`에 시간 차를 지켜 넣고 `netFxStep`(netTick 매 프레임)이 `netFxPlay`: 같은 pfx·sfx·rings, 화살·구슬·단검은 `parr`에 `rm:1`(피해 없음, `rmShotStep`: 몬스터·나에 닿으면 멈춤, 결투 과녁 `m.pvp`는 무시), 화염 폭발은 `mcast`에 `rm:1`. 화면에서 먼 것은 건너뜀.
+- 종류: w 검사 베기 · s 암살자 베기 · h 힐러 원형 · ar 화살 · mo 구슬 · W 회전 베기 · A 부채 화살 · D 사방 단검 · M 화염 폭발 · H 힐러 스킬. 새 공격을 만들면 여기도 추가.
+
+## 결투 중 힐러 (유저 제보 "1대1 할 때 상대가 치유됨")
+- `healAura`는 결투 중(`duelOn()`)이거나 상대가 결투 중(`o.du`)·죽은 사람이면 치유하지 않음. 받는 쪽 NETH.heal도 결투 중이면 무시. 적 피해 부분은 그대로라 결투 상대에게 피해가 들어감.
+
 ## 힐러 패시브 (유저 요청)
 - 경험치 2배(`xpMul`, gainXp에서 곱함 → 사냥·퀘스트·보스 모두. 처치 글자에 "✚×2").
 - 파티 사냥 아이템: 일반 몬스터 아이템 주인(피해 1등)과 같은 파티(pk)이고 그 사냥터(m.z) 안에 있는 힐러는 피해와 상관없이 따로 한 번 더 굴려 자기 몫(`lootHealers`, `LOOT_OWN`, 호스트의 mobDie). 경험치·골드는 그대로 피해 비율.

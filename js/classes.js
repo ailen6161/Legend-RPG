@@ -20,6 +20,7 @@ function heaPulse() {
   var R = clsOf().R,
     dm = baseDmg();
   P.swing = 0.25;
+  netFx(["h", P.x, P.y, 0]);
   rings.push({ x: P.x, y: P.y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
   rings.push({ x: P.x, y: P.y + 10, r: R * 0.55, t: 0.3, T: 0.3, c: "255,240,160" });
   mobs.forEach(function (m) {
@@ -46,6 +47,8 @@ function healAura() {
   Object.keys(others).forEach(function (k) {
     var o = others[k];
     if (Math.hypot(o.x - P.x, o.y - P.y) > HEALR) return;
+    if (duelOn() || o.du || o.dead)
+      return; /* 결투 중이면(나든 상대든) 치유 안 함: 1 대 1 상대가 치유되던 문제 */
     n++;
     var ha = o.max ? Math.round(o.max * 0.4 * healMul()) : 0;
     if (o.max) o.hp = Math.min(o.max, (o.hp || 0) + ha);
@@ -72,6 +75,7 @@ function healAura() {
     pfx("crit", m.x, m.y + 12, { sc: 0.9, sp: 1.1 });
   });
   if (hitN) rings.push({ x: P.x, y: P.y + 10, r: HEALR * 0.92, t: 0.6, T: 0.6, c: "255,70,70" });
+  netFx(["H", P.x, P.y, 0, hitN ? 1 : 0]);
   mobs = mobs.filter(function (m) {
     return !m.dead;
   });

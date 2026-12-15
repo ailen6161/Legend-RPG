@@ -2327,6 +2327,7 @@ function arrowShot() {
   P.aim = 0.2;
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
+  netFx(["ar", P.x, P.y, a]);
   parr.push({
     x: P.x + Math.cos(a) * 10,
     y: P.y - 4 + Math.sin(a) * 10,
@@ -2377,11 +2378,13 @@ function attack() {
     P.wc = !P.wc;
     /* pixelfx 칼 베기 (예전 fx_slash) */
     pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sp: 1.3 });
+    netFx(["w", P.x, P.y, sa, P.wc ? 1 : 0]);
   }
   if (P.job === "ass") {
     var sa2 = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
     pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.8, sp: 1.6 });
+    netFx(["s", P.x, P.y, sa2, P.wc ? 1 : 0]);
   }
   /* 판정은 발끝이 아니라 "몸 가운데"끼리 잰다 → 위·아래·좌우 사거리가 같다 */
   var pcx = P.x,
@@ -2428,6 +2431,7 @@ function magBolt() {
   P.aim = 0.2;
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
+  netFx(["mo", P.x, P.y, a]);
   parr.push({
     x: P.x + Math.cos(a) * 10,
     y: P.y - 8 + Math.sin(a) * 10,
@@ -2458,6 +2462,7 @@ function magCast() {
   P.aim = 0.4; /* 시전 자세 잠깐 */
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
+  netFx(["M", best.x, best.y, a]);
   mcast.push({
     tg: best,
     x: best.x,
@@ -2486,6 +2491,7 @@ function skill() {
     fyv = P.face.y / fl;
   if (j === "war") {
     sfx.push({ k: "fx_spin", x: P.x, y: P.y, t: 0.45, T: 0.45, sc: 1.25, spin: 1 });
+    netFx(["W", P.x, P.y, 0]);
     mobs.forEach(function (m) {
       /* 몸 가운데끼리 + 몸 반지름 (큰 보스는 BHB 타원) — 발끝 거리로 재면 큰 보스에 안 맞았다 */
       if (m.dead || m.hide) return;
@@ -2496,6 +2502,7 @@ function skill() {
     });
   } else if (j === "arc") {
     var a0 = Math.atan2(fyv, fxv);
+    netFx(["A", P.x, P.y, a0]);
     for (var i = -3; i <= 3; i++) {
       var a = a0 + i * 0.17;
       parr.push({
@@ -2520,6 +2527,7 @@ function skill() {
     /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
     var dd = Math.round(baseDmg() * 1.5),
       a1 = Math.atan2(fyv, fxv);
+    netFx(["D", P.x, P.y, a1]);
     for (var di = 0; di < ASS_KN; di++) {
       var da = a1 + (di / ASS_KN) * 6.283;
       parr.push({
@@ -2573,6 +2581,10 @@ function tickPlayer(dt) {
       a.t = 0;
       return;
     }
+    if (a.rm) {
+      rmShotStep(a);
+      return;
+    }
     for (var i = 0; i < mobs.length; i++) {
       var m = mobs[i];
       if (
@@ -2619,6 +2631,7 @@ function tickPlayer(dt) {
       c.T = 0.5;
       sfx.push({ k: "fx_mag_b", x: c.x, y: c.y, t: 0.55, T: 0.55, g: 1 });
       pfx("blast", c.x, c.y + 14, { sc: 0.8, sp: 1.2 });
+      if (c.rm) return; /* 다른 사람 스킬: 그림만 */
       mobs.forEach(function (m) {
         if (m.dead) return;
         if (Math.hypot(m.x - c.x, m.y - c.y) < c.R + m.r * 0.5)
@@ -2643,6 +2656,19 @@ function tickPlayer(dt) {
     mobs = mobs.filter(function (m) {
       return !m.dead;
     });
+}
+/* 다른 사람 화살·구슬·단검 (그림만, 피해 없음): 몬스터나 사람에 닿으면 멈춤 (단검은 꿰뚫음) */
+function rmShotStep(a) {
+  if (a.dg) return;
+  var hit = Math.hypot(P.x - a.x, P.y - 4 - a.y) < 14 && !P.dead;
+  for (var i = 0; !hit && i < mobs.length; i++) {
+    var m = mobs[i];
+    if (m.dead || m.hide || m.pvp) continue;
+    if (BHB[m.type] ? bHit(m, a.x, a.y, 4) : Math.hypot(m.x - a.x, m.y - a.y) < m.r + 6) hit = true;
+  }
+  if (!hit) return;
+  if (a.orb) rings.push({ x: a.x, y: a.y + 6, r: MAG_SPL[0], t: 0.25, T: 0.25, c: "255,150,60" });
+  a.t = 0;
 }
 function drawSfx() {
   mcast.forEach(function (c) {
