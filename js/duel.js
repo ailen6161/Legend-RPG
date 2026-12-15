@@ -47,6 +47,7 @@ ZONES.push({
     return { x: ARX + r[0], y: ARY + r[1], w: r[2], h: r[3] };
   }),
 });
+var DU_ZONE = ZONES[ZONES.length - 1];
 SZ.du = { x: ARX + 300, y: ARY + 288, w: 940, h: 440 };
 ZONES.push({
   id: "dw",
@@ -316,6 +317,7 @@ die = function () {
 
 /* 메시지 (net.js가 "duel" 이벤트를 여기로 넘김) */
 NETH.duel = function (f, n, d) {
+  if (d.op === "end" && DSPEC.on && (f === DSPEC.a || f === DSPEC.b)) duelSpecEnd(f, n, d);
   if (d.to !== MY_ID) return;
   if (d.op === "req") {
     if (DUEL.st !== 0 || DUEL.inv || !dwIn(P.x, P.y) || P.dead || duelBusyArena()) {
@@ -420,13 +422,18 @@ function duelTick(dt) {
     /* 결투 중이 아닌데 결투장 안 (새로고침 등) → 대기실로 */
     duelToLobby();
   }
+  duelSpecTick(dt);
   duelUI(o);
 }
 var duelUIKey = "";
 function duelUI(o) {
   var near = duelNear(),
     inA = arIn(P.x, P.y) || dwIn(P.x, P.y);
-  setDisp("duelbtn", near && !nearPortal ? "block" : "none");
+  var busy = near ? duelBusyArena() : false;
+  setDisp("duelbtn", near && !busy && !nearPortal ? "block" : "none");
+  setDisp("dspecbtn", (DSPEC.on || duelSpecCan()) && !nearPortal ? "block" : "none");
+  var st = DSPEC.on ? "👁 관전 그만하기 (V)" : "👁 결투 관전하기 (V)";
+  if ($("dspecbtn").textContent !== st) $("dspecbtn").textContent = st;
   if (near) {
     var bt = "⚔ " + (near.name || "상대") + "에게 결투 신청 (E)";
     if ($("duelbtn").textContent !== bt) $("duelbtn").textContent = bt;
@@ -484,8 +491,11 @@ $("dinvno").addEventListener("click", function () {
 });
 window.addEventListener("keydown", function (e) {
   if (e.target && e.target.tagName === "INPUT") return;
-  if (e.code === "KeyE" && !nearPortal && duelNear()) duelRequest();
+  if (e.code === "KeyV" && (DSPEC.on || duelSpecCan())) duelSpecToggle();
+  else if (e.code === "KeyE" && !nearPortal && duelNear() && !duelBusyArena()) duelRequest();
+  else if (e.code === "KeyE" && !nearPortal && !DSPEC.on && duelSpecCan()) duelSpecToggle();
 });
+$("dspecbtn").addEventListener("click", duelSpecToggle);
 
 /* 감싸기: 매 프레임 · 바닥 그림 · 지역 이름 · 광장 입구 원판 */
 var duelUpdate0 = update;
@@ -495,7 +505,7 @@ update = function (dt) {
 };
 var duelGround0 = drawGround;
 drawGround = function (cx, cy, vw, vh) {
-  var zid = zoneOf(P.x, P.y).id;
+  var zid = DSPEC.on ? "du" : zoneOf(P.x, P.y).id;
   if (zid !== "du" && zid !== "dw") return duelGround0(cx, cy, vw, vh);
   g.fillStyle = "#1c1814";
   g.fillRect(cx, cy, vw, vh);
@@ -508,7 +518,7 @@ drawExtras = function () {
   if (im.complete && im.naturalWidth && Math.abs(P.x - AR_PAD.x) < 700 && Math.abs(P.y - AR_PAD.y) < 500)
     g.drawImage(im, AR_PAD.x - im.width / 2, AR_PAD.y - im.height / 2 + 4);
   duelExtras0();
-  if (zoneOf(P.x, P.y).id === "dw") {
+  if (!DSPEC.on && zoneOf(P.x, P.y).id === "dw") {
     /* 대기실 안내 글 (위 계단 앞) */
     g.textAlign = "center";
     g.font = "12px DungGeunMo, sans-serif";
@@ -516,13 +526,15 @@ drawExtras = function () {
     g.strokeStyle = "rgba(0,0,0,.7)";
     g.fillStyle = "#ffe28a";
     var busy = duelBusyArena(),
-      tx = busy ? "⚔ 결투 중 · 끝나면 신청할 수 있어요" : "가까이 가서 결투 신청 (E) → 수락하면 결투장으로";
+      tx = busy
+        ? "⚔ 결투 중 · V로 관전 · 끝나면 신청할 수 있어요"
+        : "가까이 가서 결투 신청 (E) → 수락하면 결투장으로";
     g.strokeText(tx, DWX + 544, DWY + 250);
     g.fillText(tx, DWX + 544, DWY + 250);
     return;
   }
   /* 결투 중인 사람 발밑 붉은 원 */
-  if (zoneOf(P.x, P.y).id !== "du") return;
+  if (!DSPEC.on && zoneOf(P.x, P.y).id !== "du") return;
   var t = performance.now(),
     ring = function (x, y) {
       g.strokeStyle = "rgba(255,90,80," + (0.55 + 0.25 * Math.sin(t / 200)) + ")";
@@ -539,8 +551,96 @@ drawExtras = function () {
 };
 var duelLabel0 = hubLabel;
 hubLabel = function () {
+  if (DSPEC.on) return "결투장 · 관전 중";
   var zid = zoneOf(P.x, P.y).id;
   if (zid === "du") return duelOn() ? "결투장 · 결투 중!" : "결투장 (1 대 1)";
   if (zid === "dw") return "결투장 대기실 (1 대 1)";
   return duelLabel0();
+};
+
+/* 관전 (유저 요청 "결투장 관전하기도 추가해줘"): 대기실에서 V(또는 버튼, 결투 중이면 E도) → 몸은 대기실에 둔 채 화면만 결투장을 비춤.
+   두 사람 가운데를 따라가고, 움직이거나 결투장에서 둘 다 나가면(끝나고 대기실로 돌아오면) 끝. 끝 메시지(duel end)는 구경꾼도 받아 승패를 띄움 */
+var DSPEC = { on: 0, a: null, b: null, cx: 0, cy: 0, px: 0, py: 0, t: 0 };
+/* 지금 결투장에서 싸우는 두 사람 [a, b] (id 작은 쪽이 a) */
+function duelPair() {
+  var now = performance.now(),
+    r = null;
+  Object.keys(others).some(function (id) {
+    var p = others[id],
+      q = p.du && others[p.du];
+    if (!q || now - (p.last || 0) > 5000 || !arIn(p.x, p.y) || id > p.du) return false;
+    r = [p, q];
+    return true;
+  });
+  return r;
+}
+function duelSpecCan() {
+  return DUEL.st === 0 && !P.dead && dwIn(P.x, P.y) && !!duelPair();
+}
+function duelSpecToggle() {
+  if (DSPEC.on) return duelSpecStop();
+  var pr = duelPair();
+  if (!pr || !duelSpecCan()) return;
+  DSPEC.on = 1;
+  DSPEC.a = pr[0].id;
+  DSPEC.b = pr[1].id;
+  DSPEC.cx = (netPX(pr[0]) + netPX(pr[1])) / 2;
+  DSPEC.cy = (netPY(pr[0]) + netPY(pr[1])) / 2;
+  DSPEC.px = P.x;
+  DSPEC.py = P.y;
+  DSPEC.t = 0;
+  P.tx = null;
+}
+function duelSpecStop() {
+  DSPEC.on = 0;
+  DSPEC.a = DSPEC.b = null;
+}
+function duelSpecEnd(f, n, d) {
+  var w = d.w ? others[d.w] : null;
+  if (!d.w) duelBig("무승부", "#cfe8ff");
+  else duelBig((w && w.name ? w.name : "누군가") + " 승리!", "#ffe28a");
+}
+function duelSpecTick(dt) {
+  if (!DSPEC.on) return;
+  P.tx = null;
+  if (DUEL.st !== 0 || P.dead || !dwIn(P.x, P.y) || Math.hypot(P.x - DSPEC.px, P.y - DSPEC.py) > 3)
+    return duelSpecStop(); /* 결투를 받았거나 · 움직였거나 · 대기실을 나감 */
+  var now = performance.now(),
+    pt = [DSPEC.a, DSPEC.b]
+      .map(function (id) {
+        return others[id];
+      })
+      .filter(function (o) {
+        return o && now - (o.last || 0) < 6000 && arIn(o.x, o.y);
+      });
+  if (!pt.length) {
+    DSPEC.t += dt;
+    if (DSPEC.t > 1) duelSpecStop(); /* 둘 다 결투장을 나감 */
+    return;
+  }
+  DSPEC.t = 0;
+  var tx = 0,
+    ty = 0;
+  pt.forEach(function (o) {
+    tx += netPX(o) / pt.length;
+    ty += netPY(o) / pt.length;
+  });
+  var k = Math.min(1, dt * 4);
+  DSPEC.cx += (tx - DSPEC.cx) * k;
+  DSPEC.cy += (ty - 10 - DSPEC.cy) * k;
+}
+/* 카메라: 관전 중이면 결투장 안 두 사람 가운데 */
+var duelCam0 = camOf;
+camOf = function (cw, ch) {
+  if (!DSPEC.on) return duelCam0(cw, ch);
+  var z = DU_ZONE,
+    vw = cw / sc,
+    vh = ch / sc,
+    cx = Math.min(Math.max(DSPEC.cx - vw / 2, z.x), z.x + z.w - vw),
+    cy = Math.min(Math.max(DSPEC.cy - vh / 2, z.y), z.y + z.h - vh);
+  if (vw > z.w) cx = z.x + (z.w - vw) / 2;
+  if (vh > z.h) cy = z.y + (z.h - vh) / 2;
+  CCX = cx + vw / 2;
+  CCY = cy + vh / 2;
+  return [cx, cy];
 };

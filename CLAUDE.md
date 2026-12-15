@@ -253,6 +253,10 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   pos에 `du`(결투 상대 id) → 구경꾼도 위쪽 결투 막대(`#duelhud`)와 발밑 붉은 원을 봄. net.js 이벤트 "duel"(NETH.duel은 duel.js). core 몬스터 루프·그리기에서 `m.pvp`는 건너뜀.
   피해 배율 기준: Lv.110 오크 · Lv.210 흑요석 장비 +5끼리 서로 기본 공격만으로 약 25~50초.
 
+## 결투 관전 (duel.js 끝 `DSPEC`, 유저 요청 "결투장 관전하기도 추가해줘")
+- 대기실에서 결투 중이면 `#dspecbtn`("👁 결투 관전하기 (V)") · V · E(결투 신청 대신) → 몸은 대기실에 둔 채 `camOf` 감싸기가 결투장(`DU_ZONE`) 두 사람(`duelPair`) 가운데를 비춤. drawGround·drawExtras·hubLabel도 관전 중이면 결투장 기준.
+- 끝: 다시 V · 움직임 · 대기실 밖 · 결투를 받음 · 두 사람 모두 결투장을 나감(1초). 관전 중 화면 누르기(core pointerdown)는 무시. 결투 끝 메시지(duel end)는 구경꾼도 받아 "○○ 승리!"/무승부.
+
 ## 다른 사람 공격 이펙트 (net.js `netFx`, 유저 요청 "남들 공격 이펙트 보이게")
 - 공격·스킬을 쓰는 곳(core.js attack·arrowShot·magBolt·magCast·skill, classes.js heaPulse·healAura)에서 `netFx([종류, x, y, 각도, 덧값])` → 묶음 t의 `f`(묶음 안 시간 차 ms를 첫 칸에, 최대 24개). 메시지 수는 그대로.
 - 받는 쪽 `netFxRecv` → `NET_FXQ`에 시간 차를 지켜 넣고 `netFxStep`(netTick 매 프레임)이 `netFxPlay`: 같은 pfx·sfx·rings, 화살·구슬·단검은 `parr`에 `rm:1`(피해 없음, `rmShotStep`: 몬스터·나에 닿으면 멈춤, 결투 과녁 `m.pvp`는 무시), 화염 폭발은 `mcast`에 `rm:1`. 화면에서 먼 것은 건너뜀.

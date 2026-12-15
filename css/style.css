@@ -132,6 +132,7 @@ canvas {
 #lzbtn,
 #pcbtn,
 #duelbtn,
+#dspecbtn,
 #smbtn,
 #jobbtn,
 #innbtn {
@@ -4036,6 +4037,12 @@ canvas {
   background: #5a1e1a;
   color: #ffe9c8;
   border-color: #2a0c08;
+}
+#dspecbtn {
+  z-index: 4;
+  background: #1e2a44;
+  color: #dbe8ff;
+  border-color: #0a1020;
 }
 #duelhud {
   display: none;

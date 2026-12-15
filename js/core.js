@@ -3735,6 +3735,8 @@ window.addEventListener("blur", function () {
   atkHold = false;
 });
 cv.addEventListener("pointerdown", function (e) {
+  if (typeof DSPEC !== "undefined" && DSPEC.on)
+    return; /* 결투 관전 중에는 화면을 눌러도 안 움직임 (duel.js) */
   var r = cv.getBoundingClientRect(),
     d = cvDPR();
   var cw = cv.width,
