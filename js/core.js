@@ -53,10 +53,11 @@ var MOB_DMG_MUL = 0.7,
 /* 몬스터 체력 0.7배 (유저 요청 "사냥터 몹들 체력이 너무 많음" → "초록 슬라임 나두고 … 보스는 놔두고 보스가 소환하는 몹들 0.7배").
    초록 슬라임·보스는 그대로, 나머지 사냥터 몬스터와 보스 졸개(skmin·gbmin)는 0.7배. MT 숫자는 원래 값 */
 var MOB_HP_MUL = 0.7,
-  MOB_HP_KEEP = { slime: 1 };
+  MOB_HP_KEEP = { slime: 2 }; /* 값 = 원래 체력에 곱할 배율 (초록 슬라임: 유저 "초록 슬라임도 2배") */
 function mobHpOf(type) {
   var t = MT[type];
-  if (t.boss || MOB_HP_KEEP[type]) return t.hp;
+  if (t.boss) return t.hp;
+  if (MOB_HP_KEEP[type]) return Math.round(t.hp * MOB_HP_KEEP[type]);
   /* 사냥터 일반 몬스터는 ×0.85 더 (유저 요청 "체력도 0.85배", 보스 졸개 nor은 제외) */
   return Math.max(1, Math.round(t.hp * MOB_HP_MUL * (t.nor ? 1 : MOB_FIELD_HP)));
 }
