@@ -418,8 +418,8 @@ ZONES[4].disc.push({ x: 740, y: 2820, r: 64 }, { x: 1060, y: 2820, r: 64 });
 /* 광장 동쪽 갈림길: 세로 흙길 + 위(파랑)·아래(빨강) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 1590, y: 1912, w: 100, h: 374 });
 /* 광장 북쪽 갈림길: 가로 흙길 + 왼쪽(흑요석 골렘)·오른쪽(푸른 균열 골렘) 포탈 원판 (그림 tools/build-hub-forks.py) */
-ZONES[4].walk.push({ x: 740, y: 966, w: 320, h: 96 });
-ZONES[4].disc.push({ x: 740, y: 1014, r: 64 }, { x: 1060, y: 1014, r: 64 });
+ZONES[4].walk.push({ x: 600, y: 1072, w: 600, h: 96 });
+ZONES[4].disc.push({ x: 600, y: 1120, r: 64 }, { x: 1200, y: 1120, r: 64 });
 ZONES[4].disc.push({ x: 1640, y: 1912, r: 64 }, { x: 1640, y: 2286, r: 64 });
 var SZ = {
   lk: { x: 2848, y: 960, w: 800, h: 736 },
@@ -775,7 +775,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=ecc4160a";
+SPR.hubbg = "img/hubbg.webp?v=0bd31a67";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -4142,11 +4142,11 @@ PORTALS.push(
   { x: NB.x + 960, y: NB.y + NZ_H - 120, l: "고블린 족장 전쟁터로", t: "고블린 족장", c: "r", to: [2464, 860, "고블린 족장 가는 길"] },
   { x: NC.x + 1024, y: NC.y + NZ_H - 120, l: "해골 왕의 방으로", t: "해골 왕", c: "p", to: [3520, 860, "해골 왕 가는 길"] },
   /* 골렘 유적 3곳 (광장 북쪽 갈림길 왼쪽 흑요석 · 오른쪽 푸른 균열, 앞 = 이끼 골렘). 닫혀 있음 */
-  { x: 740, y: 1010, l: "흑요석 골렘 유적으로", t: "흑요석 골렘 유적", lv: "Lv.201~220", c: "p", to: [GLA.x + 120, GLA.y + 420, "흑요석 골렘 유적"] },
-  { x: 1060, y: 1010, l: "푸른 균열 골렘 유적으로", t: "푸른 균열 골렘 유적", lv: "Lv.221~240", to: [GLN.x + 120, GLN.y + 420, "푸른 균열 골렘 유적"] },
+  { x: 600, y: 1116, l: "흑요석 골렘 유적으로", t: "흑요석 골렘 유적", lv: "Lv.201~220", c: "p", to: [GLA.x + 120, GLA.y + 420, "흑요석 골렘 유적"] },
+  { x: 1200, y: 1116, l: "푸른 균열 골렘 유적으로", t: "푸른 균열 골렘 유적", lv: "Lv.221~240", to: [GLN.x + 120, GLN.y + 420, "푸른 균열 골렘 유적"] },
   { x: GLD.x + 76, y: GLD.y + 400, l: "마을 광장으로", t: "귀환", to: [900, 1140, "마을 광장"] },
-  { x: GLA.x + 76, y: GLA.y + 400, l: "마을 광장으로", t: "귀환", to: [820, 1014, "마을 광장"] },
-  { x: GLN.x + 76, y: GLN.y + 400, l: "마을 광장으로", t: "귀환", to: [980, 1014, "마을 광장"] },
+  { x: GLA.x + 76, y: GLA.y + 400, l: "마을 광장으로", t: "귀환", to: [680, 1120, "마을 광장"] },
+  { x: GLN.x + 76, y: GLN.y + 400, l: "마을 광장으로", t: "귀환", to: [1120, 1120, "마을 광장"] },
   { x: GLD.x + NZ_W - 70, y: GLD.y + 416, l: "골렘 보스방으로", t: "골렘 보스방", c: "r", to: [4640, 416, "골렘 보스 가는 길"] },
 );
 PORTALS.push(

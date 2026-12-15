@@ -22,9 +22,9 @@ SOUTH_FILL = [(668, 1740, 850, 1992), (950, 1742, 1240, 1968)]  # 갈림길 자�
 WCOL = (146, 254)  # 서쪽 갈림길 세로 길 x 범위 (스켈레톤: 동쪽 갈림길을 좌우로 옮긴 모양)
 WPADS = {"wn": (200, 1912 - OY), "ws": (200, 2286 - OY)}
 WEST_FILL = [(76, 876, 292, 1106), (0, 1214, 306, 1460)]  # 서쪽 갈래 자리의 덤불·나무를 풀로
-NORTH_Y = 1014 - OY  # 북쪽 가로 갈림길 가운데 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
-NPADS = {"nw": (740, NORTH_Y), "ne": (1060, NORTH_Y)}
-NORTH_FILL = [(640, 0, 850, 128), (950, 0, 1150, 210)]  # 북쪽 갈래 자리의 덤불·나무·기둥을 풀로
+NORTH_Y = 1120 - OY  # 북쪽 가로 갈림길 가운데 = 원래 길 맨 위 가로 토막 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
+NPADS = {"nw": (600, NORTH_Y), "ne": (1200, NORTH_Y)}
+NORTH_FILL = [(500, 0, 736, 270), (800, 60, 852, 130), (950, 0, 1290, 275)]  # 북쪽 갈래 자리의 나무·덤불·기둥을 풀로
 SRC_CIRCLE = (560, 208)  # 붉은 벽돌 원판 (원본 시트 좌표). 북쪽은 색을 빼서 회색 돌로
 SRC_R = 90
 
@@ -46,6 +46,60 @@ def grass_fill(im, box, tiles=None):
     for yy in range(gy, y1, 64):
         for xx in range(gx, x1, 64):
             layer.paste(tl[(xx * 7 + yy * 13) // 64 % len(tl)], (xx, yy))
+    im.paste(layer.crop(box), (x0, y0))
+
+
+_CLEAN = None
+
+
+def _clean_cells(orig):
+    """무늬 없는 풀 32px 칸 목록 (밝은 풀 · 어두운 풀): 덤불·꽃·나무·테두리가 없는 칸"""
+    global _CLEAN
+    if _CLEAN:
+        return _CLEAN
+    import numpy as np
+    o = np.asarray(orig).astype(int)
+    lt, dk = [], []
+    for y in range(0, o.shape[0] - 32, 32):
+        for x in range(0, o.shape[1] - 32, 32):
+            t = o[y : y + 32, x : x + 32]
+            r, g, b = t[..., 0], t[..., 1], t[..., 2]
+            lum = 0.3 * r + 0.6 * g + 0.1 * b
+            if ((g > r + 10) & (g > b + 10)).mean() < 0.995 or lum.min() < 48 or not 9 < lum.std() < 20:
+                continue
+            if ((r > 150) & (g < 130)).any() or ((r > 170) & (g > 170) & (b < 130)).any():
+                continue  # 꽃
+            (lt if g.mean() > 158 else dk).append((x, y))
+    _CLEAN = (lt, dk)
+    return _CLEAN
+
+
+def grass_fill2(im, orig, box):
+    """grass_fill과 같지만 칸마다 원래 자리의 풀 색(밝은/어두운 칸)에 맞는 깨끗한 풀을 깐다 → 덮은 자리가 네모로 티 나지 않게"""
+    import numpy as np
+    lt, dk = _clean_cells(orig)
+    o = np.asarray(orig).astype(int)
+    x0, y0, x1, y1 = box
+    layer = im.copy()
+    def tone(xx, yy):  # 1 밝은 풀 · 0 어두운 풀 · None 모름(나무·길)
+        cell = o[max(0, yy) : yy + 32, max(0, xx) : xx + 32, 1]
+        a = ((cell >= 160) & (cell <= 172)).sum()
+        b = ((cell >= 142) & (cell <= 154)).sum()
+        return 1 if a > b * 1.3 and a > 150 else (0 if b > a * 1.3 and b > 150 else None)
+
+    for yy in range(y0 // 32 * 32, y1, 32):
+        for xx in range(x0 // 32 * 32, x1, 32):
+            t = tone(xx, yy)
+            r = 1
+            while t is None and r < 5:  # 모르는 칸은 둘레 칸들의 많은 쪽
+                v = [tone(xx + dx * 32, yy + dy * 32) for dx in range(-r, r + 1) for dy in range(-r, r + 1) if max(abs(dx), abs(dy)) == r]
+                v = [q for q in v if q is not None]
+                if v:
+                    t = 1 if sum(v) * 2 >= len(v) else 0
+                r += 1
+            src = lt if t else dk
+            sx, sy = src[(xx * 7 + yy * 13) // 32 % len(src)]
+            layer.paste(orig.crop((sx, sy, sx + 32, sy + 32)), (xx, yy))
     im.paste(layer.crop(box), (x0, y0))
 
 
@@ -98,23 +152,21 @@ def main():
     im.paste(winner, (WCOL[0] + 8, PATH_Y[1] - 6))
     # 서쪽 길 아래 테두리에 걸쳐 있던 나무 윗부분: 같은 길의 깨끗한 아래 테두리(x 154~300)로 덮기
     im.paste(orig.crop((154, PATH_Y[1] - 28, 300, PATH_Y[1])), (0, PATH_Y[1] - 28))
-    # 3-4) 북쪽 갈림길 (골렘 유적): 남쪽과 같은 가로 흙길이 세로 길(x 850~950) 꼭대기를 가로지름
+    # 3-4) 북쪽 갈림길 (골렘 유적): 남쪽처럼 "십자" 모양 (유저 "골렘 차원문 부분이 조금 이상함").
+    #   원래 길 맨 위 가로 토막(y 130~230)을 좌우로 늘려 끝에 원판(NPADS), 가운데 세로 길 위 원래 포탈(이끼 골렘)은 그대로.
+    #   예전 안은 그림 맨 위 가장자리에 가로 길을 붙여서 길이 잘린 것처럼 보이고 덮은 풀 색이 네모로 티 났다.
     for box in NORTH_FILL:
-        grass_fill(im, box)
-    ny0 = NORTH_Y - 54
-    im.paste(row.crop((0, 0, NPADS["ne"][0] - NPADS["nw"][0], 108)), (NPADS["nw"][0], ny0))
-    im.paste(orig.crop((SCOL[0] + 4, ny0 + 6, SCOL[1] - 4, ny0 + 102)), (SCOL[0] + 4, ny0 + 6))
-    vin = orig.crop((SCOL[0] + 20, ny0 + 40, SCOL[1] - 20, ny0 + 46))
-    im.paste(vin, (SCOL[0] + 20, ny0 + 102))
-    # 바로 아래 꺾인 길(x 730~850, y 130~)과 붙는 곳: 두 테두리를 길 안쪽 흙으로 덮어 한 길로
-    dirt = orig.crop((744, 150, 846, 156))
-    for yy in range(ny0 + 96, 138, 6):
-        im.paste(dirt, (744, yy))
-        im.paste(dirt.crop((0, 0, 100, 6)), (846, yy))
-    for yy in range(108, 172, 6):  # 왼쪽 나무 기둥(갈림길 자리) 지우기
-        im.paste(dirt.crop((0, 0, 40, 6)), (812, yy))
-    for yy in range(108, 142, 6):  # 오른쪽 기둥 조각 (세로 길 오른쪽 테두리 안쪽)
-        im.paste(dirt.crop((0, 0, 32, 6)), (914, yy))
+        grass_fill2(im, orig, box)
+    piece = orig.crop((840, 266, 940, 374))  # 지그재그 가운데 가로 토막 (위·아래 테두리, 100 x 108)
+    ay = NORTH_Y - 54  # 테두리가 원래 가로 토막(y 130 · 230)과 맞게
+    for xx in range(NPADS["nw"][0], 736, 100):  # 왼쪽으로 늘림
+        im.paste(piece.crop((0, 0, min(100, 736 - xx), 108)), (xx, ay))
+    for xx in range(736, 850, 100):  # 원래 토막 윗부분(기둥 자리)을 깨끗하게
+        im.paste(piece.crop((0, 0, min(100, 850 - xx), 50)), (xx, ay))
+    for xx in range(948, NPADS["ne"][0], 100):  # 오른쪽으로 늘림
+        im.paste(piece.crop((0, 0, min(100, NPADS["ne"][0] - xx), 108)), (xx, ay))
+    # 가운데 세로 길 오른쪽 테두리가 가로 길 안을 지나가지 않게 (흙으로)
+    im.paste(piece.crop((30, 8, 50, 100)), (936, ay + 8))
     PADS.update(SPADS)
     PADS.update(WPADS)
     PADS.update(NPADS)
