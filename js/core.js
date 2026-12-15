@@ -4,7 +4,7 @@ var cv = document.getElementById("c"),
 var DEV = { god: false, ohk: false, spd: 1 };
 /* 개발자 모드: 닉네임이 '개발자'이고 비밀번호가 맞을 때만 (비밀번호는 SHA-256 해시만 코드에 둔다) */
 var DEV_OK = false,
-  DEV_HASH = "e60ae9016072ab6ea1268da79a21c5435ab26e424ca10fbdb18cf373a3aed3a9";
+  DEV_HASH = "5452907a3e7e7be8572bea55d887a7c0c5594ca9c168612ae86998c0bdda3103";
 function isDevName(n) {
   return String(n || "").replace(/\s/g, "") === "개발자";
 }
