@@ -9,6 +9,44 @@ var PC_COST = 5000, // 한 번 가격 (유저 요청 300 → 5000)
   PC_JACK = 20000, // 전설 칸: 전설 무기 + 이만큼 골드
   PCX = 1112,
   PCY = 2196; /* 기계 발밑 (월드 좌표) */
+/* 빠칭코 전용 장비 (유저 "빠칭코 전설은 고블린(61) 사냥터 정도에서 버틸 수치로", 보스·몬스터가 주는 일반 4·5등급은 그대로).
+   일반 장비를 그림·등급 그대로 복사해 "pc_" + id, 이름 앞에 "행운의". 수치 = 고블린 사냥터 장비(무기 25×직업 계수 · 방어 6/9/5 · 주술사 목걸이 17%)
+   4등급은 그보다 조금 낮게. 이미 뽑은 예전 장비(w_war5 등)는 바뀌지 않음 */
+var PC_ST = {
+  w5: { b: 25 },
+  head5: { df: 6 },
+  body5: { df: 9 },
+  feet5: { df: 5 },
+  head4: { df: 5 },
+  body4: { df: 7 },
+  feet4: { df: 4 },
+  ring5: { ak: 8, mr: 16 },
+  ring4: { ak: 6, mr: 12 },
+  neck5: { hl: 17, mr: 16 },
+  neck4: { hl: 13, mr: 12 },
+};
+function pcMake(id, st) {
+  var src = ITEMS[id],
+    it = {};
+  for (var k in src) it[k] = src[k];
+  for (k in st) it[k] = st[k];
+  if (it.t === "w") it.b = Math.round(st.b * WF[it.cls]);
+  it.n = "행운의 " + src.n;
+  it.from = "빠칭코";
+  it.d = "빠칭코 상품. 고블린 숲(Lv.61) 장비만큼 튼튼해요. " + (src.d || "");
+  ITEMS["pc_" + id] = it;
+}
+["war", "arc", "hea", "ass", "mag"].forEach(function (c) {
+  pcMake("w_" + c + "5", PC_ST.w5);
+});
+[4, 5].forEach(function (g) {
+  ["head", "body", "feet"].forEach(function (sl) {
+    pcMake("a_" + sl + g, PC_ST[sl + g]);
+  });
+  ["ring", "neck"].forEach(function (sl) {
+    pcMake("x_" + sl + g, PC_ST[sl + g]);
+  });
+});
 /* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값.
    5000G 기준으로 맞췄다가 골드 칸 4000G · 전설 1%로 낮춤(유저 요청).
    전설 1% = 전설 무기 + 20000G · 장신구 10% = 4등급 75% / 5등급 25% · 방어구 18.5% = 4등급 70% / 5등급 30%
@@ -69,9 +107,9 @@ function pcRoll() {
   }
   var id = null,
     n = 1;
-  if (kind === "leg") id = "w_" + (P.job || pcPick(["war", "arc", "hea", "ass", "mag"])) + "5";
-  else if (kind === "acc") id = "x_" + pcPick(["ring", "neck"]) + (Math.random() < 0.25 ? 5 : 4);
-  else if (kind === "arm") id = "a_" + pcPick(["head", "body", "feet"]) + (Math.random() < 0.3 ? 5 : 4);
+  if (kind === "leg") id = "pc_w_" + (P.job || pcPick(["war", "arc", "hea", "ass", "mag"])) + "5";
+  else if (kind === "acc") id = "pc_x_" + pcPick(["ring", "neck"]) + (Math.random() < 0.25 ? 5 : 4);
+  else if (kind === "arm") id = "pc_a_" + pcPick(["head", "body", "feet"]) + (Math.random() < 0.3 ? 5 : 4);
   else if (kind === "pot") {
     id = "p_" + pcPick(["hp", "hp", "at", "sp"]) + "3";
     n = 5;
@@ -331,14 +369,14 @@ function togglePach(on) {
 function pcPanel() {
   var job = P.job,
     cells = [
-      ["w_" + (job || "war") + "5", "leg"],
-      ["w_" + (job ? job : "arc") + "5", "leg"],
-      ["x_ring5", "acc"],
-      ["x_neck4", "acc"],
-      ["x_ring4", "acc"],
-      ["a_body5", "arm"],
-      ["a_head4", "arm"],
-      ["a_feet4", "arm"],
+      ["pc_w_" + (job || "war") + "5", "leg"],
+      ["pc_w_" + (job ? job : "arc") + "5", "leg"],
+      ["pc_x_ring5", "acc"],
+      ["pc_x_neck4", "acc"],
+      ["pc_x_ring4", "acc"],
+      ["pc_a_body5", "arm"],
+      ["pc_a_head4", "arm"],
+      ["pc_a_feet4", "arm"],
       ["p_hp3", "pot"],
       ["p_at3", "pot"],
       ["p_sp3", "pot"],
