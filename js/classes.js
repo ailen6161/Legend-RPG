@@ -31,8 +31,10 @@ function heaPulse() {
     return !m.dead;
   });
 }
-/* 힐러 스킬: 반경 HEALR 안의 나 + 동료 모두 회복 (동료는 멀티플레이 연결 시 others 목록) */
-var HEALR = 200;
+/* 힐러 스킬: 반경 HEALR 안의 나 + 동료 모두 회복 (동료는 멀티플레이 연결 시 others 목록)
+   + 같은 범위 안의 적에게는 피해 HEAL_DM × 기본 피해, 빨간 이펙트 (유저 요청: "범위 내 적은 피해를 입고, 아군은 힐을") */
+var HEALR = 200,
+  HEAL_DM = 3;
 function healAura() {
   var h = Math.round(P.max * 0.4 * healMul()),
     n = 0;
@@ -53,4 +55,24 @@ function healAura() {
     pfx("heal", o.x, o.y + 12, {});
   });
   if (n) fx.push({ x: P.x, y: P.y - 48, t: 1.2, s: "동료 " + n + "명 치유", c: "#bff5c8" });
+  /* 범위 안 적: 피해 + 빨간 빛 */
+  var dm = Math.round(baseDmg() * HEAL_DM),
+    hitN = 0;
+  mobs.forEach(function (m) {
+    if (m.dead || m.hide) return;
+    var rr = HEALR + m.r * 0.6;
+    if (!inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) return;
+    var hp0 = m.hp;
+    hitMob(m, dm, 6);
+    if (m.hp === hp0 && !m.dead && !(MT[m.type] && MT[m.type].boss)) return; /* 안전지대 등으로 막힘 */
+    hitN++;
+    rings.push({ x: m.x, y: m.y + 10, r: 34 + m.r, t: 0.5, T: 0.5, c: "255,60,60" });
+    rings.push({ x: m.x, y: m.y + 10, r: 16 + m.r * 0.5, t: 0.35, T: 0.35, c: "255,150,120" });
+    rings.push({ x: m.x, y: m.y + 10, r: 54 + m.r, t: 0.7, T: 0.7, c: "200,20,40" });
+    pfx("crit", m.x, m.y + 12, { sc: 0.9, sp: 1.1 });
+  });
+  if (hitN) rings.push({ x: P.x, y: P.y + 10, r: HEALR * 0.92, t: 0.6, T: 0.6, c: "255,70,70" });
+  mobs = mobs.filter(function (m) {
+    return !m.dead;
+  });
 }

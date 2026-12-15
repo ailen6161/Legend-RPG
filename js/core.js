@@ -9,7 +9,7 @@ function isDevName(n) {
   return String(n || "").replace(/\s/g, "") === "개발자";
 }
 var T = 32,
-  W = 5760,
+  W = 8600,
   H = 4100,
   VIEW = 448,
   sc = 1;
@@ -18,14 +18,26 @@ var GATE_Y = 352,
   GATE_H = 96;
 var FIELD = { x: 800, y: 32, w: 896, h: 736 };
 /* 파랑·빨강 슬라임 초원의 왼쪽 위 (초록 초원 zone a 의 (0,0)과 같은 모양을 옮겨 놓음) */
-var SLB = { x: 3800, y: 1000 },
-  SLR = { x: 3800, y: 2000 };
+var SLB = { x: 6016, y: 0 },
+  SLR = { x: 6016, y: 1152 };
 /* 칼 고블린·오크 숲의 왼쪽 위 (고블린 숲 zone b 의 숲 부분 (1792,0)~(2720,832)과 같은 모양을 옮겨 놓음) */
-var GKB = { x: 4800, y: 1000 },
-  GOB = { x: 4800, y: 2000 };
+var GKB = { x: 7296, y: 0 },
+  GOB = { x: 7296, y: 1152 };
 /* 스켈레톤 궁수·거대 스켈레톤 던전의 왼쪽 위 (스켈레톤 던전 zone c 의 위쪽 (2784,0)~(3712,832)과 같은 모양을 옮겨 놓음) */
-var SKA = { x: 3800, y: 3000 },
-  SKG = { x: 4800, y: 3000 };
+var SKA = { x: 6016, y: 2304 },
+  SKG = { x: 7296, y: 2304 };
+/* 새 사냥터 6곳 크기: 원래 모양(928×832)을 1.3배로 (유저 요청: "사냥터 1.3배 넓혀줘").
+   원래 장식을 복사하면서 가운데에 띠(가로 NZ_BX · 세로 NZ_BY)를 끼워 넣는다: 띠 왼쪽(위쪽)은 그대로, 오른쪽(아래쪽)은 띠만큼 밀고,
+   띠 바로 앞 같은 너비의 장식을 한 번 더 복사해 빈 띠를 채운다 → 간격·울타리·숲 가장자리가 끊기지 않음. 세계 오른쪽 빈 땅(x≥6016)에 2열 3줄. */
+var NZ_W = 1216,
+  NZ_H = 1088,
+  NZ_BX = NZ_W - 928,
+  NZ_BY = NZ_H - 832,
+  NZ_XB = 600 /* 가로 띠를 끼우는 곳 (원래 사냥터 왼쪽에서) */,
+  NZ_YB = 600; /* 세로 띠를 끼우는 곳 (야영지 모닥불 535보다 아래) */
+function nzOut(v, b, B) {
+  return v < b ? (v >= b - B ? [v, v + B] : [v]) : [v + B];
+}
 /* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
 var MOB_DMG_MUL = 0.7;
 /* 일반 몬스터가 알아채고 쫓아오는 거리(MT.ad) 배율 (유저 요청: 어그로 범위 줄이기). 보스(9999)는 그대로, 궁수는 활 쏘는 거리 때문에 최소 240 */
@@ -257,16 +269,22 @@ var CAMPS = {
     dd = DEC.filter(function (d) {
       return d[0] < 928 && d[1] < 832;
     });
+  /* 원래 사냥터(왼쪽 위 sx,sy)의 장식을 새 사냥터(o)에 띠를 끼워 복사 */
+  function nzCopy(list, out, sx, sy, o, tree) {
+    list.forEach(function (t) {
+      nzOut(t[0] - sx, NZ_XB, NZ_BX).forEach(function (x) {
+        nzOut(t[1] - sy, NZ_YB, NZ_BY).forEach(function (y) {
+          out.push(tree ? [x + o.x, y + o.y, t[2], t[3], t[4]] : [x + o.x, y + o.y, t[2]]);
+        });
+      });
+    });
+  }
   [SLB, SLR].forEach(function (o) {
-    tt.forEach(function (t) {
-      trees.push([t[0] + o.x, t[1] + o.y, t[2], t[3], t[4]]);
-    });
-    dd.forEach(function (d) {
-      DEC.push([d[0] + o.x, d[1] + o.y, d[2]]);
-    });
+    nzCopy(tt, trees, 0, 0, o, 1);
+    nzCopy(dd, DEC, 0, 0, o, 0);
   });
-  CAMPS.sb = { x: SLB.x, y: SLB.y, w: 216, h: 832 };
-  CAMPS.sr = { x: SLR.x, y: SLR.y, w: 216, h: 832 };
+  CAMPS.sb = { x: SLB.x, y: SLB.y, w: 216, h: NZ_H };
+  CAMPS.sr = { x: SLR.x, y: SLR.y, w: 216, h: NZ_H };
   /* 칼 고블린·오크 숲: 고블린 숲(야영지 울타리·토템·깃발·모닥불·나무·풀 장식) 복사. 족장 전쟁터로 가는 남쪽 통로는 없음(아래 나무 줄이 막음) */
   var gt = trees.filter(function (t) {
       return t[0] >= 1792 && t[0] < 2720 && t[1] < 832;
@@ -275,17 +293,11 @@ var CAMPS = {
       return d[0] >= 1792 && d[0] < 2720 && d[1] < 832;
     });
   [GKB, GOB].forEach(function (o) {
-    var dx = o.x - 1792,
-      dy = o.y;
-    gt.forEach(function (t) {
-      trees.push([t[0] + dx, t[1] + dy, t[2], t[3], t[4]]);
-    });
-    gd.forEach(function (d) {
-      DEC.push([d[0] + dx, d[1] + dy, d[2]]);
-    });
+    nzCopy(gt, trees, 1792, 0, o, 1);
+    nzCopy(gd, DEC, 1792, 0, o, 0);
   });
-  CAMPS.gk = { x: GKB.x + 48, y: GKB.y + 48, w: 200, h: 736 };
-  CAMPS.go = { x: GOB.x + 48, y: GOB.y + 48, w: 200, h: 736 };
+  CAMPS.gk = { x: GKB.x + 48, y: GKB.y + 48, w: 200, h: NZ_H - 96 };
+  CAMPS.go = { x: GOB.x + 48, y: GOB.y + 48, w: 200, h: NZ_H - 96 };
   /* 스켈레톤 궁수·거대 스켈레톤 던전: 스켈레톤 던전 위쪽(묘비·관·제단·울타리·야영지) 복사. 해골 왕 통로는 없음 */
   var st = trees.filter(function (t) {
       return t[0] >= 2784 && t[0] < 3712 && t[1] < 832;
@@ -294,17 +306,11 @@ var CAMPS = {
       return d[0] >= 2784 && d[0] < 3712 && d[1] < 832;
     });
   [SKA, SKG].forEach(function (o) {
-    var dx = o.x - 2784,
-      dy = o.y;
-    st.forEach(function (t) {
-      trees.push([t[0] + dx, t[1] + dy, t[2], t[3], t[4]]);
-    });
-    sd.forEach(function (d) {
-      DEC.push([d[0] + dx, d[1] + dy, d[2]]);
-    });
+    nzCopy(st, trees, 2784, 0, o, 1);
+    nzCopy(sd, DEC, 2784, 0, o, 0);
   });
-  CAMPS.sa = { x: SKA.x + 48, y: SKA.y + 48, w: 200, h: 736 };
-  CAMPS.sg = { x: SKG.x + 48, y: SKG.y + 48, w: 200, h: 736 };
+  CAMPS.sa = { x: SKA.x + 48, y: SKA.y + 48, w: 200, h: NZ_H - 96 };
+  CAMPS.sg = { x: SKG.x + 48, y: SKG.y + 48, w: 200, h: NZ_H - 96 };
 })();
 
 var P = {
@@ -361,18 +367,18 @@ var ZONES=[{id:'a',x:0,y:0,w:1728,h:832,i:0,walk:[{x:0,y:0,w:928,h:832},{x:868,y
 /* 슬라임 사냥터 3곳 (유저 요청: 사냥터마다 3단계, 20레벨 간격). 초록 = zone a(0,0), 파랑·빨강은 사냥터 부분만 같은 모양으로 오른쪽 아래 빈 땅에.
    킹 슬라임 둥지는 원래 자리(초록 초원 동쪽) 그대로 (유저 요청: 보스는 원래 있던 곳) */
 ZONES.push(
-  { id: "sb", x: SLB.x, y: SLB.y, w: 928, h: 832, i: 0, walk: [{ x: SLB.x, y: SLB.y, w: 928, h: 832 }] },
-  { id: "sr", x: SLR.x, y: SLR.y, w: 928, h: 832, i: 0, walk: [{ x: SLR.x, y: SLR.y, w: 928, h: 832 }] },
+  { id: "sb", x: SLB.x, y: SLB.y, w: NZ_W, h: NZ_H, i: 0, walk: [{ x: SLB.x, y: SLB.y, w: NZ_W, h: NZ_H }] },
+  { id: "sr", x: SLR.x, y: SLR.y, w: NZ_W, h: NZ_H, i: 0, walk: [{ x: SLR.x, y: SLR.y, w: NZ_W, h: NZ_H }] },
 );
 /* 고블린 숲 3곳: 칼 고블린(gk)·오크(go) 숲 = 고블린 숲의 야영지·숲 부분과 같은 모양 (족장 전쟁터는 원래 숲에만) */
 [["gk", GKB], ["go", GOB]].forEach(function (q) {
   var o = q[1];
-  ZONES.push({ id: q[0], x: o.x, y: o.y, w: 928, h: 832, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: 864, h: 768 }] });
+  ZONES.push({ id: q[0], x: o.x, y: o.y, w: NZ_W, h: NZ_H, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: NZ_W - 64, h: NZ_H - 64 }] });
 });
 /* 스켈레톤 던전 3곳: 궁수(sa)·거대 스켈레톤(sg) 던전 = 스켈레톤 던전 위쪽과 같은 모양 (해골 왕의 방은 원래 던전에만) */
 [["sa", SKA], ["sg", SKG]].forEach(function (q) {
   var o = q[1];
-  ZONES.push({ id: q[0], x: o.x, y: o.y, w: 928, h: 832, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: 864, h: 768 }] });
+  ZONES.push({ id: q[0], x: o.x, y: o.y, w: NZ_W, h: NZ_H, i: 0, walk: [{ x: o.x + 32, y: o.y + 32, w: NZ_W - 64, h: NZ_H - 64 }] });
 });
 /* 광장 서쪽 갈림길: 세로 흙길 + 위(궁수)·아래(거대 스켈레톤) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 146, y: 1912, w: 108, h: 374 });
@@ -388,12 +394,12 @@ var SZ = {
   gb: { x: 1856, y: 960, w: 800, h: 736 },
   sk: { x: 1090, y: 56, w: 600, h: 720 },
   a: FIELD,
-  sb: { x: SLB.x, y: SLB.y + 32, w: 860, h: 736 },
-  sr: { x: SLR.x, y: SLR.y + 32, w: 860, h: 736 },
-  gk: { x: GKB.x + 48, y: GKB.y + 48, w: 832, h: 736 },
-  go: { x: GOB.x + 48, y: GOB.y + 48, w: 832, h: 736 },
-  sa: { x: SKA.x + 48, y: SKA.y + 48, w: 832, h: 736 },
-  sg: { x: SKG.x + 48, y: SKG.y + 48, w: 832, h: 736 },
+  sb: { x: SLB.x, y: SLB.y + 32, w: 860 + NZ_BX, h: 736 + NZ_BY },
+  sr: { x: SLR.x, y: SLR.y + 32, w: 860 + NZ_BX, h: 736 + NZ_BY },
+  gk: { x: GKB.x + 48, y: GKB.y + 48, w: 832 + NZ_BX, h: 736 + NZ_BY },
+  go: { x: GOB.x + 48, y: GOB.y + 48, w: 832 + NZ_BX, h: 736 + NZ_BY },
+  sa: { x: SKA.x + 48, y: SKA.y + 48, w: 832 + NZ_BX, h: 736 + NZ_BY },
+  sg: { x: SKG.x + 48, y: SKG.y + 48, w: 832 + NZ_BX, h: 736 + NZ_BY },
   b: { x: 1840, y: 48, w: 832, h: 736 },
   c: { x: 2832, y: 48, w: 832, h: 736 },
   d: { x: 3824, y: 48, w: 832, h: 736 },
@@ -1057,7 +1063,7 @@ var HI = {
 };
 var GN = ["", "일반", "희귀", "초희귀", "영웅", "전설"];
 // prettier-ignore
-var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 피해와 속도 모두 보통'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 스킬 마나 30% 적게 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져 꿰뚫어요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 마법 구슬이 맞은 자리 주변 적에게도 터져요 · 대신 한 방 피해가 낮아요'}};
+var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 피해와 속도 모두 보통'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복 · 같은 범위 안 적에게는 3배 피해',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 스킬 마나 30% 적게 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져 꿰뚫어요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 마법 구슬이 맞은 자리 주변 적에게도 터져요 · 대신 한 방 피해가 낮아요'}};
 var WN = {
   war: ["녹슨 검", "강철 검", "흑철 톱날검", "독사 송곳니 검", "심연의 불꽃검"],
   arc: ["사냥꾼의 활", "보강된 활", "은빛 수정 활", "푸른 날개 활", "황금 용의 활"],
@@ -2367,7 +2373,9 @@ function drawSfx() {
     g.translate(f.x, f.y);
     g.rotate((f.a || 0) + (f.spin ? p * 6.28 : 0));
     if (f.fy) g.scale(1, -1);
+    if (f.red && "filter" in g) g.filter = "hue-rotate(250deg) saturate(2.2)"; /* 힐러 스킬이 적에게: 빨간 빛 */
     g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
+    if (f.red && "filter" in g) g.filter = "none";
     g.restore();
   });
   parr.forEach(function (a) {
@@ -2943,7 +2951,7 @@ function update(dt) {
   setDisp("shopbtn", nearShop ? "block" : "none");
   if (!nearShop) setDisp("shop", "none");
   document.getElementById("zone").textContent =
-    P.y >= 900
+    P.y >= 900 || P.x >= 6000 /* 넓힌 새 사냥터 6곳은 x 6016부터 (hubLabel이 구역 id로 이름을 정함) */
       ? hubLabel()
       : P.x >= 4990
         ? "골렘 유적 보스방"
@@ -5606,7 +5614,7 @@ Object.keys(MUS).forEach(function (k) {
 });
 function wantTrack() {
   if (!started) return "title";
-  if (P.y >= 900) {
+  if (P.y >= 900 || P.x >= 6000) {
     var wz = zoneOf(P.x, P.y).id;
     if (wz === "l") return lzInRoom(P.x, P.y) ? "lava" : null;
     if (wz === "sb") return "slime";
