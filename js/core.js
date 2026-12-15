@@ -47,7 +47,8 @@ function nzOut(v, b, B) {
   return v < b ? (v >= b - B ? [v, v + B] : [v]) : [v + B];
 }
 /* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
-var MOB_DMG_MUL = 0.7;
+var MOB_DMG_MUL = 0.7,
+  MOB_FIELD_DMG = 1.15; /* 사냥터 일반 몬스터만 공격력 ×1.15 (유저 요청, 보스·보스 졸개 제외) */
 /* 몬스터 체력 0.7배 (유저 요청 "사냥터 몹들 체력이 너무 많음" → "초록 슬라임 나두고 … 보스는 놔두고 보스가 소환하는 몹들 0.7배").
    초록 슬라임·보스는 그대로, 나머지 사냥터 몬스터와 보스 졸개(skmin·gbmin)는 0.7배. MT 숫자는 원래 값 */
 var MOB_HP_MUL = 0.7,
@@ -538,7 +539,7 @@ function spawn(type) {
     lv: t.lv,
     xp: t.xp,
     g: t.g,
-    dmg: Math.round(t.dmg * MOB_DMG_MUL),
+    dmg: Math.round(t.dmg * MOB_DMG_MUL * (t.boss || t.nor ? 1 : MOB_FIELD_DMG)),
     sp: t.sp,
     ad: t.ad >= 9999 ? t.ad : Math.max(type === "archer" ? 240 : 0, Math.round(t.ad * MOB_AGGRO_MUL)),
     th: t.th,

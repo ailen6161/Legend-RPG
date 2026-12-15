@@ -1157,6 +1157,7 @@ function bHitMe(dmg, slow, kb) {
   if (slow && !P.dead) applySlow(slow);
   if (kb && !P.dead) for (var k = 0; k < kb[2]; k++) move(P, kb[0], kb[1]);
 }
+var BOSS_AGGRO_T = 7;
 /* 보스 AI 한 번: 호스트면 목표를 골라 AI 실행, 아니면 받은 상태를 따라감 */
 function bossRun(m, dt, pin, d, dx, dy, ai) {
   if (bossHostId(m) !== MY_ID) {
@@ -1164,22 +1165,30 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
     else bossMirrorStep(m, dt);
     return;
   }
-  var T = pin ? P : null,
-    bd = pin ? d : 1e9,
-    now = performance.now();
+  /* 노릴 사람: 방 안 플레이어 중 무작위 한 명을 BOSS_AGGRO_T(7)초 동안 (유저 요청: 가장 가까운 사람을 매번 고르니
+     여럿이면 목표가 계속 바뀌어 움직임이 너무 복잡했다). 그 사람이 나가거나 죽으면 바로 다시 고름 */
+  var now = performance.now(),
+    cand = {};
+  if (pin) cand[MY_ID] = P;
   if (NET.online)
     for (var id in others) {
       var o = others[id];
       if (o.dead || o.safe || now - o.last > 3000) continue;
       var ox = netPX(o),
         oy = netPY(o);
-      if (!bossInRoom(m, ox, oy)) continue;
-      var od = Math.hypot(ox - m.x, oy - m.y);
-      if (od < bd) {
-        bd = od;
-        T = { x: ox, y: oy };
-      }
+      if (bossInRoom(m, ox, oy)) cand[id] = { x: ox, y: oy };
     }
+  var ids = Object.keys(cand);
+  m.aggT = (m.aggT || 0) - dt;
+  if (!cand[m.aggId] || m.aggT <= 0) {
+    var pick =
+      ids.length > 1 && cand[m.aggId]
+        ? ids.filter((i) => i !== m.aggId)
+        : ids; /* 7초가 지나면 다른 사람으로 */
+    m.aggId = pick.length ? pick[Math.floor(Math.random() * pick.length)] : null;
+    m.aggT = BOSS_AGGRO_T;
+  }
+  var T = m.aggId ? cand[m.aggId] : null;
   var real = { x: P.x, y: P.y, dead: P.dead, safe: P.safe };
   BOSSCTX = { real: real, pend: [] };
   var swap = T && T !== P;
@@ -1220,7 +1229,9 @@ function bossScanHz(type) {
       var o = arr[i];
       if (o._s) continue;
       o._s = 1;
-      if (NET.online) netQ.bh.push([nm, o]);
+      /* 만든 순간의 사본을 보냄: 원본을 넣으면 묶음이 나가는 0.35초 사이에 이미 날아간 상태(d·t)로 전달돼
+         골렘 수정 충격파가 다른 사람 화면에서 보스 가운데를 건너뛰고 시작했다 (유저 제보 "맨 가운데 있으면 안 맞음") */
+      if (NET.online) netQ.bh.push([nm, JSON.parse(JSON.stringify(o))]);
     }
   }
 }
