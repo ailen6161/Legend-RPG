@@ -21,7 +21,9 @@ var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x"
   ZONES.push({ id: "l", x: LZX, y: LZY, w: LZ.w, h: LZ.h, i: 0, walk: LZ.walkRects, disc: LZ.walkCircles });
   var R = LZ.dragonRoom;
   SZ.ld = { x: R.x - R.r, y: R.y - R.r, w: R.r * 2, h: R.r * 2 };
-  MT.ldr = { name: "용암 드래곤 · 불꽃의 군주", lv: 60, hp: 60000, xp: 48000, g: 12000, dmg: 150, sp: 75, ad: 9999, th: 200, r: 60, z: "ld", boss: 1 };
+  /* Lv.400 밸런스 (유저 요청 "드래곤 400렙 맞춰서"): Lv.370~400 · 가고일 장비 +5(체력 약 4600 · 방어 약 124) 기준 밟기 약 10% · 잠복 기습 약 12%,
+     골렘 장비(체력 3500 · 방어 80)면 20~25%. 체력은 5인 파티 약 3분. 예전 Lv.60 · 체력 60000 · 피해 150 · 골드 12000. 경험치는 party-loot.js가 레벨로 계산 */
+  MT.ldr = { name: "용암 드래곤 · 불꽃의 군주", lv: 400, hp: 450000, xp: 48000, g: 60000, dmg: 4500, sp: 75, ad: 9999, th: 200, r: 60, z: "ld", boss: 1 };
   BHB.ldr = [94, 80, 74];
   PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [900, 2300, "마을 광장"] });
 })();
