@@ -49,6 +49,11 @@ function nzOut(v, b, B) {
 /* 몬스터 공격력 배율 (유저 요청: "애들 전체적으로 공격력이 너무 쌔다" → 0.7배). spawn 때 MT.dmg에 곱한다 (보스 패턴도 m.dmg 기준) */
 var MOB_DMG_MUL = 0.7,
   MOB_FIELD_DMG = 2.3 /* 사냥터 일반 몬스터만 공격력 (1.15 → 유저 "너무 쉽게 잡음" ×2, 보스·보스 졸개 제외) */,
+  MOB_TYPE_MUL = {
+    goblin: 0.75,
+    gknife: 0.75,
+    orc: 0.75,
+  } /* 종류별 공격력·체력 추가 배율 (유저 "고블린들 너프") */,
   MOB_FIELD_HP = 1.7; /* 사냥터 일반 몬스터만 체력 (0.85 → ×2, 초록 슬라임·보스·졸개 제외) */
 /* 몬스터 체력 0.7배 (유저 요청 "사냥터 몹들 체력이 너무 많음" → "초록 슬라임 나두고 … 보스는 놔두고 보스가 소환하는 몹들 0.7배").
    초록 슬라임·보스는 그대로, 나머지 사냥터 몬스터와 보스 졸개(skmin·gbmin)는 0.7배. MT 숫자는 원래 값 */
@@ -59,7 +64,7 @@ function mobHpOf(type) {
   if (t.boss) return t.hp;
   if (MOB_HP_KEEP[type]) return Math.round(t.hp * MOB_HP_KEEP[type]);
   /* 사냥터 일반 몬스터는 ×0.85 더 (유저 요청 "체력도 0.85배", 보스 졸개 nor은 제외) */
-  return Math.max(1, Math.round(t.hp * MOB_HP_MUL * (t.nor ? 1 : MOB_FIELD_HP)));
+  return Math.max(1, Math.round(t.hp * MOB_HP_MUL * (t.nor ? 1 : MOB_FIELD_HP) * (MOB_TYPE_MUL[type] || 1)));
 }
 /* 일반 몬스터가 알아채고 쫓아오는 거리(MT.ad) 배율 (유저 요청: 어그로 범위 줄이기). 보스(9999)는 그대로, 궁수는 활 쏘는 거리 때문에 최소 240 */
 var MOB_AGGRO_MUL = 0.65;
@@ -543,7 +548,7 @@ function spawn(type) {
     lv: t.lv,
     xp: t.xp,
     g: t.g,
-    dmg: Math.round(t.dmg * MOB_DMG_MUL * (t.boss || t.nor ? 1 : MOB_FIELD_DMG)),
+    dmg: Math.round(t.dmg * MOB_DMG_MUL * (t.boss || t.nor ? 1 : MOB_FIELD_DMG) * (MOB_TYPE_MUL[type] || 1)),
     sp: t.sp,
     ad: t.ad >= 9999 ? t.ad : Math.max(type === "archer" ? 240 : 0, Math.round(t.ad * MOB_AGGRO_MUL)),
     th: t.th,
