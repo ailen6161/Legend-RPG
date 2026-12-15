@@ -35,7 +35,7 @@ var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x"
   MT.ldr = {
     name: "용암 드래곤 · 불꽃의 군주",
     lv: 400,
-    hp: 450000,
+    hp: 300000, // 450000 → 300000 (유저 요청)
     xp: 48000,
     g: 60000,
     dmg: 4500,
