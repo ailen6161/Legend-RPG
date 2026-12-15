@@ -178,6 +178,10 @@ function lootTake(l) {
   lootTake.n = now - (lootTake.t || 0) < 600 ? (lootTake.n || 0) + 1 : 0;
   lootTake.t = now;
   fx.push({ x: P.x, y: P.y - 40 - (lootTake.n % 6) * 14, t: 1.6, s: "+ " + it.n, c: FXC[it.r] });
+  if (it.r >= 6) {
+    fx.push({ x: P.x, y: P.y - 70, t: 3, s: "✦ 신화 등급 획득! ✦", c: FXC[6] });
+    pfx("lvup", P.x, P.y + 12, { follow: 1 });
+  }
   NET.send("pick", { k: l.k });
   if (invEl && invEl.style.display === "block") renderInv();
   return true;
@@ -224,12 +228,15 @@ function drawLoot() {
     g.fill();
     /* 등급색 빛 기둥 */
     if (p >= 1 && it.r >= 3) {
-      var gr = g.createLinearGradient(0, l.y - 40, 0, l.y + 4);
+      var my = it.r >= 6, /* 신화: 무지개로 도는 더 높은 빛 기둥 */
+        ph = my ? 70 : 40,
+        gr = g.createLinearGradient(0, l.y - ph, 0, l.y + 4);
+      if (my) col = "hsl(" + Math.round((t * 90) % 360) + ",90%,65%)";
       gr.addColorStop(0, "rgba(255,255,255,0)");
       gr.addColorStop(1, col);
-      g.globalAlpha = (0.25 + 0.1 * Math.sin(t * 4)) * fade;
+      g.globalAlpha = ((my ? 0.4 : 0.25) + 0.1 * Math.sin(t * 4)) * fade;
       g.fillStyle = gr;
-      g.fillRect(x - 3, l.y - 40, 6, 44);
+      g.fillRect(x - (my ? 5 : 3), l.y - ph, my ? 10 : 6, ph + 4);
       g.globalAlpha = (mine ? 1 : 0.45) * fade;
     }
     if (im && im.complete && im.naturalWidth) {

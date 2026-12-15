@@ -1040,6 +1040,33 @@ canvas {
 .r5 {
   border-color: #c79a00;
 }
+/* 6 신화 (용암 드래곤 고유 장비): 테두리 색이 무지개로 돌고 빛이 남 */
+.r6 {
+  border-color: #d6338f;
+  animation: r6glow 3s linear infinite;
+}
+@keyframes r6glow {
+  0% {
+    border-color: #ff4fa3;
+    box-shadow: 0 0 6px rgba(255, 79, 163, 0.7);
+  }
+  25% {
+    border-color: #b35cff;
+    box-shadow: 0 0 6px rgba(179, 92, 255, 0.7);
+  }
+  50% {
+    border-color: #4fd2ff;
+    box-shadow: 0 0 6px rgba(79, 210, 255, 0.7);
+  }
+  75% {
+    border-color: #ffd84d;
+    box-shadow: 0 0 6px rgba(255, 216, 77, 0.7);
+  }
+  100% {
+    border-color: #ff4fa3;
+    box-shadow: 0 0 6px rgba(255, 79, 163, 0.7);
+  }
+}
 #hud2 {
   z-index: 1;
 }
