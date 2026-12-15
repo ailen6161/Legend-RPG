@@ -91,7 +91,7 @@ function smInfo() {
     id: id,
     l: l,
     n: n,
-    cost: 100 + 50 * (n - 1),
+    cost: (100 + 50 * (n - 1)) * 10 /* 유저 "강화 골드 10배" */,
     ch: Math.min(100, 110 - 10 * n + pb),
     pb: pb,
     mats: id && n <= 10 ? smMats(id, n) : {},
