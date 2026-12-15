@@ -4660,29 +4660,60 @@ $("items").addEventListener("click", function (e) {
   fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: it.n + " 구매!", c: FXC[it.r] });
   renderShop();
 });
-/* ===== 강화 재료 =====
-   장비마다 [등급 기본 재료] + [종류 재료] + [등급 귀한 재료] + (+10) [보스 전리품]으로 정해진다.
-   SM_BASE/SM_RARE/SM_BOSS: 등급(1~5)별, SM_JOB: 무기 직업별, SM_SLOT: 방어구·장신구 칸별, SM_Q: 단계(+1~+10)별 개수 */
-var SM_BASE = { 1: "slime_jelly", 2: "coin_goblin", 3: "bone_shard", 4: "moss_stone", 5: "rune_shard" },
-  SM_RARE = { 1: "slime_core", 2: "bowstring", 3: "wraith_dust", 4: "obsidian_core", 5: "obsidian_core" },
-  SM_BOSS = { 1: "king_crown", 2: "king_crown", 3: "gb_helm", 4: "lich_skull", 5: "boss_crystal" },
-  SM_JOB = { war: "goblin_tooth", arc: "arrowhead", hea: "slime_core", ass: "goblin_leather", mag: "wraith_dust" },
-  SM_SLOT = { head: "goblin_leather", body: "goblin_leather", feet: "goblin_leather", ring: "slime_core", neck: "slime_core" },
-  // 단계:      +1 +2 +3 +4  +5  +6  +7  +8  +9 +10
-  SM_Q = { b: [1, 2, 3, 3, 4, 5, 5, 7, 8, 10], j: [0, 0, 0, 1, 1, 2, 2, 3, 3, 5], r: [0, 0, 0, 0, 0, 0, 1, 1, 2, 3] };
-function smMats(it, n) {
-  var r = Math.max(1, Math.min(5, it.r | 0)),
-    m = {},
-    i = n - 1;
+/* ===== 강화 재료 ===== SM_Q: 단계(+1~+10)별 개수 (b 기본 · j 종류 · r 귀한). 재료 종류는 아래 smMats */
+var SM_Q = { b: [1, 2, 3, 3, 4, 5, 5, 7, 8, 10], j: [0, 0, 0, 1, 1, 2, 2, 3, 3, 5], r: [0, 0, 0, 0, 0, 0, 1, 1, 2, 3] };
+/* 강화 재료는 그 장비가 나오는 지역(또는 그 아래 지역) 것만 (유저 요청: "레벨대에 안 맞아서 못 구함").
+   SM_ZONE: 지역 순서(낮은 레벨부터) [대표 몬스터, 흔한 재료, 귀한 재료, 보스 전리품].
+   장비의 지역 = 그 장비를 떨어뜨리는 몬스터 중 가장 낮은 지역(보스는 보스방이 있는 지역으로 봄).
+   상점·뽑기 일반 장비(w_/a_/x_)는 등급으로: 1 초록 · 2 파랑 · 3 빨강 · 4 고블린 · 5 칼 고블린.
+   기본 = 그 지역 흔한 재료, 종류(+4~) = 한 단계 아래 지역 귀한 재료, 귀한(+7~) = 그 지역 귀한 재료, +10 = 그 지역 보스 전리품. */
+// prettier-ignore
+var SM_ZONE = [
+  ["slime", "slime_jelly", "slime_core", "king_crown"],
+  ["bslime", "jelly_blue", "core_blue", "king_crown"],
+  ["golem1", "moss_stone", "rune_shard", "boss_crystal"],
+  ["rslime", "jelly_red", "core_red", "king_crown"],
+  ["golem2", "rune_shard", "obsidian_core", "boss_crystal"],
+  ["goblin", "goblin_tooth", "goblin_leather", "gb_helm"],
+  ["gknife", "blade_broken", "cloth_poison", "gb_helm"],
+  ["orc", "tusk_orc", "iron_chunk", "gb_helm"],
+  ["skel", "bone_shard", "wraith_dust", "lich_skull"],
+  ["archer", "arrowhead", "bowstring", "lich_skull"],
+  ["sgiant", "tomb_shard", "wraith_dust", "lich_skull"],
+],
+  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "golem2" },
+  SM_GENZ = { 1: "slime", 2: "bslime", 3: "rslime", 4: "goblin", 5: "gknife" },
+  smZCache = {};
+function smZoneIdx(id) {
+  if (id in smZCache) return smZCache[id];
+  var best = -1, it = ITEMS[id];
+  function zi(mob) {
+    var k = SM_BOSSZ[mob] || mob;
+    for (var i = 0; i < SM_ZONE.length; i++) if (SM_ZONE[i][0] === k) return i;
+    return -1;
+  }
+  for (var mob in DROPS)
+    DROPS[mob].forEach(function (d) {
+      if (d[0] !== id) return;
+      var i = zi(mob);
+      if (i >= 0 && (best < 0 || i < best)) best = i;
+    });
+  if (best < 0) best = zi(SM_GENZ[Math.max(1, Math.min(5, it.r | 0))]);
+  return (smZCache[id] = best < 0 ? 0 : best);
+}
+function smMats(id, n) {
+  var m = {},
+    i = n - 1,
+    zi = smZoneIdx(id),
+    z = SM_ZONE[zi],
+    lo = SM_ZONE[Math.max(0, zi - 1)];
   function add(k, c) {
     if (c > 0 && ITEMS[k]) m[k] = (m[k] || 0) + c;
   }
-  /* 사냥터 장비(it.zn)는 그 사냥터 재료로: 기본 = 흔한 재료, 귀한 = 두 번째 재료 (ZMAT) */
-  var zm = it.zn && ZMAT[it.zn];
-  add(zm ? zm[0] : SM_BASE[r], SM_Q.b[i]);
-  add(it.t === "w" ? SM_JOB[it.cls || "war"] : SM_SLOT[it.slot], SM_Q.j[i]);
-  add(zm ? zm[1] : SM_RARE[r], SM_Q.r[i]);
-  if (n === 10) add(SM_BOSS[r], 1);
+  add(z[1], SM_Q.b[i]);
+  add(lo[2], SM_Q.j[i]);
+  add(z[2], SM_Q.r[i]);
+  if (n === 10) add(z[3], 1);
   return m;
 }
 /* 강화할 장비 칸: 무기(w) · 머리 · 몸 · 발 · 반지 · 목걸이 */
@@ -4702,7 +4733,7 @@ function smInfo() {
     n: n,
     cost: 100 + 50 * (n - 1),
     ch: 110 - 10 * n,
-    mats: id && n <= 10 ? smMats(ITEMS[id], n) : {},
+    mats: id && n <= 10 ? smMats(id, n) : {},
   };
 }
 /* 강화 전 → 후 수치 (예: "공격력 34 → 38") */
@@ -4772,6 +4803,7 @@ function renderSmith() {
         have +
         "/" +
         need +
+        (ITEMS[k].from ? " <small>(" + ITEMS[k].from + ")</small>" : "") +
         "</li>";
     });
     h +=
