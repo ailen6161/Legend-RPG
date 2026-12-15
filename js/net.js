@@ -325,18 +325,56 @@ function netNear(x, y, gk) {
   var z = SZ[gk];
   return z && x > z.x - NET_NEAR && x < z.x + z.w + NET_NEAR && y > z.y - NET_NEAR && y < z.y + z.h + NET_NEAR;
 }
+/* 구역 호스트는 "붙박이": 이미 몬스터를 돌리고 있는 사람이 근처에 있는 동안 계속 호스트.
+   예전엔 근처에서 id가 가장 작은 사람이 바로 호스트가 돼서, 새로 들어온 사람(아직 몬스터 상태를 못 받음)이
+   자기 화면의 몬스터(체력 가득·다른 위치)를 모두에게 덮어써 "누가 들어오면 피랑 위치가 초기화"됐다(유저 제보). */
+var netClaim = {}, // 구역 → 내가 호스트를 맡은 시각 (performance.now)
+  netHeard = {}, // 구역 → 다른 호스트가 보낸 상태 { id, t, age }
+  netNearT = {}, // 구역 → { 플레이어 id: 근처에 처음 보인 시각 }
+  NET_HOST_GRACE = 2000; // 막 들어온 사람은 이 시간 동안 호스트 후보에서 뺀다
+/* 다른 사람(id, 호스트 맡은 지 age ms)과 나 둘 다 호스트라고 할 때 그쪽이 이기나: 오래 맡은 쪽, 비슷하면 id 작은 쪽 */
+function netHostWins(gk, id, age) {
+  if (!netClaim[gk]) return true;
+  var mine = performance.now() - netClaim[gk];
+  if (Math.abs(age - mine) <= 500) return id < MY_ID;
+  return age > mine;
+}
 function netCalcHosts() {
-  netHosts = {};
-  var now = performance.now();
+  var now = performance.now(),
+    nh = {};
   Object.keys(SZ).forEach(function (gk) {
-    var best = netNear(P.x, P.y, gk) ? MY_ID : null;
+    var near = netNear(P.x, P.y, gk) ? [MY_ID] : [];
     Object.keys(others).forEach(function (id) {
       var o = others[id];
-      if (now - o.last > 4000 || !netNear(o.x, o.y, gk)) return;
-      if (!best || id < best) best = id;
+      if (now - o.last < 4000 && netNear(o.x, o.y, gk)) near.push(id);
     });
-    netHosts[gk] = best || MY_ID;
+    var old = netNearT[gk] || {},
+      nt = {};
+    near.forEach(function (id) {
+      nt[id] = old[id] || now;
+    });
+    netNearT[gk] = nt;
+    if (near.indexOf(MY_ID) < 0) delete netClaim[gk];
+    var h = netHeard[gk],
+      heard = h && h.id !== MY_ID && now - h.t < 2000 && near.indexOf(h.id) >= 0,
+      host;
+    if (heard && (!netClaim[gk] || netHostWins(gk, h.id, h.age + (now - h.t)))) {
+      host = h.id;
+      delete netClaim[gk];
+    } else if (netClaim[gk]) host = MY_ID;
+    else {
+      /* 지금 맡은 사람이 없음(혼자였거나 호스트가 떠남): 근처에 오래 있던 사람 중 id가 가장 작은 사람 */
+      var el = near.filter(function (id) {
+        return now - nt[id] >= NET_HOST_GRACE;
+      });
+      if (!el.length) el = near;
+      el.sort();
+      host = el[0] || MY_ID;
+      if (host === MY_ID && near.length) netClaim[gk] = now;
+    }
+    nh[gk] = host;
   });
+  netHosts = nh;
 }
 var NET_BROOM = { lk: "lich", gb: "gbk" }; /* 보스방 졸개 구역 → 보스 (졸개 호스트 = 보스 호스트) */
 function netHostOf(gk) {
@@ -550,8 +588,15 @@ var NETH = {
   },
   /* 호스트가 보낸 몬스터 상태 */
   mob: function (f, n, d) {
-    var gk = d.g;
-    if (netHostOf(gk) === MY_ID && f > MY_ID) return; /* 내가 호스트라고 보는 동안은 무시 (id가 더 작은 쪽 우선) */
+    var gk = d.g,
+      age = +d.a || 0;
+    netHeard[gk] = { id: f, t: performance.now(), age: age };
+    /* 둘 다 호스트라고 하면 오래 맡은 쪽 상태만 받는다 (새로 온 사람의 몬스터로 덮어쓰지 않게) */
+    if (NET_BROOM[gk] ? netHostOf(gk) === MY_ID : netClaim[gk] && !netHostWins(gk, f, age)) return;
+    if (!NET_BROOM[gk]) {
+      delete netClaim[gk];
+      netHosts[gk] = f;
+    }
     var seen = {};
     (d.l || []).forEach(function (e) {
       var nid = e[0],
@@ -784,6 +829,7 @@ function netTick(dt) {
     if (!someone) return;
     (b.m = b.m || []).push({
       g: gk,
+      a: netClaim[gk] ? Math.round(now - netClaim[gk]) : 0,
       l: (groups[gk] || []).map(function (m) {
         var r = [
           m.nid,
