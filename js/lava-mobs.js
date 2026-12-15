@@ -212,6 +212,7 @@ function lvBurn(m) {
 /* ---------- 화상 (플레이어) ---------- */
 function applyBurn(p) {
   if (P.dead || (typeof DEV !== "undefined" && DEV.god)) return;
+  if (setBon("bi")) return; /* 불꽃 군주 세트 3개: 화상 면역 */
   p = Math.max(0, Math.min(0.05, +p || 0));
   if (!p) return;
   if (!(P.burn > 0)) {

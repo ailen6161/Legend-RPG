@@ -5,16 +5,20 @@
    양 끝 칸 = 전설 무기(보스에게서만 나오던 5등급, 내 직업 무기 · 전직 전이면 아무 직업)
    그림: tools/cut-pachinko-ui.py 가 assets-src/pachinko-ui-src.webp 에서 자른 img/pc_*.webp */
 var PC_COST = 5000, // 한 번 가격 (유저 요청 300 → 5000)
-  PC_GOLD = 2500, // 골드 칸 상품
+  PC_GOLD = 6000, // 골드 칸 상품 (유저 요청 "보상 5000골드에 맞춰서": 2500 → 6000)
+  PC_JACK = 20000, // 전설 칸: 전설 무기 + 이만큼 골드
   PCX = 1112,
   PCY = 2196; /* 기계 발밑 (월드 좌표) */
-/* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값 */
+/* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값.
+   5000G 기준으로 다시 맞춤(예전엔 300G 때 상품이라 한 번에 평균 약 1300G어치): 지금 평균 약 3800G어치(판매가·상점가 기준, 76%).
+   전설 3% = 전설 무기 + 20000G · 장신구 10% = 4등급 75% / 5등급 25% · 방어구 18.5% = 4등급 70% / 5등급 30%
+   물약 35% = 3등급 5개 · 골드 33.5% = 6000G */
 var PC_PRIZE = {
-  leg: { bins: [0, 8], p: 0.015, n: "전설 무기", c: "#ffe066" },
-  acc: { bins: [1, 7], p: 0.1, n: "장신구", c: "#d6a3ff" },
-  arm: { bins: [2, 6], p: 0.185, n: "방어구", c: "#7cc4ff" },
-  pot: { bins: [3, 5], p: 0.35, n: "물약 3개", c: "#9fe3a0" },
-  gold: { bins: [4], p: 0.35, n: PC_GOLD + "G", c: "#ffd84d" },
+  leg: { bins: [0, 8], p: 0.03, n: "전설 무기 + " + PC_JACK + "G", c: "#ffe066" },
+  acc: { bins: [1, 7], p: 0.1, n: "장신구 (영웅·전설)", c: "#d6a3ff" },
+  arm: { bins: [2, 6], p: 0.185, n: "방어구 (영웅·전설)", c: "#7cc4ff" },
+  pot: { bins: [3, 5], p: 0.35, n: "물약 5개", c: "#9fe3a0" },
+  gold: { bins: [4], p: 0.335, n: PC_GOLD + "G", c: "#ffd84d" },
 };
 var PC_ROWS = 8,
   PC_D = 46, // 핀 가로 간격
@@ -60,13 +64,11 @@ function pcRoll() {
   var id = null,
     n = 1;
   if (kind === "leg") id = "w_" + (P.job || pcPick(["war", "arc", "hea", "ass", "mag"])) + "5";
-  else if (kind === "acc") id = "x_" + pcPick(["ring", "neck"]) + (Math.random() < 0.25 ? 4 : 3);
-  else if (kind === "arm") {
-    var q = Math.random();
-    id = "a_" + pcPick(["head", "body", "feet"]) + (q < 0.05 ? 4 : q < 0.4 ? 3 : 2);
-  } else if (kind === "pot") {
-    id = "p_" + pcPick(["hp", "hp", "at", "sp"]) + (Math.random() < 0.3 ? 3 : 2);
-    n = 3;
+  else if (kind === "acc") id = "x_" + pcPick(["ring", "neck"]) + (Math.random() < 0.25 ? 5 : 4);
+  else if (kind === "arm") id = "a_" + pcPick(["head", "body", "feet"]) + (Math.random() < 0.3 ? 5 : 4);
+  else if (kind === "pot") {
+    id = "p_" + pcPick(["hp", "hp", "at", "sp"]) + "3";
+    n = 5;
   }
   return { kind: kind, id: id, n: n };
 }
@@ -112,6 +114,7 @@ function pcStart() {
 function pcFinish(res) {
   if (res.kind === "gold") P.gold += PC_GOLD;
   else addItem(res.id, res.n);
+  if (res.kind === "leg") P.gold += PC_JACK;
   if (invEl && invEl.style.display === "block") renderInv();
   pcRes = { kind: res.kind, id: res.id, n: res.n, t: 0 };
   var it = res.id && ITEMS[res.id],
@@ -123,7 +126,9 @@ function pcFinish(res) {
     (it ? rcol(it.r) : "#ffd84d") +
     '">' +
     nm +
-    "</b><small>가방에 넣었어요</small>";
+    "</b>" +
+    (res.kind === "leg" ? '<b style="color:#ffd84d">+ ' + PC_JACK + "G</b>" : "") +
+    "<small>가방에 넣었어요</small>";
   $("pcrimg").src =
     res.kind === "leg"
       ? "img/pc_chest_gold.webp"
@@ -318,18 +323,18 @@ function pcPanel() {
     cells = [
       ["w_" + (job || "war") + "5", "leg"],
       ["w_" + (job ? job : "arc") + "5", "leg"],
-      ["x_ring4", "acc"],
+      ["x_ring5", "acc"],
       ["x_neck4", "acc"],
-      ["x_ring3", "acc"],
-      ["a_body4", "arm"],
-      ["a_head3", "arm"],
-      ["a_feet2", "arm"],
+      ["x_ring4", "acc"],
+      ["a_body5", "arm"],
+      ["a_head4", "arm"],
+      ["a_feet4", "arm"],
       ["p_hp3", "pot"],
-      ["p_at2", "pot"],
+      ["p_at3", "pot"],
       ["p_sp3", "pot"],
       [null, "gold"],
     ];
-  if (job) cells[1] = ["a_body3", "arm"];
+  if (job) cells[1] = ["a_body4", "arm"];
   $("pcgrid").innerHTML = cells
     .map(function (c) {
       var it = c[0] && ITEMS[c[0]],

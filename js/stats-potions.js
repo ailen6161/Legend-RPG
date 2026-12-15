@@ -146,8 +146,10 @@ function spdMul() {
 function regenRate() {
   return 0.02 + 0.0003 * P.st.reg;
 }
+/* 스킬 마나 = 20 + 레벨 (유저 요청 "레벨 오를 때마다 스킬 마나도 올려서 마나 스탯 찍게": 예전 20 + 레벨×0.4는
+   기본 마나 60으로 Lv.100까지 마나를 하나도 안 찍어도 됐다). 최대 마나 = 60 + 마나 스탯×8 → 한 번 쓰려면 스탯의 약 10%, 두 번 연속은 약 23% */
 function skCost() {
-  return Math.round((20 + P.lv * 0.4) * (P.job === "hea" ? 0.7 : 1)); /* 힐러는 30% 적게 */
+  return Math.round((20 + P.lv) * (P.job === "hea" ? 0.7 : 1)); /* 힐러는 30% 적게 */
 }
 function resetCost() {
   return P.lv * 30;

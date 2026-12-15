@@ -25,8 +25,15 @@ var SM_ZONE = [
   ["golem1", "moss_stone", "granite_heart", "boss_crystal"],
   ["golem2", "rune_shard", "obsidian_core", "boss_crystal"],
   ["golem3", "shard_crack", "crys_crack", "boss_crystal"],
+  ["lslime", "ls_m1", "ls_m2", "dr_m1"],
+  ["lhound", "lh_m1", "lh_m2", "dr_m1"],
+  ["lbeast", "lr_m1", "lr_m2", "dr_m1"],
+  ["lgolem", "lm_m1", "lm_m2", "dr_m1"],
+  ["lgarg", "lw_m1", "lw_m2", "dr_m1"],
+  ["lreaper", "lp_m1", "lp_m2", "dr_m1"],
+  ["ldr", "dr_m1", "dr_m2", "dr_m3"],
 ],
-  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "golem2" },
+  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr" },
   SM_GENZ = { 1: "slime", 2: "bslime", 3: "rslime", 4: "goblin", 5: "gknife" },
   smZCache = {};
 function smZoneIdx(id) {
@@ -231,9 +238,11 @@ function smPlay(ok, done) {
   }
   void box.offsetWidth;
   box.className = "go " + (ok ? "ok" : "no");
+  /* 연속으로 누르면 앞 판의 지우기 타이머가 새 연출을 중간에 지워서 잘렸다 → 판 번호가 같을 때만 지움 */
+  var seq = (smPlay.seq = (smPlay.seq || 0) + 1);
   setTimeout(done, SM_ANIM);
   setTimeout(function () {
-    if (box.classList.contains("go")) box.className = "";
+    if (smPlay.seq === seq && box.classList.contains("go")) box.className = "";
   }, SM_ANIM + 1300);
 }
 $("smbody").addEventListener("click", function (e) {
