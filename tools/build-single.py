@@ -20,7 +20,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "legend-rpg.html"
+# --dev: 개발자 모드를 남김(내 테스트용). 기본(친구들 배포용)은 DEV_HASH를 비워 개발자 모드를 아예 못 엶
+DEV = "--dev" in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != "--dev"]
+OUT = Path(ARGS[0]) if ARGS else ROOT / "dist" / "legend-rpg.html"
 MIME = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif",
         ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2", ".ttf": "font/ttf"}
 ASSET = re.compile(r"(?:\.\./)?((?:img|audio|fonts)/[\w.\-]+\.(?:png|webp|jpe?g|gif|svg|mp3|ogg|wav|woff2|ttf))(?:\?v=[\w]*)?")
@@ -110,6 +113,10 @@ html = re.sub(r'<link rel="stylesheet" href="([^"?]+)(?:\?v=[^"]*)?"\s*/?>', css
 def js_tag(m):
     js = (ROOT / m.group(1)).read_text(encoding="utf-8")
     js = js.replace("</script", "<\\/script")
+    if m.group(1) == "js/core.js" and not DEV:
+        js2 = re.sub(r'DEV_HASH = "[0-9a-f]{64}"', 'DEV_HASH = ""', js, count=1)
+        assert js2 != js, "DEV_HASH를 못 찾음"
+        js = js2
     return "<script>\n/* --- " + m.group(1) + " --- */\n" + js + "\n</script>"
 
 
@@ -122,4 +129,4 @@ html = html.replace("<head>", "<head>\n" + LOADER, 1)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(html, encoding="utf-8")
-print("완성: %s (%.1f MB, 그림·소리 %d개)" % (OUT, OUT.stat().st_size / 1e6, len(table)))
+print("완성: %s (%.1f MB, 그림·소리 %d개, 개발자 모드 %s)" % (OUT, OUT.stat().st_size / 1e6, len(table), "있음" if DEV else "없음"))

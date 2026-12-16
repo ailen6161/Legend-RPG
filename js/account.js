@@ -166,7 +166,11 @@ async function acctBeforeStart() {
   var row = r.data;
   if (owner && owner !== uid) local = null; /* 다른 계정이 쓰던 기기 기록은 안 섞는다 */
   var unsync = local && ls(ACCT_UNSYNC) === uid;
-  if (row && unsync && acctProg(JSON.parse(local)) >= acctProg(row.data)) {
+  var lj = null;
+  try {
+    lj = unsync ? JSON.parse(local) : null;
+  } catch (e) {}
+  if (row && lj && acctProg(lj) >= acctProg(row.data)) {
     /* 오프라인으로 한 기록이 서버보다 앞섬 → 묻지 않고 이 기기 기록을 올린다 */
     if (row.nick && !ls(NK)) ls(NK, row.nick);
   } else if (row) {
