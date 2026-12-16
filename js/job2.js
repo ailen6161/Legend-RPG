@@ -37,7 +37,9 @@ var J2_ST_N = { f: "동결", b: "실명", s: "둔화" };
   im.src = SPR[k];
   IMG[k] = im;
 });
-var j2p = [] /* 날아가는 얼음·화살, 떨어지는 빛의 창 */,
+var J2_HEA_R = 320 /* 빛의 창이 몬스터를 찾는 거리 */,
+  j2Tgt = { x: 0, y: 0 },
+  j2p = [] /* 날아가는 얼음·화살, 떨어지는 빛의 창 */,
   j2fx = []; /* 그림만 (순간이동 자국·창 충격) */
 
 function j2Ok() {
@@ -95,6 +97,22 @@ function mobStTick(m, dt) {
     m.atk = 0;
     if (m.cd < 0.3) m.cd = 0.3;
     if (m.wind > 0) m.wind = 0;
+    return true;
+  }
+  if (s.b > 0) {
+    /* 실명: 어그로가 풀리고 그 자리에서 좌우를 두리번거리며 머뭇거림 */
+    m.prov = 0;
+    m.ch = false;
+    m.atk = 0;
+    if (m.cd < 0.3) m.cd = 0.3;
+    if (m.wind > 0) m.wind = 0;
+    m.bwt = (m.bwt || 0) - dt;
+    if (m.bwt <= 0) {
+      m.bwt = 0.45 + Math.random() * 0.4;
+      m.bdir = m.bdir > 0 ? -1 : 1;
+    }
+    m.vx = m.bdir * 2.5; /* 움직이지는 않고(AI·이동을 건너뜀) 바라보는 쪽만 바꿈 */
+    m.vy = 0;
     return true;
   }
   return false;
@@ -159,7 +177,9 @@ function skill2() {
     fyv = P.face.y / fl,
     a = Math.atan2(fyv, fxv);
   j2Cast(P.job, P.x, P.y, a, false);
-  netFx(["J", P.x, P.y, a, ["war", "mag", "hea", "arc", "ass"].indexOf(P.job)]);
+  var sx = P.job === "hea" ? j2Tgt.x : P.x,
+    sy = P.job === "hea" ? j2Tgt.y : P.y;
+  netFx(["J", sx, sy, a, ["war", "mag", "hea", "arc", "ass"].indexOf(P.job)]);
 }
 /* rm = 다른 사람이 쓴 것(그림만) */
 function j2Cast(job, x, y, a, rm) {
@@ -198,8 +218,30 @@ function j2Cast(job, x, y, a, rm) {
       rm: rm,
     });
   } else if (job === "hea") {
+    /* 가장 가까운 몬스터 위로 (J2_HEA_R 안, 없으면 앞쪽). 다른 사람이 쓴 것은 x,y가 곧 떨어질 자리 */
     var tx = x + cx * 130,
       ty = y + cy * 130;
+    if (rm) {
+      tx = x;
+      ty = y;
+    } else {
+      var best = null,
+        bd = J2_HEA_R;
+      mobs.forEach(function (m) {
+        if (m.dead || m.hide || m.pvp) return;
+        var dd = Math.hypot(m.x - x, m.y - y);
+        if (dd < bd) {
+          bd = dd;
+          best = m;
+        }
+      });
+      if (best) {
+        tx = best.x;
+        ty = best.y;
+      }
+    }
+    j2Tgt.x = tx;
+    j2Tgt.y = ty;
     j2p.push({ k: "spear", x: tx, y: ty, t: 0.35, T: 0.35, d: rm ? 0 : Math.round(baseDmg() * 3.5), rm: rm });
   } else if (job === "ass") {
     if (!rm) {

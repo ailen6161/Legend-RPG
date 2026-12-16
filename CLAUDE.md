@@ -551,10 +551,10 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 로그인 필수(`ACCT_REQUIRED`)라 테스트에서는 시작 전에 `ACCT_REQUIRED=false`로 바꾸고 #tstart.
 
 ## 2차 전직 스킬 (js/job2.js, 유저 요청 2026.12.16)
-- Lv.100(`J2_LV`)부터 전직 교관 창 아래 `.j2box`에서 10만 G(`J2_COST`)로 배움 → `P.j2`(저장 칸 `j2`). E 키 · `#skl2`(Q 버튼 왼쪽), 쿨 12초(`J2_CD`, `P.sk2`), 마나 skCost×1.5.
-- 검사 광분화 8초(`P.bz`: atkMul ×1.3, 공격 간격 ÷1.5) · 마법사 얼음 창(꿰뚫음, baseDmg×3, 동결 2.5초) · 힐러 빛의 창(앞 130px에 떨어짐, 반경 95, ×3.5, 실명 4초) ·
+- Lv.100(`J2_LV`)부터 전직 교관 창 아래 `.j2box`에서 10만 G(`J2_COST`)로 배움 → `P.j2`(저장 칸 `j2`). E 키 · `#skl2`(Q 버튼 위, 물약 칸과 겹쳐서 옮김), 쿨 12초(`J2_CD`, `P.sk2`), 마나 skCost×1.5.
+- 검사 광분화 8초(`P.bz`: atkMul ×1.3, 공격 간격 ÷1.5) · 마법사 얼음 창(꿰뚫음, baseDmg×3, 동결 2.5초) · 힐러 빛의 창(320px 안 가장 가까운 몬스터 위, 없으면 앞 130px · 반경 95 · ×3.5 · 실명 4초) ·
   궁수 거대 화살(꿰뚫음, ×3.5, 둔화 4초) · 암살자 그림자 이동(160px, 막히면 짧게, `P.as2` 4초 안 다음 근접 공격 ×2).
-- 상태 이상 `mobStatus(m,k,초)` → `m.st`{f 동결, b 실명, s 둔화}. **보스·결투 과녁은 면역**("면역"). core 몬스터 루프: `mobStTick`(동결 = AI 멈춤) · `mobBlind`(쫓지 않음) · `mobSlowMul`(이동 ×0.5).
+- 상태 이상 `mobStatus(m,k,초)` → `m.st`{f 동결, b 실명, s 둔화}. **보스·결투 과녁은 면역**("면역"). core 몬스터 루프: `mobStTick`(동결 = AI 멈춤) · 실명 = 어그로(prov) 풀리고 제자리에서 좌우만 두리번(유저 요청) · `mobSlowMul`(이동 ×0.5).
   호스트 아닌 사람이 걸면 hit 묶음(`netQ.h[nid].st`)에 실려 호스트가 `mobStApply`. 그림 `drawMobSt`(st_frz 덮기, 실명·둔화 아이콘). 다른 사람에게는 netFx 종류 `J`로 그림만.
 - 그림 `img/j2_*` = 유저 시트 `assets-src/job2-{icons,fx,spear}-src.webp` → `tools/cut-job2-fx.py`. 둔화 아이콘은 유저 지정대로 유령 그림.
 - 같이 바뀐 것: 크리티컬 기본 5%(`CRIT_CH`) ×5(`CRIT_MUL`, 빨간 큰 숫자 `dmgFx`) · 경험치 ×1.5(`XP_GAIN`) · 사냥터 울타리·말뚝·통나무 등은 통과(`WALK_THRU`, treeGrid) ·

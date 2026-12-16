@@ -817,8 +817,8 @@ canvas {
 #skl2 {
   display: none;
   position: absolute;
-  right: 172px;
-  bottom: calc(27px + env(safe-area-inset-bottom, 0px));
+  right: 107px;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   width: 54px;
   height: 54px;
   border-radius: 50%;
