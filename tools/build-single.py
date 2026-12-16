@@ -53,6 +53,17 @@ for d in ("img", "audio"):
 
 LOADER = r"""<script>
 /* --- 한 파일 버전: 그림·소리 표 (tools/build-single.py) --- */
+/* 예전 html 파일로 하던 기록(file:// 저장 칸, 학번 계정 표시 없음)은 따로 치워 둔다 → 로그인하면 서버 기록으로 시작.
+   지우지 않고 legendrpg_old_*로 옮김(필요하면 개발자 도구로 되살릴 수 있게). 계정으로 하던 기록(owner 있음)은 그대로. */
+try {
+  if (!localStorage.getItem("legendrpg_owner_v1") && !localStorage.getItem("legendrpg_oldmoved_v1")) {
+    ["legendrpg_save_v1", "legendrpg_nick_v1"].forEach(function (k) {
+      var v = localStorage.getItem(k);
+      if (v !== null) { localStorage.setItem(k.replace("legendrpg_", "legendrpg_old_"), v); localStorage.removeItem(k); }
+    });
+  }
+  localStorage.setItem("legendrpg_oldmoved_v1", "1");
+} catch (e) {}
 var __A = %s;
 var __U = {};
 function __R(u) {
