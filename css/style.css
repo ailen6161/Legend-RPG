@@ -2632,21 +2632,20 @@ canvas {
 /* 파티 초대창 (js/party-ui.js) */
 #partybtn {
   position: absolute;
-  right: 13px;
-  top: calc(50% - 104px);
-  width: 50px;
-  height: 50px;
+  right: 15px;
+  top: calc(50% - 110px);
+  width: 46px;
+  height: 56px;
   padding: 0;
-  border: 3px solid #3b2412;
-  border-radius: 10px;
-  background: linear-gradient(#e7b765, #b77a2c);
-  color: #3b2412;
-  font:
-    15px/1 "DungGeunMo",
-    sans-serif;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  border: 0;
+  background: url(../img/pt_btn.webp) center / contain no-repeat;
+  font-size: 0;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
   cursor: pointer;
   z-index: 6;
+}
+#partybtn:active {
+  transform: translateY(1px);
 }
 #partybtn small {
   position: absolute;
@@ -2656,100 +2655,99 @@ canvas {
   color: #fff;
   text-shadow: 1px 1px 0 #000;
 }
+/* 파티창: 유저 디자인 시트 assets-src/party-ui-src.webp → tools/cut-party-ui.py → img/pt_*.webp
+   좌표는 시트의 1/2 크기 기준(큰 창 353×444, 파티원 창 228×356). 화면에 맞춰 --pts 배율로 키우고 줄임(party-ui.js ptFit) */
 #party {
   display: none;
   position: absolute;
-  inset: 0;
-  margin: auto;
+  inset: 40px 0 0; /* 위쪽 상태 줄 아래 */
   z-index: 10;
-  width: min(440px, 94vw);
-  height: min(400px, 80vh);
-  box-sizing: border-box;
-  padding: 44px 14px 14px;
-  background: #f3dfb2;
-  border: 4px solid #3b2412;
-  border-radius: 8px;
-  box-shadow:
-    inset 0 0 0 3px #c9883e,
-    0 6px 14px rgba(0, 0, 0, 0.5);
-  color: #3b2412;
   font-family: "DungGeunMo", sans-serif;
-  display: none;
-  flex-direction: column;
+  color: #4a2a14;
+  pointer-events: none;
 }
 #party[style*="block"] {
   display: flex !important;
+  align-items: center;
+  justify-content: center;
 }
-#party .pthd {
+.ptwrap {
+  position: relative;
+  width: 591px;
+  height: 444px;
+  flex: none;
+  transform: scale(var(--pts, 1));
+  pointer-events: auto;
+}
+.ptmain {
   position: absolute;
   left: 0;
-  right: 0;
-  top: 10px;
-  text-align: center;
-  font-size: 19px;
-  color: #5a2f12;
-  letter-spacing: 2px;
+  top: 0;
+  width: 353px;
+  height: 444px;
+  background: url(../img/pt_main.webp) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
 }
 #ptclose {
   position: absolute;
-  right: -14px;
-  top: -14px;
-  width: 34px;
-  height: 34px;
-  border: 3px solid #3b2412;
-  border-radius: 6px;
-  background: #c9883e;
-  color: #3b2412;
-  font:
-    22px/26px "DungGeunMo",
-    sans-serif;
+  left: 319px;
+  top: 43px;
+  width: 33px;
+  height: 33px;
   padding: 0;
+  border: 0;
+  background: url(../img/pt_x.webp) center / 100% 100% no-repeat;
   cursor: pointer;
 }
-.ptsr {
-  display: flex;
-  align-items: center;
-  border: 2px solid #3b2412;
-  border-radius: 6px;
-  background: #fffaf0;
-  padding: 0 8px;
-  margin-bottom: 8px;
+#ptclose:hover,
+#ptclose:active {
+  background-image: url(../img/pt_x_h.webp);
 }
-.ptsr input {
-  flex: 1;
+#ptq {
+  position: absolute;
+  left: 44px;
+  top: 82px;
+  width: 238px;
+  height: 28px;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  height: 32px;
-  font-size: 15px;
-  color: #3b2412;
+  font:
+    15px "DungGeunMo",
+    sans-serif;
+  color: #4a2a14;
 }
-.ptbody {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  gap: 8px;
+#ptq::placeholder {
+  color: #a08060;
 }
 #ptlist {
-  flex: 1.4;
+  position: absolute;
+  left: 38px;
+  top: 128px;
+  width: 288px;
+  height: 246px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding-right: 2px;
   scrollbar-width: thin;
+  scrollbar-color: #b98a55 transparent;
 }
 .ptp {
+  flex: none;
   display: flex;
   align-items: baseline;
   gap: 6px;
   text-align: left;
-  padding: 7px 9px;
-  border: 2px solid #6b3c18;
-  border-radius: 8px;
-  background: #fff5df;
-  color: #3b2412;
-  font-size: 14px;
+  padding: 7px 10px;
+  border: 2px solid #b98a55;
+  border-radius: 6px;
+  background: rgba(255, 248, 230, 0.75);
+  color: #4a2a14;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
   cursor: pointer;
 }
 .ptp b {
@@ -2769,9 +2767,9 @@ canvas {
   color: #2f7a2f;
 }
 .ptp.on {
-  background: #ffd98a;
-  border-color: #3b2412;
-  box-shadow: inset 0 0 0 2px #e0a640;
+  background: #ffe2a0;
+  border-color: #8a4f1c;
+  box-shadow: inset 0 0 0 2px #e8b24c;
 }
 .ptp.in {
   opacity: 0.6;
@@ -2781,84 +2779,131 @@ canvas {
   margin: auto;
   text-align: center;
   font-size: 13px;
-  color: #7a5030;
+  color: #8a6040;
   line-height: 1.5;
+}
+.ptempty::before {
+  content: "";
+  display: block;
+  width: 122px;
+  height: 65px;
+  margin: 0 auto 10px;
+  background: url(../img/pt_empty.webp) center / 100% 100% no-repeat;
+  opacity: 0.55;
 }
 .ptempty small {
   font-size: 11px;
 }
+#ptinv {
+  position: absolute;
+  left: 195px;
+  top: 381px;
+  width: 134px;
+  height: 43px;
+  padding: 0;
+  border: 0;
+  background: url(../img/pt_inv_on.webp) center / 100% 100% no-repeat;
+  cursor: pointer;
+}
+#ptinv:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+#ptinv:active:not(:disabled) {
+  transform: translateY(1px);
+}
+#ptinv:disabled {
+  background-image: url(../img/pt_inv_off.webp);
+  cursor: default;
+}
 .ptside {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  border: 2px solid #6b3c18;
-  border-radius: 8px;
-  background: rgba(255, 250, 240, 0.7);
-  padding: 6px;
-  min-width: 0;
+  position: absolute;
+  left: 363px;
+  top: 68px;
+  width: 228px;
+  height: 356px;
+  background: url(../img/pt_mem.webp) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
 }
-.ptst {
+#ptcnt {
+  position: absolute;
+  left: 160px;
+  top: 25px;
+  width: 42px;
   text-align: center;
-  font-size: 15px;
-  padding-bottom: 4px;
-  border-bottom: 2px dashed rgba(90, 47, 18, 0.35);
-  margin-bottom: 4px;
-}
-.ptst small {
-  font-size: 11px;
-  color: #8a5a30;
+  font-size: 13px;
+  color: #ffe9c0;
+  text-shadow: 1px 1px 0 #2a0c06;
 }
 #ptmem {
-  flex: 1;
-  overflow-y: auto;
+  position: absolute;
+  left: 18px;
+  top: 64px;
+  width: 192px;
+  height: 214px;
+  overflow: hidden;
 }
 .ptm {
-  font-size: 13px;
-  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  font-size: 14px;
   white-space: nowrap;
+  overflow: hidden;
+}
+.ptm:first-child {
+  height: 34px;
+  border-bottom: 2px dashed rgba(150, 100, 60, 0.35);
+  margin-bottom: 4px;
+}
+.ptm i {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  background: center / contain no-repeat;
+}
+.ptm i {
+  background-image: url(../img/pt_slot.webp);
+}
+.ptm i.lead {
+  background-image: url(../img/pt_star.webp);
+}
+.ptm span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ptm i {
-  display: inline-block;
-  width: 14px;
-  font-style: normal;
-  color: #d08a10;
-}
 .ptm small {
-  font-size: 10px;
+  font-size: 11px;
   color: #8a5a30;
 }
 .ptm.empty {
-  color: rgba(90, 47, 18, 0.35);
-  padding-left: 16px;
+  color: rgba(120, 80, 50, 0.45);
+}
+.ptm.empty i {
+  background-image: url(../img/pt_slot.webp);
+  opacity: 0.55;
 }
 #ptleave {
   display: none;
-  margin-bottom: 5px;
-  padding: 4px;
+  position: absolute;
+  left: 44px;
+  top: 290px;
+  width: 140px;
+  height: 43px;
+  padding: 0 0 0 50px;
   border: 0;
-  background: transparent;
-  color: #a33;
-  font-size: 12px;
-  text-decoration: underline;
+  background: url(../img/pt_leave.webp) center / 100% 100% no-repeat;
+  color: #f3dcb0;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  letter-spacing: -0.5px;
+  text-align: left;
+  text-shadow: 1px 1px 0 #1a0a04;
   cursor: pointer;
 }
-#ptinv {
-  height: 38px;
-  border: 3px solid #3b2412;
-  border-radius: 8px;
-  background: linear-gradient(#7fcf6a, #3f9a3a);
-  color: #fff;
-  font-size: 16px;
-  text-shadow: 1px 1px 0 #1d4a1a;
-  cursor: pointer;
-}
-#ptinv:disabled {
-  background: #b9a98a;
-  text-shadow: none;
-  color: #eee5d0;
-  cursor: default;
+#ptleave:hover {
+  filter: brightness(1.15);
 }
 /* 받은 초대 (오른쪽 위) */
 #pinv,

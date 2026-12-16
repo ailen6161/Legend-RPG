@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko">
   <head>
-    <link rel="stylesheet" href="css/style.css?v=3329bd52" />
+    <link rel="stylesheet" href="css/style.css?v=c32ef025" />
     <meta charset="utf-8" />
-    <meta name="game-ver" content="8a01b57419" />
+    <meta name="game-ver" content="232326c8a2" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Legend RPG</title>
   </head>
@@ -146,7 +146,9 @@
         </div>
         <button id="qlclose" aria-label="닫기">×</button>
       </div>
-      <button id="ntbtn" aria-label="공지사항 열기"><img src="img/nt_icon.webp" alt="공지" /><small>N</small></button>
+      <button id="ntbtn" aria-label="공지사항 열기">
+        <img src="img/nt_icon.webp" alt="공지" /><small>N</small>
+      </button>
       <div id="notice">
         <div class="nthead"><button id="ntx" aria-label="닫기"></button></div>
         <div class="ntbox">
@@ -163,28 +165,35 @@
           <canvas id="pccv" width="500" height="500"></canvas>
           <div id="pccost"></div>
           <button id="pcgo" aria-label="시작"></button>
-          <div id="pcres"><img id="pcrimg" alt="" /><div id="pcrtx"></div></div>
+          <div id="pcres">
+            <img id="pcrimg" alt="" />
+            <div id="pcrtx"></div>
+          </div>
           <div id="pcmsg"></div>
         </div>
         <div class="pcside">
           <div class="pcpanel"><div id="pcgrid"></div></div>
           <div id="pcgold"></div>
-          <p class="pchelp">한 번에 <b id="pccostt">5000G</b><br />공이 떨어진 칸의 상품을 받아요<br />양 끝 칸 = <b class="pcy">전설 무기</b></p>
+          <p class="pchelp">
+            한 번에 <b id="pccostt">5000G</b><br />공이 떨어진 칸의 상품을 받아요<br />양 끝 칸 =
+            <b class="pcy">전설 무기</b>
+          </p>
         </div>
         <button id="pcx" aria-label="닫기">×</button>
       </div>
       <button id="partybtn" aria-label="파티 열기">파티<small>U</small></button>
       <div id="party">
-        <div class="pthd">파티</div>
-        <button id="ptclose" aria-label="닫기">×</button>
-        <label class="ptsr"><input id="ptq" type="text" placeholder="검색" maxlength="12" autocomplete="off" /><span>🔍</span></label>
-        <div class="ptbody">
-          <div id="ptlist"></div>
+        <div class="ptwrap">
+          <div class="ptmain">
+            <button id="ptclose" aria-label="닫기"></button>
+            <input id="ptq" type="text" placeholder="검색" maxlength="12" autocomplete="off" />
+            <div id="ptlist"></div>
+            <button id="ptinv" aria-label="초대"></button>
+          </div>
           <div class="ptside">
-            <div class="ptst">파티원 <small id="ptcnt"></small></div>
+            <small id="ptcnt"></small>
             <div id="ptmem"></div>
             <button id="ptleave">파티 나가기</button>
-            <button id="ptinv">초대</button>
           </div>
         </div>
       </div>
@@ -240,10 +249,10 @@
     <script src="js/quest-log.js?v=be5d074c"></script>
     <script src="js/restaurant.js?v=a6a34014"></script>
     <script src="js/party-loot.js?v=f7684640"></script>
-    <script src="js/party-ui.js?v=13d10b92"></script>
+    <script src="js/party-ui.js?v=1f6219d1"></script>
     <script src="js/vendor/supabase.js?v=cf704aeb"></script>
     <script src="js/pachinko.js?v=1d5196bf"></script>
-    <script src="js/notice.js?v=1e5c896c"></script>
+    <script src="js/notice.js?v=73e6bb39"></script>
     <script src="js/net.js?v=bf88f585"></script>
     <script src="js/account.js?v=7e826d56"></script>
     <script src="js/version.js?v=993aaecf"></script>

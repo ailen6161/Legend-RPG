@@ -76,12 +76,14 @@ function ptRender() {
   PARTY.members.forEach(function (id) {
     m +=
       '<div class="ptm">' +
-      (id === PARTY.leader ? '<i title="파티장">★</i>' : "<i></i>") +
+      (id === PARTY.leader ? '<i class="lead" title="파티장"></i>' : "<i></i>") +
+      "<span>" +
       ptEsc(ptName(id)) +
-      (id === MY_ID ? " <small>(나)</small>" : "") +
+      "</span>" +
+      (id === MY_ID ? "<small>(나)</small>" : "") +
       "</div>";
   });
-  for (var i = PARTY.members.length; i < PARTY_MAX; i++) m += '<div class="ptm empty">빈 자리</div>';
+  for (var i = PARTY.members.length; i < PARTY_MAX; i++) m += '<div class="ptm empty"><i></i>빈 자리</div>';
   $("ptmem").innerHTML = m;
   $("ptcnt").textContent = PARTY.members.length + "/" + PARTY_MAX;
   var can = ptCanInvite(ptSel);
@@ -98,10 +100,17 @@ function ptCanInvite(id) {
     return { ok: false, why: "이미 초대했어요" };
   return { ok: true };
 }
+/* 창 크기(디자인 591×444)를 화면에 맞춤: 넓은 화면은 조금 크게(최대 1.3배), 좁으면 작게 */
+function ptFit() {
+  var s = Math.min(1.3, (innerWidth * 0.96) / 591, ((innerHeight - 40) * 0.96) / 444);
+  ptEl.style.setProperty("--pts", s.toFixed(3));
+}
+addEventListener("resize", ptFit);
 function toggleParty(on) {
   var show = on === undefined ? ptEl.style.display !== "block" : on;
   ptEl.style.display = show ? "block" : "none";
   if (show) {
+    ptFit();
     $("ptq").value = "";
     ptRender();
   }

@@ -380,6 +380,10 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - `lvAtk()`: 1~100렙은 4렙마다 +1, 그 뒤는 8렙마다 +1 (100렙 +25, 500렙 +75). `baseDmg()`에서 무기 공격(`atkB()`)에 더한다. 위쪽 상태줄 "공격"은 둘을 합친 값, 가방은 "공격 +무기 (레벨 +N)".
 
 ## 파티 초대창 (js/party-ui.js)
+- **디자인**(유저가 그려 옴, 2026.12): `assets-src/party-ui-src.webp` → `tools/cut-party-ui.py`(opencv 필요, 예시 글자·내용은 지움) → `img/pt_*.webp`(시트의 0.75배로 저장).
+  CSS 좌표는 시트의 1/2 기준: `.ptwrap` 591×444 = 큰 창 `.ptmain`(pt_main, 353×444) + 파티원 창 `.ptside`(pt_mem, 228×356, left 363 top 68). `ptFit`이 화면에 맞춰 `--pts` 배율(최대 1.3).
+  초대 버튼 pt_inv_on/off(끔 그림을 금빛으로 바꾼 것), 닫기 pt_x/pt_x_h, 빈 목록 pt_empty, 파티장 별 pt_star, 사람 pt_slot, 나가기 pt_leave(문 그림 버튼 글자 지움), #partybtn = pt_btn(육각).
+  시트의 왕관·깃발·긴 띠·탭 버튼(파티 찾기·파티 설정)·온라인 드롭다운은 아직 안 씀.
 - U / #partybtn → #party: 검색(#ptq) · 접속자 목록(#ptlist, NET.players) · 파티원(#ptmem, 최대 5) · 초대(#ptinv, 파티장만) · 파티 나가기.
 - 받은 초대는 #pinv(오른쪽 위)에 20초 뜨고 지나면 자동 거절. 이미 파티 중이면 자동 거절.
 - 서버가 부를 함수: netPlayers(map), netInvite(from,name,party), netInviteReply(from,name,ok), netParty(party).
