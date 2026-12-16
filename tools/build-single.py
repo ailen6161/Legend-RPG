@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""친구에게 보낼 수 있는 HTML 파일 하나로 게임을 묶는다.
+"""HTML 파일 하나로 게임을 묶는다 (유저 요청: 학교 선생님 허락을 받고 파일로 나눠 줌).
 
-CSS·JS를 index.html 안에 넣고, img/ · audio/ 파일을 data URI로 바꿔 넣는다.
-결과 파일 하나만 있으면 더블클릭으로 실행된다 (인터넷·로컬 서버 필요 없음).
+- CSS·JS를 index.html 안에 넣는다.
+- img/ · audio/ · fonts/ 파일은 맨 앞 스크립트의 표(__A, base64)에 넣고,
+  게임이 그림·소리 주소를 쓸 때 그 자리에서 blob 주소로 바꿔 준다 (__R):
+  Image·Audio의 src, new Audio(주소), innerHTML 문자열 안의 주소.
+  JS에서 주소를 이어 붙여 만드는 그림(sl_0_1.png 등)도 그대로 된다.
+- CSS·처음 HTML 안의 주소는 만들 때 data URI로 바로 바꾼다.
+- 파일로 열면(file://) core.js siteOK가 허용한다. 로그인·저장·멀티는 인터넷으로 Supabase에 붙는다.
 
 사용: python3 tools/build-single.py            → dist/legend-rpg.html
       python3 tools/build-single.py 출력경로.html
 """
 import base64
+import json
 import mimetypes
 import re
 import sys
@@ -17,51 +23,92 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "legend-rpg.html"
 MIME = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif",
         ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2", ".ttf": "font/ttf"}
-ASSET = re.compile(r"(?:\.\./)?((?:img|audio|fonts)/[\w.\-]+\.(?:png|webp|jpe?g|gif|svg|mp3|ogg|wav|woff2|ttf))")
-cache, missing = {}, set()
+ASSET = re.compile(r"(?:\.\./)?((?:img|audio|fonts)/[\w.\-]+\.(?:png|webp|jpe?g|gif|svg|mp3|ogg|wav|woff2|ttf))(?:\?v=[\w]*)?")
+
+
+def mime(p):
+    return MIME.get(p.suffix.lower()) or mimetypes.guess_type(p.name)[0] or "application/octet-stream"
 
 
 def data_uri(rel):
-    if rel not in cache:
-        p = ROOT / rel
-        if not p.is_file():
-            missing.add(rel)
-            return None
-        mt = MIME.get(p.suffix.lower()) or mimetypes.guess_type(p.name)[0] or "application/octet-stream"
-        cache[rel] = "data:%s;base64,%s" % (mt, base64.b64encode(p.read_bytes()).decode())
-    return cache[rel]
+    p = ROOT / rel
+    if not p.is_file():
+        return None
+    return "data:%s;base64,%s" % (mime(p), base64.b64encode(p.read_bytes()).decode())
 
 
-def inline_assets(text):
+def inline_static(text):
     def sub(m):
         u = data_uri(m.group(1))
         return u if u else m.group(0)
     return ASSET.sub(sub, text)
 
 
+# 모든 그림·소리 → 표
+table = {}
+for d in ("img", "audio"):
+    for p in sorted((ROOT / d).iterdir()):
+        if p.is_file() and p.suffix.lower() in MIME:
+            table[d + "/" + p.name] = [mime(p), base64.b64encode(p.read_bytes()).decode()]
+
+LOADER = r"""<script>
+/* --- 한 파일 버전: 그림·소리 표 (tools/build-single.py) --- */
+var __A = %s;
+var __U = {};
+function __R(u) {
+  if (typeof u !== "string") return u;
+  var k = u.replace(/^\.\.\//, "").replace(/\?v=\w*$/, "");
+  if (__U[k]) return __U[k];
+  var a = __A[k];
+  if (!a) return u;
+  var b = atob(a[1]), n = b.length, arr = new Uint8Array(n);
+  for (var i = 0; i < n; i++) arr[i] = b.charCodeAt(i);
+  return (__U[k] = URL.createObjectURL(new Blob([arr], { type: a[0] })));
+}
+(function () {
+  var RE = /(?:\.\.\/)?(?:img|audio)\/[\w.\-]+\.(?:png|webp|jpe?g|gif|svg|mp3|ogg|wav)(?:\?v=\w*)?/g;
+  function fix(s) { return typeof s === "string" ? s.replace(RE, __R) : s; }
+  function wrap(proto, prop, f) {
+    var d = Object.getOwnPropertyDescriptor(proto, prop);
+    Object.defineProperty(proto, prop, { configurable: true, enumerable: d.enumerable, get: d.get,
+      set: function (v) { d.set.call(this, f(v)); } });
+  }
+  wrap(HTMLImageElement.prototype, "src", __R);
+  wrap(HTMLMediaElement.prototype, "src", __R);
+  wrap(Element.prototype, "innerHTML", fix);
+  var IA = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function (p, h) { return IA.call(this, p, fix(h)); };
+  var A0 = window.Audio;
+  window.Audio = function (u) { var a = new A0(); if (u !== undefined) a.src = u; return a; };
+  window.Audio.prototype = A0.prototype;
+})();
+</script>
+""" % json.dumps(table, separators=(",", ":"))
+
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 
-# <link rel="stylesheet" href="..."> → <style>
+
 def css_tag(m):
     css = (ROOT / m.group(1)).read_text(encoding="utf-8")
-    return "<style>\n" + inline_assets(css) + "\n</style>"
+    return "<style>\n" + inline_static(css) + "\n</style>"
+
+
 html = re.sub(r'<link rel="stylesheet" href="([^"?]+)(?:\?v=[^"]*)?"\s*/?>', css_tag, html)
 
-# <script src="..."></script> → 인라인 (순서 유지)
+
 def js_tag(m):
     js = (ROOT / m.group(1)).read_text(encoding="utf-8")
     js = js.replace("</script", "<\\/script")
-    return "<script>\n/* --- " + m.group(1) + " --- */\n" + inline_assets(js) + "\n</script>"
+    return "<script>\n/* --- " + m.group(1) + " --- */\n" + js + "\n</script>"
+
+
 html = re.sub(r'<script src="([^"?]+)(?:\?v=[^"]*)?"></script>', js_tag, html)
+# 처음 HTML의 <img src> 등은 바로 data URI로 (스크립트 앞부분 HTML만: 스크립트 안 문자열은 __R이 처리)
+head, sep, rest = html.partition("<script>")
+html = inline_static(head) + sep + rest
+# 표 스크립트는 맨 앞(<head> 바로 뒤)
+html = html.replace("<head>", "<head>\n" + LOADER, 1)
 
-# 나머지 HTML 안의 이미지 경로
-html = inline_assets(html)
-
-if missing:
-    print("경고: 없는 파일", sorted(missing))
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(html, encoding="utf-8")
-left = ASSET.findall(re.sub(r"data:[^\"')]+", "", html))
-print("완성: %s (%.1f MB, 파일 %d개 포함)" % (OUT, OUT.stat().st_size / 1e6, len(cache)))
-if left:
-    print("주의: 바뀌지 않은 경로", sorted(set(left))[:20])
+print("완성: %s (%.1f MB, 그림·소리 %d개)" % (OUT, OUT.stat().st_size / 1e6, len(table)))

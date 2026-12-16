@@ -10,12 +10,14 @@ UI 문구는 모두 **한국어**로 작성한다.
   **같은 이름의 그림을 새로 덮어쓰면** js의 그 주소 끝에 `?v=`를 붙여 둔다(예: `SPR.hubbg = "img/hubbg.webp?v=..."`) → stamp-version.py가 그림 해시를 채움. 안 그러면 브라우저가 예전 그림을 계속 보여 준다(광장 갈림길 길이 안 보이던 문제).
   게임(js/version.js)이 3분마다 version.json을 확인해서 새 버전이면 "새로고침" 띠를 띄운다. `.nojekyll`은 지우지 않는다.
 
-- **링크로만 플레이**: `siteOK()`(core.js `begin()` 위)가 `file://`이나 다른 주소에 올린 복사본이면 시작을 막고("링크로만 할 수 있어요"), net.js `netConnect`도 서버에 안 붙는다.
-  허용 주소 `SITE_HOSTS` = ailen6161.github.io · localhost · 127.0.0.1(개발·테스트). html 파일을 받아 열어서 능력치를 고치는 것을 막으려는 것.
-  그래서 `tools/build-single.py`(한 파일 HTML)는 이제 열어도 시작이 안 된다(예전 방식, 쓰지 않음).
-  주의: 클라이언트 게임이라 링크에서도 개발자 도구(콘솔·localStorage)로는 고칠 수 있다. 완전히 막으려면 서버 저장이 필요.
+- **플레이 가능한 곳**: `siteOK()`(core.js `begin()` 위) = 링크(`SITE_HOSTS`: ailen6161.github.io · localhost · 127.0.0.1) **또는 file://(한 파일 HTML)**. 다른 주소에 올린 복사본은 시작을 막고 net.js `netConnect`도 안 붙는다.
+  학교 계정에서 링크가 막혀서 **선생님 허락을 받고** 한 파일 HTML로도 나눠 줌(2026.12, 유저). 파일로 열어도 로그인·서버 저장·멀티는 인터넷으로 Supabase에 붙는다(Supabase는 안 막힘).
+  `python3 tools/build-single.py [출력.html]`(기본 dist/legend-rpg.html, 약 39MB): CSS·JS를 넣고, img/·audio/ 전부를 맨 앞 스크립트 표(`__A`, base64)에 넣어
+  Image·Audio src · `new Audio()` · innerHTML · insertAdjacentHTML의 주소를 그때그때 blob 주소로 바꿈(`__R`). CSS·처음 HTML 안 주소는 data URI.
+  파일은 새로 만들어 다시 나눠 줘야 업데이트됨(파일 버전은 version.json을 못 읽어 "새로고침" 띠가 안 뜸). 새 그림을 `img/`·`audio/` 밖에 두면 파일 버전에서 안 보인다.
+  주의: 클라이언트 게임이라 링크·파일 모두 개발자 도구로 고칠 수 있다(학생들은 조작 안 하기로 서약). 완전히 막으려면 서버 검증이 필요.
 
-- 로컬 테스트는 `python3 -m http.server 8000` 등 서버로 연다(`file://`로 열면 링크 전용 검사에 막힘). classic `<script>`만 사용.
+- 로컬 테스트는 `python3 -m http.server 8000` 등 서버로 연다(index.html을 file://로 바로 열면 img 주소는 되지만 version.json 등은 안 됨). classic `<script>`만 사용.
 - 로컬 서버가 편하면: `python3 -m http.server 8000` 또는 `npx serve .` → http://localhost:8000
 - 개발자 모드(F2 · ` · 구역 표시줄 5번 탭)는 **닉네임 '개발자' + 비밀번호**일 때만 열린다(`DEV_OK`). 코드에는 비밀번호의 SHA-256 해시(`DEV_HASH`, 접두어 `legend-rpg-dev:`)만 있다.
   비밀번호 자체는 저장소에 적지 않는다(공개 저장소). 바꾸려면 새 비밀번호로 해시를 만들어 `DEV_HASH`만 교체.
