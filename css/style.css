@@ -814,6 +814,74 @@ canvas {
     monospace;
   text-shadow: 1px 1px 0 #000;
 }
+#skl2 {
+  display: none;
+  position: absolute;
+  right: 172px;
+  bottom: calc(27px + env(safe-area-inset-bottom, 0px));
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid #7ad3ff;
+  background: var(--panel);
+  cursor: pointer;
+  padding: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font:
+    12px "DungGeunMo",
+    monospace;
+  text-shadow: 1px 1px 0 #000;
+}
+#skl2 img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#skl2.nomp {
+  opacity: 0.5;
+}
+.j2box {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 8px;
+  border: 2px solid #7a4a00;
+  border-radius: 6px;
+  background: rgba(255, 240, 200, 0.5);
+}
+.j2box img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.j2box small {
+  display: block;
+  margin-top: 3px;
+}
+.j2ok {
+  color: #1d7a2a;
+}
+.j2no {
+  color: #a33;
+}
+.j2learn {
+  margin-top: 5px;
+  padding: 4px 10px;
+  font:
+    12px "DungGeunMo",
+    monospace;
+  cursor: pointer;
+}
+.j2learn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 #skl img {
   width: 34px;
   height: 34px;

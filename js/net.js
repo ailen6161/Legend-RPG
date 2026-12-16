@@ -359,6 +359,10 @@ function netSynced(m) {
   var t = MT[m.type];
   return t && (!t.nor || t.sync); /* 보스 졸개(sync:1)는 일반 몬스터처럼 맞춘다 */
 }
+function netInSZ(type, x, y) {
+  var z = SZ[MT[type].z];
+  return !z || (x > z.x - 150 && x < z.x + z.w + 150 && y > z.y - 150 && y < z.y + z.h + 150);
+}
 function netGroup(m) {
   return MT[m.type].z;
 }
@@ -554,7 +558,7 @@ function netRemoteHit(m, dmg) {
   /* 바로 보이게: 체력 미리 깎기(스냅샷이 오면 맞춰짐) */
   m.hp = Math.max(1, m.hp - dmg);
   m.flash = 0.12;
-  fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
+  fx.push(dmgFx(m, dmg));
   var ha = Math.atan2(m.y - P.y, m.x - P.x),
     big = MT[m.type].boss ? 1.3 : 1;
   if (pfxCrit) pfx("crit", m.x, m.y + 12, { sc: 0.7 * big, sp: 1.2 });
@@ -617,7 +621,7 @@ var NETH = {
     });
     if (d.h)
       Object.keys(d.h).forEach(function (nid) {
-        NETH.hit(f, n, { n: nid, dmg: d.h[nid].dmg, pt: d.h[nid].pt, to: d.h[nid].to });
+        NETH.hit(f, n, { n: nid, dmg: d.h[nid].dmg, pt: d.h[nid].pt, to: d.h[nid].to, st: d.h[nid].st });
       });
     (d.u || []).forEach(function (u) {
       NETH.hurt(f, n, u);
@@ -636,6 +640,12 @@ var NETH = {
   mob: function (f, n, d) {
     var gk = d.g,
       age = +d.a || 0;
+    /* 다른 지역 몬스터가 뜨던 문제(유저 제보): 예전 버전 html(사냥터 자리·몬스터가 다름)이 호스트면 엉뚱한 좌표를 보냄
+       → 활동 범위(SZ) 밖이거나 모르는 몬스터가 섞인 묶음은 통째로 무시(그 사람을 호스트로 인정 안 함) */
+    var bad = (d.l || []).some(function (e) {
+      return !MT[e[1]] || (!MT[e[1]].boss && (MT[e[1]].z !== gk || !netInSZ(e[1], e[2], e[3])));
+    });
+    if (bad) return;
     netHeard[gk] = { id: f, t: performance.now(), age: age };
     /* 둘 다 호스트라고 하면 오래 맡은 쪽 상태만 받는다 (새로 온 사람의 몬스터로 덮어쓰지 않게) */
     if (NET_BROOM[gk] ? netHostOf(gk) === MY_ID : netClaim[gk] && !netHostWins(gk, f, age)) return;
@@ -709,6 +719,7 @@ var NETH = {
     m.provId = f;
     m.flash = 0.12;
     fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#cfe8ff" });
+    if (d.st) mobStApply(m, d.st); /* 동결·실명·둔화 (job2.js) */
     if (m.hp <= 0) {
       mobDie(m);
       mobs = mobs.filter(function (q) {
@@ -982,6 +993,10 @@ function netFxPlay(f, e) {
       o.aim = k === "M" ? 0.4 : 0.2;
       o.aa = a;
     }
+  }
+  if (k === "J") {
+    j2Cast(["war", "mag", "hea", "arc", "ass"][ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
+    return;
   }
   if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex, oy: 40, sp: 1.3 });
   else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.8, sp: 1.6 });

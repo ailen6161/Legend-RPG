@@ -1738,7 +1738,9 @@ function curW() {
   return P.eqW ? ITEMS[P.eqW] : { n: "맨손", s: "", c: "#fff" };
 }
 function atkMul() {
-  return (1 + accSum("ak") + setBon("ak")) * (P.buf.at ? P.buf.at.m : 1);
+  return (
+    (1 + accSum("ak") + setBon("ak")) * (P.buf.at ? P.buf.at.m : 1) * (P.bz > 0 ? 1.3 : 1)
+  ); /* 광분화 (job2.js) */
 }
 function healMul() {
   return 1 + accSum("hl");
@@ -2194,6 +2196,7 @@ function applySave(sv) {
     P[p[0]] = Math.min(sv[p[0]] | 0, QD[k].list.length - 1);
     P[p[1]] = sv[p[1]] | 0;
   });
+  P.j2 = sv.j2 ? 1 : 0;
   loadInv(sv);
   loadStats(sv);
   recalc();
@@ -2213,6 +2216,7 @@ function snapSave() {
     enh: P.enh,
     enb: P.enb,
     smp: P.smp,
+    j2: P.j2 ? 1 : 0,
     mig: 1,
     st: P.st,
     peq: P.peq,
@@ -2278,6 +2282,10 @@ function blocked(x, y, r) {
     }
   return false;
 }
+/* 사냥터 장식 중 "누가 봐도 막힐 것"(나무·큰 바위·기둥·석순·수정·건물·석관·제단)만 막고 나머지는 밟고 지나감
+   (유저 요청 2026.12.16): 울타리·말뚝·토템·깃발·상자·모닥불·통나무·작은 돌·비석·십자가·뼈·횃불·화로·잔해 */
+var WALK_THRU =
+  /^(fence|oc_fence|gy_fence|gy_post|oc_post|oc_spikes|oc_fire|oc_crates|oc_totem|oc_banner|lg\d|rk[1-4]|gs\d|cx|gy_t\d|gy_cross|gy_bones|gy_sk|brz|rn_torch|rn\d|rn_arch)/;
 var TG_C = 128,
   tgSrc = null,
   tgLen = -1,
@@ -2294,6 +2302,7 @@ function treeGrid() {
     (tgDraw[k] || (tgDraw[k] = [])).push(ti);
     var tr = T[3] === undefined ? 16 : T[3];
     if (tr <= 0) return;
+    if (typeof T[2] === "string" && WALK_THRU.test(T[2])) return; /* 밟고 지나감 (유저 요청) */
     if (!(typeof T[2] === "string" && /fence|post|pil/.test(T[2]))) tr *= 0.6;
     /* 원래 검사 범위(48px) 안이면 닿을 수 있으니 둘레 칸에도 넣음 */
     var x0 = Math.floor((T[0] - 48) / TG_C),
@@ -2354,6 +2363,12 @@ function move(o, dx, dy, mb) {
   if (!B(o.x + dx, o.y, o.r)) o.x += dx;
   if (!B(o.x, o.y + dy, o.r)) o.y += dy;
 }
+/* 피해 숫자: 치명타면 빨갛고 크게 */
+function dmgFx(m, dmg) {
+  return pfxCrit
+    ? { x: m.x, y: m.y - 22, t: 0.9, s: "-" + dmg + "!", c: "#ff2a2a", big: 1 }
+    : { x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" };
+}
 function hitMob(m, dmg, kb) {
   if (m.hide || m.dead) return;
   if (!lootCanHit(m)) return; /* 안전지대 안에서는 못 때림 (party-loot.js) */
@@ -2378,7 +2393,7 @@ function hitMob(m, dmg, kb) {
     if (!m.ybrn || m.ybrn.d <= bd) m.ybrn = { t: 3, k: 1, d: bd };
     else m.ybrn.t = 3;
   }
-  fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#fff" });
+  fx.push(dmgFx(m, dmg));
   /* pixelfx 피격 불꽃 / 치명타 */
   var ha = Math.atan2(m.y - P.y, m.x - P.x),
     big = MT[m.type].boss ? 1.3 : 1;
@@ -2470,15 +2485,17 @@ function netRespawn(type) {
   }, 3000 /* 일반 몬스터 3초 뒤 다시 생김 */);
 }
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
+/* 치명타: 기본 5% + 세트 효과(cr), 피해 5배, 숫자는 빨간색 (유저 요청 2026.12.16, 예전 세트 효과만 2배) */
+var CRIT_CH = 0.05,
+  CRIT_MUL = 5;
 function baseDmg() {
   var d = (rnd(7, 10) + atkB() + lvAtk()) * atkMul() * clsOf().dm;
   if (P.crit > 0) {
-    d *= 2;
+    d *= CRIT_MUL;
     P.crit--;
     pfxCrit = true;
-  } else if (Math.random() < setBon("cr")) {
-    /* 세트 효과: 치명타 확률 */
-    d *= 2;
+  } else if (Math.random() < CRIT_CH + setBon("cr")) {
+    d *= CRIT_MUL;
     pfxCrit = true;
   }
   return Math.round(DEV.ohk ? 999999 : d);
@@ -2533,7 +2550,7 @@ function safeNo() {
 function attack() {
   if (P.dead || P.cd > 0 || safeNo()) return;
   var C = clsOf();
-  P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1) / (1 + setBon("as"));
+  P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1) / (1 + setBon("as")) / (P.bz > 0 ? 1.5 : 1);
   var R = C.R,
     hitN = 0;
   if (P.job === "hea") {
@@ -2580,9 +2597,10 @@ function attack() {
       (dx * P.face.x + dy * P.face.y) / (d || 1) > C.cone
     ) {
       hitN++;
-      hitMob(m, baseDmg(), 14);
+      hitMob(m, baseDmg() * (P.as2 > 0 ? 2 : 1), 14); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
     }
   });
+  if (hitN && P.as2 > 0) P.as2 = 0;
   mobs = mobs.filter(function (m) {
     return !m.dead;
   });
@@ -2688,6 +2706,7 @@ function skill() {
         vy: Math.sin(a) * 320,
         t: 0.7,
         d: Math.round(baseDmg() * 1.1),
+        sl: SLOW_Q /* 둔화 (유저 요청) */,
       });
     }
     sfx.push({ k: "fx_fan", x: P.x + fxv * 40, y: P.y + fyv * 40, t: 0.35, T: 0.35, a: a0, sc: 1 });
@@ -2711,10 +2730,11 @@ function skill() {
         y: P.y - 6,
         vx: Math.cos(da) * 400,
         vy: Math.sin(da) * 400,
-        t: 0.55,
+        t: 0.75,
         d: dd,
         dg: 1,
         hs: [],
+        hm: 1 /* 적당히 따라감 (유저 "해골 왕 보스처럼 적당히 유도") */,
       });
     }
     sfx.push({ k: "fx_shadow", x: P.x, y: P.y, t: 0.35, T: 0.35, a: a1, sc: 0.9 });
@@ -2723,6 +2743,35 @@ function skill() {
   mobs = mobs.filter(function (m) {
     return !m.dead;
   });
+}
+/* 암살자 스킬 단검 유도: 앞쪽 가까운 적(아직 안 맞은)으로 초당 4라디안까지 돌아감 */
+function dagHome(a, dt) {
+  var best = null,
+    bd = 200,
+    c = Math.atan2(a.vy, a.vx);
+  for (var i = 0; i < mobs.length; i++) {
+    var m = mobs[i];
+    if (m.dead || m.hide || m.pvp || (a.hs && a.hs.indexOf(m) >= 0)) continue;
+    var dx = m.x - a.x,
+      dy = mobCY(m) - a.y,
+      d = Math.hypot(dx, dy);
+    if (d < bd && Math.cos(Math.atan2(dy, dx) - c) > 0.2) {
+      bd = d;
+      best = m;
+    }
+  }
+  if (!best) return;
+  var t = Math.atan2(mobCY(best) - a.y, best.x - a.x),
+    dd = Math.atan2(Math.sin(t - c), Math.cos(t - c)),
+    sp = Math.hypot(a.vx, a.vy);
+  c += Math.max(-4 * dt, Math.min(4 * dt, dd));
+  a.vx = Math.cos(c) * sp;
+  a.vy = Math.sin(c) * sp;
+}
+/* 마법사 기본 공격 고정 피해: 대상 최대 체력의 0.5% (유저 요청). 보스는 체력이 수십만이라 빼 둠 */
+var MAG_PCT = 0.005;
+function magPct(m) {
+  return MT[m.type].boss || m.pvp ? 0 : Math.round((m.max || 0) * MAG_PCT);
 }
 function tickPlayer(dt) {
   if (P.aim > 0) P.aim -= dt;
@@ -2746,11 +2795,13 @@ function tickPlayer(dt) {
   if (P.nd >= 5 && P.hp < P.max) P.hp = Math.min(P.max, P.hp + P.max * regenRate() * healMul() * dt);
   if (P.job && P.mp < P.mm) P.mp = Math.min(P.mm, P.mp + (3 + P.mm * 0.015) * (1 + accSum("mr")) * dt);
   P.sk -= dt;
+  j2Tick(dt); /* 2차 전직 스킬 (job2.js) */
   Object.keys(P.buf).forEach(function (k) {
     P.buf[k].t -= dt;
     if (P.buf[k].t <= 0) delete P.buf[k];
   });
   parr.forEach(function (a) {
+    if (a.hm && !a.rm) dagHome(a, dt);
     a.x += a.vx * dt;
     a.y += a.vy * dt;
     a.t -= dt;
@@ -2776,7 +2827,8 @@ function tickPlayer(dt) {
           hitMob(m, a.d, 6);
           continue;
         }
-        hitMob(m, a.d, 6);
+        hitMob(m, a.d + (a.orb ? magPct(m) : 0), 6);
+        if (a.sl) mobStatus(m, "s", a.sl);
         if (a.orb) {
           /* 마법사 구슬: 맞은 자리 주변 적에게도 50% */
           var ox = a.x,
@@ -3067,6 +3119,7 @@ function hudUpdate() {
   });
   if (P.slow > 0) bt += "🐌 이동속도 -50% " + Math.ceil(P.slow) + "초  ";
   if (P.burn > 0) bt += "🔥 화상 " + Math.ceil(P.burn) + "초  ";
+  bt += j2BuffTxt();
   if (typeof acctBoostXp === "function" && acctBoostXp() > 1)
     bt += "📈 경험치 ×" + acctBoostXp() + " " + acctBoostLeft() + "  "; /* 경험치 버프 (account.js) */
   setH("buffs", bt);
@@ -3085,6 +3138,7 @@ function hudUpdate() {
       sk.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";
     }
   }
+  j2Hud();
   updPQ();
   if (P.dead) {
     var r = Math.max(0, Math.ceil(P.dt));
@@ -3098,8 +3152,9 @@ var XP_K = 10;
 function xpNeed(lv) {
   return Math.round(45 * lv * (1 + lv / XP_K));
 }
+var XP_GAIN = 1.5; /* 모든 경험치 1.5배 (유저 "레벨이 너무 안 올라", 2026.12.16) */
 function gainXp(n) {
-  n = Math.round(n * xpMul()); /* 힐러 패시브: 경험치 2배 (party-loot.js) */
+  n = Math.round(n * xpMul() * XP_GAIN); /* 힐러 패시브: 경험치 2배 (party-loot.js) */
   P.xp += n;
   var need = xpNeed(P.lv);
   while (P.xp >= need && P.lv < 500) {
@@ -3244,6 +3299,7 @@ function update(dt) {
       return;
     }
     /* 멀티: 다른 사람이 호스트인 구역이면 받은 위치로 따라가기만, 호스트면 가장 가까운 플레이어를 노림 (net.js) */
+    var frz = mobStTick(m, dt); /* 동결·실명·둔화 (job2.js) */
     if (netMirror(m)) {
       if (LVM[m.type]) lvMirror(m, dt); /* 용암 몬스터 특기 그림 (lava-mobs.js) */
       netInterp(m, dt);
@@ -3252,6 +3308,11 @@ function update(dt) {
     var tg = netTarget(m, pin, d),
       pv = m.prov > 0 ? mobProvTg(m) : null; /* 맞았으면: 멀리서 때린 사람(원거리 직업 포함)을 쫓아감 */
     if (pv) tg = pv;
+    if (frz) return;
+    if (mobBlind(m)) {
+      tg = null;
+      pv = null;
+    }
     if (!tg) pin = false;
     else if (tg !== P) {
       dx = netPX(tg) - m.x;
@@ -3332,8 +3393,9 @@ function update(dt) {
       m.vx = 0;
       m.vy = 0;
     }
-    var nx = m.x + m.vx * dt,
-      ny = m.y + m.vy * dt;
+    var smul = mobSlowMul(m),
+      nx = m.x + m.vx * dt * smul,
+      ny = m.y + m.vy * dt * smul;
     if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, m.r)) m.x = nx;
     else m.vx *= -1;
     if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, m.r)) m.y = ny;
@@ -3650,13 +3712,19 @@ function draw() {
   drawLKTop();
   drawGBTop();
   drawLZTop();
+  drawJ2(); /* 상태 이상 · 2차 스킬 (job2.js) */
   drawSfx();
   drawPfx();
   fx.forEach(function (f) {
     g.globalAlpha = Math.min(1, f.t * 2);
     g.fillStyle = f.c;
-    g.font = "14px DungGeunMo, sans-serif";
+    g.font = f.big ? "20px DungGeunMo, sans-serif" : "14px DungGeunMo, sans-serif";
     g.textAlign = "center";
+    if (f.big) {
+      g.lineWidth = 3;
+      g.strokeStyle = "rgba(40,0,0,.85)";
+      g.strokeText(f.s, f.x, f.y);
+    }
     g.fillText(f.s, f.x, f.y);
   });
   g.globalAlpha = 1;
@@ -3728,6 +3796,10 @@ window.addEventListener("keydown", function (e) {
   }
   if (e.code === "KeyQ") {
     skill();
+    return;
+  }
+  if (e.code === "KeyE") {
+    skill2(); /* 2차 전직 스킬 (job2.js) */
     return;
   }
   if (e.code === "KeyO" || e.code === "KeyC") {
@@ -5801,7 +5873,7 @@ function renderJob() {
         "</small></span></button>";
     });
   }
-  $("jbody").innerHTML = '<img class="mst" src="' + SPR.master + '" alt="">' + h;
+  $("jbody").innerHTML = '<img class="mst" src="' + SPR.master + '" alt="">' + h + j2JobHtml();
 }
 function toggleJob() {
   var j = $("job");

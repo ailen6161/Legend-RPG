@@ -12,7 +12,19 @@ var ACCT_ON = true, // 서버 설정(메일 확인 끄기 + saves 표) 끝남 �
   ACCT_ID_RE = /^202\d{5}$/, // 학번: 202 + 입학년도 끝자리 + 1학년 학번 4자리
   ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
-  ACCT = { user: null, email: "", off: false, t: 0, last: "", pend: false, busy: false };
+  ACCT = { user: null, email: "", off: false, t: 0, last: "", pend: false, busy: false, net: false };
+/* 오프라인 저장 (유저 요청 2026.12.16 "오프라인으로 하면 저장해놨다가 연결돼서 들어왔을 때 반영"):
+   서버에 못 올린 기록이 있으면 ACCT_UNSYNC(=계정 메일)를 적어 둔다. 다시 연결되면(같은 판이든 다음에 켤 때든)
+   서버 기록보다 레벨·경험치가 낮지 않을 때만 올린다(다른 기기에서 더 한 기록을 덮어쓰지 않게). */
+var ACCT_UNSYNC = "legendrpg_unsync_v1";
+function acctNetErr(e) {
+  var m = String((e && (e.message || e)) || "");
+  return !navigator.onLine || /fetch|network|Load failed|timeout|NetworkError/i.test(m);
+}
+function acctProg(d) {
+  d = d || {};
+  return (d.lv | 0) * 1e12 + (+d.xp || 0);
+}
 
 function acctOK(email) {
   var m = /^([^@]+)@(.+)$/.exec((email || "").toLowerCase());
@@ -124,8 +136,26 @@ async function acctBeforeStart() {
     local = ls(SK),
     owner = ls(ACCT_OWNER) || "";
   tmsg("서버에서 기록을 불러오는 중…");
-  var r = await c.from("saves").select("data,nick,lv").eq("email", uid).maybeSingle();
+  var r;
+  try {
+    r = await c.from("saves").select("data,nick,lv").eq("email", uid).maybeSingle();
+  } catch (e) {
+    r = { error: e };
+  }
   tmsg("");
+  if (r.error && acctNetErr(r.error)) {
+    /* 인터넷이 안 됨: 이 기기 기록으로 시작, 다시 연결되면 올림 */
+    if (owner && owner !== uid) {
+      tmsg("인터넷에 연결되지 않았어요. 이 기기는 다른 계정 기록이라 오프라인으로 시작할 수 없어요.", true);
+      return false;
+    }
+    ls(ACCT_OWNER, uid);
+    ACCT.net = true;
+    ACCT.pend = true;
+    ls(ACCT_UNSYNC, uid);
+    tmsg("오프라인으로 시작해요. 인터넷에 다시 연결되면 기록을 서버에 올려요.", true);
+    return true;
+  }
   if (r.error) {
     /* 표가 없거나 서버 문제: 이 기기에만 저장 */
     console.warn("saves:", r.error.message);
@@ -135,7 +165,11 @@ async function acctBeforeStart() {
   }
   var row = r.data;
   if (owner && owner !== uid) local = null; /* 다른 계정이 쓰던 기기 기록은 안 섞는다 */
-  if (row) {
+  var unsync = local && ls(ACCT_UNSYNC) === uid;
+  if (row && unsync && acctProg(JSON.parse(local)) >= acctProg(row.data)) {
+    /* 오프라인으로 한 기록이 서버보다 앞섬 → 묻지 않고 이 기기 기록을 올린다 */
+    if (row.nick && !ls(NK)) ls(NK, row.nick);
+  } else if (row) {
     var sj = JSON.stringify(row.data),
       llv = lvOf(local);
     if (
@@ -240,6 +274,7 @@ setInterval(function () {
 /* core.js saveNow에서 부름: 15초마다, force(레벨 업 등)는 3초 간격으로 서버에 올린다 */
 function acctPush(force) {
   if (!ACCT.user || ACCT.off || !started || tabLock) return;
+  if (ACCT.net) return acctResync();
   var now = Date.now(),
     j = snapSave();
   if (j === ACCT.last && !ACCT.pend) return;
@@ -270,17 +305,82 @@ function acctPush(force) {
       data: JSON.parse(j),
       updated_at: new Date().toISOString(),
     })
-    .then(function (r) {
-      ACCT.busy = false;
-      if (r.error) {
-        console.warn("save upload:", r.error.message);
+    .then(
+      function (r) {
+        ACCT.busy = false;
+        if (r.error) {
+          console.warn("save upload:", r.error.message);
+          ACCT.pend = true;
+          if (acctNetErr(r.error)) acctOffline();
+        } else {
+          ACCT.last = j;
+          if (!ACCT.pend) localStorage.removeItem(ACCT_UNSYNC);
+        }
+      },
+      function (e) {
+        ACCT.busy = false;
         ACCT.pend = true;
-      } else ACCT.last = j;
-    });
+        acctOffline();
+      },
+    );
 }
+/* 플레이 중 인터넷이 끊김 → 이 기기에 저장해 두고 다시 연결되면 맞춰서 올림 */
+function acctOffline() {
+  if (ACCT.net) return;
+  ACCT.net = true;
+  ls(ACCT_UNSYNC, ACCT.email);
+  fx.push({
+    x: P.x,
+    y: P.y - 40,
+    t: 2.5,
+    s: "인터넷 끊김: 이 기기에 저장 중 (연결되면 서버에 올려요)",
+    c: "#ffd27a",
+  });
+}
+/* 다시 연결: 서버 기록이 내 것보다 앞서 있지 않을 때만 올린다 */
+function acctResync() {
+  if (ACCT.busy || !ACCT.user) return;
+  ACCT.busy = true;
+  sbClient()
+    .from("saves")
+    .select("data,lv")
+    .eq("email", ACCT.email)
+    .maybeSingle()
+    .then(
+      function (r) {
+        ACCT.busy = false;
+        if (r.error) return; /* 아직 안 됨: 5초 뒤 다시 */
+        ACCT.net = false;
+        if (r.data && acctProg(r.data.data) > acctProg(JSON.parse(snapSave()))) {
+          /* 다른 기기에서 더 한 기록이 서버에 있음 → 덮어쓰지 않음 */
+          ACCT.pend = false;
+          localStorage.removeItem(ACCT_UNSYNC);
+          ACCT.off = true;
+          fx.push({
+            x: P.x,
+            y: P.y - 40,
+            t: 4,
+            s: "서버에 더 높은 기록이 있어요. 새로고침하면 서버 기록으로 해요",
+            c: "#ff9a8a",
+          });
+          return;
+        }
+        fx.push({ x: P.x, y: P.y - 40, t: 2, s: "다시 연결됨: 기록을 서버에 올려요", c: "#7fd67f" });
+        ACCT.pend = true;
+        ACCT.t = 0;
+        acctPush(true);
+      },
+      function () {
+        ACCT.busy = false;
+      },
+    );
+}
+addEventListener("online", function () {
+  if (ACCT.net) acctResync();
+});
 /* 올리지 못한 게 있으면 5초마다 다시 시도 */
 setInterval(function () {
-  if (ACCT.pend) acctPush(true);
+  if (ACCT.pend || ACCT.net) acctPush(true);
 }, 5000);
 
 (function () {
