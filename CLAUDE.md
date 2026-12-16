@@ -12,7 +12,7 @@ UI 문구는 모두 **한국어**로 작성한다.
 
 - **플레이 가능한 곳**: `siteOK()`(core.js `begin()` 위) = 링크(`SITE_HOSTS`: ailen6161.github.io · localhost · 127.0.0.1) **또는 file://(한 파일 HTML)**. 다른 주소에 올린 복사본은 시작을 막고 net.js `netConnect`도 안 붙는다.
   학교 계정에서 링크가 막혀서 **선생님 허락을 받고** 한 파일 HTML로도 나눠 줌(2026.12, 유저). 파일로 열어도 로그인·서버 저장·멀티는 인터넷으로 Supabase에 붙는다(Supabase는 안 막힘).
-  `python3 tools/build-single.py [출력.html] [--dev]`(기본 dist/legend-rpg.html, 약 39MB. **기본 = 친구들 배포용: DEV_HASH를 비워 개발자 모드 없음**, `--dev`면 내 테스트용으로 남김): CSS·JS를 넣고, img/·audio/ 전부를 맨 앞 스크립트 표(`__A`, base64)에 넣어
+  `python3 tools/build-single.py [출력.html] [--nodev]`(기본 dist/legend-rpg.html, 약 39MB. **배포용도 개발자 모드는 비밀번호로만 열림**(유저 요청: 개발자만 쓰고 나머지는 못 쓰게), `--nodev`면 아예 뺌): CSS·JS를 넣고, img/·audio/ 전부를 맨 앞 스크립트 표(`__A`, base64)에 넣어
   Image·Audio src · `new Audio()` · innerHTML · insertAdjacentHTML의 주소를 그때그때 blob 주소로 바꿈(`__R`). CSS·처음 HTML 안 주소는 data URI.
   크롬은 file:// 페이지끼리 저장 칸이 하나라 예전 html 파일 기록이 보였음(유저 제보) → 표 스크립트 맨 앞에서 계정 표시(owner) 없는 기록(save·nick)을 `legendrpg_old_*`로 옮김(한 번, `legendrpg_oldmoved_v1`) → 로그인하면 서버 기록으로 시작.
   파일은 새로 만들어 다시 나눠 줘야 업데이트됨(파일 버전은 version.json을 못 읽어 "새로고침" 띠가 안 뜸). 새 그림을 `img/`·`audio/` 밖에 두면 파일 버전에서 안 보인다.

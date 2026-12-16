@@ -20,9 +20,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# --dev: 개발자 모드를 남김(내 테스트용). 기본(친구들 배포용)은 DEV_HASH를 비워 개발자 모드를 아예 못 엶
-DEV = "--dev" in sys.argv
-ARGS = [a for a in sys.argv[1:] if a != "--dev"]
+# 기본 = 배포용: 개발자 모드는 닉네임 '개발자' + 비밀번호로만 열림(다른 사람은 못 씀, 유저 요청).
+# --nodev: DEV_HASH를 비워 개발자 모드를 아예 못 엶
+DEV = "--nodev" not in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != "--nodev"]
 OUT = Path(ARGS[0]) if ARGS else ROOT / "dist" / "legend-rpg.html"
 MIME = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif",
         ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".woff2": "font/woff2", ".ttf": "font/ttf"}
