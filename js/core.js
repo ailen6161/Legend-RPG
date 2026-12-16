@@ -1744,7 +1744,7 @@ function healMul() {
   return 1 + accSum("hl");
 }
 /* 드랍 굴리기. job = 무기를 맞춰 줄 직업(없으면 = 전직 전이라 아무 무기나 그대로)
-   보스는 5번 굴린다(피해를 준 사람마다 각자). 아이템은 바닥에 떨어지고 F로 줍는다 (party-loot.js) */
+   보스는 5번 굴린다(피해를 준 사람마다 각자). 아이템은 바닥에 떨어지고 위를 지나가면 줍는다 (party-loot.js) */
 function rollDrops(m, job) {
   if (m.type === "skmin" || m.type === "gbmin") return;
   var rolls = MT[m.type].boss ? 5 : 1,
@@ -1927,14 +1927,14 @@ Object.keys(QD).forEach(function (k) {
   P[QPK[k][1]] = P[QPK[k][1]] | 0;
 });
 var NPCS = [
-  { k: "a", x: NA.x + 150, y: NA.y + 310, pre: "gorman", name: "촌장 고르만", lbl: "촌장과 대화 (E)" },
+  { k: "a", x: NA.x + 150, y: NA.y + 310, pre: "gorman", name: "촌장 고르만", lbl: "촌장과 대화 (F)" },
   {
     k: "sb",
     x: SLB.x + 150,
     y: SLB.y + 310,
     pre: "gorman",
     name: "순찰대원 하린",
-    lbl: "순찰대원 하린과 대화 (E)",
+    lbl: "순찰대원 하린과 대화 (F)",
     tint: "hue-rotate(190deg)",
   },
   {
@@ -1943,7 +1943,7 @@ var NPCS = [
     y: SLR.y + 310,
     pre: "gorman",
     name: "순찰대장 도윤",
-    lbl: "순찰대장 도윤과 대화 (E)",
+    lbl: "순찰대장 도윤과 대화 (F)",
     tint: "hue-rotate(-35deg) saturate(1.3)",
   },
   {
@@ -1952,7 +1952,7 @@ var NPCS = [
     y: NB.y + 310,
     pre: "brak",
     name: "토벌대장 브락",
-    lbl: "토벌대장 브락과 대화 (E)",
+    lbl: "토벌대장 브락과 대화 (F)",
   },
   {
     k: "gk",
@@ -1960,7 +1960,7 @@ var NPCS = [
     y: GKB.y + 310,
     pre: "brak",
     name: "정찰병 카일",
-    lbl: "정찰병 카일과 대화 (E)",
+    lbl: "정찰병 카일과 대화 (F)",
     tint: "hue-rotate(240deg)",
   },
   {
@@ -1969,17 +1969,17 @@ var NPCS = [
     y: GOB.y + 310,
     pre: "brak",
     name: "전쟁 대장 그롬",
-    lbl: "전쟁 대장 그롬과 대화 (E)",
+    lbl: "전쟁 대장 그롬과 대화 (F)",
     tint: "hue-rotate(-30deg) saturate(1.4)",
   },
-  { k: "c", x: NC.x + 188, y: NC.y + 310, pre: "ethan", name: "묘지기 에단", lbl: "묘지기 에단과 대화 (E)" },
+  { k: "c", x: NC.x + 188, y: NC.y + 310, pre: "ethan", name: "묘지기 에단", lbl: "묘지기 에단과 대화 (F)" },
   {
     k: "sa",
     x: SKA.x + 188,
     y: SKA.y + 310,
     pre: "ethan",
     name: "사냥꾼 리안",
-    lbl: "사냥꾼 리안과 대화 (E)",
+    lbl: "사냥꾼 리안과 대화 (F)",
     tint: "hue-rotate(70deg)",
   },
   {
@@ -1988,7 +1988,7 @@ var NPCS = [
     y: SKG.y + 310,
     pre: "ethan",
     name: "퇴마사 세라",
-    lbl: "퇴마사 세라와 대화 (E)",
+    lbl: "퇴마사 세라와 대화 (F)",
     tint: "hue-rotate(160deg) saturate(1.2)",
   },
   {
@@ -1997,7 +1997,7 @@ var NPCS = [
     y: GLD.y + 310,
     pre: "ethan",
     name: "유적 관리인 로웬",
-    lbl: "유적 관리인 로웬과 대화 (E)",
+    lbl: "유적 관리인 로웬과 대화 (F)",
     tint: "hue-rotate(150deg) saturate(.8)",
   },
   {
@@ -2006,7 +2006,7 @@ var NPCS = [
     y: GLA.y + 310,
     pre: "ethan",
     name: "룬 학자 미라",
-    lbl: "룬 학자 미라와 대화 (E)",
+    lbl: "룬 학자 미라와 대화 (F)",
     tint: "hue-rotate(250deg) saturate(1.2)",
   },
   {
@@ -2015,7 +2015,7 @@ var NPCS = [
     y: GLN.y + 310,
     pre: "brak",
     name: "광부 두란",
-    lbl: "광부 두란과 대화 (E)",
+    lbl: "광부 두란과 대화 (F)",
     tint: "hue-rotate(180deg) saturate(.9)",
   },
 ];
@@ -3482,8 +3482,8 @@ function update(dt) {
     if (Math.hypot(P.x - p.x, P.y - p.y) < 60) nearPortal = p;
   });
   setDisp("ptbtn", nearPortal ? "block" : "none");
-  if (nearPortal && $("ptbtn").textContent !== nearPortal.l + " (E)")
-    $("ptbtn").textContent = nearPortal.l + " (E)";
+  if (nearPortal && $("ptbtn").textContent !== nearPortal.l + " (F)")
+    $("ptbtn").textContent = nearPortal.l + " (F)";
   nearShop =
     Math.hypot(P.x - SHOPX, P.y - SHOPY) < 80
       ? "w"
@@ -3683,7 +3683,7 @@ window.addEventListener("keydown", function (e) {
     attack();
     return;
   }
-  if (e.code === "KeyE" && pcNear()) {
+  if (e.code === "KeyF" && pcNear()) {
     togglePach();
     return;
   }
@@ -3691,37 +3691,33 @@ window.addEventListener("keydown", function (e) {
     toggleNotice();
     return;
   }
-  if (e.code === "KeyE" && nearInn) {
+  if (e.code === "KeyF" && nearInn) {
     toggleInv();
     return;
   }
-  if (e.code === "KeyE" && nearSmith) {
+  if (e.code === "KeyF" && nearSmith) {
     toggleSmith();
     return;
   }
-  if (e.code === "KeyE" && nearJob) {
+  if (e.code === "KeyF" && nearJob) {
     toggleJob();
     return;
   }
-  if (e.code === "KeyE" && nearShop) {
+  if (e.code === "KeyF" && nearShop) {
     toggleShop();
     return;
   }
-  if (e.code === "KeyE" && nearNpc) {
+  if (e.code === "KeyF" && nearNpc) {
     toggleQuest();
     return;
   }
-  if (e.code === "KeyE" && nearTravel) {
+  if (e.code === "KeyF" && nearTravel) {
     toggleTravel();
     return;
   }
-  if (e.code === "KeyE" && rsKey()) return;
-  if (e.code === "KeyE" && lzKey()) return;
-  if (e.code === "KeyF") {
-    lootPick();
-    return;
-  }
-  if (e.code === "KeyE" && nearPortal) {
+  if (e.code === "KeyF" && rsKey()) return;
+  if (e.code === "KeyF" && lzKey()) return;
+  if (e.code === "KeyF" && nearPortal) {
     usePortal(nearPortal);
     return;
   }
@@ -5001,7 +4997,7 @@ var ZT = ["sl", "slb", "slr", "gob", "gk", "go", "skel", "ska", "skg", "gol", "g
     "고대 골렘이 깨어난 지하 유적. 이끼 낀 화강암 골렘이 땅을 내려쳐 이동속도를 늦춰요. 입구 야영지는 안전해요. 유적 동쪽 끝 붉은 포탈로 가면 골렘 보스방이에요. 광장 북쪽 길 끝으로 가요.",
     "검은 룬이 빛나는 유적 깊은 곳. 과부하된 흑요석 룬 골렘이 더 넓은 충격파를 일으켜요. 광장 북쪽 갈림길 왼쪽 포탈로 가요.",
     "푸른 균열이 갈라진 가장 깊은 유적. 거대한 푸른 균열 골렘이 두 팔을 들어 땅을 내려찍어요. 광장 북쪽 갈림길 오른쪽 포탈로 가요.",
-    "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(E)는 네 보스의 전리품(킹 슬라임의 왕관·피도끼 그론의 뿔 투구·해골 왕의 불꽃 해골·수호자의 수정 핵)을 모두 가지고 있어야 밝힐 수 있어요. 성화를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요. 제단 둘레 룬 타일의 붉은 차원문 6개는 용암 사냥터(용암 슬라임 Lv.241 · 불꽃 늑대 261 · 용암 바위 짐승 281 · 용암 골렘 301 · 불꽃 가고일 321 · 용암 사신 341)로 이어져요. 용암 몬스터에게 맞으면 5초 동안 화상을 입어요.",
+    "세 번째 차원. 끓어오르는 용암 위의 폐허예요. 남쪽 원형 제단의 성화(F)는 네 보스의 전리품(킹 슬라임의 왕관·피도끼 그론의 뿔 투구·해골 왕의 불꽃 해골·수호자의 수정 핵)을 모두 가지고 있어야 밝힐 수 있어요. 성화를 밝히면 봉인된 북쪽 문이 열리고, 그 너머 둥지에 용암 드래곤이 잠들어 있어요. 밟기·꼬리·브레스·화염 폭발·잠복 기습을 조심하세요. 제단 둘레 룬 타일의 붉은 차원문 6개는 용암 사냥터(용암 슬라임 Lv.241 · 불꽃 늑대 261 · 용암 바위 짐승 281 · 용암 골렘 301 · 불꽃 가고일 321 · 용암 사신 341)로 이어져요. 용암 몬스터에게 맞으면 5초 동안 화상을 입어요.",
   ];
 /* 여행 안내인 창: 간판·LORE·ENTER 그림은 img/ui_t_{s,l,e}_{존}.webp (tools/cut-travel-ui.py) */
 function renderTravel() {
@@ -5653,16 +5649,16 @@ var shopTab = "w",
   shopKind = "w",
   shopKindLbl = "";
 var SHOPK = {
-  w: { tabs: [["w", "무기"]], btn: "상점 열기 (E)", title: "상점" },
+  w: { tabs: [["w", "무기"]], btn: "상점 열기 (F)", title: "상점" },
   arm: {
     tabs: [
       ["a", "방어구"],
       ["x", "장신구"],
     ],
-    btn: "방어구 상점 열기 (E)",
+    btn: "방어구 상점 열기 (F)",
     title: "방어구 상점",
   },
-  pot: { tabs: [["p", "물약"]], btn: "물약 상점 열기 (E)", title: "물약 상점" },
+  pot: { tabs: [["p", "물약"]], btn: "물약 상점 열기 (F)", title: "물약 상점" },
 };
 function shopList() {
   var L = [];

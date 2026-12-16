@@ -65,7 +65,7 @@ function rsTick() {
   }
   var b = $("sitbtn");
   b.style.display = rsNear || P.sit ? "block" : "none";
-  b.textContent = P.sit ? "일어나기 (E · 이동키)" : "앉기 (E)";
+  b.textContent = P.sit ? "일어나기 (F · 이동키)" : "앉기 (F)";
 }
 function rsKey() {
   if (P.sit) {

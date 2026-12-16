@@ -192,7 +192,7 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
       y: q.o.y + 310,
       pre: a[2],
       name: a[1],
-      lbl: a[1] + "와 대화 (E)",
+      lbl: a[1] + "와 대화 (F)",
       tint: a[3],
     });
     if (typeof QL_LV !== "undefined") {

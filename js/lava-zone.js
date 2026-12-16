@@ -1,7 +1,7 @@
 "use strict";
 /* ===== 용암 지대 (세 번째 차원) — 최종장 스테이지 모듈(assets-src/final-stage-module.txt)을 게임에 붙인 것 =====
    원본은 독립 좌표 0,0~1056,1760. 여기서는 월드 (LZX, LZY)에 그대로 옮겨 놓는다.
-   - 성화 제단(E)으로 불을 붙이면 북쪽 문이 열리고, 원형 둥지에 용암 드래곤(보스 ldr)이 있다.
+   - 성화 제단(F)으로 불을 붙이면 북쪽 문이 열리고, 원형 둥지에 용암 드래곤(보스 ldr)이 있다.
    - 드래곤 체력은 몹(mobs의 ldr)이 기준. 움직임·패턴은 아래 lzD 상태가 하고, 매 프레임 서로 맞춘다. */
 var LZX = 2000,
   LZY = 2200;
@@ -459,7 +459,7 @@ function lzTick(dt) {
       btn._k = key;
       var all = have.indexOf(0) < 0;
       btn.innerHTML =
-        (all ? "성화 점화 (E)" : "네 보스의 전리품이 필요해요") +
+        (all ? "성화 점화 (F)" : "네 보스의 전리품이 필요해요") +
         '<span class="lzk">' +
         LZ_KEYS.map(function (k, i) {
           var it = ITEMS[k];
@@ -844,7 +844,7 @@ function drawLZTop() {
   }
   if (lzNearFlame()) {
     var F = LZ.flame,
-      t0 = lzMissing().length ? "전리품 " + (4 - lzMissing().length) + "/4" : "E : 성화 점화";
+      t0 = lzMissing().length ? "전리품 " + (4 - lzMissing().length) + "/4" : "F : 성화 점화";
     g.font = "13px DungGeunMo, sans-serif";
     g.textAlign = "center";
     g.lineWidth = 3;

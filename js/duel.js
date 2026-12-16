@@ -435,7 +435,7 @@ function duelUI(o) {
   var st = DSPEC.on ? "👁 관전 그만하기 (V)" : "👁 결투 관전하기 (V)";
   if ($("dspecbtn").textContent !== st) $("dspecbtn").textContent = st;
   if (near) {
-    var bt = "⚔ " + (near.name || "상대") + "에게 결투 신청 (E)";
+    var bt = "⚔ " + (near.name || "상대") + "에게 결투 신청 (F)";
     if ($("duelbtn").textContent !== bt) $("duelbtn").textContent = bt;
   }
   /* 위쪽 결투 막대: 내 결투 · 또는 구경 중인 결투 */
@@ -492,8 +492,8 @@ $("dinvno").addEventListener("click", function () {
 window.addEventListener("keydown", function (e) {
   if (e.target && e.target.tagName === "INPUT") return;
   if (e.code === "KeyV" && (DSPEC.on || duelSpecCan())) duelSpecToggle();
-  else if (e.code === "KeyE" && !nearPortal && duelNear() && !duelBusyArena()) duelRequest();
-  else if (e.code === "KeyE" && !nearPortal && !DSPEC.on && duelSpecCan()) duelSpecToggle();
+  else if (e.code === "KeyF" && !nearPortal && duelNear() && !duelBusyArena()) duelRequest();
+  else if (e.code === "KeyF" && !nearPortal && !DSPEC.on && duelSpecCan()) duelSpecToggle();
 });
 $("dspecbtn").addEventListener("click", duelSpecToggle);
 
@@ -528,7 +528,7 @@ drawExtras = function () {
     var busy = duelBusyArena(),
       tx = busy
         ? "⚔ 결투 중 · V로 관전 · 끝나면 신청할 수 있어요"
-        : "가까이 가서 결투 신청 (E) → 수락하면 결투장으로";
+        : "가까이 가서 결투 신청 (F) → 수락하면 결투장으로";
     g.strokeText(tx, DWX + 544, DWY + 250);
     g.fillText(tx, DWX + 544, DWY + 250);
     return;
@@ -558,7 +558,7 @@ hubLabel = function () {
   return duelLabel0();
 };
 
-/* 관전 (유저 요청 "결투장 관전하기도 추가해줘"): 대기실에서 V(또는 버튼, 결투 중이면 E도) → 몸은 대기실에 둔 채 화면만 결투장을 비춤.
+/* 관전 (유저 요청 "결투장 관전하기도 추가해줘"): 대기실에서 V(또는 버튼, 결투 중이면 F도) → 몸은 대기실에 둔 채 화면만 결투장을 비춤.
    두 사람 가운데를 따라가고, 움직이거나 결투장에서 둘 다 나가면(끝나고 대기실로 돌아오면) 끝. 끝 메시지(duel end)는 구경꾼도 받아 승패를 띄움 */
 var DSPEC = { on: 0, a: null, b: null, cx: 0, cy: 0, px: 0, py: 0, t: 0 };
 /* 지금 결투장에서 싸우는 두 사람 [a, b] (id 작은 쪽이 a) */

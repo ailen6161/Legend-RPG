@@ -1,8 +1,8 @@
 "use strict";
-/* ===== 파티 · 피해 비율 보상 · 바닥 드랍(F 줍기) =====
+/* ===== 파티 · 피해 비율 보상 · 바닥 드랍(위를 지나가면 줍기) =====
    - 찜(소유권)은 없다: 누구나 어떤 몬스터든 때릴 수 있다. 안전지대 안에서는 몬스터를 때릴 수 없다.
    - 처치 보상(경험치·골드)은 때린 사람 모두가 입힌 피해 비율(m.dmgBy)대로 나눈다.
-   - 일반 몬스터 아이템은 피해를 가장 많이 준 한 사람(lootTop)만, 보스 아이템은 피해를 준 모두가 각자 5번씩 굴려 받는다. 바닥에 떨어지고 F(모바일은 줍기 버튼)로 줍고 2분 뒤 사라진다.
+   - 일반 몬스터 아이템은 피해를 가장 많이 준 한 사람(lootTop)만, 보스 아이템은 피해를 준 모두가 각자 5번씩 굴려 받는다. 바닥에 떨어지고 위를 지나가면 저절로 줍고(F 줍기·줍기 버튼은 유저 요청으로 없앰) 2분 뒤 사라진다.
    - 멀티 서버(NET)가 붙기 전까지 파티는 나 혼자. NET.* 는 서버 연결 시 채울 자리. */
 
 /* 내 고유 id (저장) */
@@ -233,7 +233,7 @@ function lootNear() {
   }
   return best;
 }
-/* F·줍기 버튼: 주울 수 있는 거리 안의 것을 모두 줍는다 */
+/* 주울 수 있는 거리 안의 것을 모두 줍는다 (F 키·줍기 버튼은 없앰, 지금은 안 쓰임) */
 function lootPick() {
   if (P.dead) return false;
   var n = 0,
@@ -274,12 +274,6 @@ function lootTick(dt) {
       Math.hypot(l.x - P.x, l.y - (P.y + 8)) < LOOT_AUTO
     )
       lootTake(l);
-  }
-  var b = $("pkbtn"),
-    on = !!lootNear();
-  if (b && b._on !== on) {
-    b._on = on;
-    b.style.display = on ? "block" : "none";
   }
 }
 /* 바닥 아이템 그리기 (drawExtras 다음) */
@@ -337,7 +331,7 @@ function drawLoot() {
       g.textAlign = "center";
       g.lineWidth = 3;
       g.strokeStyle = "rgba(0,0,0,.75)";
-      var tx = "[F] " + it.n;
+      var tx = it.n; /* 줍기 키(F)는 없앰 — 위를 지나가면 저절로 */
       g.strokeText(tx, x, y - 24);
       g.fillStyle = col;
       g.fillText(tx, x, y - 24);
@@ -345,6 +339,3 @@ function drawLoot() {
     g.restore();
   }
 }
-document.getElementById("pkbtn").addEventListener("click", function () {
-  lootPick();
-});
