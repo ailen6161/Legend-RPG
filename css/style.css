@@ -4284,37 +4284,69 @@ canvas {
   text-shadow: 1px 1px 0 #000;
 }
 
-/* 채팅 (js/chat.js) */
-#chatbtn {
+/* 채팅 (js/chat.js): 오른쪽 위, 롤처럼 Enter로 입력 칸 열림(터치 화면은 늘 보임) · 메시지 10초 */
+#chatwrap {
   position: absolute;
-  left: 12px;
-  top: calc(52px + env(safe-area-inset-top));
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 2px solid #c9a35a;
-  border-radius: 10px;
-  background: rgba(30, 22, 14, 0.85);
-  font-size: 20px;
-  cursor: pointer;
-  z-index: 6;
+  right: 74px;
+  top: calc(48px + env(safe-area-inset-top));
+  width: min(300px, 46vw);
+  z-index: 7;
+  font-family: "DungGeunMo", sans-serif;
 }
-#chatbtn small {
-  position: absolute;
-  right: 1px;
-  bottom: -1px;
-  font-size: 9px;
+#chatbox {
+  display: none;
+  gap: 4px;
+  margin-top: 3px;
+}
+#chatwrap.on #chatbox {
+  display: flex;
+}
+@media (pointer: coarse) {
+  #chatbox {
+    display: flex;
+  }
+}
+#chatin {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 7px;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
   color: #fff;
+  border: 1px solid rgba(201, 163, 90, 0.8);
+  border-radius: 4px;
+  background: rgba(20, 14, 8, 0.6);
+  outline: none;
+}
+#chatin::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+#chatin:focus {
+  background: rgba(20, 14, 8, 0.88);
+}
+#chatsend {
+  padding: 4px 8px;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  background: #c9a35a;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#chatcnt {
+  display: none;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #ffe9b0;
   text-shadow: 1px 1px 0 #000;
 }
+#chatwrap.on #chatcnt {
+  display: block;
+}
 #chatlog {
-  position: absolute;
-  left: 10px;
-  bottom: calc(150px + env(safe-area-inset-bottom));
-  width: min(360px, 60vw);
   pointer-events: none;
-  z-index: 5;
-  font-family: "DungGeunMo", sans-serif;
 }
 .chrow {
   margin-top: 3px;
@@ -4335,48 +4367,4 @@ canvas {
 }
 .chrow.out {
   opacity: 0;
-}
-#chatbox {
-  display: none;
-  position: absolute;
-  left: 50%;
-  bottom: calc(110px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(460px, 92vw);
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 8px;
-  background: rgba(20, 14, 8, 0.92);
-  border: 2px solid #c9a35a;
-  border-radius: 8px;
-  z-index: 30;
-}
-#chatin {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
-  font:
-    14px "DungGeunMo",
-    sans-serif;
-  border: 1px solid #8a6d3b;
-  border-radius: 4px;
-  background: #fff8e8;
-}
-#chatsend {
-  padding: 6px 12px;
-  font:
-    14px "DungGeunMo",
-    sans-serif;
-  background: #c9a35a;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-}
-#chatcnt {
-  width: 100%;
-  font:
-    11px "DungGeunMo",
-    sans-serif;
-  color: #d8c8a0;
 }

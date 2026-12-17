@@ -3060,7 +3060,6 @@ function drawPlayer(pd) {
   } else g.drawImage(IMG["leo_" + fk], Math.round(P.x - 16 + sh), Math.round(P.y - 20 - bob), 32, 32);
   g.globalAlpha = 1;
   nameTag(myName, P.x, ty - 4);
-  if (typeof chatBubble === "function") chatBubble(P.x, ty - 14); /* 채팅 말풍선 (chat.js) */
 }
 function setH(id, h) {
   var e = $(id);

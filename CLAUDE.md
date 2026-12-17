@@ -586,6 +586,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 검사: 스킬 마나 ×0.6(`skCost`, 2차 스킬도 skCost×1.5라 같이 줄어듦). 마법사: 기본 공격 `magBolt`가 바라보는 방향 상관없이 300 안 가장 가까운 적 · 얼음 창 수명 0.85→1.2초(사거리 357→504), 맞는 굵기 30→55, 그림 96→150.
   궁수: 가만히(`!P.mv`) 서서 쏘면 치명타 50%(`ARC_STILL_CR`, baseDmg에서 기본·세트 확률과 큰 쪽) → 서서 쏘면 평균 피해 약 ×3(치명 ×5라서), 기본 공격·스킬 모두.
   용암 슬라임: 특기 dive(뛰어올라 덮치기) 뺌, 투사체 shot만(유저 "너무 빡셈"). 예전 버전 호스트가 lk=2를 보내도 lvMirror가 `!S`면 lk=0.
-- **채팅**(js/chat.js, duel.js 다음): Enter · 왼쪽 위 `#chatbtn` → `#chatbox`(50자 `CHAT_MAX`) → net 이벤트 `chat`(브로드캐스트만, 저장 안 함). 보내기 1분 10번(`CHAT_PER_MIN`, `CHAT_SENT`),
-  받는 쪽도 사람마다 1분 10번 넘으면 버림(`CHAT_RECV`). 왼쪽 아래 `#chatlog`(최대 8줄, 글자는 textContent) + 머리 위 말풍선(`chatBubble`, drawPlayer 끝, 원격은 netDrawOthers가 `CHAT_ID`) 10초(`CHAT_SHOW`).
-  욕설 거르기는 없음.
+- **채팅**(js/chat.js, duel.js 다음, 유저 "롤에서 채팅 치는 것처럼"): 오른쪽 위 `#chatwrap`(right 74px, 아이콘 없음) = 채팅 줄 `#chatlog` + 입력 칸 `#chatbox`.
+  평소엔 입력 칸 숨김 → Enter 누르면 열리고 바로 입력(`chatOpen`) → Enter 보내기(비었으면 닫기) · Esc · 다른 곳 누르면 닫힘. 한글 조합 중 Enter는 확정 뒤 바로 보냄(`chatAfterIme`). 터치 화면(`pointer: coarse`)은 입력 칸 늘 보임.
+  50자(`CHAT_MAX`), net 이벤트 `chat`(브로드캐스트만, 저장 안 함). 보내기 1분 10번(`CHAT_PER_MIN`, `CHAT_SENT`), 받는 쪽도 사람마다 1분 10번 넘으면 버림(`CHAT_RECV`).
+  메시지는 10초(`CHAT_SHOW`) 뒤 사라짐(최대 8줄, 글자는 textContent). 머리 위 말풍선·💬 버튼은 유저 요청으로 뺌. 욕설 거르기는 없음.

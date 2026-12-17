@@ -1,14 +1,12 @@
 "use strict";
-/* 채팅 (유저 요청 2026.12.17): Enter 또는 💬 버튼 → 50자까지 입력 → Enter로 보냄.
+/* 채팅 (유저 요청 2026.12.17): 오른쪽 위 입력 칸(Enter로 들어감) → 50자까지 → Enter로 보냄.
    서버 부담을 줄이려고 1분에 10번까지(보내는 쪽), 받는 쪽도 한 사람당 1분 10번 넘게 오면 버림(고친 파일 대비).
-   메시지는 왼쪽 아래 채팅 줄 + 그 사람 머리 위 말풍선으로 10초 보이고 사라짐. 서버에는 저장하지 않음(브로드캐스트만). */
+   메시지는 입력 칸 아래 채팅 줄에 10초 보이고 사라짐(머리 위 말풍선은 유저 요청으로 뺌). 서버에는 저장하지 않음(브로드캐스트만). */
 var CHAT_MAX = 50,
   CHAT_PER_MIN = 10,
   CHAT_SHOW = 10000,
   CHAT_SENT = [] /* 내가 보낸 시각 (1분 안) */,
-  CHAT_RECV = {} /* 보낸 사람별 받은 시각 */,
-  CHAT_BUB = {} /* 사람 id → {m, at} 말풍선 */,
-  CHAT_ID = null; /* drawPlayer가 지금 그리는 사람 (null = 나) */
+  CHAT_RECV = {}; /* 보낸 사람별 받은 시각 */
 
 function chatClean(s) {
   return String(s || "")
@@ -23,7 +21,6 @@ function chatLeft(list, now) {
 }
 function chatAdd(id, name, msg, me) {
   var now = Date.now();
-  CHAT_BUB[id] = { m: msg, at: now };
   var row = document.createElement("div");
   row.className = "chrow" + (me ? " me" : "");
   var b = document.createElement("b");
@@ -40,17 +37,22 @@ function chatAdd(id, name, msg, me) {
     }, 500);
   }, CHAT_SHOW);
 }
+/* 롤처럼(유저 요청): 평소엔 오른쪽 위에 채팅 글만, Enter → 입력 칸이 열리고 바로 침 → Enter 보냄(비었으면 닫기) · Esc 닫기.
+   아이콘은 없음. 터치 화면(키보드 없음)은 CSS에서 입력 칸을 늘 보이게 */
 function chatOpen(on) {
-  var box = $("chatbox"),
+  var w = $("chatwrap"),
     inp = $("chatin");
-  if (on === undefined) on = box.style.display !== "flex";
-  box.style.display = on ? "flex" : "none";
+  if (on === undefined) on = !w.classList.contains("on");
+  w.classList.toggle("on", on);
   if (on) {
     for (var k in keys) keys[k] = false; /* 걷던 키가 눌린 채로 남지 않게 */
-    inp.value = "";
     chatHint();
     inp.focus();
-  } else inp.blur();
+  } else {
+    inp.value = "";
+    chatHint();
+    inp.blur();
+  }
 }
 function chatHint() {
   var n = chatLeft(CHAT_SENT, Date.now());
@@ -86,60 +88,30 @@ NETH.chat = function (f, n, d) {
   l.push(now);
   chatAdd(f, chatClean(n).slice(0, 16) || "?", msg, 0);
 };
-/* drawPlayer 끝(이름표 위)에서 부름: 그 사람 말풍선 */
-function chatBubble(x, y) {
-  var id = CHAT_ID || MY_ID,
-    b = CHAT_BUB[id];
-  if (!b) return;
-  var age = Date.now() - b.at;
-  if (age > CHAT_SHOW) {
-    delete CHAT_BUB[id];
-    return;
-  }
-  g.save();
-  g.globalAlpha = Math.min(1, (CHAT_SHOW - age) / 500);
-  g.font = "11px DungGeunMo, sans-serif";
-  g.textAlign = "center";
-  /* 25자 넘으면 두 줄 */
-  var lines = b.m.length > 25 ? [b.m.slice(0, 25), b.m.slice(25)] : [b.m],
-    w = 0;
-  lines.forEach(function (s) {
-    w = Math.max(w, g.measureText(s).width);
-  });
-  var bw = w + 12,
-    bh = lines.length * 13 + 6,
-    bx = Math.round(x - bw / 2),
-    by = Math.round(y - bh - 6);
-  g.fillStyle = "rgba(255,255,255,.92)";
-  g.strokeStyle = "rgba(0,0,0,.7)";
-  g.lineWidth = 1;
-  g.beginPath();
-  g.rect(bx + 0.5, by + 0.5, bw, bh);
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(x - 4, by + bh + 0.5);
-  g.lineTo(x, by + bh + 5);
-  g.lineTo(x + 4, by + bh + 0.5);
-  g.fill();
-  g.fillStyle = "#222";
-  lines.forEach(function (s, i) {
-    g.fillText(s, x, by + 14 + i * 13);
-  });
-  g.restore();
-}
-$("chatbtn").addEventListener("click", function () {
-  this.blur();
-  chatOpen();
-});
 $("chatin").addEventListener("input", chatHint);
+$("chatin").addEventListener("focus", function () {
+  $("chatwrap").classList.add("on");
+});
+$("chatin").addEventListener("blur", function () {
+  $("chatwrap").classList.remove("on"); /* 다른 곳을 누르면 닫힘 (쓰던 글은 남김) */
+});
 $("chatin").addEventListener("keydown", function (e) {
   e.stopPropagation(); /* 입력 중 게임 키 막기 */
-  if (e.isComposing) return;
+  if (e.isComposing) {
+    /* 한글 조합 중 Enter: 글자가 확정된 뒤 바로 보냄 (Enter 두 번 안 눌러도 되게) */
+    if (e.key === "Enter") chatAfterIme = true;
+    return;
+  }
   if (e.key === "Enter") {
     e.preventDefault();
     chatSend();
   } else if (e.key === "Escape") chatOpen(false);
+});
+var chatAfterIme = false;
+$("chatin").addEventListener("compositionend", function () {
+  if (!chatAfterIme) return;
+  chatAfterIme = false;
+  setTimeout(chatSend, 0);
 });
 $("chatin").addEventListener("keyup", function (e) {
   e.stopPropagation();
