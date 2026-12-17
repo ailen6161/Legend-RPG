@@ -21,10 +21,13 @@ function wantTrack() {
   if (!started) return "title";
   if (P.y >= 900 || P.x >= 6000) {
     var wz = zoneOf(P.x, P.y).id;
-    if (wz === "l") return lzInRoom(P.x, P.y) ? "lava" : null;
+    if (wz === "l" && lzInRoom(P.x, P.y)) return "lava";
     if (wz === "sb" || wz === "na") return "slime";
     if (wz === "sr") return "slime";
-    return /^(b|c|gk|go|sa|sg|nb|nc|nd|ga|gn)$/.test(wz) || LVZ[wz] ? null : "plaza";
+    if (/^(b|c|gk|go|sa|sg|nb|nc|nd|ga|gn)$/.test(wz) || LVZ[wz] || wz === "l")
+      /* 음악 없는 사냥터·용암 지대도 야영지(귀환 포탈)·제단(차원문)에서는 광장 음악 (2026.12.17 유저 "포탈 있는 곳까지") */
+      return inCampXY(P.x, P.y) || wz === "l" ? "plaza" : null;
+    return "plaza";
   }
   if (P.x >= 940 && P.x < 1740) return "sking";
   if (P.x < 1792) return "slime";

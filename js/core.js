@@ -558,7 +558,7 @@ function spawn(type) {
     xp: t.xp,
     g: t.g,
     dmg: MOB_BAL[type]
-      ? MOB_BAL[type][1]
+      ? Math.round(MOB_BAL[type][1] * (typeof LVM !== "undefined" && LVM[type] ? LV_DMG : 1))
       : Math.round(t.dmg * MOB_DMG_MUL * (t.boss || t.nor ? 1 : MOB_FIELD_DMG) * (MOB_TYPE_MUL[type] || 1)),
     sp: t.sp,
     ad: t.ad >= 9999 ? t.ad : Math.max(type === "archer" ? 240 : 0, Math.round(t.ad * MOB_AGGRO_MUL)),
@@ -2378,7 +2378,9 @@ function hitMob(m, dmg, kb) {
     if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
     m.hp -= dmg;
     lootOnHit(m, dmg);
-    m.prov = LVM[m.type] ? LV_PROV : 8; /* 용암 몬스터는 15초(LV_PROV) · 맞으면 8초 동안은 어그로 거리 밖에서도 때린 사람을 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
+    m.prov = LVM[m.type]
+      ? LV_PROV
+      : 8; /* 용암 몬스터는 15초(LV_PROV) · 맞으면 8초 동안은 어그로 거리 밖에서도 때린 사람을 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
     m.provId = MY_ID;
   }
   m.flash = 0.12;
@@ -2852,6 +2854,11 @@ function tickPlayer(dt) {
           pfxCrit = !!a.cr;
           hitMob(m, a.d, 6);
           if (a.sl) mobStatus(m, "s", a.sl);
+          if (a.dg && Math.random() >= ASS_BOUNCE) {
+            /* 암살자 단검: 맞힌 뒤 30%만 다음 적에게 튕겨 감 (2026.12.17 유저) */
+            a.t = 0;
+            break;
+          }
           if (a.pn && a.hs.length >= a.pn) {
             a.t = 0;
             break;
