@@ -30,8 +30,7 @@ var LV_MT = {
 // prettier-ignore
 var LVM = {
   lslime: { p: "ls", bn: 0.006, mel: "wind", idle: ["i0", "i1", "i2", "i3"], s: [
-    { k: "shot", T: 0.6, A: 0.25, cd: 4.5, rmin: 0, rmax: 320, dm: 0.9, tf: "cast", af: "wind", pk: "lv_ls_proj", ps: 240, hr: 10 },
-    { k: "dive", T: 0.85, A: 0.35, cd: 6, rmin: 0, rmax: 240, dm: 1.2, R: 64, tf: "air", af: "land" } ] },
+    { k: "shot", T: 0.6, A: 0.25, cd: 4.5, rmin: 0, rmax: 320, dm: 0.9, tf: "cast", af: "wind", pk: "lv_ls_proj", ps: 240, hr: 10 } ] }, /* 뛰어올라 덮치기(dive)는 뺌 (2026.12.17 유저 "너무 빡셈") */
   lhound: { p: "lh", bn: 0.007, mel: "wind", idle: ["i0", "i1", "i2", "i3"], s: [
     { k: "dash", T: 0.65, A: 0.4, cd: 5, rmin: 0, rmax: 230, dm: 1.2, L: 250, w: 34, tf: "wind", af: "dash" },
     { k: "shot", T: 0.55, A: 0.3, cd: 5.5, rmin: 0, rmax: 320, dm: 1.0, tf: "cast", af: "cast", pk: "lv_lh_fire", ps: 300, hr: 14 } ] },

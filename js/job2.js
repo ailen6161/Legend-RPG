@@ -10,7 +10,7 @@ var J2_LV = 100,
   SLOW_Q = 2; /* 궁수 Q 화살 둔화(초) */
 var J2_INFO = {
   war: ["광분화", "8초 동안 공격력 ×1.3 · 공격 속도 ×1.5"],
-  mag: ["얼음 창", "바라보는 쪽으로 얼음을 날려 꿰뚫고, 맞은 적을 2.5초 동결"],
+  mag: ["얼음 창", "바라보는 쪽으로 큰 얼음을 멀리 날려 꿰뚫고, 맞은 적을 2.5초 동결"],
   hea: ["빛의 창", "앞쪽 하늘에서 빛의 창이 떨어져 주변 적에게 피해 + 4초 실명"],
   arc: ["거대 화살", "하늘빛 큰 화살이 꿰뚫고 날아가 맞은 적을 4초 둔화(이동 -50%)"],
   ass: ["그림자 이동", "바라보는 쪽으로 순간이동, 4초 안의 다음 기본 공격 피해 ×2"],
@@ -199,7 +199,7 @@ function j2Cast(job, x, y, a, rm) {
       vx: cx * 420,
       vy: cy * 420,
       a: a,
-      t: 0.85,
+      t: 1.2 /* 사거리 357 → 504, 맞는 굵기 30 → 55 (2026.12.17 유저 "마법사 e스킬 범위 늘려") */,
       d: rm ? 0 : Math.round(baseDmg() * 3),
       hs: [],
       rm: rm,
@@ -293,7 +293,7 @@ function j2Tick(dt) {
     p.y += p.vy * dt;
     if (blocked(p.x, p.y, 1)) p.t = 0;
     if (p.rm) return;
-    var hr = p.k === "ice" ? 30 : 26;
+    var hr = p.k === "ice" ? 55 : 26;
     mobs.forEach(function (m) {
       if (m.dead || m.hide || p.hs.indexOf(m) >= 0) return;
       if (Math.hypot(m.x - p.x, mobCY(m) - p.y) < hr + mobBR(m)) {
@@ -334,7 +334,7 @@ function drawJ2() {
     j2Img(im, P.x, P.y - 14, 70, 0, Math.min(1, P.bz) * pl);
   }
   j2p.forEach(function (p) {
-    if (p.k === "ice") j2Img(IMG.j2_fx_ice, p.x, p.y, 96, p.a, 1);
+    if (p.k === "ice") j2Img(IMG.j2_fx_ice, p.x, p.y, 150, p.a, 1);
     else if (p.k === "arw") j2Img(IMG.j2_fx_arrow, p.x, p.y, 104, p.a, 1);
     else if (p.k === "spear" && !p.done) {
       var pr = 1 - Math.max(0, p.t) / p.T,

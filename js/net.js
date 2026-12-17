@@ -254,6 +254,7 @@ function netConnect() {
     "pupdate",
     "pleave",
     "duel",
+    "chat",
   ].forEach(function (ev) {
     netCh.on("broadcast", { event: ev }, function (m) {
       var p = m.payload;
@@ -1091,10 +1092,12 @@ function netDrawOthers() {
         g.clip();
       }
       drawWeapon(0);
+      CHAT_ID = id; /* 말풍선 (chat.js) */
       drawPlayer(pdir());
       drawWeapon(1);
       if (o.sit) g.restore();
     } finally {
+      CHAT_ID = null;
       NET_SWAP.forEach(function (k) {
         P[k] = keep[k];
       });
