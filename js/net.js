@@ -649,6 +649,8 @@ var NETH = {
     });
     if (bad) return;
     netHeard[gk] = { id: f, t: performance.now(), age: age };
+    if (netLastTick && performance.now() - netLastTick > 1000)
+      netDropClaims(); /* 내 게임이 멈춰 있는 중(숨긴 탭) */
     /* 둘 다 호스트라고 하면 오래 맡은 쪽 상태만 받는다 (새로 온 사람의 몬스터로 덮어쓰지 않게) */
     if (NET_BROOM[gk] ? netHostOf(gk) === MY_ID : netClaim[gk] && !netHostWins(gk, f, age)) return;
     if (!NET_BROOM[gk]) {
@@ -825,9 +827,24 @@ function netBossGone(m) {
 }
 
 /* ---------- 매 프레임 (update에서 부름) ---------- */
+/* 몬스터 호스트였던 사람이 다른 창을 보다(탭 숨김 → 게임이 멈춤) 돌아오면, 멈춰 있던 예전 몬스터 상태(제자리·체력 가득)를
+   "더 오래 맡았다"며 모두에게 덮어써서 몬스터가 갑자기 다른 자리로 가고 풀피가 됐다(유저 제보 2026.12.17).
+   → 숨겨지거나 프레임이 1초 넘게 멈추면 맡던 구역을 모두 내려놓는다. 그동안 다른 사람이 맡은 상태를 받아 따라감 */
+var netLastTick = 0;
+function netDropClaims() {
+  netClaim = {};
+  Object.keys(netNearT).forEach(function (gk) {
+    if (netNearT[gk][MY_ID]) netNearT[gk][MY_ID] = performance.now(); /* 막 들어온 사람처럼 */
+  });
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) netDropClaims();
+});
 function netTick(dt) {
   if (!netCh && started && myName) netConnect();
   var now = performance.now();
+  if (netLastTick && now - netLastTick > 1000) netDropClaims();
+  netLastTick = now;
   if (now - netBossT > 2000) {
     netBossT = now;
     netBossTick();

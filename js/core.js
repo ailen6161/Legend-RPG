@@ -1450,7 +1450,7 @@ function setCnt(s) {
   }).length;
 }
 /* 세트 효과 배율 (유저 "세트 효과가 개사기" → 0.5배). 표(set:)의 숫자는 원래 값, 화염 면역(bi)은 그대로 */
-var SET_MUL = 0.5;
+var SET_MUL = 0.8; /* 세트 효과 배율: 0.5("세트 효과가 개사기") → 0.8(2026.12.17 유저 "방어구가 너무 약해짐") */
 function setBon(k) {
   var t = 0;
   Object.keys(SETS).forEach(function (s) {
