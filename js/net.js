@@ -719,7 +719,7 @@ var NETH = {
     var dmg = Math.max(0, Math.min(99999, d.dmg | 0));
     m.hp -= dmg;
     lootOnHit(m, dmg, f, d.pt);
-    m.prov = 8; /* 멀리서 때린 사람도 쫓아감 (core.js mobProvTg) */
+    m.prov = LVM[m.type] ? LV_PROV : 8; /* 용암 몬스터는 15초 · 멀리서 때린 사람도 쫓아감 (core.js mobProvTg) */
     m.provId = f;
     m.flash = 0.12;
     fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#cfe8ff" });

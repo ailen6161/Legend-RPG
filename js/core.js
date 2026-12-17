@@ -2378,7 +2378,7 @@ function hitMob(m, dmg, kb) {
     if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
     m.hp -= dmg;
     lootOnHit(m, dmg);
-    m.prov = 8; /* 맞으면 8초 동안은 어그로 거리 밖에서도 때린 사람을 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
+    m.prov = LVM[m.type] ? LV_PROV : 8; /* 용암 몬스터는 15초(LV_PROV) · 맞으면 8초 동안은 어그로 거리 밖에서도 때린 사람을 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
     m.provId = MY_ID;
   }
   m.flash = 0.12;
