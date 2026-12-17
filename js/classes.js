@@ -44,7 +44,8 @@ function clsOf() {
 /* 힐러 기본 공격: 내 주변 원형 마법 (골렘 땅찍기처럼 범위 안 모든 적에게 약한 피해) */
 function heaPulse() {
   var R = clsOf().R,
-    dm = baseDmg();
+    dm = baseDmg(),
+    cr = critTake();
   P.swing = 0.25;
   netFx(["h", P.x, P.y, 0]);
   rings.push({ x: P.x, y: P.y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
@@ -52,7 +53,10 @@ function heaPulse() {
   mobs.forEach(function (m) {
     if (m.dead || m.hide) return;
     var rr = R + m.r * 0.6;
-    if (inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) hitMob(m, dm, 8);
+    if (inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) {
+      pfxCrit = cr;
+      hitMob(m, dm, 8);
+    }
   });
   mobs = mobs.filter(function (m) {
     return !m.dead;
@@ -86,12 +90,14 @@ function healAura() {
   if (n) fx.push({ x: P.x, y: P.y - 48, t: 1.2, s: "동료 " + n + "명 치유", c: "#bff5c8" });
   /* 범위 안 적: 피해 + 빨간 빛 */
   var dm = Math.round(baseDmg() * HEAL_DM),
+    cr = critTake(),
     hitN = 0;
   mobs.forEach(function (m) {
     if (m.dead || m.hide) return;
     var rr = HEALR + m.r * 0.6;
     if (!inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) return;
     var hp0 = m.hp;
+    pfxCrit = cr;
     hitMob(m, dm, 6);
     if (m.hp === hp0 && !m.dead && !(MT[m.type] && MT[m.type].boss)) return; /* 안전지대 등으로 막힘 */
     hitN++;

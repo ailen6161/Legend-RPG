@@ -201,6 +201,7 @@ function j2Cast(job, x, y, a, rm) {
       a: a,
       t: 1.2 /* 사거리 357 → 504, 맞는 굵기 30 → 55 (2026.12.17 유저 "마법사 e스킬 범위 늘려") */,
       d: rm ? 0 : Math.round(baseDmg() * 3),
+      cr: critTake(),
       hs: [],
       rm: rm,
     });
@@ -214,6 +215,7 @@ function j2Cast(job, x, y, a, rm) {
       a: a,
       t: 0.8,
       d: rm ? 0 : Math.round(baseDmg() * 3.5),
+      cr: critTake(),
       hs: [],
       rm: rm,
     });
@@ -242,7 +244,16 @@ function j2Cast(job, x, y, a, rm) {
     }
     j2Tgt.x = tx;
     j2Tgt.y = ty;
-    j2p.push({ k: "spear", x: tx, y: ty, t: 0.35, T: 0.35, d: rm ? 0 : Math.round(baseDmg() * 3.5), rm: rm });
+    j2p.push({
+      k: "spear",
+      x: tx,
+      y: ty,
+      t: 0.35,
+      T: 0.35,
+      d: rm ? 0 : Math.round(baseDmg() * 3.5),
+      cr: critTake(),
+      rm: rm,
+    });
   } else if (job === "ass") {
     if (!rm) {
       var ox = P.x,
@@ -282,6 +293,7 @@ function j2Tick(dt) {
           mobs.forEach(function (m) {
             if (m.dead || m.hide) return;
             if (inEll(m.x, m.y, p.x, p.y, 95 + mobBR(m), (95 + mobBR(m)) * 0.6)) {
+              pfxCrit = !!p.cr;
               hitMob(m, p.d, 10);
               mobStatus(m, "b", 4);
             }
@@ -298,6 +310,7 @@ function j2Tick(dt) {
       if (m.dead || m.hide || p.hs.indexOf(m) >= 0) return;
       if (Math.hypot(m.x - p.x, mobCY(m) - p.y) < hr + mobBR(m)) {
         p.hs.push(m);
+        pfxCrit = !!p.cr;
         hitMob(m, p.d, 12);
         if (p.k === "ice") mobStatus(m, "f", 2.5);
         else mobStatus(m, "s", 4);

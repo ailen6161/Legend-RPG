@@ -2422,6 +2422,7 @@ function ybrnTick(dt) {
     if (b.k <= 0) {
       b.k += 1;
       hitMob.dot = 1;
+      pfxCrit = false;
       try {
         hitMob(m, b.d, 0);
       } finally {
@@ -2491,6 +2492,7 @@ var CRIT_CH = 0.05,
   ARC_STILL_CR = 0.5; /* 궁수가 가만히 서서 쏘면 치명타 50% (2026.12.17 유저) */
 function baseDmg() {
   var d = (rnd(7, 10) + atkB() + lvAtk()) * atkMul() * clsOf().dm;
+  pfxCrit = false;
   if (P.crit > 0) {
     d *= CRIT_MUL;
     P.crit--;
@@ -2500,6 +2502,13 @@ function baseDmg() {
     pfxCrit = true;
   }
   return Math.round(DEV.ohk ? 999999 : d);
+}
+/* 방금 baseDmg가 치명타였는지 꺼내고 지움 — 화살·구슬·범위 공격은 이 값을 들고 있다가 맞힐 때 pfxCrit에 넣는다
+   (예전엔 전역 하나라 날아가는 동안 다른 타격이 가져가서 치명타 표시가 엇갈림, 2026.12.17 유저 제보) */
+function critTake() {
+  var c = pfxCrit;
+  pfxCrit = false;
+  return c;
 }
 function arrowShot() {
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
@@ -2529,6 +2538,7 @@ function arrowShot() {
     vy: Math.sin(a) * 460,
     t: 0.75,
     d: baseDmg(),
+    cr: critTake(),
     hs: [],
     pn: ARC_PN /* 꿰뚫어 3마리까지 (2026.12.17 궁수 버프) */,
   });
@@ -2637,6 +2647,7 @@ function magBolt() {
     vy: Math.sin(a) * 300,
     t: 0.9,
     d: baseDmg(),
+    cr: critTake(),
     orb: 1,
   });
 }
@@ -2669,6 +2680,7 @@ function magCast() {
     T: 0.2 /* 0.2초 동안 마법진이 커지다 폭발 (유저 요청. 처음 0.8초 → 즉발 → 0.2초) */,
     R: 95,
     d: Math.round(baseDmg() * 4.8) /* 2.4 → 4.8 (유저 요청: 마법사 스킬 딜 2배) */,
+    cr: critTake(),
     done: false,
   });
   return true;
@@ -2714,6 +2726,7 @@ function skill() {
         vy: Math.sin(a) * 320,
         t: 0.7,
         d: Math.round(baseDmg() * ARC_QM) /* 1.1 → 1.4 (2026.12.17 궁수 버프) */,
+        cr: critTake(),
         sl: SLOW_Q /* 둔화 (유저 요청) */,
         hs: [],
         pn: ARC_PN,
@@ -2731,6 +2744,7 @@ function skill() {
   } else {
     /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
     var dd = Math.round(baseDmg() * 1.5),
+      dcr = critTake(),
       a1 = Math.atan2(fyv, fxv);
     netFx(["D", P.x, P.y, a1]);
     for (var di = 0; di < ASS_KN; di++) {
@@ -2742,6 +2756,7 @@ function skill() {
         vy: Math.sin(da) * 400,
         t: 1.1 /* 뒤로 날아간 단검도 돌아와 앞의 적에게 닿게 (유저 "유도 더 되게") */,
         d: dd,
+        cr: dcr,
         dg: 1,
         hs: [],
         hm: 1 /* 적당히 따라감 (유저 "해골 왕 보스처럼 적당히 유도") */,
@@ -2834,6 +2849,7 @@ function tickPlayer(dt) {
           /* 꿰뚫는 단검·화살: 같은 적은 한 번만, 화살은 pn마리까지 (2026.12.17 궁수 버프) */
           if (a.hs.indexOf(m) >= 0) continue;
           a.hs.push(m);
+          pfxCrit = !!a.cr;
           hitMob(m, a.d, 6);
           if (a.sl) mobStatus(m, "s", a.sl);
           if (a.pn && a.hs.length >= a.pn) {
@@ -2842,6 +2858,7 @@ function tickPlayer(dt) {
           }
           continue;
         }
+        pfxCrit = !!a.cr;
         hitMob(m, a.d + (a.orb ? magPct(m) : 0), 6);
         if (a.sl) mobStatus(m, "s", a.sl);
         if (a.orb) {
@@ -2851,8 +2868,15 @@ function tickPlayer(dt) {
           rings.push({ x: ox, y: oy + 6, r: MAG_SPL[0], t: 0.25, T: 0.25, c: "255,150,60" });
           for (var j = 0; j < mobs.length; j++) {
             var q = mobs[j];
-            if (q !== m && !q.dead && !q.hide && Math.hypot(q.x - ox, mobCY(q) - oy) < MAG_SPL[0] + mobBR(q))
+            if (
+              q !== m &&
+              !q.dead &&
+              !q.hide &&
+              Math.hypot(q.x - ox, mobCY(q) - oy) < MAG_SPL[0] + mobBR(q)
+            ) {
+              pfxCrit = !!a.cr;
               hitMob(q, Math.round(a.d * MAG_SPL[1]), 4);
+            }
           }
         }
         a.t = 0;
@@ -2878,8 +2902,10 @@ function tickPlayer(dt) {
       if (c.rm) return; /* 다른 사람 스킬: 그림만 */
       mobs.forEach(function (m) {
         if (m.dead) return;
-        if (Math.hypot(m.x - c.x, m.y - c.y) < c.R + m.r * 0.5)
+        if (Math.hypot(m.x - c.x, m.y - c.y) < c.R + m.r * 0.5) {
+          pfxCrit = !!c.cr;
           hitMob(m, m === c.tg ? c.d : Math.round(c.d * 0.7), 18);
+        }
       });
     }
   });
