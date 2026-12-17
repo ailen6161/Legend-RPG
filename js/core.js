@@ -2692,7 +2692,11 @@ function skill() {
       var sx = m.x - P.x,
         sy = mobCY(m) - (P.y - 8);
       if (BHB[m.type] ? bHit(m, P.x, P.y - 8, 62) : Math.hypot(sx, sy) < 92 + mobBR(m) - 16)
-        hitMob(m, Math.round(baseDmg() * 2), 18);
+        hitMob(
+          m,
+          Math.round(baseDmg() * 2 * (1.128 / CLS.war.dm)),
+          18,
+        ); /* 스킬은 그대로 (기본 공격만 강화, 2026.12.17) */
     });
   } else if (j === "arc") {
     var a0 = Math.atan2(fyv, fxv);
@@ -2730,7 +2734,7 @@ function skill() {
         y: P.y - 6,
         vx: Math.cos(da) * 400,
         vy: Math.sin(da) * 400,
-        t: 0.75,
+        t: 1.1 /* 뒤로 날아간 단검도 돌아와 앞의 적에게 닿게 (유저 "유도 더 되게") */,
         d: dd,
         dg: 1,
         hs: [],
@@ -2744,10 +2748,10 @@ function skill() {
     return !m.dead;
   });
 }
-/* 암살자 스킬 단검 유도: 앞쪽 가까운 적(아직 안 맞은)으로 초당 4라디안까지 돌아감 */
+/* 암살자 스킬 단검 유도: 340 안 가장 가까운 적(아직 안 맞은, 방향 상관없음)으로 초당 11라디안까지 돌아감 */
 function dagHome(a, dt) {
   var best = null,
-    bd = 200,
+    bd = 340,
     c = Math.atan2(a.vy, a.vx);
   for (var i = 0; i < mobs.length; i++) {
     var m = mobs[i];
@@ -2755,7 +2759,7 @@ function dagHome(a, dt) {
     var dx = m.x - a.x,
       dy = mobCY(m) - a.y,
       d = Math.hypot(dx, dy);
-    if (d < bd && Math.cos(Math.atan2(dy, dx) - c) > 0.2) {
+    if (d < bd) {
       bd = d;
       best = m;
     }
@@ -2764,7 +2768,7 @@ function dagHome(a, dt) {
   var t = Math.atan2(mobCY(best) - a.y, best.x - a.x),
     dd = Math.atan2(Math.sin(t - c), Math.cos(t - c)),
     sp = Math.hypot(a.vx, a.vy);
-  c += Math.max(-4 * dt, Math.min(4 * dt, dd));
+  c += Math.max(-11 * dt, Math.min(11 * dt, dd)); /* 초당 11라디안: 뒤로 간 단검도 0.3초면 돌아옴 */
   a.vx = Math.cos(c) * sp;
   a.vy = Math.sin(c) * sp;
 }
