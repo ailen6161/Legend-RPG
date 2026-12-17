@@ -6147,6 +6147,11 @@ async function begin() {
     siteBlock();
     return;
   }
+  /* 한 파일 HTML을 고쳤으면 시작 못 함 (build-single.py __TAMP: 파일 글 해시로 서버 열쇠를 풂) */
+  if (typeof __TAMP === "function" && __TAMP()) {
+    alert("게임 파일이 바뀌어서 실행할 수 없어요.\n원래 받은 파일을 다시 받아서 열어 주세요.");
+    return;
+  }
   if (busy) return;
   busy = true;
   try {

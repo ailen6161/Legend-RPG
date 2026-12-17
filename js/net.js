@@ -222,7 +222,8 @@ NET.send = function (ev, d) {
 var sbOne = null;
 function sbClient() {
   if (!sbOne && typeof supabase !== "undefined")
-    sbOne = supabase.createClient(SB_URL, SB_KEY, {
+    /* 한 파일 HTML은 열쇠가 잠겨 있고 파일 글이 그대로일 때만 풀림 (build-single.py __SBK) */
+    sbOne = supabase.createClient(SB_URL, typeof __SBK === "function" ? __SBK() || "x" : SB_KEY, {
       realtime: { params: { eventsPerSecond: 40 } },
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
     });

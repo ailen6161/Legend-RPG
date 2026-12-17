@@ -387,7 +387,8 @@ setInterval(function () {
   if (ACCT.pend || ACCT.net) acctPush(true);
 }, 5000);
 
-(function () {
+/* 한 파일 HTML의 바꾼 파일 검사(__SBK)는 모든 스크립트가 들어온 뒤라야 맞아서, 페이지를 다 읽은 다음에 시작 */
+function acctInit() {
   if (!siteOK() || (!ACCT_ON && !window.__acctTest)) return;
   var c = sbClient();
   if (!c) return;
@@ -411,4 +412,6 @@ setInterval(function () {
     if (e.target.id === "acid") e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
   });
   acctRender();
-})();
+}
+if (document.readyState === "loading") addEventListener("DOMContentLoaded", acctInit);
+else acctInit();
