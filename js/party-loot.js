@@ -191,8 +191,8 @@ function lootHealers(m) {
 }
 /* 힐러 패시브: 경험치 2배 (유저 요청). gainXp와 경험치 표시에서 씀 */
 function xpMul() {
-  /* 힐러 1.5배(2026.12.17 유저 "2배 → 1.5배") × 경험치 버프(account.js, Supabase 표 boosts) */
-  return (P.job === "hea" ? 1.5 : 1) * (typeof acctBoostXp === "function" ? acctBoostXp() : 1);
+  /* 힐러 1.2배(2026.12.17 유저 "2배 → 1.5배 → 1.2배") × 경험치 버프(account.js, Supabase 표 boosts) */
+  return (P.job === "hea" ? 1.2 : 1) * (typeof acctBoostXp === "function" ? acctBoostXp() : 1);
 }
 /* 아이템을 바닥에 떨어뜨림 */
 function dropLoot(m, id, i) {
