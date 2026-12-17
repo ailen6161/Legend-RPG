@@ -8,7 +8,7 @@ function xpKills(lv) {
 }
 Object.keys(MT).forEach(function (k) {
   var t = MT[k];
-  if (!t.boss && !t.nor && t.lv) t.xp = Math.max(1, Math.round(xpNeed(t.lv) / (xpKills(t.lv) * XP_GAIN)));
+  if (!t.boss && !t.nor && t.lv) t.xp = Math.max(1, Math.ceil(xpNeed(t.lv) / (xpKills(t.lv) * XP_GAIN))); /* 올림: 반올림하면 한 마리 더 필요할 때가 있음 */
 });
 for (var i = 0; i < 17; i++) spawn("slime");
 for (i = 0; i < 17; i++) spawn("bslime");
