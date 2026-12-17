@@ -5187,6 +5187,13 @@ document.getElementById("tbody").addEventListener("click", function (e) {
 document.getElementById("ptbtn").addEventListener("click", function () {
   if (nearPortal) usePortal(nearPortal);
 });
+/* 사냥터 퀘스트 경험치: 적정 레벨(그 사냥터 몬스터 레벨 ~ +19)에서 한 번 깨면 딱 1레벨 (유저 2026.12.17 "적정레벨 기준 퀘스트 깨면 1렙").
+   내 레벨이 사냥터보다 높으면 사냥터 끝 레벨(+19) 기준으로 고정. XP_GAIN 곱하기 전 값(힐러·버프는 gainXp에서 따로) */
+function qXp(k) {
+  var mt = MT[QD[k].mon[0]];
+  if (!mt || !mt.lv) return QD[k].list[qIdx(k)].x;
+  return Math.ceil(xpNeed(Math.max(1, Math.min(P.lv, mt.lv + 19))) / XP_GAIN);
+}
 var quest = document.getElementById("quest");
 function renderQuest() {
   var d = QD[qctx],
@@ -5214,7 +5221,7 @@ function renderQuest() {
     '%"></i></div><p class="qrw">보상: <span>' +
     q.g +
     "G · EXP " +
-    q.x +
+    qXp(qctx) * XP_GAIN +
     '</span><img src="' +
     XS.q_coin +
     '" alt=""><img src="' +
@@ -5238,7 +5245,7 @@ document.getElementById("qbody").addEventListener("click", function (e) {
     q = d.list[P[ix[0]]];
   if (P[ix[1]] < q.n) return;
   P.gold += q.g;
-  gainXp(q.x);
+  gainXp(qXp(qctx));
   fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "퀘스트 완료! +" + q.g + "G", c: "#ffd84d" });
   if (P[ix[0]] < d.list.length - 1) P[ix[0]]++;
   P[ix[1]] = 0;

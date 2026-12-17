@@ -70,7 +70,7 @@ function qlRender() {
       '</span></div><p class="qlr">보상 ' +
       q.g +
       "G · EXP " +
-      q.x +
+      qXp(k) * XP_GAIN +
       "</p>" +
       (ok ? '<p class="qlgo">완료! 야영지의 ' + qNpcName(k) + "에게 가세요</p>" : "") +
       "</div>";
