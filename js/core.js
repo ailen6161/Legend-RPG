@@ -3349,6 +3349,9 @@ function update(dt) {
     var tg = netTarget(m, pin, d),
       pv = m.prov > 0 ? mobProvTg(m) : null; /* 맞았으면: 멀리서 때린 사람(원거리 직업 포함)을 쫓아감 */
     if (pv) tg = pv;
+    else if (LVM[m.type])
+      tg =
+        null; /* 용암 몬스터는 먼저 때린 사람만 쫓아옴 (2026.12.17 유저 "공격하는 거 아니면 어그로 안 끌리게") */
     if (frz) return;
     if (mobBlind(m)) {
       tg = null;
