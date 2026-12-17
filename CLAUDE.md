@@ -557,7 +557,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 상태 이상 `mobStatus(m,k,초)` → `m.st`{f 동결, b 실명, s 둔화}. **보스·결투 과녁은 면역**("면역"). core 몬스터 루프: `mobStTick`(동결 = AI 멈춤) · 실명 = 어그로(prov) 풀리고 제자리에서 좌우만 두리번(유저 요청) · `mobSlowMul`(이동 ×0.5).
   호스트 아닌 사람이 걸면 hit 묶음(`netQ.h[nid].st`)에 실려 호스트가 `mobStApply`. 그림 `drawMobSt`(st_frz 덮기, 실명·둔화 아이콘). 다른 사람에게는 netFx 종류 `J`로 그림만.
 - 그림 `img/j2_*` = 유저 시트 `assets-src/job2-{icons,fx,spear}-src.webp` → `tools/cut-job2-fx.py`. 둔화 아이콘은 유저 지정대로 유령 그림.
-- 같이 바뀐 것: 크리티컬 기본 5%(`CRIT_CH`) ×5(`CRIT_MUL`, 빨간 큰 숫자 `dmgFx`) · 경험치 ×3(`XP_GAIN`, 1.5 → 2026.12.17 유저 "2배 늘려줘"로 3) · 사냥터 울타리·말뚝·통나무 등은 통과(`WALK_THRU`, treeGrid) ·
+- 같이 바뀐 것: 크리티컬 기본 5%(`CRIT_CH`) ×5(`CRIT_MUL`, 빨간 큰 숫자 `dmgFx`) · 경험치 ×5(`XP_GAIN`, 1.5 → 3("2배 늘려줘") → 2026.12.17 유저 "기존의 5배"로 5) · 사냥터 울타리·말뚝·통나무 등은 통과(`WALK_THRU`, treeGrid) ·
   암살자 Q 단검 유도(`dagHome`) · 궁수 Q 둔화 2초(`SLOW_Q`) · 마법사 기본 공격 +최대 체력 0.5% 고정 피해(`magPct`, 보스 제외) · 검사 cd 0.73 ·
   다른 지역 몹 스냅샷 무시(`netInSZ`, 예전 버전 호스트) · 오프라인 저장(account.js `ACCT.net`·`legendrpg_unsync_v1` → 다시 연결되면 `acctResync`, 서버가 더 높으면 안 올림).
 - 공지사항은 짧게 요약함(유저 "글이 너무 많아 읽기 어렵다"): 업데이트 글은 최신 1개 + "최근 바뀐 것" 1개만 둔다.

@@ -3156,7 +3156,7 @@ var XP_K = 10;
 function xpNeed(lv) {
   return Math.round(45 * lv * (1 + lv / XP_K));
 }
-var XP_GAIN = 3; /* 모든 경험치 1.5배 (유저 "레벨이 너무 안 올라", 2026.12.16) → 3배 (2026.12.17 "아직도 너무 쩍게 들어옴, 2배") */
+var XP_GAIN = 5; /* 모든 경험치 1.5배 (유저 "레벨이 너무 안 올라", 2026.12.16) → 3배 ("2배 늘려줘") → 5배 (2026.12.17 "기존의 5배") */
 function gainXp(n) {
   n = Math.round(n * xpMul() * XP_GAIN); /* 힐러 패시브: 경험치 2배 (party-loot.js) */
   P.xp += n;
