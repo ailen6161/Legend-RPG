@@ -4301,6 +4301,10 @@ canvas {
 #chatwrap.on #chatbox {
   display: flex;
 }
+#chatwrap.idle:not(.on) #chatbox {
+  display: flex;
+  opacity: 0.6; /* 보낸 뒤 15초 흐리게 (chatIdle) */
+}
 @media (pointer: coarse) {
   #chatbox {
     display: flex;

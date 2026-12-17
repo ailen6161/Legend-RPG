@@ -589,4 +589,4 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - **채팅**(js/chat.js, duel.js 다음, 유저 "롤에서 채팅 치는 것처럼"): 오른쪽 위 `#chatwrap`(right 74px, 아이콘 없음) = 채팅 줄 `#chatlog` + 입력 칸 `#chatbox`.
   평소엔 입력 칸 숨김 → Enter 누르면 열리고 바로 입력(`chatOpen`) → Enter 보내기(비었으면 닫기) · Esc · 다른 곳 누르면 닫힘. 한글 조합 중 Enter는 확정 뒤 바로 보냄(`chatAfterIme`). 터치 화면(`pointer: coarse`)은 입력 칸 늘 보임.
   50자(`CHAT_MAX`), net 이벤트 `chat`(브로드캐스트만, 저장 안 함). 보내기 1분 10번(`CHAT_PER_MIN`, `CHAT_SENT`), 받는 쪽도 사람마다 1분 10번 넘으면 버림(`CHAT_RECV`).
-  메시지는 10초(`CHAT_SHOW`) 뒤 사라짐(최대 8줄, 글자는 textContent). 머리 위 말풍선·💬 버튼은 유저 요청으로 뺌. 욕설 거르기는 없음.
+  메시지는 10초(`CHAT_SHOW`) 뒤 사라짐(최대 8줄, 글자는 textContent). 머리 위 말풍선·💬 버튼은 유저 요청으로 뺌. 한 번 보내면 15초(`CHAT_IDLE`) 동안 입력 칸을 흐리게(.idle, 불투명도 0.6) 남겨 둠(유저 "위에 아무것도 없으면 애들이 모름"), 누르거나 Enter면 다시 입력. 안 쓸 때는 받은 채팅 줄만 보임. 욕설 거르기는 없음.

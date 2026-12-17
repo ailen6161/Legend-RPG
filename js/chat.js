@@ -79,6 +79,18 @@ function chatSend() {
   NET.send("chat", { m: msg });
   chatAdd(MY_ID, myName, msg, 1);
   chatOpen(false);
+  chatIdle(true);
+}
+/* 한 번 보내면 15초 동안 입력 칸을 흐리게 남겨 둠 (유저 "애들이 어디서 치는지 모름") → 누르거나 Enter면 바로 다시 입력 */
+var CHAT_IDLE = 15000,
+  chatIdleT = 0;
+function chatIdle(on) {
+  clearTimeout(chatIdleT);
+  $("chatwrap").classList.toggle("idle", on);
+  if (on)
+    chatIdleT = setTimeout(function () {
+      $("chatwrap").classList.remove("idle");
+    }, CHAT_IDLE);
 }
 NETH.chat = function (f, n, d) {
   var msg = chatClean(d.m),
@@ -105,7 +117,10 @@ $("chatin").addEventListener("keydown", function (e) {
   if (e.key === "Enter") {
     e.preventDefault();
     chatSend();
-  } else if (e.key === "Escape") chatOpen(false);
+  } else if (e.key === "Escape") {
+    chatOpen(false);
+    chatIdle(false);
+  }
 });
 var chatAfterIme = false;
 $("chatin").addEventListener("compositionend", function () {
