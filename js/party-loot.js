@@ -107,6 +107,11 @@ function lootShare(m, pid) {
   var b = m.dmgBy || {},
     sum = 0;
   for (var k in b) sum += b[k];
+  if (m.late && m.max)
+    sum = Math.max(
+      sum,
+      m.max,
+    ); /* 다른 화면에서 쓰러진 보스: 다른 사람 피해를 다 못 받았을 수 있어 최대 체력 기준 */
   if (!sum) return 1;
   return (b[pid] || 0) / sum;
 }

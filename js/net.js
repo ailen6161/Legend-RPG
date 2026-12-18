@@ -101,7 +101,7 @@ function netBossMerge(bd, be) {
         BEP[k] = e;
         delete netBdT[k];
         mobs.forEach(function (m) {
-          if (m.type === k && !m.dead) m.dmgBy = {};
+          if (m.type === k && !m.dead) bossEpochReset(m);
         });
       }
     });
@@ -129,7 +129,8 @@ function netBossTick() {
       if (live.dev) return;
       var b = live.dmgBy || {};
       for (var id in b) if (id !== MY_ID && b[id] > 0) return;
-      netBossGone(live);
+      if (live.lateMine && !(b[MY_ID] > 0)) b[MY_ID] = live.lateMine; /* 판이 바뀌며 지워진 내 피해 */
+      if (!bossLateWin(live)) netBossGone(live);
     }
   });
   mobs = mobs.filter(function (m) {
@@ -156,7 +157,7 @@ function bossLocalHit(m, dmg) {
 function netBossFinal(m) {
   if (!NET.online || !m.dmgBy || !(m.dmgBy[MY_ID] > 0)) return;
   var bd = {};
-  bd[m.type] = [BEP[m.type] || 0, Math.round(m.dmgBy[MY_ID])];
+  bd[m.type] = [BEP[m.type] || 0, Math.round(m.dmgBy[MY_ID]), m.max];
   NET.send("t", { bd: bd });
 }
 function bossEpochUp(type) {
@@ -178,7 +179,26 @@ function bossIdleHeal(m, dt) {
   }
 }
 /* 다른 사람의 보스 피해 합계를 받음 */
-function netBossDmg(f, type, ep, tot) {
+/* 다른 화면에서 이미 쓰러진 보스(내 화면엔 아직 체력이 남음)를 내가 때리고 있었으면, 조용히 없애지 말고 처치로 처리 → 보상·아이템.
+   예전엔 판 번호가 올라가면 피해 기록을 지운 뒤 사라지게 해서 "보스가 갑자기 사라지고 나만 보상이 없음"(유저 제보 2026.12.18).
+   판 번호·처치 시각은 이미 받은 것이라 다시 올리거나 보내지 않는다(m.late). */
+function bossLateWin(m) {
+  if (!m || m.dead || m.dev || !m.dmgBy || !(m.dmgBy[MY_ID] > 0)) return false;
+  m.late = 1;
+  if (!netBossDead(m.type)) netBossDied(m.type, Date.now());
+  fx.push({ x: m.x, y: m.y - 90, t: 2.4, s: "다른 사람이 마무리했어요", c: "#ffe08a" });
+  mobDie(m);
+  return true;
+}
+/* 판 번호가 올라감: 이번 시간에 처치 기록이 있으면(다른 화면에서 쓰러짐) 처치로 처리(true), 아니면 피해 기록을 지우되 내 피해는 남겨 둠 */
+function bossEpochReset(m) {
+  if (netBossDead(m.type) && bossLateWin(m)) return true;
+  if (m.dmgBy && m.dmgBy[MY_ID] > 0) m.lateMine = m.dmgBy[MY_ID];
+  m.dmgBy = {};
+  bossRecalc(m);
+  return false;
+}
+function netBossDmg(f, type, ep, tot, mx) {
   if (!MT[type] || !MT[type].boss) return;
   var cur = BEP[type] || 0;
   if (ep < cur) return; /* 이미 끝난 판의 기록 */
@@ -188,8 +208,8 @@ function netBossDmg(f, type, ep, tot) {
     /* 다른 사람들은 다음 판을 싸우는 중: 맞춰서 새로 시작 */
     BEP[type] = ep;
     delete netBdT[type];
-    if (m) m.dmgBy = {};
-    else {
+    if (m && bossEpochReset(m)) m = null;
+    if (!m) {
       netSpawn0(type);
       m = mobs[mobs.length - 1];
       if (!m || m.type !== type) return;
@@ -198,6 +218,12 @@ function netBossDmg(f, type, ep, tot) {
   }
   if (!m) return;
   if (!m.dmgBy) m.dmgBy = {};
+  mx = +mx || 0;
+  if (mx > 1000 && mx < m.max) {
+    /* 버전이 달라 최대 체력이 다르면 작은 쪽에 맞춤 → 모두 같은 때 쓰러짐 */
+    m.max = mx;
+    bossRecalc(m);
+  }
   tot = Math.max(0, Math.min(1e7, +tot || 0));
   if (tot > (m.dmgBy[f] || 0)) {
     m.dmgBy[f] = tot;
@@ -635,7 +661,7 @@ var NETH = {
     if (d.bs || d.bh) bossRecv(f, d);
     if (d.bd)
       Object.keys(d.bd).forEach(function (type) {
-        netBossDmg(f, type, d.bd[type][0] | 0, d.bd[type][1]);
+        netBossDmg(f, type, d.bd[type][0] | 0, d.bd[type][1], d.bd[type][2]);
       });
   },
   /* 호스트가 보낸 몬스터 상태 */
@@ -719,7 +745,9 @@ var NETH = {
     var dmg = Math.max(0, Math.min(99999, d.dmg | 0));
     m.hp -= dmg;
     lootOnHit(m, dmg, f, d.pt);
-    m.prov = LVM[m.type] ? LV_PROV : 8; /* 용암 몬스터는 15초 · 멀리서 때린 사람도 쫓아감 (core.js mobProvTg) */
+    m.prov = LVM[m.type]
+      ? LV_PROV
+      : 8; /* 용암 몬스터는 15초 · 멀리서 때린 사람도 쫓아감 (core.js mobProvTg) */
     m.provId = f;
     m.flash = 0.12;
     fx.push({ x: m.x, y: m.y - 14, t: 0.7, s: "-" + dmg, c: "#cfe8ff" });
@@ -943,7 +971,7 @@ function netTick(dt) {
       lb = netBdT[m.type];
     if (lb && lb.v === tot && now - lb.t < 2000) return;
     netBdT[m.type] = { v: tot, t: now };
-    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot];
+    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot, m.max];
   });
   bossPack(b);
   if (Object.keys(netQ.h).length) b.h = netQ.h;

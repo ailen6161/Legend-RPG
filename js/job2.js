@@ -13,7 +13,10 @@ var J2_INFO = {
   mag: ["얼음 창", "바라보는 쪽으로 큰 얼음을 멀리 날려 꿰뚫고, 맞은 적을 2.5초 동결"],
   hea: ["빛의 창", "앞쪽 하늘에서 빛의 창이 떨어져 주변 적에게 피해 + 4초 실명"],
   arc: ["거대 화살", "하늘빛 큰 화살이 꿰뚫고 날아가 맞은 적을 4초 둔화(이동 -50%)"],
-  ass: ["그림자 이동", "바라보는 쪽으로 순간이동, 4초 안의 다음 기본 공격 피해 ×2"],
+  ass: [
+    "그림자 이동",
+    "바라보는 쪽으로 순간이동하며 지나간 길의 적을 베고(×2.5), 4초 안의 다음 기본 공격 피해 ×2",
+  ],
 };
 var J2_ST_N = { f: "동결", b: "실명", s: "둔화" };
 [
@@ -273,6 +276,7 @@ function j2Cast(job, x, y, a, rm) {
       P.x = nx;
       P.y = ny;
       P.as2 = 4;
+      j2DashHit(ox, oy, nx, ny);
       j2fx.push({ k: "dash", x: (ox + nx) / 2, y: (oy + ny) / 2 - 10, a: a, t: 0.4, T: 0.4 });
       fx.push({ x: nx, y: ny - 36, t: 1, s: "다음 공격 ×2", c: "#c89bff" });
     } else j2fx.push({ k: "dash", x: x + cx * 80, y: y + cy * 80 - 10, a: a, t: 0.4, T: 0.4 });
@@ -449,3 +453,27 @@ function j2Learn() {
     if (t) j2Learn();
   });
 })();
+
+/* 암살자 E: 그림자 이동 전·후 사이 길 위의 적에게 피해 (2026.12.18 유저 "e 쓰기 전·후 사이 거리에 딜") */
+function j2DashHit(ox, oy, nx, ny) {
+  var len = Math.hypot(nx - ox, ny - oy),
+    d = Math.round(baseDmg() * ASS_E_DM),
+    cr = critTake(),
+    st = Math.max(1, Math.ceil(len / 12));
+  mobs.forEach(function (m) {
+    if (m.dead || m.hide) return;
+    for (var i = 0; i <= st; i++) {
+      var px = ox + ((nx - ox) * i) / st,
+        py = oy - 8 + ((ny - oy) * i) / st;
+      if (BHB[m.type] ? bHit(m, px, py, 24) : Math.hypot(m.x - px, mobCY(m) - py) < 30 + mobBR(m)) {
+        pfxCrit = cr;
+        hitMob(m, d, 10);
+        pfx("dslash", m.x, m.y - 8, { a: Math.atan2(ny - oy, nx - ox), sc: 0.7, sp: 1.6 });
+        break;
+      }
+    }
+  });
+  mobs = mobs.filter(function (m) {
+    return !m.dead;
+  });
+}
