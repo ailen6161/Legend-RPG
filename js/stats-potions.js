@@ -1,9 +1,9 @@
 "use strict";
-/* 물약: 종류별(체력/공격력/공속)로 소·중·대 중 하나만 장착 → 1·2·3번 칸 */
-var potCD = { hp: 0, at: 0, sp: 0 },
-  PCD = { hp: 10000, at: 800, sp: 800 },
-  PK = ["hp", "at", "sp"],
-  PKN = { hp: "체력 물약", at: "공격력 물약", sp: "공격 속도 물약" };
+/* 물약: 종류별(체력/공격력/공속/마나/이동 속도)로 소·중·대 중 하나만 장착 → 1~5번 칸 */
+var potCD = { hp: 0, at: 0, sp: 0, mp: 0, mv: 0 },
+  PCD = { hp: 10000, at: 800, sp: 800, mp: 10000, mv: 800 },
+  PK = ["hp", "at", "sp", "mp", "mv"],
+  PKN = { hp: "체력 물약", at: "공격력 물약", sp: "공격 속도 물약", mp: "마나 물약", mv: "이동 속도 물약" };
 function pmsg(t) {
   fx.push({ x: P.x, y: P.y - 30, t: 0.9, s: t, c: "#ccc" });
 }
@@ -23,6 +23,14 @@ function usePotion(id) {
     var h = Math.round(P.max * it.val * healMul());
     P.hp = Math.min(P.max, P.hp + h);
     fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
+  } else if (it.k === "mp") {
+    if (!P.job || P.mp >= P.mm) {
+      pmsg(P.job ? "마나가 가득해요" : "전직하면 마나를 써요");
+      return false;
+    }
+    var mg = Math.round(P.mm * it.val);
+    P.mp = Math.min(P.mm, P.mp + mg);
+    fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + mg, c: "#6aa8ff" });
   } else {
     if (P.buf[it.k]) {
       pmsg("이미 효과가 있어요");
@@ -33,7 +41,11 @@ function usePotion(id) {
       x: P.x,
       y: P.y - 30,
       t: 1.2,
-      s: (it.k === "at" ? "공격력" : "공격 속도") + " +" + Math.round(it.val * 100) + "%",
+      s:
+        (it.k === "at" ? "공격력" : it.k === "mv" ? "이동 속도" : "공격 속도") +
+        " +" +
+        Math.round(it.val * 100) +
+        "%",
       c: "#ffb347",
     });
   }
@@ -141,7 +153,12 @@ function recalc() {
 }
 var ASS_SPD = 1.15; /* 암살자 패시브: 이동 속도 +15% */
 function spdMul() {
-  return (1 + 0.003 * P.st.spd) * (P.job === "ass" ? ASS_SPD : 1) * (1 + setBon("sp"));
+  return (
+    (1 + 0.003 * P.st.spd) *
+    (P.job === "ass" ? ASS_SPD : 1) *
+    (1 + setBon("sp")) *
+    (P.buf && P.buf.mv ? P.buf.mv.m : 1) /* 이동 속도 물약 */
+  );
 }
 function regenRate() {
   return 0.02 + 0.0003 * P.st.reg;
@@ -166,7 +183,7 @@ function loadStats(sv) {
     });
   P.st = o;
   if (statUsed() > P.lv - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
-  var pe = { hp: null, at: null, sp: null };
+  var pe = { hp: null, at: null, sp: null, mp: null, mv: null };
   if (sv.peq)
     PK.forEach(function (k) {
       var id = sv.peq[k];

@@ -1178,7 +1178,7 @@ canvas {
   right: 176px;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   display: grid;
-  grid-template-columns: repeat(3, 40px);
+  grid-template-columns: repeat(5, 40px);
   gap: 3px;
   z-index: 6;
 }
@@ -1204,6 +1204,12 @@ canvas {
 }
 #pq .k-sp {
   border-color: #4a9be0;
+}
+#pq .k-mp {
+  border-color: #3b5fd6;
+}
+#pq .k-mv {
+  border-color: #3fae4a;
 }
 #pq img {
   width: 26px;
@@ -1248,7 +1254,7 @@ canvas {
 }
 @media (max-width: 420px) {
   #pq {
-    grid-template-columns: repeat(3, 36px);
+    grid-template-columns: repeat(5, 36px);
     right: 170px;
   }
   #pq button {

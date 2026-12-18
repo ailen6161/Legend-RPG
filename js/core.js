@@ -398,7 +398,7 @@ var P = {
   gold: 0,
   mm: 60,
   st: { hp: 0, mp: 0, spd: 0, reg: 0 },
-  peq: { hp: null, at: null, sp: null },
+  peq: { hp: null, at: null, sp: null, mp: null, mv: null },
   wp: 0,
   qi: 0,
   qk: 0,
@@ -826,6 +826,11 @@ var SPR = {
   ic_bowstring: "img/ic_bowstring.png",
 };
 Object.assign(SPR, NEWSPR);
+/* 마나 물약(mp)·이동 속도 물약(mv) 그림 = 체력 물약 색만 바꿈 (2026.12.18 유저 "마나 회복 포션, 이동속도 증가 포션") */
+[1, 2, 3].forEach(function (i) {
+  SPR["p_mp" + i] = "img/p_mp" + i + ".png";
+  SPR["p_mv" + i] = "img/p_mv" + i + ".png";
+});
 var BLD = [],
   SHOPX = 753,
   SHOPY = 1878,
@@ -1598,6 +1603,20 @@ var DF = { head: 1, body: 1.5, feet: 0.8 },
     [0.08, 0.15, 0.25],
     [80, 200, 450],
     "1분 동안 공격 속도 +%s%. (효과 중엔 다시 못 마셔요)",
+  ],
+  [
+    "mp",
+    "마나 물약",
+    [0.2, 0.35, 0.6],
+    [30, 100, 260],
+    "마나를 최대 마나의 %s% 회복해요. (다시 마시려면 10초)",
+  ],
+  [
+    "mv",
+    "이동 속도 물약",
+    [0.1, 0.2, 0.3],
+    [80, 200, 450],
+    "1분 동안 이동 속도 +%s%. (효과 중엔 다시 못 마셔요)",
   ],
 ].forEach(function (p) {
   ["소형", "중형", "대형"].forEach(function (z, i) {
@@ -3179,7 +3198,7 @@ function hudUpdate() {
     var b = P.buf[k],
       sec = Math.ceil(b.t);
     bt +=
-      (k === "at" ? "⚔ 공격력 +" : "⚡ 공속 +") +
+      (k === "at" ? "⚔ 공격력 +" : k === "mv" ? "👟 이동 +" : "⚡ 공속 +") +
       Math.round((b.m - 1) * 100) +
       "% " +
       Math.floor(sec / 60) +
@@ -3862,7 +3881,7 @@ window.addEventListener("keydown", function (e) {
     usePortal(nearPortal);
     return;
   }
-  var dg = /^(Digit|Numpad)([1-3])$/.exec(e.code);
+  var dg = /^(Digit|Numpad)([1-5])$/.exec(e.code);
   if (dg) {
     quickPotion(+dg[2] - 1);
     return;
