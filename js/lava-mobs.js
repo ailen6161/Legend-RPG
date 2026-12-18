@@ -28,7 +28,8 @@ var LV_MT = {
 /* 특기: k 종류 · T 경고 시간 · A 동작 시간 · cd 쿨타임 · rmin/rmax 거리 · dm 피해 배율 · tf/af 경고·동작 그림
    shot 투사체(pk 그림, ps 속도, hr 맞는 반경) · dive 뛰어올라 목표에 착지(R) · dash 직선 돌진(L 길이, w 폭) · erupt 목표 자리 분출(R) · slam 제자리 내려찍기(R) · breath 앞쪽 직선 불길(L, w) */
 // prettier-ignore
-var LV_DMG = 0.7; /* 용암 사냥터 몬스터 공격력 배율 (MOB_BAL 공격력에 곱함, 특기·근접 모두, 2026.12.17 유저 "너무 쎔 0.7배") */
+var LV_DMG = 0.5; /* 용암 사냥터 몬스터 공격력 배율 (MOB_BAL 공격력에 곱함, 특기·근접 모두, 2026.12.17 유저 "너무 쎔 0.7배" → 2026.12.18 "적정 레벨인데도 많이 아픔" 0.5) */
+var LV_BURN_MUL = 0.6; /* 화상 세기 배율 (bn × 0.6, 2026.12.18 같이 낮춤) */
 var LV_PROV = 15; /* 용암 몬스터가 맞은 뒤 때린 사람을 쫓는 시간(초), 다른 몬스터는 8 (2026.12.17 유저 "15초로") */
 var LVM = {
   lslime: {
@@ -396,7 +397,7 @@ function lvBurn(m) {
 function applyBurn(p) {
   if (P.dead || (typeof DEV !== "undefined" && DEV.god)) return;
   if (setBon("bi")) return; /* 불꽃 군주 세트 3개: 화상 면역 */
-  p = Math.max(0, Math.min(0.05, +p || 0));
+  p = Math.max(0, Math.min(0.05, (+p || 0) * LV_BURN_MUL));
   if (!p) return;
   if (!(P.burn > 0)) {
     fx.push({ x: P.x, y: P.y - 44, t: 1.1, s: "화상! " + LV_BURN_T + "초", c: "#ffa050" });
