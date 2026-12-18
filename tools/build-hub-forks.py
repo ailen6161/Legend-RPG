@@ -24,7 +24,9 @@ WPADS = {"wn": (200, 1912 - OY), "ws": (200, 2286 - OY)}
 WEST_FILL = [(76, 876, 292, 1106), (0, 1214, 306, 1460)]  # 서쪽 갈래 자리의 덤불·나무를 풀로
 NORTH_FORK = False  # 2026.12.18 유저: 골렘 포탈을 꼬불꼬불한 길 굽은 곳마다 → 좌우 갈래·원판 없앰 (True면 예전 십자 모양)
 # 2026.12.18 유저 "길 위 말고 길에서 약간 옆으로": 골렘·용암 포탈 자리(풀밭)의 나무·덤불을 풀로 덮기 (월드 좌표 - OY)
-NORTH_PORTAL_FILL = [(1072, 1340 - OY, 1192, 1460 - OY), (610, 1200 - OY, 727, 1320 - OY), (610, 1060 - OY, 727, 1180 - OY), (740, 930 - OY, 812, 1050 - OY)]
+# 2026.12.18 "용암 지대는 끝이니 길에 두고, 골렘 포탈 바닥 디자인": 골렘 포탈 3개 자리에 원판 (이끼 gm · 흑요석 nw · 푸른 균열 ne)
+GPADS = {"gm": (1136, 1400 - OY), "nw": (664, 1260 - OY), "ne": (664, 1120 - OY)}
+NORTH_PORTAL_FILL = [(1070, 1330 - OY, 1206, 1472 - OY), (594, 1190 - OY, 730, 1332 - OY), (594, 1050 - OY, 730, 1190 - OY)]
 NORTH_Y = 1120 - OY  # 북쪽 가로 갈림길 가운데 = 원래 길 맨 위 가로 토막 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
 NPADS = {"nw": (600, NORTH_Y), "ne": (1200, NORTH_Y)}
 NORTH_FILL = [(500, 0, 736, 270), (800, 60, 852, 130), (950, 0, 1290, 275)]  # 북쪽 갈래 자리의 나무·덤불·기둥을 풀로
@@ -106,6 +108,39 @@ def grass_fill2(im, orig, box):
     im.paste(layer.crop(box), (x0, y0))
 
 
+def gpad_deco(im, k, cx, cy):
+    """골렘 포탈 원판 장식: 이끼 = 가장자리 이끼 얼룩 · 흑요석 = 보랏빛 결정 조각 · 푸른 균열 = 빛나는 금"""
+    import math, random
+    rnd = random.Random(k)
+    d = ImageDraw.Draw(im)
+    R = PAD_R - 4
+    if k == "gm":
+        for i in range(26):
+            a = rnd.uniform(0, 6.283)
+            r = rnd.uniform(R - 16, R - 3)
+            x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
+            s = rnd.choice((3, 4, 5))
+            d.rectangle((x, y, x + s, y + s), fill=rnd.choice(((74, 120, 48), (92, 140, 56), (58, 98, 40))))
+    elif k == "nw":
+        for i in range(7):
+            a = i / 7 * 6.283 + 0.3
+            r = R - 12
+            x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
+            d.polygon([(x, y - 7), (x + 4, y), (x, y + 5), (x - 4, y)], fill=(120, 70, 170), outline=(40, 20, 60))
+            d.point((x - 1, y - 3), fill=(210, 170, 255))
+    elif k == "ne":
+        for i in range(5):
+            a = i / 5 * 6.283 + rnd.uniform(-0.3, 0.3)
+            pts = [(cx + math.cos(a) * 22, cy + math.sin(a) * 22)]
+            r = 22
+            while r < R - 4:
+                r += rnd.uniform(8, 13)
+                a += rnd.uniform(-0.35, 0.35)
+                pts.append((cx + math.cos(a) * min(r, R - 4), cy + math.sin(a) * min(r, R - 4)))
+            d.line(pts, fill=(30, 60, 110), width=4)
+            d.line(pts, fill=(120, 210, 255), width=2)
+
+
 def main():
     im = Image.open(A("assets-src", "hubbg-orig.webp")).convert("RGB")
     orig = im.copy()
@@ -179,6 +214,8 @@ def main():
     PADS.update(WPADS)
     if NORTH_FORK:
         PADS.update(NPADS)
+    else:
+        PADS.update(GPADS)
     # 4) 원판
     sheet = Image.open(A("assets-src", "slime-terrain-src.webp")).convert("RGB")
     D = PAD_R * 2
@@ -204,6 +241,9 @@ def main():
         if k == "ne":  # 푸른 돌
             g_ = c.convert("L")
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.6 + 10)), g_.point(lambda v: int(v * 0.72 + 16)), g_.point(lambda v: min(255, int(v * 0.98 + 34)))])
+        if k == "gm":  # 이끼 낀 회녹색 돌 (이끼 골렘)
+            g_ = c.convert("L")
+            c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.62 + 18)), g_.point(lambda v: int(v * 0.78 + 26)), g_.point(lambda v: int(v * 0.56 + 14))])
         if k == "n":  # 회색(살짝 푸른) 돌
             g_ = c.convert("L")
             c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.92 + 8)), g_.point(lambda v: int(v * 0.96 + 10)), g_.point(lambda v: min(255, int(v * 1.02 + 16)))])
@@ -214,6 +254,8 @@ def main():
         im.paste((20, 40, 20), (cx - PAD_R - 8, cy - PAD_R - 8), sh_)
         im.paste(c, (cx - PAD_R, cy - PAD_R), mask)
         ImageDraw.Draw(im).ellipse((cx - PAD_R, cy - PAD_R, cx + PAD_R - 1, cy + PAD_R - 1), outline=(58, 44, 36), width=2)
+        if k in GPADS and not NORTH_FORK:
+            gpad_deco(im, k, cx, cy)
     im.save(A("img", "hubbg.webp"), quality=92, method=6)
 
     # 포탈 색 바꾸기 (원래 파랑): 초록·빨강

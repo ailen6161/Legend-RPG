@@ -861,8 +861,8 @@ document.getElementById("lzbtn").addEventListener("click", function () {
 /* 광장 북쪽 길 맨 위(이끼 골렘 포탈 뒤)에 용암 지대 포탈 (2026.12.18 유저 "골렘 포탈 뒤에 용암지대 포탈 따로").
    골렘 포탈 3개는 그 아래 꼬불꼬불한 길 굽은 곳마다. 닫혀 있으면(ZONE_OFF.l) usePortal이 막음 */
 PORTALS.push({
-  x: 790,
-  y: 990,
+  x: 900,
+  y: 1004,
   l: "용암 지대로",
   t: "용암 지대",
   lv: "Lv.241~360",
