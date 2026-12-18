@@ -64,7 +64,30 @@ var MOB_HP_MUL = 0.7,
    만든 법: 그 레벨 · 그 사냥터 장비 +0 풀세트 5직업 실측 DPS와 (체력 × 방어 효과)를 레벨에 매끈한 곡선으로 맞추고,
    처치 시간 = 1초(Lv.1, 유저 "초록 슬라임 체력 35에 맞춰서") → 40초(Lv.341) (t0 + (40-t0) × ((Lv-1)/340)^0.7, t0 ≈ 1.06), 한 대 = 실효 체력의 7% → 11% (레벨에 따라 고르게) */
 // prettier-ignore
-var MOB_BAL = {slime:[35,6],bslime:[420,19],rslime:[960,39],goblin:[1670,64],gknife:[2520,94],orc:[3500,131],skel:[4620,174],archer:[5870,223],sgiant:[7230,278],golem1:[8710,339],golem2:[10310,407],golem3:[12010,481],lslime:[13820,563],lhound:[15740,651],lbeast:[17760,747],lgolem:[19880,850],lgarg:[22100,961],lreaper:[24420,1079]};
+/* 먼저 때리기 전에는 안 쫓아오는 몬스터: 용암 몬스터(LVM) + 스켈레톤 궁수(유저 2026.12.18 "화살 쏘는 거 밸런스 안 맞음, 공격했을 때만"). 맞은 뒤 LV_PROV(15초) 동안 쫓아옴 */
+function mobPassive(t) {
+  return t === "archer" || (typeof LVM !== "undefined" && !!LVM[t]);
+}
+var MOB_BAL = {
+  slime: [35, 6],
+  bslime: [420, 19],
+  rslime: [960, 39],
+  goblin: [1670, 64],
+  gknife: [2520, 94],
+  orc: [3500, 131],
+  skel: [4620, 174],
+  archer: [5870, 223],
+  sgiant: [7230, 278],
+  golem1: [8710, 339],
+  golem2: [10310, 407],
+  golem3: [12010, 481],
+  lslime: [13820, 563],
+  lhound: [15740, 651],
+  lbeast: [17760, 747],
+  lgolem: [19880, 850],
+  lgarg: [22100, 961],
+  lreaper: [24420, 1079],
+};
 function mobHpOf(type) {
   var t = MT[type];
   if (t.boss) return t.hp;
@@ -2377,7 +2400,7 @@ function hitMob(m, dmg, kb) {
     if (netRemoteHit(m, dmg)) return; /* 다른 사람이 이 구역 호스트 → 호스트에게 보냄 (net.js) */
     m.hp -= dmg;
     lootOnHit(m, dmg);
-    m.prov = LVM[m.type]
+    m.prov = mobPassive(m.type)
       ? LV_PROV
       : 8; /* 용암 몬스터는 15초(LV_PROV) · 맞으면 8초 동안은 어그로 거리 밖에서도 때린 사람을 쫓아옴 (멀리서 때리고 안 맞는 꼼수 방지) */
     m.provId = MY_ID;
@@ -3355,9 +3378,9 @@ function update(dt) {
     var tg = netTarget(m, pin, d),
       pv = m.prov > 0 ? mobProvTg(m) : null; /* 맞았으면: 멀리서 때린 사람(원거리 직업 포함)을 쫓아감 */
     if (pv) tg = pv;
-    else if (LVM[m.type])
+    else if (mobPassive(m.type))
       tg =
-        null; /* 용암 몬스터는 먼저 때린 사람만 쫓아옴 (2026.12.17 유저 "공격하는 거 아니면 어그로 안 끌리게") */
+        null; /* 용암 몬스터·스켈레톤 궁수는 먼저 때린 사람만 쫓아옴 (2026.12.17 유저 "공격하는 거 아니면 어그로 안 끌리게", 궁수 2026.12.18) */
     if (frz) return;
     if (mobBlind(m)) {
       tg = null;
