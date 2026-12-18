@@ -1582,6 +1582,8 @@ var DF = { head: 1, body: 1.5, feet: 0.8 },
     GEN[g].push(id);
   }
 });
+/* 물약 값 ×3 (유저 2026.12.18 "포션 가격 3배"): 아래 표 숫자는 예전 값, 파는 값(40%)도 같이 오름 */
+var POT_PRICE_MUL = 3;
 [
   [
     "hp",
@@ -1631,7 +1633,7 @@ var DF = { head: 1, body: 1.5, feet: 0.8 },
       from: "상점",
       d: p[4].replace("%s", Math.round(p[2][i] * 100)),
     };
-    mkShop(id, p[3][i], 1);
+    mkShop(id, p[3][i] * POT_PRICE_MUL, 1);
   });
 });
 var ZG = {
