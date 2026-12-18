@@ -23,6 +23,8 @@ WCOL = (146, 254)  # 서쪽 갈림길 세로 길 x 범위 (스켈레톤: 동쪽 
 WPADS = {"wn": (200, 1912 - OY), "ws": (200, 2286 - OY)}
 WEST_FILL = [(76, 876, 292, 1106), (0, 1214, 306, 1460)]  # 서쪽 갈래 자리의 덤불·나무를 풀로
 NORTH_FORK = False  # 2026.12.18 유저: 골렘 포탈을 꼬불꼬불한 길 굽은 곳마다 → 좌우 갈래·원판 없앰 (True면 예전 십자 모양)
+# 2026.12.18 유저 "길 위 말고 길에서 약간 옆으로": 골렘·용암 포탈 자리(풀밭)의 나무·덤불을 풀로 덮기 (월드 좌표 - OY)
+NORTH_PORTAL_FILL = [(1072, 1340 - OY, 1192, 1460 - OY), (610, 1200 - OY, 727, 1320 - OY), (610, 1060 - OY, 727, 1180 - OY), (740, 930 - OY, 812, 1050 - OY)]
 NORTH_Y = 1120 - OY  # 북쪽 가로 갈림길 가운데 = 원래 길 맨 위 가로 토막 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
 NPADS = {"nw": (600, NORTH_Y), "ne": (1200, NORTH_Y)}
 NORTH_FILL = [(500, 0, 736, 270), (800, 60, 852, 130), (950, 0, 1290, 275)]  # 북쪽 갈래 자리의 나무·덤불·기둥을 풀로
@@ -170,6 +172,9 @@ def main():
           im.paste(piece.crop((0, 0, min(100, NPADS["ne"][0] - xx), 108)), (xx, ay))
       # 가운데 세로 길 오른쪽 테두리가 가로 길 안을 지나가지 않게 (흙으로)
       im.paste(piece.crop((30, 8, 50, 100)), (936, ay + 8))
+    if not NORTH_FORK:
+        for box in NORTH_PORTAL_FILL:
+            grass_fill2(im, orig, box)
     PADS.update(SPADS)
     PADS.update(WPADS)
     if NORTH_FORK:
