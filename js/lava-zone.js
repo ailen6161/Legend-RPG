@@ -47,7 +47,7 @@ var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x"
     boss: 1,
   };
   BHB.ldr = [94, 80, 74];
-  PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [900, 2300, "마을 광장"] });
+  PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [960, 1060, "마을 광장"] });
 })();
 var LZI = {
   bg: new Image(),
@@ -856,4 +856,17 @@ function drawLZTop() {
 }
 document.getElementById("lzbtn").addEventListener("click", function () {
   lzKey();
+});
+
+/* 광장 북쪽 길 맨 위(이끼 골렘 포탈 뒤)에 용암 지대 포탈 (2026.12.18 유저 "골렘 포탈 뒤에 용암지대 포탈 따로").
+   이끼 골렘 포탈은 900,1030 → 갈림길 가운데 900,1132로 내림. 닫혀 있으면(ZONE_OFF.l) usePortal이 막음 */
+PORTALS.push({
+  x: 900,
+  y: 1004,
+  l: "용암 지대로",
+  t: "용암 지대",
+  lv: "Lv.241~360",
+  c: "r",
+  off: ZONE_OFF && ZONE_OFF.l ? 1 : 0,
+  to: [2528, 3880, "용암 지대 · 성화 제단"],
 });
