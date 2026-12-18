@@ -22,6 +22,7 @@ SOUTH_FILL = [(668, 1740, 850, 1992), (950, 1742, 1240, 1968)]  # 갈림길 자�
 WCOL = (146, 254)  # 서쪽 갈림길 세로 길 x 범위 (스켈레톤: 동쪽 갈림길을 좌우로 옮긴 모양)
 WPADS = {"wn": (200, 1912 - OY), "ws": (200, 2286 - OY)}
 WEST_FILL = [(76, 876, 292, 1106), (0, 1214, 306, 1460)]  # 서쪽 갈래 자리의 덤불·나무를 풀로
+NORTH_FORK = False  # 2026.12.18 유저: 골렘 포탈을 꼬불꼬불한 길 굽은 곳마다 → 좌우 갈래·원판 없앰 (True면 예전 십자 모양)
 NORTH_Y = 1120 - OY  # 북쪽 가로 갈림길 가운데 = 원래 길 맨 위 가로 토막 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
 NPADS = {"nw": (600, NORTH_Y), "ne": (1200, NORTH_Y)}
 NORTH_FILL = [(500, 0, 736, 270), (800, 60, 852, 130), (950, 0, 1290, 275)]  # 북쪽 갈래 자리의 나무·덤불·기둥을 풀로
@@ -155,21 +156,24 @@ def main():
     # 3-4) 북쪽 갈림길 (골렘 유적): 남쪽처럼 "십자" 모양 (유저 "골렘 차원문 부분이 조금 이상함").
     #   원래 길 맨 위 가로 토막(y 130~230)을 좌우로 늘려 끝에 원판(NPADS), 가운데 세로 길 위 원래 포탈(이끼 골렘)은 그대로.
     #   예전 안은 그림 맨 위 가장자리에 가로 길을 붙여서 길이 잘린 것처럼 보이고 덮은 풀 색이 네모로 티 났다.
-    for box in NORTH_FILL:
-        grass_fill2(im, orig, box)
-    piece = orig.crop((840, 266, 940, 374))  # 지그재그 가운데 가로 토막 (위·아래 테두리, 100 x 108)
-    ay = NORTH_Y - 54  # 테두리가 원래 가로 토막(y 130 · 230)과 맞게
-    for xx in range(NPADS["nw"][0], 736, 100):  # 왼쪽으로 늘림
-        im.paste(piece.crop((0, 0, min(100, 736 - xx), 108)), (xx, ay))
-    for xx in range(736, 850, 100):  # 원래 토막 윗부분(기둥 자리)을 깨끗하게
-        im.paste(piece.crop((0, 0, min(100, 850 - xx), 50)), (xx, ay))
-    for xx in range(948, NPADS["ne"][0], 100):  # 오른쪽으로 늘림
-        im.paste(piece.crop((0, 0, min(100, NPADS["ne"][0] - xx), 108)), (xx, ay))
-    # 가운데 세로 길 오른쪽 테두리가 가로 길 안을 지나가지 않게 (흙으로)
-    im.paste(piece.crop((30, 8, 50, 100)), (936, ay + 8))
+    if NORTH_FORK:
+        for box in NORTH_FILL:
+            grass_fill2(im, orig, box)
+    if NORTH_FORK:
+      piece = orig.crop((840, 266, 940, 374))  # 지그재그 가운데 가로 토막 (위·아래 테두리, 100 x 108)
+      ay = NORTH_Y - 54  # 테두리가 원래 가로 토막(y 130 · 230)과 맞게
+      for xx in range(NPADS["nw"][0], 736, 100):  # 왼쪽으로 늘림
+          im.paste(piece.crop((0, 0, min(100, 736 - xx), 108)), (xx, ay))
+      for xx in range(736, 850, 100):  # 원래 토막 윗부분(기둥 자리)을 깨끗하게
+          im.paste(piece.crop((0, 0, min(100, 850 - xx), 50)), (xx, ay))
+      for xx in range(948, NPADS["ne"][0], 100):  # 오른쪽으로 늘림
+          im.paste(piece.crop((0, 0, min(100, NPADS["ne"][0] - xx), 108)), (xx, ay))
+      # 가운데 세로 길 오른쪽 테두리가 가로 길 안을 지나가지 않게 (흙으로)
+      im.paste(piece.crop((30, 8, 50, 100)), (936, ay + 8))
     PADS.update(SPADS)
     PADS.update(WPADS)
-    PADS.update(NPADS)
+    if NORTH_FORK:
+        PADS.update(NPADS)
     # 4) 원판
     sheet = Image.open(A("assets-src", "slime-terrain-src.webp")).convert("RGB")
     D = PAD_R * 2
