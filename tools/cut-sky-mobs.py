@@ -2,7 +2,7 @@
 용암 몬스터와 같은 이름 규칙이라 lava-mobs.js의 그리기·특기 코드를 그대로 씀(i0~3 대기 · m0~3 이동 · hurt · 특기 그림, 오른쪽을 봄).
 상자 표 F: (x0, y0, x1, y1, 옵션, 배율). 옵션 'f' = 좌우 반전(왼쪽을 보는 그림), 'a' = 상자 안 덩어리 모두(이펙트), 없으면 시트 전체에서 이어진 가장 큰 덩어리만.
 배율 = 몸 그림 배율(첫 대기 그림 높이를 H로)에 더 곱함(이펙트 크기 맞춤).
-몬스터: sh 수정 하피 · st 수정 트렌트 · sc 구름 정령 · sv 바람 정령 · sy 아기 수정 용.
+몬스터: sh 수정 하피 · st 수정 트렌트 · sc 구름 정령 · sv 바람 정령 · sy 아기 수정 용 · sn 천사 석상.
 아기 수정 용 시트는 바탕이 흐린 반투명 구름이라 tools/clean-sky-sheet.py가 지운 assets-src/sky-m-wyrm-clean.png를 씀(SRC)."""
 from PIL import Image
 import numpy as np
@@ -42,16 +42,25 @@ M = {
         "shot": (1272, 391, 1489, 537, "f"), "hurt": (959, 589, 1136, 713, "f"),
         "proj": (1275, 430, 1340, 505, "fa", 1.6), "spike": (170, 741, 300, 912, "a", 0.8), "burst": (323, 730, 556, 921, "a", 0.75),
         "ring": (938, 761, 1104, 893, "a", 0.8), "fount": (1348, 748, 1483, 883, "a", 0.8)}),
+    "sn": ("angel", 80, {
+        "i0": (15, 15, 132, 134), "i1": (155, 15, 269, 135), "i2": (18, 155, 128, 267), "i3": (156, 152, 269, 267),
+        "m0": (575, 16, 685, 133), "m1": (712, 12, 826, 135), "m2": (850, 9, 976, 134), "m3": (989, 11, 1105, 134),
+        "cast": (16, 419, 137, 513, "", 1.22), "wing": (290, 7, 419, 135), "swing": (430, 143, 562, 263, "a"),
+        "spin": (994, 149, 1120, 280, "a"), "dash": (160, 420, 270, 508, "f", 1.22), "holy": (989, 280, 1112, 410, "a"),
+        "hurt": (145, 590, 262, 685, "", 1.15), "proj": (283, 418, 336, 470, "a", 1.4), "ring": (563, 428, 703, 511, "a", 1.0),
+        "burst": (984, 432, 1119, 513, "a", 0.9), "seal": (432, 528, 550, 590, "a", 1.0)}),
 }
+TH = {"angel": 130}  # 천사 석상 시트는 둘레가 흐릿한 반투명이라 높게 잘라야 칸끼리 안 붙음
 SRC = {"wyrm": "sky-m-wyrm-clean.png"}
 LAB = None
+TH0 = 40
 
 
 def cut(im, al, box):
     x0, y0, x1, y1 = box[:4]
     opt = box[4] if len(box) > 4 else ""
     a = np.asarray(im.crop((x0, y0, x1, y1)))
-    m = al[y0:y1, x0:x1] > 40
+    m = al[y0:y1, x0:x1] > TH0
     if "a" not in opt:
         lb = LAB[y0:y1, x0:x1]
         ids, cnt = np.unique(lb[m], return_counts=True)
@@ -75,7 +84,7 @@ def cut(im, al, box):
 
 
 def main():
-    global LAB
+    global LAB, TH0
     import sys
     only = sys.argv[1:]
     for k, (sh, H, F) in M.items():
@@ -83,7 +92,8 @@ def main():
             continue
         im = Image.open(os.path.join(ROOT, "assets-src", SRC.get(sh, "sky-m-%s-src.webp" % sh))).convert("RGBA")
         al = np.asarray(im)[..., 3]
-        LAB = ndimage.label(ndimage.binary_dilation(al > 40, iterations=3))[0]
+        TH0 = TH.get(sh, 40)
+        LAB = ndimage.label(ndimage.binary_dilation(al > TH0, iterations=3))[0]
         sc = H / cut(im, al, F["i0"]).size[1]
         for name, box in F.items():
             c = cut(im, al, box)

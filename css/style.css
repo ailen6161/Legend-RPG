@@ -4570,3 +4570,93 @@ body.touch #innbtn {
     0 0 20px rgba(140, 180, 255, 0.95),
     3px 3px 0 #000;
 }
+
+/* 창 닫기 = 오른쪽 위 X (유저 2026.12.19 "창 같은 거 띄우면 오른쪽 위에 x 표시로 바로 닫을 수 있게, 밑에 close는 지워줘").
+   창이 스크롤돼도 보이게 맨 앞 칸 + sticky, 아래 내용은 밀지 않음(margin-bottom 음수) */
+#quest > .wx,
+#travel > .wx,
+#inv > .wx,
+#smith > .wx,
+#job > .wx,
+#shop > .wx {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 0 0 -34px auto;
+  padding: 0;
+  border: 3px solid #3b1a0a;
+  border-radius: 8px;
+  background: linear-gradient(#e04a3a, #a32418);
+  color: #fff;
+  font:
+    22px/26px "DungGeunMo",
+    sans-serif;
+  text-shadow: 1px 1px 0 #3b1a0a;
+  cursor: pointer;
+  z-index: 5;
+  aspect-ratio: auto;
+}
+#quest > .wx {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+}
+.wx:hover {
+  filter: brightness(1.15);
+}
+
+/* 모바일 세로 화면 = 돌려 달라는 안내로 덮음 (js/mobile.js #rotmsg, 유저 2026.12.19 "모바일 가로 모드만 지원") */
+#rotmsg {
+  display: none;
+}
+@media (orientation: portrait) {
+  body.touch #rotmsg {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #14101c;
+    color: #f6e3b4;
+    font-family: "DungGeunMo", sans-serif;
+    text-align: center;
+  }
+  body.touch #rotmsg b {
+    font-size: 20px;
+  }
+  body.touch #rotmsg small {
+    font-size: 13px;
+    color: #b9a98a;
+  }
+  body.touch #rotmsg .rotph {
+    width: 46px;
+    height: 78px;
+    border: 4px solid #f6e3b4;
+    border-radius: 9px;
+    animation: rotph 1.8s ease-in-out infinite;
+  }
+}
+@keyframes rotph {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+/* 제목 띠는 X 자리만큼 짧게 (골드 표시가 X에 가리지 않게) */
+#shop > h2,
+#travel > h2,
+#inv > h2,
+#smith > h2,
+#job > h2 {
+  margin-right: 40px;
+}

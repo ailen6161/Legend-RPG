@@ -1,7 +1,7 @@
 "use strict";
 /* 천공의 섬 사냥터 3곳 (유저 2026.12.19 "아까 올린 몬스터들로 사냥터도 만들어주고, 이렇게 좀 복잡한 느낌" + 참고 그림 assets-src/sky-concept-src
    · "조형물도 다 만들었으니까 자연스럽게 활용" · "구상했던 모션이 아니라도 그림 보고 이렇게 하면 되겠다 하면 그 그림 써서 공격 패턴").
-   - 차원의 유적 1시~2시 차원문(dim-ruins.js DR_GATES[1]) → 수정 하피 섬 야영지. 야영지마다 유적 귀환 + 다른 두 섬 차원문
+   - 차원의 유적 1시~2시 차원문(dim-ruins.js DR_GATES[1]) → 수정 하피 섬 야영지. 야영지마다 유적 귀환 + 다른 섬 차원문
    - 섬 그림 img/sky_<구역>_bg.webp · 걸을 곳 · 큰 장식 자리 js/sky-data.js = tools/build-sky-isles.py (유저 시트 sky-tiles-a/b: 섬 밑 절벽은 시트 섬 조각을 잘라 붙임)
      큰 장식(나무·석상·기둥·정자·분수·수정)은 img/sky_o_*.png를 trees에 넣어 사람과 앞뒤가 맞게 그림(충돌은 걸을 곳 칸에 들어 있음)
    - 몬스터 = 용암 몬스터 틀(lava-mobs.js LVM·lvAI·lvFire·lvDrawMob) 그대로 + 새 특기 rain(목표 둘레 여러 곳에 떨어짐)·shot n(부채꼴 여러 발)
@@ -17,20 +17,21 @@ var SKYX = 17100,
 function skS(v) {
   return Math.round(v * SKY_S);
 }
-/* 섬 5곳 (2026.12.19 유저가 바람 정령·아기 수정 용 그림을 줌 → "보스 + 새 섬 2곳 추가"): Lv.501~1000을 100레벨씩.
+/* 섬 6곳 (2026.12.19 바람 정령·아기 수정 용 → 섬 5곳, 같은 날 천사 석상 → "새 섬 하나 따로"): Lv.501~1000을 약 83레벨씩.
    마지막 아기 수정 용 섬 동쪽 끝 = 천상의 제단(보스 천상의 용, js/boss-sky.js) 가는 차원문 */
 // prettier-ignore
 var SKYG = [
-  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 501, to: 600, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
-  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 601, to: 700, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
-  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 701, to: 800, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
-  { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 801, to: 900, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=61c7314e" },
-  { k: "sy", mt: "swyrm", o: { x: SKYX + 8800, y: 0 }, n: "수정 용의 둥지", lv: 901, to: 1000, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=819873d1" },
+  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 501, to: 583, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
+  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 584, to: 666, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
+  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 667, to: 750, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
+  { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 751, to: 833, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=61c7314e" },
+  { k: "sn", mt: "sangel", o: { x: SKYX + 8800, y: 0 }, n: "천사 석상 섬", lv: 834, to: 916, rgb: "245,225,170", bg: "img/sky_sn_bg.webp?v=517b2120" },
+  { k: "sy", mt: "swyrm", o: { x: SKYX + 11000, y: 0 }, n: "수정 용의 둥지", lv: 917, to: 1000, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=819873d1" },
 ];
 /* 보스 경기장 (사냥터 아님: 몬스터·퀘스트·야영지 없음) */
 var SKY_ARENA = {
     k: "sd",
-    o: { x: SKYX + 11000, y: 0 },
+    o: { x: SKYX + 13200, y: 0 },
     n: "천상의 제단",
     lv: 1000,
     to: 1000,
@@ -40,27 +41,30 @@ var SKY_ARENA = {
 // prettier-ignore
 var SKY_MT = {
   sharpy: { name: "수정 하피", lv: 501, hp: 20400, xp: 7300, g: 1250, dmg: 320, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
-  streant: { name: "수정 트렌트", lv: 601, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
-  scloud: { name: "구름 정령", lv: 701, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
-  swind: { name: "바람 정령", lv: 801, hp: 25800, xp: 9400, g: 2400, dmg: 365, sp: 78, ad: 260, th: 72, r: 20, z: "sv" },
-  swyrm: { name: "아기 수정 용", lv: 901, hp: 27600, xp: 10100, g: 2700, dmg: 380, sp: 74, ad: 250, th: 70, r: 22, z: "sy" },
+  streant: { name: "수정 트렌트", lv: 584, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
+  scloud: { name: "구름 정령", lv: 667, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
+  swind: { name: "바람 정령", lv: 751, hp: 25800, xp: 9400, g: 2400, dmg: 365, sp: 78, ad: 260, th: 72, r: 20, z: "sv" },
+  sangel: { name: "천사 석상", lv: 834, hp: 26700, xp: 9700, g: 2550, dmg: 372, sp: 66, ad: 250, th: 80, r: 22, z: "sn" },
+  swyrm: { name: "아기 수정 용", lv: 917, hp: 27600, xp: 10100, g: 2700, dmg: 380, sp: 74, ad: 250, th: 70, r: 22, z: "sy" },
 };
 /* 레벨 (유저 2026.12.19 "신규 차원 몬스터 시작 레벨 500부터, 첫 번째 차원은 500렙까지, 두 번째 차원은 1000렙, 세 번째 차원은 1500렙")
-   → 천공의 섬 = Lv.501~1000을 다섯 섬이 100레벨씩 나눔. 만렙 LV_MAX(core.js)도 1000.
+   → 천공의 섬 = Lv.501~1000을 여섯 섬이 약 83레벨씩 나눔. 만렙 LV_MAX(core.js)도 1000.
    실제 체력·공격력: 용암 사신(Lv.341)까지의 곡선(MOB_BAL) 끝 기울기(레벨당 체력 +126 · 공격 +6.7)로 곧게 이어서 (전용 장비가 생기면 다시 맞춤) */
 function skyBal(lv) {
   return [Math.round((26840 + 126 * (lv - 361)) / 10) * 10, Math.round(1205 + 6.7 * (lv - 361))];
 }
 MOB_BAL.sharpy = skyBal(501);
-MOB_BAL.streant = skyBal(601);
-MOB_BAL.scloud = skyBal(701);
-MOB_BAL.swind = skyBal(801);
-MOB_BAL.swyrm = skyBal(901);
+MOB_BAL.streant = skyBal(584);
+MOB_BAL.scloud = skyBal(667);
+MOB_BAL.swind = skyBal(751);
+MOB_BAL.sangel = skyBal(834);
+MOB_BAL.swyrm = skyBal(917);
 /* 특기 (그림을 보고 정함):
    하피 = 수정 깃털 세 갈래(shot n) · 바람 초승달 베기 돌진(dash) · 수정 비(rain: 목표 둘레 4곳에 수정 솟음)
    트렌트 = 수정 덩굴 가시(erupt, 둔화) · 뿌리 폭발(slam, 둘레) · 나뭇잎 돌풍(shot)
    구름 정령 = 공기 덩어리(shot) · 돌풍 숨결(breath) · 회오리 셋(rain, 짧은 기절)
    바람 정령 = 바람 구슬 다섯 갈래(shot n 5) · 큰 회오리(erupt, 기절) · 폭풍 회전(slam, 둘레 빛 고리)
+   천사 석상 = 깃털 세 갈래(shot n 3) · 날개 돌진(dash) · 빛의 낙인(rain: 목표 둘레 4곳 금빛 원, 기절) · 날개 회오리(slam, 둘레 빛 고리)
    아기 수정 용 = 수정 숨결(shot n 3) · 초승달 물기 돌진(dash) · 수정 가시 솟음(rain: 목표 둘레 3곳) */
 // prettier-ignore
 Object.assign(LVM, {
@@ -84,6 +88,12 @@ Object.assign(LVM, {
     { k: "erupt", T: 0.9, A: 0.5, cd: 6, rmin: 0, rmax: 300, dm: 1.35, R: 70, tf: "cast", af: "spin", fk: "lv_sv_torn", su: 0.8 },
     { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 132, tf: "cast", af: "spin", fk: "lv_sv_ring" },
   ] },
+  sangel: { p: "sn", bn: 0, mel: "swing", idle: ["i0", "i1", "i2", "i3"], s: [
+    { k: "shot", T: 0.55, A: 0.3, cd: 4.5, rmin: 0, rmax: 330, dm: 0.78, tf: "cast", af: "cast", pk: "lv_sn_proj", ps: 300, hr: 13, n: 3, spr: 0.28 },
+    { k: "dash", T: 0.65, A: 0.4, cd: 5.5, rmin: 0, rmax: 240, dm: 1.28, L: 260, w: 54, tf: "wing", af: "dash" },
+    { k: "rain", T: 1.05, A: 0.5, cd: 7, rmin: 0, rmax: 300, dm: 1.25, R: 52, n: 4, d: 90, tf: "holy", af: "holy", fk: "lv_sn_burst", su: 0.6 },
+    { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 130, tf: "wing", af: "spin", fk: "lv_sn_ring" },
+  ] },
   swyrm: { p: "sy", bn: 0, mel: "bite", idle: ["i0", "i1", "i2", "i3"], s: [
     { k: "shot", T: 0.55, A: 0.3, cd: 4.5, rmin: 0, rmax: 330, dm: 0.8, tf: "cast", af: "shot", pk: "lv_sy_proj", ps: 310, hr: 14, n: 3, spr: 0.22 },
     { k: "dash", T: 0.6, A: 0.4, cd: 5.5, rmin: 0, rmax: 240, dm: 1.3, L: 260, w: 56, tf: "cast", af: "dash" },
@@ -97,8 +107,10 @@ LV_KRGB.st = "120,230,160";
 LV_KRGB.sc = "120,170,255";
 LV_KRGB.sv = "150,230,240";
 LV_KRGB.sy = "170,200,255";
+LV_KRGB.sn = "255,235,180";
 LV_KDIR.lv_sy_proj = 0; /* 수정 숨결: 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_sh_proj = -Math.PI / 4; /* 수정 깃털: 그림이 ↘ 대각선 */
+LV_KDIR.lv_sn_proj = (3 * Math.PI) / 4; /* 천사 깃털: 그림 끝이 ↖ */
 LV_KDIR.lv_st_proj = 0; /* 나뭇잎 돌풍: 오른쪽으로 날아가는 그림 */
 W = Math.max(W, SKY_ARENA.o.x + SKY_W + 100);
 
@@ -114,6 +126,7 @@ var SKY_MW = SKY_W / 8,
     sc: ["blow", "cast", "gust", "hurt", "proj", "ring", "spin", "torn"],
     sv: ["blow", "cast", "hurt", "pill", "proj", "ring", "spin", "torn"],
     sy: ["bite", "burst", "cast", "dash", "fount", "hurt", "proj", "ring", "shot", "spike"],
+    sn: ["burst", "cast", "dash", "holy", "hurt", "proj", "ring", "seal", "spin", "swing", "wing"],
   };
   Object.keys(FR).forEach(function (p) {
     FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3"]).forEach(function (f) {
@@ -165,7 +178,7 @@ var SKY_MW = SKY_W / 8,
     SKY_ALL.forEach(function (q) {
       ZONE_OFF[q.k] = 1;
     });
-  /* 야영지: 유적 귀환 · 다른 네 섬 차원문 (섬 5곳이 되어 오른쪽에 세로로 넷, 도착 자리 SKY_IN은 왼쪽 아래로 옮김) */
+  /* 야영지: 유적 귀환 · 다른 다섯 섬 차원문 (오른쪽에 세로로 다섯, 퀘스트 NPC는 그 오른쪽, 도착 자리 SKY_IN은 왼쪽 아래) */
   var g1 = drGate(1),
     back = {
       x: Math.round(DR_C.x + (DR_GR - 95) * Math.cos(g1.a)),
@@ -187,7 +200,7 @@ var SKY_MW = SKY_W / 8,
     others.forEach(function (v, i) {
       PORTALS.push({
         x: o.x + skS(205),
-        y: o.y + skS(440 + 140 * i),
+        y: o.y + skS(430 + 112 * i),
         l: v.n + "으로",
         t: v.n,
         lv: "Lv." + v.lv + "~" + v.to,
@@ -203,6 +216,7 @@ var SKY_MW = SKY_W / 8,
     st: [["움직이는 숲", "수정 트렌트 벌목", "고목의 분노", "끝없는 숲 (반복)"], "숲의 정원사 토린", "gorman", "hue-rotate(70deg) saturate(1.2)", "정원사 퀘스트"],
     sc: [["떠도는 구름", "구름 정령 사냥", "폭풍의 눈", "끝없는 구름 (반복)"], "구름 관측자 미라", "ethan", "hue-rotate(200deg) saturate(.6) brightness(1.2)", "관측자 퀘스트"],
     sv: [["바람의 속삭임", "바람 정령 잠재우기", "폭풍의 춤", "끝없는 바람 (반복)"], "바람지기 세린", "gorman", "hue-rotate(150deg) saturate(.7) brightness(1.15)", "바람지기 퀘스트"],
+    sn: [["깨어난 석상", "천사 석상 부수기", "신전의 파수꾼", "끝없는 신전 (반복)"], "신전 사제 루시엘", "ethan", "hue-rotate(20deg) saturate(.5) brightness(1.25)", "사제 퀘스트"],
     sy: [["반짝이는 비늘", "아기 수정 용 길들이기", "둥지의 수호자", "끝없는 둥지 (반복)"], "용 연구가 아르덴", "ethan", "hue-rotate(220deg) saturate(.8) brightness(1.05)", "연구가 퀘스트"],
   };
   SKYG.forEach(function (q) {
@@ -222,7 +236,7 @@ var SKY_MW = SKY_W / 8,
     P[q.k + "k"] = 0;
     NPCS.push({
       k: q.k,
-      x: q.o.x + skS(250),
+      x: q.o.x + skS(295),
       y: q.o.y + skS(640),
       pre: a[2],
       name: a[1],

@@ -57,6 +57,7 @@ for (i = 0; i < 16; i++) spawn("sharpy"); /* 섬 1.3배라 몬스터도 늘림 (
 for (i = 0; i < 15; i++) spawn("streant");
 for (i = 0; i < 15; i++) spawn("scloud");
 for (i = 0; i < 15; i++) spawn("swind");
+for (i = 0; i < 15; i++) spawn("sangel");
 for (i = 0; i < 15; i++) spawn("swyrm");
 spawn("boss");
 spawn("sking");

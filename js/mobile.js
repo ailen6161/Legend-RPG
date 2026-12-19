@@ -1,8 +1,9 @@
 "use strict";
 /* 모바일 (유저 2026.12.19 "모바일 최적화: 이동할 수 있게 조이스틱 · 들어갔을 때 아이콘 최적화 · 위에 크롬 주소창 때문에 화면이 작아짐")
    - 터치 화면이면 body.touch (css가 버튼 배치를 바꿈: 체력 줄은 왼쪽 위, 메뉴 버튼은 오른쪽 위 한 줄, 왼쪽 아래는 조이스틱)
-   - 조이스틱: 화면 왼쪽(MJ_ZONE) 어디든 손가락을 대면 그 자리에 생기고 끌면 이동(JOY → core.js update). 끌지 않고 떼면 예전처럼 그 자리로 걸어감(탭 이동)
+   - 조이스틱: 화면 왼쪽(MJ_ZONE) 어디든 손가락을 대면 그 자리에 생기고 끌면 이동(JOY → core.js update). 탭 이동은 없앰(2026.12.19)
    - 전체 화면: 시작 버튼을 누를 때 requestFullscreen + 가로 고정(되는 브라우저만, 아이폰 사파리는 안 됨) · 위 줄 ⛶ 버튼으로 다시 켜기/끄기
+   - 가로 화면만(유저 2026.12.19 "모바일 가로 모드만 지원"): 터치 화면을 세로로 들면 #rotmsg가 화면 전체를 덮음(css body.touch + portrait)
    sky-mobs.js 다음, main.js 앞 */
 var JOY = { on: 0, x: 0, y: 0, id: null, ox: 0, oy: 0 };
 var MJ_R = 52 /* 조이스틱 손잡이가 움직이는 반지름(px) */,
@@ -42,6 +43,12 @@ function mjFullscreen(on) {
   base.id = "joy";
   base.appendChild(knob);
   stage.appendChild(base);
+  /* 세로 화면 안내 (가로 모드만 지원) */
+  var rot = document.createElement("div");
+  rot.id = "rotmsg";
+  rot.innerHTML =
+    '<div class="rotph"></div><b>가로 화면으로 돌려 주세요</b><small>모바일은 가로 모드만 지원해요</small>';
+  document.body.appendChild(rot);
   if (mjTouch()) document.body.classList.add("touch");
   window.addEventListener(
     "touchstart",
@@ -85,14 +92,14 @@ function mjFullscreen(on) {
     base.style.left = base.style.top = "";
     setKnob(0, 0);
   }
-  /* 캔버스(core.js 탭 이동)보다 먼저 받기: stage에서 capture */
+  /* 캔버스보다 먼저 받기: stage에서 capture */
   stage.addEventListener(
     "pointerdown",
     function (e) {
       if (e.pointerType !== "touch" || JOY.id !== null || e.target.id !== "c") return;
       if (typeof DSPEC !== "undefined" && DSPEC.on) return;
       var r = stage.getBoundingClientRect();
-      if (e.clientX - r.left > r.width * MJ_ZONE) return; /* 오른쪽은 탭 이동 그대로 */
+      if (e.clientX - r.left > r.width * MJ_ZONE) return; /* 오른쪽은 조이스틱 안 생김 (탭 이동은 없앰) */
       e.stopPropagation();
       e.preventDefault();
       JOY.id = e.pointerId;
@@ -134,15 +141,7 @@ function mjFullscreen(on) {
   );
   function up(e) {
     if (e.pointerId !== JOY.id) return;
-    /* 끌지 않고 짧게 톡 = 그 자리로 걸어가기 (예전 탭 이동) */
-    if (!JOY.moved && performance.now() - JOY.t0 < 350 && !P.dead) {
-      var cv0 = document.getElementById("c"),
-        r = cv0.getBoundingClientRect(),
-        d = cvDPR(),
-        cm = camOf(cv0.width, cv0.height);
-      P.tx = cm[0] + ((e.clientX - r.left) * d) / sc;
-      P.ty = cm[1] + ((e.clientY - r.top) * d) / sc;
-    }
+    /* 짧게 톡 = 예전엔 그 자리로 걸어감 → 유저 2026.12.19 "클릭해서 이동하는 거 그냥 없애" */
     end();
   }
   window.addEventListener("pointerup", up);

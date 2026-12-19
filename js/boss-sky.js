@@ -14,7 +14,7 @@ var SDA = SKY_ARENA,
   SDX = SDA.o.x + 1040 /* 보스 첫 자리 (경기장 가운데) */,
   SDY = SDA.o.y + 790,
   SD_IN = { x: SDA.o.x + 1040, y: SDA.o.y + 1170 } /* 경기장에 들어오는 자리 */,
-  SD_ALT = { x: SKYG[4].o.x + skS(1450), y: SKYG[4].o.y + skS(700) }; /* 수정 용의 둥지 제단 차원문 */
+  SD_ALT = { x: SKYZ.sy.o.x + skS(1450), y: SKYZ.sy.o.y + skS(700) }; /* 수정 용의 둥지 제단 차원문 */
 /* 밸런스 (Lv.1000, 다른 보스와 같은 방식: 체력 = 5직업 DPS 합 × 0.6 × 600초를 용암 드래곤 때 유저가 정한 비율(약 0.53)만큼, 피해 = 보통 공격 한 대가 그 레벨 체력의 약 15%) */
 // prettier-ignore
 MT.sdr = { name: "천상의 수호룡", lv: 1000, hp: 1200000, xp: 60000, g: 150000, dmg: 22000, sp: 74, ad: 9999, th: 190, r: 46, z: "sd", boss: 1 };
@@ -27,7 +27,7 @@ ZG.sdr = [9, 9];
    천공의 섬 장비 재료(core.js ZI)의 셋째 재료. 들어갈 때 모두 씀 ----- */
 var SD_NEED = 10;
 var SDK = ["sc_m3", "sh_m3", "st_m3", "an_m3", "sy_m3", "sv_m3"];
-["sharpy", "streant", "scloud", "swind", "swyrm"].forEach(function (k) {
+["sharpy", "streant", "scloud", "swind", "sangel", "swyrm"].forEach(function (k) {
   ZG[k] = [4, 5]; /* 일반 장비 덤은 용암 몬스터처럼 4·5등급 */
 });
 /* 예전 입장 재료(섬 재료 5개)·천상의 별 결정: 이제 안 나옴. 가진 사람은 팔 수 있게 아이템만 남김 */

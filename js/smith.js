@@ -37,6 +37,7 @@ var SM_ZONE = [
   ["streant", "st_m1", "st_m2", "gd_m1"],
   ["scloud", "sc_m1", "sc_m2", "gd_m1"],
   ["swind", "sv_m1", "sv_m2", "gd_m1"],
+  ["sangel", "an_m1", "an_m2", "gd_m1"],
   ["swyrm", "sy_m1", "sy_m2", "gd_m1"],
   ["sdr", "gd_m1", "gd_m2", "gd_m3", "swyrm"],
 ],

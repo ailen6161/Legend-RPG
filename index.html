@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko">
   <head>
-    <link rel="stylesheet" href="css/style.css?v=a781cd80" />
+    <link rel="stylesheet" href="css/style.css?v=db767a0c" />
     <meta charset="utf-8" />
-    <meta name="game-ver" content="d7e59b95c9" />
+    <meta name="game-ver" content="7de2befec1" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Legend RPG</title>
   </head>
@@ -97,9 +97,9 @@
       <button id="shopbtn">상점 열기 (F)</button>
       <button id="npcbtn">촌장과 대화 (F)</button>
       <div id="quest">
+        <button id="qclose" class="wx" aria-label="닫기">×</button>
         <div class="qban"><b id="qtitle">촌장 퀘스트</b></div>
         <div id="qbody"></div>
-        <button id="qclose" aria-label="닫기">닫기</button>
       </div>
       <button id="trbtn">여행 안내인과 대화 (F)</button>
       <button id="ptbtn">마을로 귀환 (F)</button>
@@ -108,11 +108,12 @@
       <button id="pcbtn">빠칭코 (F)</button>
       <div id="rsban">음식점 · 만남의 광장</div>
       <div id="travel">
+        <button id="tclose" class="wx" aria-label="닫기">×</button>
         <h2><span>여행 안내인</span></h2>
         <div id="tbody"></div>
-        <button id="tclose" aria-label="닫기"></button>
       </div>
       <div id="inv">
+        <button id="iclose" class="wx" aria-label="닫기">×</button>
         <h2><span>가방</span><span id="ig"></span></h2>
         <div class="ibody">
           <div id="ieq"></div>
@@ -123,13 +124,12 @@
             <div class="idet" id="idet"></div>
           </div>
         </div>
-        <button id="iclose" aria-label="닫기"></button>
       </div>
       <div id="smith">
+        <button id="smclose" class="wx" aria-label="닫기">×</button>
         <h2><span>대장간</span><span id="smg"></span></h2>
         <div id="smbody"></div>
         <div id="smfx"></div>
-        <button id="smclose" aria-label="닫기"></button>
       </div>
       <button id="statbtn" aria-label="능력치 열기">
         <img src="img/asset6.png" alt="능력치" /><small>O</small><em id="stbadge"></em>
@@ -155,7 +155,6 @@
           <div id="ntlist"></div>
           <div class="ntfoot">
             <label><input type="checkbox" id="ntday" /><span></span>오늘 하루 보지 않기</label>
-            <button id="ntclose" aria-label="닫기"></button>
           </div>
         </div>
       </div>
@@ -229,18 +228,18 @@
         <div id="stbody"></div>
       </div>
       <div id="job">
+        <button id="jclose" class="wx" aria-label="닫기">×</button>
         <h2><span>전직 교관</span></h2>
         <div id="jbody"></div>
-        <button id="jclose" aria-label="닫기"></button>
       </div>
       <div id="shop">
+        <button id="sclose" class="wx" aria-label="닫기">×</button>
         <h2><span>무기 상점</span><span id="sg"></span></h2>
         <div id="items"></div>
-        <button id="sclose" aria-label="닫기"></button>
       </div>
     </div>
-    <script src="js/core.js?v=32107f4d"></script>
-    <script src="js/smith.js?v=e4affac7"></script>
+    <script src="js/core.js?v=96881506"></script>
+    <script src="js/smith.js?v=969c24d9"></script>
     <script src="js/dev.js?v=4fb5a398"></script>
     <script src="js/music.js?v=380ecec7"></script>
     <script src="js/classes.js?v=c51e7fe6"></script>
@@ -260,7 +259,7 @@
     <script src="js/party-ui.js?v=1f6219d1"></script>
     <script src="js/vendor/supabase.js?v=cf704aeb"></script>
     <script src="js/pachinko.js?v=9e71fc36"></script>
-    <script src="js/notice.js?v=96401bdd"></script>
+    <script src="js/notice.js?v=cbc4260a"></script>
     <script src="js/net.js?v=f292a714"></script>
     <script src="js/account.js?v=0bf688b4"></script>
     <script src="js/version.js?v=993aaecf"></script>
@@ -268,10 +267,10 @@
     <script src="js/duel.js?v=3656a4ad"></script>
     <script src="js/chat.js?v=b2402721"></script>
     <script src="js/dim-ruins.js?v=d09c0ad7"></script>
-    <script src="js/sky-data.js?v=956b2cdd"></script>
-    <script src="js/sky-mobs.js?v=5a29aea9"></script>
-    <script src="js/boss-sky.js?v=2ba726f3"></script>
-    <script src="js/mobile.js?v=5bc56785"></script>
-    <script src="js/main.js?v=e2182cea"></script>
+    <script src="js/sky-data.js?v=ce3275d7"></script>
+    <script src="js/sky-mobs.js?v=737ab3cb"></script>
+    <script src="js/boss-sky.js?v=fa2c9e13"></script>
+    <script src="js/mobile.js?v=0e25b63e"></script>
+    <script src="js/main.js?v=49a24013"></script>
   </body>
 </html>
