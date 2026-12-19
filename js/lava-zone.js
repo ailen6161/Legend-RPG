@@ -414,6 +414,16 @@ function lzStep(dt) {
         A.pt = 0;
         shk = Math.max(shk, 6);
       }
+    } else if (A.ph === 5) {
+      /* 시작 끝으로 날아가기 */
+      var rp = Math.min(1, A.pt / (A.rt || 0.3));
+      d.x = A.rx0 + (A.sx - A.rx0) * rp;
+      d.y = A.ry0 + (A.sy - A.ry0) * rp;
+      if (rp >= 1) {
+        A.ph = 1;
+        A.pt = 0;
+        d.face = A.ex >= A.sx ? 1 : -1;
+      }
     } else if (A.ph === 4) {
       if (A.pt >= 0.25) {
         A.ph = 1;
@@ -541,7 +551,7 @@ function lzFrame() {
       ? 15
       : A.ph === 3
         ? 16 + Math.min(3, (A.pt / 0.14) | 0)
-        : 5 + (((A.t * (A.ph === 2 ? 20 : 12)) | 0) % 5);
+        : 15; /* 날개를 든 그림 하나로 (걷는 그림은 공중에서 발이 움직여 이상함) */
   if (A.k === "egg") return t < A.wu ? 15 : 16 + Math.min(3, ((t - A.wu) / 0.15) | 0);
   if (A.k === "meteor") return t < 1.2 ? 10 : 11;
   if (A.k === "burrow")
@@ -1361,17 +1371,36 @@ function lzDrawPools() {
     g.beginPath();
     g.ellipse(p.x, p.y, LZ_CFG.poolR, LZ_CFG.poolR * 0.55, 0, 0, 6.283);
     g.fill();
-    /* 불길 그림 (lv_lr_erupt) 3개가 일렁임 */
-    var im = IMG.lv_lr_erupt;
-    if (im && im.complete && im.width)
-      for (var j = 0; j < 3; j++) {
-        var ox = (j - 1) * 34,
-          oy = j === 1 ? 6 : -4,
-          f2 = 1 + 0.14 * Math.sin(lzT * 11 + i * 1.7 + j * 2.1),
-          w = im.width * 0.8,
-          h = im.height * 0.8 * f2;
-        g.drawImage(im, p.x + ox - w / 2, p.y + oy + 8 - h, w, h);
-      }
+    /* 불꽃 혀 (화상 그림과 같은 모양, 밝게 겹침) + 불씨 */
+    g.globalCompositeOperation = "lighter";
+    for (var j = 0; j < 7; j++) {
+      var ph = (lzT * 1.3 + j / 7 + i * 0.37) % 1,
+        ox = Math.cos(j * 2.4 + i) * LZ_CFG.poolR * 0.62,
+        oy = Math.sin(j * 2.4 + i) * LZ_CFG.poolR * 0.3,
+        sc2 = (1 - ph) * (0.8 + 0.4 * ((j * 3) % 2)),
+        w = 9 * sc2,
+        h = 26 * sc2,
+        bx = p.x + ox,
+        by = p.y + oy - ph * 14;
+      if (sc2 <= 0.05) continue;
+      var lg = g.createLinearGradient(bx, by, bx, by - h);
+      lg.addColorStop(0, "rgba(255,80,20," + 0.7 * (1 - ph) + ")");
+      lg.addColorStop(0.55, "rgba(255,170,40," + 0.75 * (1 - ph) + ")");
+      lg.addColorStop(1, "rgba(255,240,150,0)");
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(bx - w, by);
+      g.quadraticCurveTo(bx - w * 0.9, by - h * 0.55, bx, by - h);
+      g.quadraticCurveTo(bx + w * 0.9, by - h * 0.55, bx + w, by);
+      g.quadraticCurveTo(bx, by + w * 0.6, bx - w, by);
+      g.fill();
+    }
+    for (j = 0; j < 4; j++) {
+      var e = (lzT * 0.8 + j * 0.27 + i * 0.13) % 1;
+      g.fillStyle = "rgba(255," + (210 - Math.round(e * 130)) + ",60," + (1 - e) + ")";
+      g.fillRect(Math.round(p.x + Math.sin(j * 2.2 + i) * 40), Math.round(p.y - e * 46), 2, 2);
+    }
+    g.globalCompositeOperation = "source-over";
   }
   g.restore();
 }
@@ -1390,45 +1419,66 @@ function lzSegD(px, py, ax, ay, bx, by) {
 }
 /* 다음 돌진 길: 지금 자리에서 무작위 한 명 쪽으로, 둥지 반대편 끝까지 */
 function lzFlyLine(A) {
+  /* 돌진 길 = 노리는 사람을 지나는 둥지 끝 → 반대쪽 끝 (유저 "플레이어 기준으로 끝에서 끝으로, 가운데 붙어 있으면 돌진이 이상함").
+     시작 끝이 지금 자리와 멀면 먼저 날아서 그 끝으로 옮겨 감(ph 5) */
   var d = lzD,
     Q = LZ.dragonRoom,
+    R = LZ_CFG.flyR,
     L = lzRoomPlayers(),
-    T = L.length ? L[(Math.random() * L.length) | 0] : P,
-    ux = T.x - d.x,
-    uy = T.y - d.y,
+    T0 = L.length ? L[(Math.random() * L.length) | 0] : P,
+    tx = T0.x - Q.x,
+    ty = T0.y - Q.y,
+    tl = Math.hypot(tx, ty);
+  if (tl > R - 30) {
+    tx *= (R - 30) / tl;
+    ty *= (R - 30) / tl;
+  }
+  var ux = Q.x + tx - d.x,
+    uy = Q.y + ty - d.y,
     ul = Math.hypot(ux, uy);
-  if (ul < 60) {
-    /* 바로 아래 있으면 둥지 가운데 쪽으로 */
-    ux = Q.x - d.x + rnd(-80, 80);
-    uy = Q.y - d.y + rnd(-80, 80);
-    ul = Math.hypot(ux, uy) || 1;
+  if (ul < 40) {
+    var ra = Math.random() * 6.283;
+    ux = Math.cos(ra);
+    uy = Math.sin(ra);
+    ul = 1;
   }
   ux /= ul;
   uy /= ul;
-  /* 원(가운데 Q, 반지름 flyR)을 나가는 곳: |S + t·u - Q| = R 의 큰 근 */
-  var fx_ = d.x - Q.x,
-    fy_ = d.y - Q.y,
-    b = fx_ * ux + fy_ * uy,
-    c = fx_ * fx_ + fy_ * fy_ - LZ_CFG.flyR * LZ_CFG.flyR,
-    tt = -b + Math.sqrt(Math.max(0, b * b - c));
-  A.sx = d.x;
-  A.sy = d.y;
-  A.ex = d.x + ux * Math.max(200, tt);
-  A.ey = d.y + uy * Math.max(200, tt);
+  /* 점 (tx,ty)에서 ±u 방향으로 원(반지름 R)을 나가는 곳 */
+  var b = tx * ux + ty * uy,
+    c = tx * tx + ty * ty - R * R,
+    sq = Math.sqrt(Math.max(0, b * b - c)),
+    tf = -b + sq,
+    tb = b + sq;
+  A.sx = Q.x + tx - ux * tb;
+  A.sy = Q.y + ty - uy * tb;
+  A.ex = Q.x + tx + ux * tf;
+  A.ey = Q.y + ty + uy * tf;
   A.tele = (d.en ? 0.6 : 0.8) + (A.pass ? 0 : 0.2);
-  d.face = ux >= 0 ? 1 : -1;
+  var md = Math.hypot(A.sx - d.x, A.sy - d.y);
+  A.pt = 0;
+  if (md > 30) {
+    A.ph = 5;
+    A.rx0 = d.x;
+    A.ry0 = d.y;
+    A.rt = Math.max(0.2, md / 900);
+    d.face = A.sx >= d.x ? 1 : -1;
+  } else {
+    A.ph = 1;
+    d.face = ux >= 0 ? 1 : -1;
+  }
 }
 function lzLift(A) {
   if (!A || A.k !== "fly") return 0;
   var H = LZ_CFG.flyLift;
   if (A.ph === 0) return H * Math.min(1, A.pt / LZ_CFG.flyUp);
   if (A.ph === 3) return H * (1 - Math.min(1, A.pt / LZ_CFG.flyUp));
-  return H;
+  return H + (A.ph === 2 ? 0 : 5 * Math.sin((A.t || 0) * 5)); /* 떠 있는 동안 살짝 위아래로 */
 }
 /* 돌진 경고: 갈 길을 따라 넓은 띠, 점점 차오름 */
 function lzDrawFlyTele(A) {
-  if (A.ph !== 1 || A.sx === undefined) return;
-  var p = Math.min(1, A.pt / (A.tele || 0.8)),
+  if ((A.ph !== 1 && A.ph !== 5) || A.sx === undefined) return;
+  var p = A.ph === 5 ? 0 : Math.min(1, A.pt / (A.tele || 0.8)),
     ang = Math.atan2(A.ey - A.sy, A.ex - A.sx),
     len = Math.hypot(A.ex - A.sx, A.ey - A.sy),
     W2 = LZ_CFG.flyW;
