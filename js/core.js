@@ -3340,6 +3340,11 @@ function update(dt) {
   if (keys.ArrowRight || keys.d) ix++;
   if (keys.ArrowUp || keys.w) iy--;
   if (keys.ArrowDown || keys.s) iy++;
+  if (typeof JOY !== "undefined" && JOY.on) {
+    /* 모바일 조이스틱 (mobile.js) */
+    ix += JOY.x;
+    iy += JOY.y;
+  }
   /* 의자에 앉아 있으면 움직이지 않음 — 이동키를 누르거나 화면을 탭하면 일어남 */
   if (P.sit) {
     if (ix || iy || P.tx !== null) rsStand();
