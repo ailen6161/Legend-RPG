@@ -30,6 +30,10 @@ NORTH_PORTAL_FILL = [(1070, 1330 - OY, 1206, 1472 - OY), (594, 1190 - OY, 730, 1
 NORTH_Y = 1120 - OY  # 북쪽 가로 갈림길 가운데 = 원래 길 맨 위 가로 토막 (골렘 유적: 왼쪽 흑요석 · 오른쪽 푸른 균열)
 NPADS = {"nw": (600, NORTH_Y), "ne": (1200, NORTH_Y)}
 NORTH_FILL = [(500, 0, 736, 270), (800, 60, 852, 130), (950, 0, 1290, 275)]  # 북쪽 갈래 자리의 나무·덤불·기둥을 풀로
+# 2026.12.19 유저 "사냥터 포탈로 가는 길을 늘리고 늘려진 길에 새로운 길": 동쪽 갈림길 세로 길을 파랑 슬라임 원판 위로 더 늘리고, 그 끝에서 서쪽으로 차원의 유적 입구(원판 img/dimr_pad.png)
+DR_PAD = (1380, 1580 - OY)
+DR_TOP = 586  # 늘린 세로 길 맨 위 = 유적 가는 가로 길 위 테두리 (그림 y)
+DR_FILL = [(1290, 486, 1800, 700), (1480, 700, 1800, 908)]  # 길 자리 나무·덤불을 풀로
 SRC_CIRCLE = (560, 208)  # 붉은 벽돌 원판 (원본 시트 좌표). 북쪽은 색을 빼서 회색 돌로
 SRC_R = 90
 
@@ -162,6 +166,18 @@ def main():
     inner = orig.crop((COL[0] + 8, PATH_Y[0] + 20, COL[1] - 8, PATH_Y[0] + 26))
     im.paste(inner, (COL[0] + 8, PATH_Y[0]))
     im.paste(inner, (COL[0] + 8, PATH_Y[1] - 6))
+    # 3-1) 차원의 유적 가는 길: 세로 길을 위로 늘리고 맨 위에서 서쪽으로 꺾음
+    for box in DR_FILL:
+        grass_fill2(im, orig, box)
+    im.paste(col.crop((0, 0, sw, ny - DR_TOP)), (COL[0], DR_TOP))
+    hseg0 = orig.crop((1560, PATH_Y[0], 1660, PATH_Y[1]))
+    w_ = COL[1] - DR_PAD[0]
+    hr = Image.new("RGB", (w_ + 100, 108))
+    for xx in range(0, w_ + 100, 100):
+        hr.paste(hseg0, (xx, 0))
+    im.paste(hr.crop((0, 0, w_, 108)), (DR_PAD[0], DR_TOP))
+    im.paste(col.crop((sw - 12, 0, sw, 108)), (COL[1] - 12, DR_TOP))  # 꺾인 곳 오른쪽 테두리
+    im.paste(col.crop((12, 120, sw - 12, 140)), (COL[0] + 12, DR_TOP + 88))  # 가로 길 아래 테두리가 세로 길을 가로지르지 않게
     # 3-2) 남쪽 갈림길 (고블린): 가로 흙길이 세로 길(x 850~950)을 가로지름
     for box in SOUTH_FILL:
         grass_fill(im, box, GRASS_S)
@@ -256,6 +272,15 @@ def main():
         ImageDraw.Draw(im).ellipse((cx - PAD_R, cy - PAD_R, cx + PAD_R - 1, cy + PAD_R - 1), outline=(58, 44, 36), width=2)
         if k in GPADS and not NORTH_FORK:
             gpad_deco(im, k, cx, cy)
+    # 차원의 유적 입구 원판 (build-dim-ruins.py가 만든 대리석 + 나침반)
+    cx, cy = DR_PAD
+    D = PAD_R * 2
+    sh_ = Image.new("L", (D + 16, D + 16), 0)
+    ImageDraw.Draw(sh_).ellipse((8, 12, D + 8, D + 14), fill=110)
+    sh_ = sh_.filter(ImageFilter.GaussianBlur(4))
+    im.paste((20, 40, 20), (cx - PAD_R - 8, cy - PAD_R - 8), sh_)
+    dp = Image.open(A("img", "dimr_pad.png")).convert("RGBA").resize((D, D), Image.NEAREST)
+    im.paste(dp, (cx - PAD_R, cy - PAD_R), dp)
     im.save(A("img", "hubbg.webp"), quality=92, method=6)
 
     # 포탈 색 바꾸기 (원래 파랑): 초록·빨강
