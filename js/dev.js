@@ -103,7 +103,37 @@
           quakes.length = 0;
         },
       },
-      { t: "ldr", p: [] },
+      {
+        t: "ldr",
+        p: [
+          ["stomp", "밟기"],
+          ["tail", "꼬리"],
+          ["bite", "물기(평타)"],
+          ["breath", "브레스"],
+          ["blast", "화염 폭발"],
+          ["meteor", "유성우"],
+          ["burrow", "잠복"],
+          ["egg", "알 낳기"],
+          ["hatch", "알 즉시 부화"],
+        ],
+        f: function (c) {
+          if (c === "hatch") {
+            mobs.forEach(function (q) {
+              if (q.type === "ldegg") q.wind = Math.max(q.wind || 0, LD_EGG_T - 0.05);
+            });
+            return;
+          }
+          if (lzD && !lzD.dead) {
+            lzD.want = c;
+            lzD.cd = 0;
+          }
+        },
+        clr: function () {
+          ldClearMin();
+          if (lzD) lzD.pools = [];
+        },
+        min: "ldegg",
+      },
     ];
   function dvTp() {
     var L = [];

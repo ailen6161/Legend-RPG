@@ -451,7 +451,11 @@ function netCalcHosts() {
   });
   netHosts = nh;
 }
-var NET_BROOM = { lk: "lich", gb: "gbk" }; /* 보스방 졸개 구역 → 보스 (졸개 호스트 = 보스 호스트) */
+var NET_BROOM = {
+  lk: "lich",
+  gb: "gbk",
+  ld: "ldr",
+}; /* 보스방 졸개 구역 → 보스 (졸개 호스트 = 보스 호스트) */
 function netHostOf(gk) {
   if (NET.online && NET_BROOM[gk]) {
     var bm = bossOf(NET_BROOM[gk]);
@@ -1196,12 +1200,12 @@ function bossHostId(m) {
   return best || MY_ID;
 }
 /* 즉발 범위 공격: test(x, y)가 참인 모든 플레이어에게 피해 (kb = [dx, dy, 횟수] 밀쳐내기) */
-function bHitAll(test, dmg, slow, kb, once) {
+function bHitAll(test, dmg, slow, kb, once, bn) {
   var R = BOSSCTX ? BOSSCTX.real : P;
   if (!R.dead && !R.safe && !(once && once[MY_ID]) && test(R.x, R.y)) {
     if (once) once[MY_ID] = 1;
-    if (BOSSCTX) BOSSCTX.pend.push([dmg, slow || 0, kb || null]);
-    else bHitMe(dmg, slow, kb);
+    if (BOSSCTX) BOSSCTX.pend.push([dmg, slow || 0, kb || null, bn || 0]);
+    else bHitMe(dmg, slow, kb, bn);
   }
   if (!NET.online) return;
   var now = performance.now();
@@ -1210,12 +1214,14 @@ function bHitAll(test, dmg, slow, kb, once) {
     if (o.dead || o.safe || now - o.last > 3000 || (once && once[id])) continue;
     if (test(netPX(o), netPY(o))) {
       if (once) once[id] = 1;
-      netHurt(o, dmg, slow || 0);
+      netHurt(o, dmg, slow || 0, null, bn || 0);
     }
   }
 }
-function bHitMe(dmg, slow, kb) {
+function bHitMe(dmg, slow, kb, bn) {
+  var h0 = P.hp;
   hurt(dmg);
+  if (bn && P.hp < h0 && !P.dead) applyBurn(bn); /* 화상 (용암 드래곤) */
   if (slow && !P.dead) applySlow(slow);
   if (kb && !P.dead) for (var k = 0; k < kb[2]; k++) move(P, kb[0], kb[1]);
 }
@@ -1276,7 +1282,7 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
     var pend = BOSSCTX.pend;
     BOSSCTX = null;
     pend.forEach(function (h) {
-      if (!P.dead) bHitMe(h[0], h[1], h[2]);
+      if (!P.dead) bHitMe(h[0], h[1], h[2], h[3]);
     });
   }
   bossScanHz(m.type);

@@ -184,6 +184,9 @@ function ldInit(m) {
     pref: 170,
     back: 0,
     want: null,
+    pools: [],
+    eggT: 12,
+    bt: 0,
   };
 }
 function ldDie(m) {
@@ -194,6 +197,10 @@ function ldDie(m) {
   d.atk = null;
   d.ring = null;
   d.blasts = [];
+  d.pools = [];
+  mobs.forEach(function (q) {
+    if (LDM[q.type]) q.dead = true;
+  });
   fx.push({ x: m.x, y: m.y - 140, t: 2.8, s: "용암 드래곤 처치!", c: "#ffb060" });
   shk = 14;
 }
@@ -226,27 +233,49 @@ function lzInFire(ang, px, py) {
 /* 드래곤 AI의 즉발 공격: 방 안 모든 플레이어 검사 (net.js bHitAll) */
 function lzHitAll(k, test) {
   var m = ldOf();
-  bHitAll(test, Math.round((m ? m.dmg : MT.ldr.dmg * MOB_DMG_MUL) * LZ_MUL[k]));
+  bHitAll(
+    test,
+    Math.round((m ? m.dmg : MT.ldr.dmg * MOB_DMG_MUL) * LZ_MUL[k]),
+    0,
+    null,
+    null,
+    lzV2() ? LZ_BN[k] || 0 : 0,
+  );
   if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
 }
-function lzHit(k) {
+function lzHit(k, bn) {
   if (P.dead) return;
-  var m = ldOf();
+  var m = ldOf(),
+    h0 = P.hp;
   hurt(Math.round((m ? m.dmg : MT.ldr.dmg * MOB_DMG_MUL) * LZ_MUL[k]));
+  if (bn && P.hp < h0 && !P.dead) applyBurn(bn);
   if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
 }
 function lzStart(k) {
   var d = lzD,
-    w = d.en ? 0.8 : 1,
-    A = { k: k, t: 0, hit: false };
+    v2 = lzV2(),
+    w = (d.en ? 0.8 : 1) * (v2 ? 0.72 : 1),
+    A = { k: k, t: 0, hit: false, v2: v2 ? 1 : 0 };
   d.face = P.x >= d.x ? 1 : -1;
-  if (k === "stomp") A.wu = 1.4 * (d.en ? 0.9 : 1);
+  if (k === "stomp") A.wu = (v2 ? 1.0 : 1.4) * (d.en ? 0.9 : 1);
   else if (k === "tail") A.wu = 0.7 * w;
-  else if (k === "breath") {
+  else if (k === "bite") A.wu = d.en ? 0.38 : 0.45;
+  else if (k === "egg") A.wu = 0.9;
+  else if (k === "meteor") {
+    A.wu = 0.7;
+    A.n = d.en ? 16 : 11;
+    A.sp = 0;
+    A.nextT = A.wu;
+  } else if (k === "breath") {
     A.wu = 0.95 * w;
     A.dur = d.en ? 1.9 : 1.4;
     A.tick = 0;
     A.ang = lzAim();
+    if (v2) {
+      /* 휩쓰는 브레스: 겨눈 곳을 가로질러 쓸고 지나감 */
+      A.sw = (Math.random() < 0.5 ? 1 : -1) * (d.en ? 0.75 : 0.55);
+      A.ang = lzClamp(A.ang - (A.sw * A.dur) / 2, -1.2, 1.2);
+    }
   } else if (k === "burrow") {
     A.ph = 0;
     A.pt = 0;
@@ -259,7 +288,7 @@ function lzStart(k) {
     A.wu = 0;
   } else {
     A.wu = 0.8 * w;
-    A.n = d.en ? 6 : 4;
+    A.n = v2 ? (d.en ? 8 : 6) : d.en ? 6 : 4;
     A.sp = 0;
     A.nextT = A.wu;
   }
@@ -267,10 +296,14 @@ function lzStart(k) {
   d.last = k;
 }
 function lzEnd() {
-  var d = lzD;
+  var d = lzD,
+    k = d.atk ? d.atk.k : "",
+    v2 = d.atk && d.atk.v2;
   d.atk = null;
   d.ring = null;
-  d.cd = rnd(LZ_CFG.cd[0], LZ_CFG.cd[1]) * (d.en ? 0.7 : 1);
+  if (k === "bite" || k === "egg") return; /* 평타·알 낳기는 패턴 쿨타임을 건드리지 않음 */
+  var C = v2 ? LZ_CFG.cd2 : LZ_CFG.cd;
+  d.cd = rnd(C[0], C[1]) * (d.en ? 0.7 : 1);
   d.pref = [150, 260, 340][(Math.random() * 3) | 0];
 }
 function lzChoose() {
@@ -285,6 +318,7 @@ function lzChoose() {
   else k = r < 0.35 ? "breath" : r < 0.65 ? "blast" : "burrow";
   if (k === d.last && Math.random() < 0.7)
     k = k === "stomp" ? "tail" : k === "tail" ? "stomp" : k === "breath" ? "blast" : "breath";
+  if (lzV2() && d.last !== "meteor" && Math.random() < (d.en ? 0.24 : 0.14)) k = "meteor";
   d.face = P.x >= d.x ? 1 : -1;
   if (forced) k = forced;
   if (k === "breath") {
@@ -316,7 +350,44 @@ function lzStep(dt) {
       d.rn = (d.rn || 0) + 1;
       lzHitAll("stomp", function (x, y) { return Math.hypot(x - d.x, y - d.y) < LZ_CFG.stompR + P.r * 0.5; }); // prettier-ignore
     }
-    if (t >= A.wu + 1) lzEnd();
+    if (
+      A.v2 &&
+      t >= A.wu + 0.55 &&
+      Math.hypot(P.x - d.x, P.y - d.y) < LZ_CFG.tailR + 40 &&
+      Math.random() < 0.55
+    ) {
+      lzEnd(); /* 밟기 → 바로 꼬리 휘두르기 */
+      d.want = "tail";
+      d.cd = 0;
+    } else if (t >= A.wu + 1) lzEnd();
+  } else if (k === "bite") {
+    if (!A.hit && t >= A.wu) {
+      A.hit = true;
+      lzHitAll("bite", function (x, y) {
+        var ex = x - d.x,
+          ey = y - d.y,
+          el = Math.hypot(ex, ey);
+        return el < LZ_CFG.biteR + P.r * 0.5 && Math.abs(Math.atan2(ey, ex * d.face)) < LZ_CFG.biteA;
+      });
+    }
+    if (t >= A.wu + 0.35) lzEnd();
+  } else if (k === "egg") {
+    if (!A.hit && t >= A.wu) {
+      A.hit = true;
+      d.ring = { t: 0, R: 120 };
+      d.rn = (d.rn || 0) + 1;
+      ldLayEggs(d.en ? 2 : 1);
+    }
+    if (t >= A.wu + 0.6) lzEnd();
+  } else if (k === "meteor") {
+    var L = lzRoomPlayers();
+    while (A.sp < A.n && t >= A.nextT) {
+      A.sp++;
+      A.nextT += 0.13;
+      var pt = A.sp % 3 === 0 && L.length ? L[(Math.random() * L.length) | 0] : lzRoomPt(0);
+      lzBlastAt(pt.x + rnd(-20, 20), pt.y + rnd(-20, 20), 1.1);
+    }
+    if (A.sp >= A.n && t > A.nextT + 0.5) lzEnd();
   } else if (k === "tail") {
     if (!A.hit && t >= A.wu + 0.15) {
       A.hit = true;
@@ -328,7 +399,8 @@ function lzStep(dt) {
     }
     if (t >= A.wu + 0.9) lzEnd();
   } else if (k === "breath") {
-    if (t < A.wu - 0.35) A.ang += lzClamp(lzAim() - A.ang, -2 * dt, 2 * dt);
+    if (t < A.wu - 0.35 && !A.sw) A.ang += lzClamp(lzAim() - A.ang, -2 * dt, 2 * dt);
+    if (A.sw && t >= A.wu && t < A.wu + A.dur) A.ang = lzClamp(A.ang + A.sw * dt, -1.2, 1.2);
     if (t >= A.wu && t < A.wu + A.dur) {
       A.tick -= dt;
       if (A.tick <= 0) {
@@ -392,8 +464,10 @@ function lzStep(dt) {
   } else {
     while (A.sp < A.n && t >= A.nextT) {
       A.sp++;
-      A.nextT += 0.45;
-      d.blasts.push({ x: P.x + rnd(-30, 30), y: P.y + rnd(-30, 30), t: 0, fuse: 1, done: false });
+      A.nextT += A.v2 ? 0.34 : 0.45;
+      var L2 = A.v2 ? lzRoomPlayers() : [],
+        tp = A.v2 && L2.length > 1 && A.sp % 2 === 0 ? L2[(Math.random() * L2.length) | 0] : P;
+      lzBlastAt(tp.x + rnd(-30, 30), tp.y + rnd(-30, 30), A.v2 ? 0.8 : 1);
     }
     if (A.sp >= A.n && t > A.nextT + 0.35) lzEnd();
   }
@@ -407,6 +481,9 @@ function lzFrame() {
   if (A.k === "stomp") return t < A.wu ? 15 : t < A.wu + 0.5 ? 16 + Math.min(3, ((t - A.wu) / 0.125) | 0) : 0;
   if (A.k === "tail") return t < A.wu ? 9 : t < A.wu + 0.5 ? 20 + Math.min(4, ((t - A.wu) / 0.1) | 0) : 0;
   if (A.k === "breath") return t < A.wu + A.dur ? 10 : 11;
+  if (A.k === "bite") return t < A.wu ? 10 : 11;
+  if (A.k === "egg") return t < A.wu ? 15 : 16 + Math.min(3, ((t - A.wu) / 0.15) | 0);
+  if (A.k === "meteor") return t < 1.2 ? 10 : 11;
   if (A.k === "burrow")
     return A.ph === 0
       ? 25 + Math.min(4, (A.pt / 0.12) | 0)
@@ -492,7 +569,8 @@ function lzTick(dt) {
     b.t += dt;
     if (!b.done && b.t >= b.fuse) {
       b.done = true;
-      if (Math.hypot(P.x - b.x, P.y - b.y) < LZ_CFG.blastR + P.r * 0.5) lzHit("blast");
+      if (Math.hypot(P.x - b.x, P.y - b.y) < LZ_CFG.blastR + P.r * 0.5) lzHit("blast", b.bn);
+      if (b.pool) (d.pools = d.pools || []).push({ x: b.x, y: b.y, t: 0 });
     }
     if (b.t > b.fuse + 0.55) d.blasts.splice(i, 1);
   }
@@ -500,6 +578,8 @@ function lzTick(dt) {
     d.ring.t += dt;
     if (d.ring.t > 0.5) d.ring = null;
   }
+  lzPoolTick(dt);
+  if (mobs.some(function (q) { return q.dead && LDM[q.type]; })) mobs = mobs.filter(function (q) { return !(q.dead && LDM[q.type]); }); // prettier-ignore
   if (d.dead || !m) {
     d.dt += dt;
     return;
@@ -516,6 +596,8 @@ function lzAI(m, dt, aggro) {
   d.en = d.hp < d.max * LZ_CFG.enrageAt;
   if (!aggro) {
     if (d.atk) lzEnd();
+    d.eggT = 12;
+    if (ldMinCount()) ldClearMin(); /* 아무도 없으면 알·새끼도 치움 */
     /* 아무도 없으면 천천히 제자리로, 체력도 회복 */
     var s = LZ.dragonRoom.spawn,
       hx = s.x - d.x,
@@ -528,14 +610,33 @@ function lzAI(m, dt, aggro) {
       d.face = hx >= 0 ? 1 : -1;
     }
     if (!lzIn()) bossIdleHeal(m, dt);
-  } else if (d.atk) lzStep(dt);
-  else {
+  } else if (d.atk) {
+    if (lzV2()) d.eggT -= dt;
+    lzStep(dt);
+  } else {
     var R = LZ.dragonRoom,
       dx = P.x - d.x,
       dy = P.y - d.y,
       dist = Math.hypot(dx, dy) || 1,
       k = d.en ? 1.3 : 1;
     d.face = dx >= 0 ? 1 : -1;
+    if (lzV2()) {
+      d.eggT -= dt;
+      d.bt -= dt;
+      if (d.eggT <= 0) {
+        d.eggT = d.en ? 18 : 25;
+        if (ldMinCount() < LD_MAX) {
+          lzStart("egg");
+          return;
+        }
+      }
+      /* 평타: 가까이 붙어 있으면 물기 (힐러가 맞으면서 근접으로 잡던 것 막기) */
+      if (dist < LZ_CFG.biteR && d.bt <= 0 && !(d.back > 0) && !d.want) {
+        d.bt = d.en ? 1.0 : 1.4;
+        lzStart("bite");
+        return;
+      }
+    }
     if (d.back > 0) {
       d.back -= dt;
       var bx = d.x - (dx / dist) * LZ_CFG.speed * 1.3 * k * dt,
@@ -597,8 +698,10 @@ function lzMirror(dt) {
     d.y += (d._by - d.y) * k;
   }
   if (d.atk) {
-    d.atk.t = (d.atk.t || 0) + dt;
-    if (d.atk.pt !== undefined) d.atk.pt += dt;
+    var A = d.atk;
+    A.t = (A.t || 0) + dt;
+    if (A.pt !== undefined) A.pt += dt;
+    if (A.sw && A.t >= A.wu && A.t < A.wu + A.dur) A.ang = lzClamp(A.ang + A.sw * dt, -1.2, 1.2);
   }
 }
 
@@ -623,8 +726,9 @@ function drawLZDragon() {
     m,
     fi = lzFrame(),
     C = LZ_CFG;
+  lzDrawPools();
   g.save();
-  if (A && t < A.wu) {
+  if (A && t < A.wu && A.k !== "egg" && A.k !== "meteor") {
     var p = t / A.wu;
     g.fillStyle = "rgba(255,60,20," + (0.1 + 0.14 * p) + ")";
     g.strokeStyle = "rgba(255,90,40,.85)";
@@ -643,6 +747,14 @@ function drawLZDragon() {
       g.beginPath();
       g.moveTo(d.x, d.y);
       g.arc(d.x, d.y, C.tailR, c - s, c + s);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (A.k === "bite") {
+      var c2 = d.face > 0 ? 0 : Math.PI;
+      g.beginPath();
+      g.moveTo(d.x, d.y);
+      g.arc(d.x, d.y, C.biteR, c2 - C.biteA, c2 + C.biteA);
       g.closePath();
       g.fill();
       g.stroke();
@@ -870,3 +982,297 @@ PORTALS.push({
   off: ZONE_OFF && ZONE_OFF.l ? 1 : 0,
   to: [2528, 3880, "용암 지대 · 성화 제단"],
 });
+
+/* =====================================================================
+   드래곤 밸런스 패치 (2026.12.19 유저 "알을 주기적으로 낳고 30초 안에 못 부수면 새끼 드래곤 · 패턴이 단순 · 평타가 없어 힐러가 맞으면서 잡으면 끝 · 화상 딜")
+   - 새 버전(v2)은 LZ_V2_OPEN이 켜지기 전까지 개발자(DEV_OK)가 보스 호스트일 때만 돈다 (유저 "드래곤만 내가 테스트할 수 있게").
+   - 평타 물기(가까우면 쿨 1.4초, 분노 1.0) · 모든 공격에 화상 · 짧아진 경고 · 휩쓰는 브레스 · 화염 유성우 · 폭발 자리에 불바다 · 밟기 → 꼬리 연타.
+   - 알(ldegg): 25초(분노 18)마다 낳음. 30초(LD_EGG_T) 안에 못 부수면 부화 → 새끼 드래곤(ldbaby, 불뿜기 + 화상).
+     둘 다 보스 졸개(nor:1, sync:1)라 보스 호스트가 돌리고 일반 몬스터처럼 맞춤(net.js NET_BROOM.ld).
+     알 나이는 m.wind(0→30), 새끼 부화 연출은 m.wind(1→0), 불뿜기 그림은 m.atk(1→0) → 몬스터 상태 묶음에 원래 있는 칸이라 다른 사람도 같은 그림.
+   ===================================================================== */
+var LZ_V2_OPEN = false;
+function lzV2() {
+  return LZ_V2_OPEN || DEV_OK;
+}
+/* 화상: 1초마다 최대 체력 × (값 × LV_BURN_MUL 0.6) × 5초. 0.02 → 1.2%/초, 최대 6% */
+var LZ_BN = { stomp: 0.02, tail: 0.02, blast: 0.02, breath: 0.015, burrow: 0.02, bite: 0.02, pool: 0.015 };
+Object.assign(LZ_MUL, { bite: 0.75, pool: 0.12 });
+Object.assign(LZ_CFG, { biteR: 200, biteA: 1.05, cd2: [1.0, 1.6], poolR: 62, poolT: 3.5 });
+var LD_EGG_T = 30,
+  LD_HATCH_T = 1.0,
+  LD_MAX = 4 /* 알 + 새끼 합계 */,
+  LD_BB = { rx: 62, ry: 30, off: 58, bn: 0.02 }; /* 새끼 불뿜기 범위 · 화상 */
+MT.ldegg = {
+  name: "용암 드래곤 알",
+  lv: 400,
+  hp: 20000,
+  xp: 0,
+  g: 0,
+  dmg: 0,
+  sp: 0,
+  ad: 9999,
+  th: 58,
+  r: 18,
+  z: "ld",
+  nor: 1,
+  sync: 1,
+};
+MT.ldbaby = { name: "새끼 용암 드래곤", lv: 400, hp: 50000, xp: 0, g: 0, dmg: 2400, sp: 62, ad: 9999, th: 54, r: 18, z: "ld", nor: 1, sync: 1 }; // prettier-ignore
+var LDM = { ldegg: 1, ldbaby: 1 };
+var LDI = {};
+[["egg", 4], ["bi", 4], ["bw", 6], ["bh", 5], ["bf", 4]].forEach(function (q) {
+  LDI[q[0]] = [];
+  for (var i = 0; i < q[1]; i++) {
+    var im = new Image();
+    im.src = "img/ld_" + q[0] + "_" + i + ".png";
+    LDI[q[0]].push(im);
+  }
+}); // prettier-ignore
+
+function ldMinCount() {
+  var n = 0;
+  for (var i = 0; i < mobs.length; i++) if (LDM[mobs[i].type] && !mobs[i].dead) n++;
+  return n;
+}
+function ldClearMin() {
+  mobs = mobs.filter(function (q) {
+    return !LDM[q.type];
+  });
+}
+/* 둥지 안 플레이어 위치들 (보스 호스트 화면 기준, 진짜 내 캐릭터 + 원격) */
+function lzRoomPlayers() {
+  var L = [],
+    R = BOSSCTX ? BOSSCTX.real : P,
+    now = performance.now();
+  if (!R.dead && lzInRoom(R.x, R.y)) L.push({ x: R.x, y: R.y });
+  if (NET.online)
+    for (var id in others) {
+      var o = others[id];
+      if (o.dead || now - o.last > 3000) continue;
+      var ox = netPX(o),
+        oy = netPY(o);
+      if (lzInRoom(ox, oy)) L.push({ x: ox, y: oy });
+    }
+  return L;
+}
+function lzRoomPt(minR) {
+  var Q = LZ.dragonRoom;
+  for (var n = 0; n < 20; n++) {
+    var a = Math.random() * 6.283,
+      r = Math.sqrt(Math.random()) * 320,
+      x = Q.x + Math.cos(a) * r,
+      y = Q.y + Math.sin(a) * r;
+    if (!lzBlocked(x, y, 10) && (!minR || Math.hypot(x - lzD.x, y - lzD.y) > minR)) return { x: x, y: y };
+  }
+  return { x: Q.x, y: Q.y };
+}
+function lzBlastAt(x, y, fuse) {
+  var v2 = lzV2();
+  lzD.blasts.push({
+    x: x,
+    y: y,
+    t: 0,
+    fuse: fuse,
+    done: false,
+    bn: v2 ? LZ_BN.blast : 0,
+    pool: v2 ? 1 : 0,
+  });
+}
+/* 알 낳기 (보스 호스트) */
+function ldLayEggs(n) {
+  var d = lzD;
+  for (var i = 0; i < n && ldMinCount() < LD_MAX; i++) {
+    var a = Math.random() * 6.283,
+      x = d.x + Math.cos(a) * rnd(110, 170),
+      y = d.y + Math.sin(a) * rnd(70, 120);
+    if (
+      !lzInRoom(x, y) ||
+      Math.hypot(x - LZ.dragonRoom.x, y - LZ.dragonRoom.y) > 330 ||
+      lzBlocked(x, y, 20)
+    ) {
+      var p = lzRoomPt(120);
+      x = p.x;
+      y = p.y;
+    }
+    spawn("ldegg");
+    var m = mobs[mobs.length - 1];
+    m.x = m.ex = x;
+    m.y = m.ey = y;
+    m.wind = 0;
+    rings.push({ x: x, y: y + 10, r: 46, t: 0.45, T: 0.45, c: "255,150,60" });
+  }
+  fx.push({ x: d.x, y: d.y - 200, t: 1.8, s: "드래곤이 알을 낳았다!", c: "#ffb060" });
+}
+/* 알·새끼 AI (core 몬스터 루프에서) */
+function ldMinAI(m, dt, pin, d, dx, dy) {
+  if (netMirror(m)) {
+    if (m.type === "ldegg") m.wind = (m.wind || 0) + dt;
+    else if (m.wind > 0) m.wind -= dt;
+    netInterp(m, dt);
+    return;
+  }
+  m.vx = 0;
+  m.vy = 0;
+  if (m.type === "ldegg") {
+    if (m.ex !== undefined) {
+      m.x = m.ex;
+      m.y = m.ey;
+    }
+    m.wind = (m.wind || 0) + dt;
+    if (m.wind >= LD_EGG_T && !m.dead) {
+      m.dead = true; /* 조용히 치우고 같은 자리에 새끼 (lzTick이 배열에서 뺌) */
+      spawn("ldbaby");
+      var b = mobs[mobs.length - 1];
+      b.x = m.x;
+      b.y = m.y;
+      b.wind = LD_HATCH_T;
+      b.cd = 1.2;
+      fx.push({ x: m.x, y: m.y - 60, t: 1.6, s: "새끼 드래곤 부화!", c: "#ff8a5a" });
+    }
+    return;
+  }
+  /* 새끼 드래곤 */
+  if (m.wind > 0) {
+    m.wind -= dt;
+    return;
+  }
+  var tg = netTarget(m, pin, d),
+    tx = tg === P ? P.x : tg ? netPX(tg) : 0,
+    ty = tg === P ? P.y : tg ? netPY(tg) : 0;
+  dx = tx - m.x;
+  dy = ty - m.y;
+  d = Math.hypot(dx, dy) || 1;
+  if (m.atk > 0) {
+    m.vx = m.fc || 1; /* 바라보는 쪽 표시 (너무 작아 걷는 그림은 안 나옴) */
+    if (!m.bh && m.atk <= 0.55) {
+      m.bh = 1;
+      ldBabyFire(m);
+    }
+    return;
+  }
+  if (!tg) return;
+  m.fc = dx >= 0 ? 1 : -1;
+  if (d < LD_BB.off + LD_BB.rx - 10 && Math.abs(dy) < 48 && m.cd <= 0) {
+    m.atk = 1;
+    m.bh = 0;
+    m.cd = 2;
+    m.vx = m.fc;
+    return;
+  }
+  /* 옆으로 다가가서(위아래 높이를 맞춰) 불을 뿜음 */
+  var gx = tx - m.fc * (LD_BB.off + 10) - m.x,
+    gy = ty - m.y,
+    gl = Math.hypot(gx, gy) || 1;
+  if (gl > 6) {
+    var sp = m.sp * mobSlowMul(m),
+      nx = m.x + (gx / gl) * sp * dt,
+      ny = m.y + (gy / gl) * sp * dt,
+      z = m.z;
+    m.vx = (gx / gl) * sp;
+    m.vy = (gy / gl) * sp;
+    if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, m.r)) m.x = nx;
+    if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, m.r)) m.y = ny;
+  }
+}
+function ldBabyFire(m) {
+  var fc = m.fc || 1,
+    cx = m.x + fc * LD_BB.off,
+    cy = m.y + 12,
+    B = LD_BB;
+  if (!P.dead && !P.safe && inEll(P.x, P.y + 12, cx, cy, B.rx, B.ry)) {
+    var h0 = P.hp;
+    hurt(m.dmg);
+    if (P.hp < h0 && !P.dead) applyBurn(B.bn);
+  }
+  if (!NET.online) return;
+  var now = performance.now();
+  for (var id in others) {
+    var o = others[id];
+    if (o.dead || o.safe || now - o.last > 3000) continue;
+    if (inEll(netPX(o), netPY(o) + 12, cx, cy, B.rx, B.ry))
+      netHurt(o, m.dmg, 0, { ax: cx, ay: cy, rx: B.rx, ry: B.ry }, B.bn);
+  }
+}
+/* 그리기 (core drawMob) */
+function ldDrawMin(m) {
+  var sc = 0.8,
+    im,
+    face = 1;
+  if (m.type === "ldegg") {
+    var age = m.wind || 0;
+    im = LDI.egg[Math.min(3, Math.floor((age / LD_EGG_T) * 4))];
+    if (age > LD_EGG_T - 5 && Math.floor(age * 8) % 2) sc *= 1.04; /* 곧 깨짐: 흔들림 */
+  } else {
+    face = m.vx < -0.5 ? -1 : m.vx > 0.5 ? 1 : m.fc || (P.x < m.x ? -1 : 1);
+    var t = performance.now() / 1000,
+      mv = Math.abs(m.vx) + Math.abs(m.vy) > 8;
+    if (m.wind > 0) im = LDI.bh[Math.min(4, Math.floor((1 - m.wind / LD_HATCH_T) * 5))];
+    else if (m.atk > 0) im = LDI.bf[Math.min(3, Math.floor((1 - m.atk) * 4))];
+    else if (mv) im = LDI.bw[Math.floor(t * 10 + m.x / 30) % 6];
+    else im = LDI.bi[Math.floor(t * 5 + m.x / 30) % 4];
+  }
+  if (!im || !im.complete || !im.width) return;
+  var w = im.width * sc,
+    h = im.height * sc;
+  g.save();
+  g.translate(m.x, m.y + 14);
+  g.scale(face, 1);
+  g.drawImage(im, -w / 2, -h, w, h);
+  if (m.flash > 0) {
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = 0.5;
+    g.drawImage(im, -w / 2, -h, w, h);
+  }
+  g.restore();
+  if (m.type === "ldegg") {
+    var left = Math.max(0, Math.ceil(LD_EGG_T - (m.wind || 0)));
+    g.font = "11px DungGeunMo, sans-serif";
+    g.textAlign = "center";
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(0,0,0,.75)";
+    g.strokeText("부화까지 " + left + "초", m.x, m.y + 30);
+    g.fillStyle = left <= 5 ? "#ff6a4a" : "#ffd2a0";
+    g.fillText("부화까지 " + left + "초", m.x, m.y + 30);
+  }
+}
+/* 불바다 (폭발 자리, 각자 화면에서 판정) */
+function lzPoolTick(dt) {
+  var d = lzD;
+  if (!d || !d.pools) return;
+  for (var i = d.pools.length - 1; i >= 0; i--) {
+    var p = d.pools[i];
+    p.t += dt;
+    if (p.t > LZ_CFG.poolT) d.pools.splice(i, 1);
+  }
+  d.pk = (d.pk || 0) - dt;
+  if (d.pk > 0 || P.dead || P.safe) return;
+  for (i = 0; i < d.pools.length; i++) {
+    var q = d.pools[i];
+    if (inEll(P.x, P.y + 12, q.x, q.y, LZ_CFG.poolR, LZ_CFG.poolR * 0.55)) {
+      d.pk = 0.5;
+      lzHit("pool", LZ_BN.pool);
+      return;
+    }
+  }
+}
+function lzDrawPools() {
+  var d = lzD;
+  if (!d || !d.pools || !d.pools.length) return;
+  g.save();
+  for (var i = 0; i < d.pools.length; i++) {
+    var p = d.pools[i],
+      a = Math.min(1, p.t / 0.2) * Math.min(1, (LZ_CFG.poolT - p.t) / 0.6),
+      fl = 0.85 + 0.15 * Math.sin(lzT * 13 + i);
+    g.globalAlpha = Math.max(0, a);
+    var gr = g.createRadialGradient(p.x, p.y, 4, p.x, p.y, LZ_CFG.poolR);
+    gr.addColorStop(0, "rgba(255,200,80," + 0.55 * fl + ")");
+    gr.addColorStop(0.6, "rgba(255,90,20," + 0.4 * fl + ")");
+    gr.addColorStop(1, "rgba(160,30,10,0)");
+    g.fillStyle = gr;
+    g.beginPath();
+    g.ellipse(p.x, p.y, LZ_CFG.poolR, LZ_CFG.poolR * 0.55, 0, 0, 6.283);
+    g.fill();
+  }
+  g.restore();
+}

@@ -1797,7 +1797,7 @@ function healMul() {
 /* 드랍 굴리기. job = 무기를 맞춰 줄 직업(없으면 = 전직 전이라 아무 무기나 그대로)
    보스는 5번 굴린다(피해를 준 사람마다 각자). 아이템은 바닥에 떨어지고 위를 지나가면 줍는다 (party-loot.js) */
 function rollDrops(m, job) {
-  if (m.type === "skmin" || m.type === "gbmin") return;
+  if (m.type === "skmin" || m.type === "gbmin" || LDM[m.type]) return;
   var rolls = MT[m.type].boss ? 5 : 1,
     c = { n: 0, job: job || null };
   for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
@@ -3377,6 +3377,10 @@ function update(dt) {
     m.flash -= dt;
     m.wt -= dt;
     m.atk -= dt;
+    if (LDM[m.type]) {
+      ldMinAI(m, dt, pin, d, dx, dy); /* 용암 드래곤 알·새끼 (lava-zone.js) */
+      return;
+    }
     /* 보스: 방 안의 한 사람만 AI를 돌리고 나머지는 따라 그린다 (net.js bossRun) */
     if (m.type === "sking") {
       bossRun(m, dt, pin, d, dx, dy, skAI);
@@ -4680,6 +4684,10 @@ function drawMob(m) {
   }
   if (LVM[m.type]) {
     lvDrawMob(m);
+    return;
+  }
+  if (LDM[m.type]) {
+    ldDrawMin(m);
     return;
   }
   var gbob = 0,
