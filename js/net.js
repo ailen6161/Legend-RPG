@@ -109,12 +109,22 @@ function netBossMerge(bd, be) {
     });
 }
 /* 개발자 모드: 재등장 시간과 상관없이 내 화면에 보스를 만든다 */
+/* 예전엔 내 화면에만 생기고, 다른 사람은 처치 기록(재등장 대기) 때문에 안 생겨서 "나만 보임"(유저 제보 2026.12.19).
+   → 판 번호를 올리고(새 판) 2초마다 묶음 bd에 개발자 표시(넷째 칸 1)를 실어 보냄 → 받은 화면도 같은 판의 보스를 만들고 m.dev(재등장 시간 무시) */
 function netBossForce(type) {
+  bossEpochUp(type);
   netSpawn0(type);
   var m = mobs[mobs.length - 1];
   if (m && m.type === type) {
     m.nid = "B" + type;
     m.dev = 1;
+    m.dmgBy = {};
+    if (NET.online) {
+      var bd = {};
+      bd[type] = [BEP[type], 0, m.max, 1];
+      NET.send("t", { bd: bd });
+      netBdT[type] = { v: 0, t: performance.now() };
+    }
   }
 }
 function netBossTick() {
@@ -200,7 +210,7 @@ function bossEpochReset(m) {
   bossRecalc(m);
   return false;
 }
-function netBossDmg(f, type, ep, tot, mx) {
+function netBossDmg(f, type, ep, tot, mx, dv) {
   if (!MT[type] || !MT[type].boss) return;
   var cur = BEP[type] || 0;
   if (ep < cur) return; /* 이미 끝난 판의 기록 */
@@ -217,8 +227,18 @@ function netBossDmg(f, type, ep, tot, mx) {
       if (!m || m.type !== type) return;
       m.nid = "B" + type;
     }
+    if (dv) m.dev = 1;
+  } else if (dv && !m) {
+    /* 개발자가 소환한 보스: 나는 처치 기록 때문에 없음 → 만들어서 같이 봄 */
+    netSpawn0(type);
+    m = mobs[mobs.length - 1];
+    if (!m || m.type !== type) return;
+    m.nid = "B" + type;
+    m.dmgBy = {};
+    m.dev = 1;
   }
   if (!m) return;
+  if (dv) m.dev = 1;
   if (!m.dmgBy) m.dmgBy = {};
   mx = +mx || 0;
   if (mx > 1000 && mx < m.max) {
@@ -669,7 +689,7 @@ var NETH = {
     if (d.bs || d.bh) bossRecv(f, d);
     if (d.bd)
       Object.keys(d.bd).forEach(function (type) {
-        netBossDmg(f, type, d.bd[type][0] | 0, d.bd[type][1], d.bd[type][2]);
+        netBossDmg(f, type, d.bd[type][0] | 0, d.bd[type][1], d.bd[type][2], d.bd[type][3]);
       });
   },
   /* 호스트가 보낸 몬스터 상태 */
@@ -977,12 +997,15 @@ function netTick(dt) {
     });
   });
   mobs.forEach(function (m) {
-    if (!MT[m.type].boss || m.dead || !m.dmgBy || !(m.dmgBy[MY_ID] > 0)) return;
-    var tot = Math.round(m.dmgBy[MY_ID]),
+    if (!MT[m.type].boss || m.dead) return;
+    /* 개발자가 소환한 보스는 피해를 안 줬어도 2초마다 알림 → 나중에 온 사람 화면에도 생김 */
+    var dv = m.dev && DEV_OK;
+    if (!dv && (!m.dmgBy || !(m.dmgBy[MY_ID] > 0))) return;
+    var tot = Math.round((m.dmgBy && m.dmgBy[MY_ID]) || 0),
       lb = netBdT[m.type];
     if (lb && lb.v === tot && now - lb.t < 2000) return;
     netBdT[m.type] = { v: tot, t: now };
-    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot, m.max];
+    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot, m.max].concat(dv ? [1] : []);
   });
   bossPack(b);
   if (Object.keys(netQ.h).length) b.h = netQ.h;

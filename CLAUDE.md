@@ -375,7 +375,9 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - `netBossTick`(2초마다, 오프라인에서도): 죽어 있어야 하는데 살아 있으면 조용히 치우고(`netBossGone`), 시간이 지났는데 없으면 `spawn`.
   다른 사람 피해가 이미 들어간 보스는 치우지 않는다(시계 차이). `spawn` 감싸기는 재등장 전 보스·이미 있는 보스를 만들지 않는다.
 - 예전 문제: 각자 setTimeout → 새로고침하면 바로 생김, 나중에 온 사람만 보스가 살아 있어 화면마다 달랐다.
-- 개발자 모드 보스 소환(bspawn 등)은 `netBossForce`(재등장 시간 무시, `m.dev`).
+- 개발자 모드 보스 소환(bspawn 등)은 `netBossForce`(재등장 시간 무시, `m.dev`). 예전엔 내 화면에만 생겨 "다른 애들은 안 보이고 나만 보임"(유저 2026.12.19) →
+  판 번호를 올리고(bossEpochUp) 묶음 bd에 넷째 칸 1(개발자 표시)을 실어 2초마다 보냄(피해 0이어도, DEV_OK일 때) → 받는 쪽 `netBossDmg(…, dv)`가 처치 기록이 있어도 같은 판 보스를 만들고 m.dev. 늦게 온 사람도 2초 안에 생김.
+  주의: netBdT 시각은 performance.now() 기준(Date.now()로 넣었다가 안 보내졌음).
 
 ## 글꼴 (둥근모꼴)
 - 모든 글자는 픽셀 글꼴 **둥근모꼴(DungGeunMo, 퍼블릭 도메인)**. `fonts/DungGeunMo.woff2`는 원본 TTF(7.3MB)에서 한글 11172자·자모·영문·기호만 남긴 것(약 0.58MB, `pyftsubset`).
@@ -759,4 +761,13 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   ACCT.off + tabLock(이 기기 저장도 멈춤) + `#tablock` 띠 "다른 기기에서 더 높은 기록(Lv.N)…" [최신 기록 불러오기](새로고침). 화면으로 돌아올 때(visibilitychange)도 바로 확인. acctResync도 같은 띠.
 - 시작할 때 머리 위 "☁ 서버 기록(Lv.N)으로 시작해요"(`acctNote`), 설정 창 "서버 저장" 줄 = `acctStatus()`(몇 초 전 저장됨 · Lv).
 - 테스트: 스크래치 xs2.js(한 파일 HTML file:// + 링크 Pixel 7, `context.route`로 auth·rest 가짜 서버, websocket은 routeWebSocket으로 막음).
+
+## 개발자 창 플레이어 관리 (js/dev-admin.js, tools/supabase-dev.sql, 유저 2026.12.19 "이름 넣고 경험치 버프, 레벨 조정, 무기 지급")
+- 개발자 창 "플레이어 관리": 닉네임/학번으로 찾기(saves 표, 접속 중 이름 버튼) → 대상 고르기 → 레벨 설정 · 경험치 버프(배율·시간, 끄기) · 골드 · 아이템(아래 "아이템 지급" 목록에서 고른 것 × 개수).
+- 공개 키라 네트워크 메시지로 주면 누구나 흉내 낼 수 있어서 **Supabase 표를 거침**: `dev_cmds`(개발자만 insert, 받는 사람은 자기 것만 select, `dev_claim()` RPC로 한 번만 받음) · 개발자는 `saves` 전체 읽기 · `boosts` 쓰기.
+  개발자 = `devs` 표에 있는 학번 계정(`is_dev()`, 서버가 로그인 메일로 확인). **학번은 저장소에 안 적음** → 유저가 SQL 편집기에서 `insert into public.devs (email) values ('학번@hanilgo.cnehs.kr')`.
+  게임 개발자 비밀번호(DEV_OK)는 창을 여는 것만, 서버 권한은 devs 표.
+- 받는 쪽: 시작 3초 뒤 + 20초마다 `dvaPoll`(dev_claim) + Realtime postgres_changes(dev_cmds INSERT) 오면 바로. `dvaApply`: lv `devSetLv`(능력치가 넘치면 초기화) · item addItem · gold · boost = acctBoostLoad 다시 읽기. 머리 위 "🎁 개발자: …" + 바로 저장.
+  ACCT.off(다른 기기가 앞섬)·오프라인·다른 창 잠금이면 안 받음(다음에 받음). 접속 안 한 사람은 다음 시작 때.
+- 창 윗줄에 서버 권한 상태(✅ / 로그인 필요 / SQL 실행 필요 / devs 표에 학번 넣기). 테스트: 스크래치 dva1.js(가짜 서버 rpc·dev_cmds·boosts·saves, 개발자 아닌 사람의 insert는 RLS로 막힘 확인) · dsum.js(테스트 채널 소환 동기화).
 

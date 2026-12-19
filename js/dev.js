@@ -274,7 +274,9 @@
       mk("ohk", "한방 공격") +
       mk("spd", "이동속도 x2") +
       mk("heal", "체력·마나 회복") +
-      '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="1000" value="' +
+      '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="' +
+      LV_MAX +
+      '" value="' +
       P.lv +
       '">' +
       mk("setlv", "레벨 설정") +
@@ -282,6 +284,8 @@
       mk("g1", "+1만 G") +
       mk("g2", "+100만 G") +
       mk("g3", "골드 0") +
+      "<h4>플레이어 관리 (이름으로 찾아 주기)</h4>" +
+      '<div id="dvpl"></div>' +
       "<h4>아이템 지급</h4>" +
       '<div id="dvitems">' +
       dvItems() +
@@ -324,6 +328,8 @@
       mk("story", "프롤로그 보기") +
       mk("mobs", "필드 몬스터 전부 처치") +
       "<small>단축키: F2 / ` · 모바일: 상단 구역 표시줄 5번 탭</small>";
+    dvaRender();
+    dvaCheck();
     refresh();
   }
   function refresh() {
@@ -353,6 +359,10 @@
       toggle();
       return;
     }
+    if (a.indexOf("pa:") === 0) {
+      dvaClick(a, b); /* 플레이어 관리 (js/dev-admin.js) */
+      return;
+    }
     if (a === "god") {
       DEV.god = !DEV.god;
     } else if (a === "ohk") {
@@ -363,13 +373,8 @@
       P.hp = P.max;
       P.mp = P.mm;
     } else if (a === "setlv") {
-      var n = Math.max(1, Math.min(LV_MAX, parseInt($("dvlv").value) || 1));
-      P.lv = n;
-      if (statUsed() > n - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
-      recalc();
-      P.xp = 0;
-      P.hp = P.max;
-      P.mp = P.mm;
+      devSetLv(parseInt($("dvlv").value) || 1);
+      saveNow(true);
     } else if (a === "g1") {
       P.gold += 1000;
     } else if (a === "g2") {
@@ -482,6 +487,9 @@
     }
     if (invEl && invEl.style.display === "block") renderInv();
     refresh();
+  });
+  el.addEventListener("keydown", function (e) {
+    if (e.target.id === "dvaq" && e.key === "Enter") dvaFind(e.target.value);
   });
   window.addEventListener(
     "keydown",
