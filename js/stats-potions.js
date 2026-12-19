@@ -124,7 +124,7 @@ function updPQ() {
     }
   });
 }
-/* 능력치: 레벨업마다 1포인트 (만렙 500 → 499포인트) */
+/* 능력치: 레벨업마다 1포인트 (만렙 LV_MAX) */
 var STAT = {
     hp: { n: "체력", ic: "i_hp", cap: 0 },
     mp: { n: "마나", ic: "i_mp", cap: 0 },
@@ -266,7 +266,9 @@ function renderStat() {
   });
   var rc = resetCost();
   h +=
-    '<div class="stf"><span>레벨이 오를 때마다 포인트 1개 · 만렙 500</span><button id="streset"' +
+    '<div class="stf"><span>레벨이 오를 때마다 포인트 1개 · 만렙 ' +
+    LV_MAX +
+    '</span><button id="streset"' +
     (statUsed() && P.gold >= rc ? "" : " disabled") +
     '><img src="' +
     UIC.reset +

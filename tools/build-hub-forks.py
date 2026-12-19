@@ -13,7 +13,8 @@ A = lambda *p: os.path.join(ROOT, *p)
 OY = 940
 COL = (1586, 1694)  # 세로 길 x 범위
 PATH_Y = (1106, 1214)  # 가로 길(테두리 포함) 그림 y 범위
-PADS = {"n": (1640, 1912 - OY), "s": (1640, 2286 - OY)}  # 원판 가운데 (그림 좌표)
+PADS = {"n": (1734, 1968 - OY), "s": (1640, 2286 - OY)}  # 원판 가운데 (그림 좌표). 파랑(n)은 세로 길 오른쪽 풀밭(유저 2026.12.19 "슬라임 포탈을 뚫고 지나가야 차원의 문이 나오는 게 이상함")
+N_FILL = (1698, 850, 1800, 1100)  # 파랑 원판 자리 나무를 풀로
 PAD_R = 64
 SOUTH_Y = 2820 - OY  # 남쪽 가로 갈림길 가운데 (그림 y)
 SCOL = (850, 950)  # 남쪽 세로 길 x 범위
@@ -158,7 +159,6 @@ def main():
     for yy in range(0, 2000, sh):
         col.paste(seg, (0, yy))
     # 원판 가운데까지만 (원판 아래로 길이 삐져나오지 않게)
-    im.paste(col.crop((0, 0, sw, PATH_Y[0] - ny)), (COL[0], ny))
     im.paste(col.crop((0, 0, sw, sy - PATH_Y[1])), (COL[0], PATH_Y[1]))
     # 3) 갈림길: 가로 길 안쪽을 다시 덮어 이음새 없애기
     im.paste(orig.crop((COL[0], PATH_Y[0] + 6, COL[1], PATH_Y[1] - 6)), (COL[0], PATH_Y[0] + 6))
@@ -169,7 +169,8 @@ def main():
     # 3-1) 차원의 유적 가는 길: 세로 길을 위로 늘리고 맨 위에서 서쪽으로 꺾음
     for box in DR_FILL:
         grass_fill2(im, orig, box)
-    im.paste(col.crop((0, 0, sw, ny - DR_TOP)), (COL[0], DR_TOP))
+    grass_fill2(im, orig, N_FILL)
+    im.paste(col.crop((0, 0, sw, PATH_Y[0] - DR_TOP)), (COL[0], DR_TOP))  # 유적 가는 세로 길은 끊기지 않게 한 번에
     hseg0 = orig.crop((1560, PATH_Y[0], 1660, PATH_Y[1]))
     w_ = COL[1] - DR_PAD[0]
     hr = Image.new("RGB", (w_ + 100, 108))

@@ -53,9 +53,9 @@ for (i = 0; i < 10; i++) spawn("lgolem");
 for (i = 0; i < 10; i++) spawn("lgarg");
 for (i = 0; i < 10; i++) spawn("lreaper");
 /* 천공의 섬 3곳 (sky-mobs.js) */
-for (i = 0; i < 12; i++) spawn("sharpy");
-for (i = 0; i < 11; i++) spawn("streant");
-for (i = 0; i < 11; i++) spawn("scloud");
+for (i = 0; i < 16; i++) spawn("sharpy"); /* 섬 1.3배라 몬스터도 늘림 (12·11·11 → 16·15·15) */
+for (i = 0; i < 15; i++) spawn("streant");
+for (i = 0; i < 15; i++) spawn("scloud");
 spawn("boss");
 spawn("sking");
 spawn("lich");

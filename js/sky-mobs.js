@@ -9,25 +9,35 @@
    - 먼저 때려야 싸움(mobPassive: LVM), 공격력 × LV_DMG 그대로
    lava-mobs.js·dim-ruins.js 다음, main.js 앞에 로드 */
 var SKY_OPEN = 1; /* 0이면 유적 차원문·사냥터 닫힘 */
+/* 크기: 처음 1600×1280 → 1.3배(SKY_S, 유저 2026.12.19 "공간이 너무 좁아서 사냥하기 불편"). 야영지 좌표는 처음 기준 숫자 × SKY_S(skS) */
 var SKYX = 17100,
-  SKY_W = 1600,
-  SKY_H = 1280;
+  SKY_S = 1.3,
+  SKY_W = 2080,
+  SKY_H = 1664;
+function skS(v) {
+  return Math.round(v * SKY_S);
+}
 // prettier-ignore
 var SKYG = [
-  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 361, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=8b0f4ec9" },
-  { k: "st", mt: "streant", o: { x: SKYX, y: 1400 }, n: "수정 트렌트 섬", lv: 381, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=0dfd74a7" },
-  { k: "sc", mt: "scloud", o: { x: SKYX, y: 2800 }, n: "구름 정령 섬", lv: 401, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=daf1b8b7" },
+  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 501, to: 666, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
+  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 667, to: 833, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
+  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 834, to: 1000, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
 ];
 // prettier-ignore
 var SKY_MT = {
-  sharpy: { name: "수정 하피", lv: 361, hp: 20400, xp: 7300, g: 900, dmg: 320, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
-  streant: { name: "수정 트렌트", lv: 381, hp: 22200, xp: 8000, g: 980, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
-  scloud: { name: "구름 정령", lv: 401, hp: 24000, xp: 8700, g: 1060, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
+  sharpy: { name: "수정 하피", lv: 501, hp: 20400, xp: 7300, g: 1250, dmg: 320, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
+  streant: { name: "수정 트렌트", lv: 667, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
+  scloud: { name: "구름 정령", lv: 834, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
 };
-/* 실제 체력·공격력: 용암 몬스터 곡선(MOB_BAL)을 그대로 이어서 (체력 +2420·2520·2620, 공격 +126·134·142) */
-MOB_BAL.sharpy = [26840, 1205];
-MOB_BAL.streant = [29360, 1339];
-MOB_BAL.scloud = [31980, 1481];
+/* 레벨 (유저 2026.12.19 "신규 차원 몬스터 시작 레벨 500부터, 첫 번째 차원은 500렙까지, 두 번째 차원은 1000렙, 세 번째 차원은 1500렙")
+   → 천공의 섬 = Lv.501~1000을 세 섬이 나눔. 만렙 LV_MAX(core.js)도 1000.
+   실제 체력·공격력: 용암 사신(Lv.341)까지의 곡선(MOB_BAL) 끝 기울기(레벨당 체력 +126 · 공격 +6.7)로 곧게 이어서 (전용 장비가 생기면 다시 맞춤) */
+function skyBal(lv) {
+  return [Math.round((26840 + 126 * (lv - 361)) / 10) * 10, Math.round(1205 + 6.7 * (lv - 361))];
+}
+MOB_BAL.sharpy = skyBal(501);
+MOB_BAL.streant = skyBal(667);
+MOB_BAL.scloud = skyBal(834);
 /* 특기 (그림을 보고 정함):
    하피 = 수정 깃털 세 갈래(shot n) · 바람 초승달 베기 돌진(dash) · 수정 비(rain: 목표 둘레 4곳에 수정 솟음)
    트렌트 = 수정 덩굴 가시(erupt, 둔화) · 뿌리 폭발(slam, 둘레) · 나뭇잎 돌풍(shot)
@@ -56,7 +66,7 @@ LV_KRGB.st = "120,230,160";
 LV_KRGB.sc = "120,170,255";
 LV_KDIR.lv_sh_proj = -Math.PI / 4; /* 수정 깃털: 그림이 ↘ 대각선 */
 LV_KDIR.lv_st_proj = 0; /* 나뭇잎 돌풍: 오른쪽으로 날아가는 그림 */
-W = Math.max(W, SKYX + SKY_W + 100);
+W = Math.max(W, SKYX + 4400 + SKY_W + 100);
 
 /* 걸을 곳 비트 (8px 칸) */
 var SKY_MW = SKY_W / 8,
@@ -99,8 +109,8 @@ var SKY_MW = SKY_W / 8,
       sky: 1,
       walk: [{ x: o.x, y: o.y, w: SKY_W, h: SKY_H }],
     });
-    SZ[q.k] = { x: o.x + 330, y: o.y + 48, w: SKY_W - 380, h: SKY_H - 96 };
-    CAMPS[q.k] = { x: o.x + 20, y: o.y + 400, w: 310, h: 480 };
+    SZ[q.k] = { x: o.x + skS(330), y: o.y + 48, w: SKY_W - skS(330) - 50, h: SKY_H - 96 };
+    CAMPS[q.k] = { x: o.x + skS(20), y: o.y + skS(400), w: skS(310), h: skS(480) };
     /* 큰 장식: trees에 넣어 사람과 앞뒤를 맞춤 (충돌 반지름 0 = 걸을 곳 칸이 막음) */
     D.o.forEach(function (t) {
       var key = "sky_o_" + t[2];
@@ -126,8 +136,8 @@ var SKY_MW = SKY_W / 8,
   SKYG.forEach(function (q, qi) {
     var o = q.o;
     PORTALS.push({
-      x: o.x + 110,
-      y: o.y + 640,
+      x: o.x + skS(110),
+      y: o.y + skS(640),
       l: "차원의 유적으로",
       t: "귀환",
       c: "p",
@@ -138,13 +148,13 @@ var SKY_MW = SKY_W / 8,
     });
     others.forEach(function (v, i) {
       PORTALS.push({
-        x: o.x + 200,
-        y: o.y + (i ? 810 : 470),
+        x: o.x + skS(200),
+        y: o.y + skS(i ? 810 : 470),
         l: v.n + "으로",
         t: v.n,
-        lv: "Lv." + v.lv + "~" + (v.lv + 19),
+        lv: "Lv." + v.lv + "~" + v.to,
         off: SKY_OPEN ? 0 : 1,
-        to: [v.o.x + 175, v.o.y + 700, v.n],
+        to: [v.o.x + skS(175), v.o.y + skS(700), v.n],
       });
     });
   });
@@ -172,8 +182,8 @@ var SKY_MW = SKY_W / 8,
     P[q.k + "k"] = 0;
     NPCS.push({
       k: q.k,
-      x: q.o.x + 250,
-      y: q.o.y + 640,
+      x: q.o.x + skS(250),
+      y: q.o.y + skS(640),
       pre: a[2],
       name: a[1],
       lbl: a[1] + "와 대화 (F)",
@@ -183,7 +193,7 @@ var SKY_MW = SKY_W / 8,
       QL_LV[q.k] = q.lv;
       QL_ZN[q.k] = q.n;
     }
-    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + (q.lv + 19) + ")";
+    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
   });
 })();
 /* 유적 1시~2시 차원문 → 수정 하피 섬 */
@@ -191,10 +201,10 @@ var SKY_MW = SKY_W / 8,
   var G = DR_GATES[1],
     q = SKYG[0],
     I = drGate(1);
-  G.lv = "Lv." + SKYG[0].lv + "~" + (SKYG[2].lv + 19);
+  G.lv = "Lv." + SKYG[0].lv + "~" + SKYG[2].to;
   G.c = "b";
   G.off = SKY_OPEN ? 0 : 1;
-  G.to = [q.o.x + 175, q.o.y + 700, q.n];
+  G.to = [q.o.x + skS(175), q.o.y + skS(700), q.n];
   for (var i = 0; i < PORTALS.length; i++) {
     var p = PORTALS[i];
     if (Math.abs(p.x - Math.round(I.x)) < 2 && Math.abs(p.y - Math.round(I.y)) < 2) {
@@ -207,10 +217,10 @@ var SKY_MW = SKY_W / 8,
 })();
 
 function skyZoneAt(x, y) {
-  if (x < SKYX || x >= SKYX + SKY_W) return null;
+  if (x < SKYX || y < 0 || y >= SKY_H) return null;
   for (var i = 0; i < SKYG.length; i++) {
     var o = SKYG[i].o;
-    if (y >= o.y && y < o.y + SKY_H) return SKYG[i];
+    if (x >= o.x && x < o.x + SKY_W) return SKYG[i];
   }
   return null;
 }
@@ -259,6 +269,6 @@ var skyLabel0 = hubLabel;
 hubLabel = function () {
   var q = skyZoneAt(P.x, P.y);
   if (q && !(typeof DSPEC !== "undefined" && DSPEC.on))
-    return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + (q.lv + 19) + ")";
+    return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + q.to + ")";
   return skyLabel0();
 };

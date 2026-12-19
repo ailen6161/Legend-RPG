@@ -154,7 +154,7 @@
         });
       if (gi === 3)
         list = (typeof SKYG !== "undefined" ? SKYG : []).map(function (v) {
-          return [v.o.x + 175, v.o.y + 700, v.n + " Lv." + v.lv];
+          return [v.o.x + skS(175), v.o.y + skS(700), v.n + " Lv." + v.lv];
         });
       L.push([gr[0], list]);
     });
@@ -252,7 +252,7 @@
       mk("ohk", "한방 공격") +
       mk("spd", "이동속도 x2") +
       mk("heal", "체력·마나 회복") +
-      '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="500" value="' +
+      '<h4>레벨 / 골드</h4><input id="dvlv" type="number" min="1" max="1000" value="' +
       P.lv +
       '">' +
       mk("setlv", "레벨 설정") +
@@ -341,7 +341,7 @@
       P.hp = P.max;
       P.mp = P.mm;
     } else if (a === "setlv") {
-      var n = Math.max(1, Math.min(500, parseInt($("dvlv").value) || 1));
+      var n = Math.max(1, Math.min(LV_MAX, parseInt($("dvlv").value) || 1));
       P.lv = n;
       if (statUsed() > n - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
       recalc();

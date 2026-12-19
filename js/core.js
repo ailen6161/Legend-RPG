@@ -495,7 +495,12 @@ ZONES[4].disc.push({ x: 200, y: 1912, r: 64 }, { x: 200, y: 2286, r: 64 });
 ZONES[4].walk.push({ x: 740, y: 2772, w: 320, h: 96 });
 ZONES[4].disc.push({ x: 740, y: 2820, r: 64 }, { x: 1060, y: 2820, r: 64 });
 /* 광장 동쪽 갈림길: 세로 흙길 + 위(파랑)·아래(빨강) 포탈 원판 (그림 tools/build-hub-forks.py) */
-ZONES[4].walk.push({ x: 1590, y: 1912, w: 100, h: 374 });
+ZONES[4].walk.push({
+  x: 1590,
+  y: 1890,
+  w: 100,
+  h: 396,
+}); /* 위쪽 유적 길(dim-ruins.js)과 겹치게 (파랑 원판을 옮긴 뒤 y 1920 근처 틈) */
 /* 광장 북쪽 꼬불꼬불한 길: 굽은 곳마다 길 바로 옆 풀밭에 골렘 포탈 (아래부터 이끼 · 흑요석 · 푸른 균열, 맨 위 길 끝 = 용암 지대). 원판 그림 build-hub-forks.py GPADS. 예전 좌우 갈래·원판은 없앰 */
 ZONES[4].disc.push({ x: 1136, y: 1400, r: 72 }, { x: 664, y: 1260, r: 72 }, { x: 664, y: 1120, r: 72 });
 /* 길 → 원판 잇는 칸 (원판 r72와 길 사이에 몸 반지름만큼 틈이 생겨 못 들어가던 문제, 유저 2026.12.18 "골렘 포탈 못 탐") */
@@ -504,7 +509,9 @@ ZONES[4].walk.push(
   { x: 660, y: 1220, w: 100, h: 80 },
   { x: 660, y: 1080, w: 100, h: 80 },
 );
-ZONES[4].disc.push({ x: 1640, y: 1912, r: 64 }, { x: 1640, y: 2286, r: 64 });
+/* 파랑 원판은 세로 길 오른쪽 풀밭(유저 2026.12.19 "슬라임 포탈을 뚫고 지나가야 차원의 문이 나오는 게 이상함") + 길과 잇는 칸 */
+ZONES[4].disc.push({ x: 1734, y: 1968, r: 64 }, { x: 1640, y: 2286, r: 64 });
+ZONES[4].walk.push({ x: 1660, y: 1928, w: 80, h: 80 });
 var SZ = {
   lk: { x: 2848, y: 960, w: 800, h: 736 },
   gb: { x: 1856, y: 960, w: 800, h: 736 },
@@ -868,7 +875,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=3627a31b";
+SPR.hubbg = "img/hubbg.webp?v=cfb1a860";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -1777,7 +1784,7 @@ function wAtk(id) {
   return ITEMS[id] ? enhStat(id, "b") : 0;
 }
 function lvAtk() {
-  // 1~100렙: 4렙마다 +1, 그 뒤: 8렙마다 +1  (100렙 +25, 500렙 +75)
+  // 1~100렙: 4렙마다 +1, 그 뒤: 8렙마다 +1  (100렙 +25, 500렙 +75, 1000렙 +137)
   return P.lv <= 100 ? Math.floor(P.lv / 4) : 25 + Math.floor((P.lv - 100) / 8);
 }
 function atkB() {
@@ -3258,12 +3265,14 @@ var XP_K = 10;
 function xpNeed(lv) {
   return Math.round(45 * lv * (1 + lv / XP_K));
 }
+/* 만렙: 첫 번째 차원(용암)까지 500 → 두 번째 차원(천공의 섬) 1000 · 세 번째 차원이 생기면 1500 (유저 2026.12.19) */
+var LV_MAX = 1000;
 var XP_GAIN = 5; /* 모든 경험치 1.5배 (유저 "레벨이 너무 안 올라", 2026.12.16) → 3배 ("2배 늘려줘") → 5배 (2026.12.17 "기존의 5배") */
 function gainXp(n) {
   n = Math.round(n * xpMul() * XP_GAIN); /* 힐러 패시브: 경험치 1.2배 (party-loot.js) */
   P.xp += n;
   var need = xpNeed(P.lv);
-  while (P.xp >= need && P.lv < 500) {
+  while (P.xp >= need && P.lv < LV_MAX) {
     P.xp -= need;
     P.lv++;
     recalc();
@@ -4899,8 +4908,8 @@ PORTALS.push(
 );
 PORTALS.push(
   {
-    x: 1640,
-    y: 1906,
+    x: 1734,
+    y: 1962,
     l: "파랑 슬라임 초원으로",
     t: "파랑 슬라임 초원",
     lv: "Lv.21~40",

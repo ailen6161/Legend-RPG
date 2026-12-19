@@ -14,7 +14,10 @@ from scipy import ndimage
 import os, base64, random, math, json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ZW, ZH = 1600, 1280
+# 유저 2026.12.19 "공간이 너무 좁아서 사냥하기 불편 · 오브젝트도 겁나 길막 → 현실성을 해치지 않되 길막은 적게"
+#  → 구역 1.3배(SC, js/sky-mobs.js SKY_S와 같게) · 섬 반지름은 1.42배(섬끼리 더 붙고 땅이 넓게) · 다리 폭 넓게 · 장식은 밑동만 막고 작은 것은 지나감
+SC, SCR = 1.3, 1.42
+ZW, ZH = 2080, 1664
 CELL = 8
 A = Image.open(os.path.join(ROOT, "assets-src", "sky-tiles-a-src.webp")).convert("RGBA")
 B = Image.open(os.path.join(ROOT, "assets-src", "sky-tiles-b-src.webp")).convert("RGBA")
@@ -232,7 +235,7 @@ def build(Z):
     for (x0, y0, x1, y1) in Z["bridges"]:
         d, _ = seg_dist(xx, yy, x0, y0, x1, y1)
         BR |= d < 17
-        BRW |= d < 24
+        BRW |= d < 31
     # ---- 섬 밑 절벽 (섬 아래 가장자리를 따라 바위 덩어리) ----
     up = M.copy()  # 위쪽 150px 안에 섬이 있는 칸 = 절벽이 늘어질 수 있는 곳
     acc = M.copy()
@@ -340,7 +343,7 @@ def build(Z):
         L = math.hypot(x1 - x0, y1 - y0)
         ux, uy = (x1 - x0) / L, (y1 - y0) / L
         nx, ny = -uy, ux
-        hw = 15
+        hw = 22
         # 그림자
         sh = [(x0 + nx * hw + 0, y0 + ny * hw + 10), (x1 + nx * hw, y1 + ny * hw + 10), (x1 - nx * hw, y1 - ny * hw + 10), (x0 - nx * hw, y0 - ny * hw + 10)]
         bd.polygon(sh, fill=(40, 60, 90, 70))
@@ -380,13 +383,13 @@ def build(Z):
         S = OBJ[nm]
         im = SPR[nm]
         rx = im.width * S[3]
-        r = max(18, rx + 6)
+        r = max(28, rx + 12)  # 장식끼리 띄워 사이로 지나갈 길이 남게
         if not force and not free(x, y, r):
             return False
         objs.append((int(x), int(y), nm))
         taken.append((x, y, r))
-        if S[3] > 0:
-            solids.append((x, y - 2, max(6, rx), S[4]))
+        if S[3] > 0 and nm not in PASS:
+            solids.append((x, y - 2, max(5, rx * FOOT), max(4, S[4] * 0.6)))  # 밑동(줄기·받침)만
         return True
 
     for c in Z.get("keep", []):  # 비워 둘 곳 (포탈·NPC·다리 끝)
@@ -418,7 +421,7 @@ def build(Z):
         sdd.ellipse((x - w, y - 6, x + w, y + 6), fill=(20, 50, 40, 70))
     can.alpha_composite(shad)
     # ---- 걸을 곳 ----
-    walk = (ndimage.binary_erosion(M, iterations=8) | BRW)
+    walk = (ndimage.binary_erosion(M, iterations=6) | BRW)
     for (x, y, rx, ry) in solids:
         walk &= ((xx - x) / max(1, rx)) ** 2 + ((yy - y) / max(1, ry)) ** 2 > 1
     gw, gh = ZW // CELL, ZH // CELL
@@ -505,12 +508,30 @@ ZS = [
                   (9, ["pil3", "cpil3", "tree_w", "pil1"], 5), (10, ["cpil4", "spil"], 2)]),
 ]
 
+FOOT = 0.55  # 막힘 타원 = 그림 발밑 너비 비율 × 0.55
+PASS = {"cry4", "cry5", "rock2", "lamp", "ban1", "ban2", "spil", "cped2", "cry3", "rock1", "obel2"}  # 작은 것은 지나감(사람 뒤/앞에 그려짐)
+
+
+def scale_zone(Z):
+    """처음 1600×1280 기준으로 적은 좌표를 1.3배로 (장식 그림 크기는 그대로 → 사이가 넓어짐)"""
+    f = lambda v: int(round(v * SC))
+    Z["isles"] = [[(f(cx), f(cy), int(rx * SCR), int(ry * SCR)) for (cx, cy, rx, ry) in isle] for isle in Z["isles"]]
+    Z["bridges"] = [tuple(f(v) for v in b) for b in Z["bridges"]]
+    Z["falls"] = [(f(x), i) for (x, i) in Z.get("falls", [])]
+    Z["ponds"] = [(f(x), f(y)) for (x, y) in Z.get("ponds", [])]
+    Z["objs"] = [(n, f(x), f(y)) for (n, x, y) in Z["objs"]]
+    Z["keep"] = [(f(x), f(y), r) for (x, y, r) in Z.get("keep", [])]
+    Z["floor"] = [(n, f(x), f(y)) for (n, x, y) in Z.get("floor", [])]
+    Z["scatter"] = [(i, nm, max(1, round(n * 0.85))) for (i, nm, n) in Z.get("scatter", [])]
+
+
 data = {}
 for Z in ZS:
+    scale_zone(Z)
     data[Z["k"]] = build(Z)
     print(Z["k"], len(data[Z["k"]]["o"]), "objs")
 with open(os.path.join(ROOT, "js", "sky-data.js"), "w") as f:
     f.write('"use strict";\n/* 천공의 섬 사냥터 데이터 (tools/build-sky-isles.py가 만듦, 직접 고치지 않음).\n'
-            '   m = 걸을 곳(8px 칸, 200×160, 비트 little-endian, base64) · o = 큰 장식 [x, y, 그림 이름] (구역 왼쪽 위 기준, 발밑) */\n')
+            '   m = 걸을 곳(8px 칸, 260×208, 비트 little-endian, base64) · o = 큰 장식 [x, y, 그림 이름] (구역 왼쪽 위 기준, 발밑) */\n')
     f.write("// prettier-ignore\nvar SKY_DATA = " + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";\n")
 print("ok")
