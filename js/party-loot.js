@@ -130,13 +130,26 @@ Object.keys(MT).forEach(function (k) {
     MT[k].xp =
       Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
 });
+/* 파티 사냥 경험치 (유저 2026.12.19 "파티 사냥하면 같이 잡은 몬스터 경험치를 좀 올려주자", "파티원 1명당 +20%"):
+   일반 몬스터를 내 파티원이 나 말고도 같이 때렸으면 (때린 파티원 수 - 1) × 20%를 더 줌 → 2명 ×1.2 · 5명 ×1.8. 그다음 피해 비율로 나눔. 보스는 그대로 */
+var PARTY_XP_PER = 0.2;
+function lootPartyBonus(m) {
+  var b = m.dmgBy || {},
+    n = 0;
+  if (!(b[MY_ID] > 0) || PARTY.members.length < 2) return 0;
+  for (var k in b) if (b[k] > 0 && inMyParty(k)) n++;
+  return n > 1 ? PARTY_XP_PER * (n - 1) : 0;
+}
 function lootReward(m) {
   var sh = lootShare(m),
     mt = MT[m.type] || {};
   if (sh <= 0) return;
-  if (typeof LDM !== "undefined" && LDM[m.type]) return; /* 드래곤 알·새끼: 경험치·골드 없음 (유저 2026.12.19) */
+  if (typeof LDM !== "undefined" && LDM[m.type])
+    return; /* 드래곤 알·새끼: 경험치·골드 없음 (유저 2026.12.19) */
   var xp = m.xp * sh,
-    gd = m.g * sh;
+    gd = m.g * sh,
+    pb = mt.boss ? 0 : lootPartyBonus(m);
+  xp *= 1 + pb; /* 파티 사냥 보너스: 같이 때린 파티원 1명당 +20% (유저 2026.12.19) */
   if (mt.boss && xp > 0) {
     var k = Math.min(1, bossXpCap(mt.lv) / xp);
     xp *= k;
@@ -156,6 +169,7 @@ function lootReward(m) {
       Math.round(xp * xpMul() * XP_GAIN) /* 실제로 들어오는 양 (gainXp와 같게) */ +
       " EXP" +
       pct +
+      (pb > 0 ? " 파티+" + Math.round(pb * 100) + "%" : "") +
       (xpMul() > 1 ? (P.job === "hea" ? " ✚×" : " ×") + xpMul() : ""),
     c: "#f2c94c",
   });
@@ -220,9 +234,9 @@ function dropLoot(m, id, i) {
     sx: m.x,
     sy: m.y,
     t: 0,
-    own: MT[m.type] && MT[m.type].boss ? MY_ID : LOOT_OWN || lootTop(m),
+    own: MT[m.type] && MT[m.type].boss ? MY_ID : LOOT_OWN || null,
     d: i * 0.08,
-  }); /* 보스는 모두 각자, 일반 몹은 피해 1등 (+ 같은 파티 힐러 몫) */
+  }); /* 보스는 모두 각자, 일반 몹은 누구나(먼저 줍는 사람이 임자, own null) + 같은 파티 힐러 몫은 그 힐러 것 */
 }
 /* 가장 가까운 주울 수 있는 아이템 */
 function lootNear() {
@@ -230,7 +244,7 @@ function lootNear() {
     bd = LOOT_R;
   for (var i = 0; i < loot.length; i++) {
     var l = loot[i];
-    if (l.t < 0.45 + l.d || l.own !== MY_ID) continue;
+    if (l.t < 0.45 + l.d || !lootMine(l)) continue;
     var d = Math.hypot(l.x - P.x, l.y - (P.y + 8));
     if (d < bd) {
       bd = d;
@@ -263,9 +277,36 @@ function lootTake(l) {
     fx.push({ x: P.x, y: P.y - 70, t: 3, s: "✦ 신화 등급 획득! ✦", c: FXC[6] });
     pfx("lvup", P.x, P.y + 12, { follow: 1 });
   }
+  if (!l.own) LOOT_GOT[l.k] = { id: l.id, t: now };
   NET.send("pick", { k: l.k });
   if (invEl && invEl.style.display === "block") renderInv();
   return true;
+}
+/* 일반 몬스터 아이템 = 누구나 (유저 2026.12.19 "나온 아이템을 같이 먹을 수 있게, 빨리 먹는 사람이 임자. 보스처럼 각각 나오는 게 아님").
+   줍는 즉시 내 가방에 넣고 pick을 보냄. 거의 같은 순간에 둘이 주웠으면(서로 pick이 엇갈림) id가 작은 사람이 임자 → 큰 쪽은 가방에서 다시 뺌 (양쪽 화면 답이 같음) */
+var LOOT_GOT = {};
+function lootMine(l) {
+  return !l.own || l.own === MY_ID;
+}
+function lootPickRecv(f, k) {
+  var got = LOOT_GOT[k];
+  if (!got) return;
+  delete LOOT_GOT[k];
+  if (performance.now() - got.t > 5000 || !(f < MY_ID)) return; /* 내가 먼저(id 작음) → 내 것 */
+  if ((P.inv[got.id] | 0) <= 0) return;
+  P.inv[got.id]--;
+  if (P.enb && P.enb[got.id] && P.enb[got.id].length > P.inv[got.id]) P.enb[got.id].length = P.inv[got.id];
+  if (!P.inv[got.id]) delete P.inv[got.id];
+  var it = ITEMS[got.id],
+    o = others[f] || NET.players[f];
+  fx.push({
+    x: P.x,
+    y: P.y - 56,
+    t: 1.8,
+    s: ((o && (o.name || o.n)) || "다른 사람") + "님이 먼저 주웠어요: " + (it ? it.n : ""),
+    c: "#ff9a8a",
+  });
+  if (invEl && invEl.style.display === "block") renderInv();
 }
 var LOOT_AUTO = 26; // 내 아이템 위를 지나가면 저절로 줍는 거리
 function lootTick(dt) {
@@ -273,12 +314,7 @@ function lootTick(dt) {
     var l = loot[i];
     l.t += dt;
     if (l.t > LOOT_LIFE) loot.splice(i, 1);
-    else if (
-      !P.dead &&
-      l.own === MY_ID &&
-      l.t > 0.75 + l.d &&
-      Math.hypot(l.x - P.x, l.y - (P.y + 8)) < LOOT_AUTO
-    )
+    else if (!P.dead && lootMine(l) && l.t > 0.75 + l.d && Math.hypot(l.x - P.x, l.y - (P.y + 8)) < LOOT_AUTO)
       lootTake(l);
   }
 }
@@ -297,7 +333,7 @@ function drawLoot() {
       x = l.sx + (l.x - l.sx) * p,
       y = l.sy + (l.y - l.sy) * p - Math.sin(p * Math.PI) * 26,
       bob = p >= 1 ? Math.sin(t * 3 + l.k) * 2 : 0,
-      mine = l.own === MY_ID,
+      mine = lootMine(l),
       fade = l.t > LOOT_LIFE - 10 ? (Math.floor(t * 6) % 2 ? 0.45 : 1) : 1,
       col = FXC[it.r] || "#fff";
     g.save();

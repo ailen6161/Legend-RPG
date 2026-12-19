@@ -309,7 +309,7 @@ var skyLabel0 = hubLabel;
 hubLabel = function () {
   var q = skyZoneAt(P.x, P.y);
   if (q && !(typeof DSPEC !== "undefined" && DSPEC.on)) {
-    if (!q.mt) return q.n + " (보스 · 천상의 용 Lv." + q.lv + ")";
+    if (!q.mt) return q.n + " (보스 · 천상의 수호룡 Lv." + q.lv + ")";
     return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + q.to + ")";
   }
   return skyLabel0();

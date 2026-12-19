@@ -786,6 +786,7 @@ var NETH = {
   },
   pick: function (f, n, d) {
     for (var i = loot.length - 1; i >= 0; i--) if (loot[i].k === d.k) loot.splice(i, 1);
+    lootPickRecv(f, d.k); /* 같은 아이템을 나도 막 주웠으면 누가 임자인지 (party-loot.js) */
   },
   hurt: function (f, n, d) {
     if (d.to !== MY_ID || P.safe || P.dead) return;

@@ -32,8 +32,15 @@ var SM_ZONE = [
   ["lgarg", "lw_m1", "lw_m2", "dr_m1"],
   ["lreaper", "lp_m1", "lp_m2", "dr_m1"],
   ["ldr", "dr_m1", "dr_m2", "dr_m3"],
+  /* 천공의 섬 (5번째 칸 = 한 단계 아래 지역: 하피 섬은 용암 사신, 수호룡은 아기 수정 용 — 바로 앞 줄이 드래곤이라) */
+  ["sharpy", "sh_m1", "sh_m2", "gd_m1", "lreaper"],
+  ["streant", "st_m1", "st_m2", "gd_m1"],
+  ["scloud", "sc_m1", "sc_m2", "gd_m1"],
+  ["swind", "sv_m1", "sv_m2", "gd_m1"],
+  ["swyrm", "sy_m1", "sy_m2", "gd_m1"],
+  ["sdr", "gd_m1", "gd_m2", "gd_m3", "swyrm"],
 ],
-  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr" },
+  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr", sdr: "sdr" },
   SM_GENZ = { 1: "slime", 2: "bslime", 3: "rslime", 4: "goblin", 5: "gknife" },
   smZCache = {};
 function smZoneIdx(id) {
@@ -60,6 +67,10 @@ function smMats(id, n) {
     zi = smZoneIdx(id),
     z = SM_ZONE[zi],
     lo = SM_ZONE[Math.max(0, zi - 1)];
+  if (z[4])
+    SM_ZONE.forEach(function (r) {
+      if (r[0] === z[4]) lo = r;
+    });
   function add(k, c) {
     if (c > 0 && ITEMS[k]) m[k] = (m[k] || 0) + c;
   }

@@ -1,7 +1,7 @@
 "use strict";
-/* 천상의 용 (보스 sdr, Lv.1000) — 천공의 섬 마지막 보스 (유저 2026.12.19 보스 시트 assets-src/sky-boss-dragon-src → "보스 + 새 섬 2곳 추가" · 보스방 "들어가는 조건 있게")
+/* 천상의 수호룡 (보스 sdr, 처음 이름 천상의 용, Lv.1000) — 천공의 섬 마지막 보스 (유저 2026.12.19 보스 시트 assets-src/sky-boss-dragon-src → "보스 + 새 섬 2곳 추가" · 보스방 "들어가는 조건 있게")
    - 경기장 = 천공의 섬 구역 sd(SKY_ARENA, sky-mobs.js): 큰 둥근 섬 + 바닥 별의 봉인 무늬 (tools/build-sky-isles.py)
-   - 들어가기: 수정 용의 둥지(sy) 동쪽 끝 "천상의 제단" 차원문. 보스가 살아 있으면 섬 다섯 곳 몬스터 재료(SKK)를 하나씩 바쳐야 열림
+   - 들어가기: 수정 용의 둥지(sy) 동쪽 끝 "천상의 제단" 차원문. 보스가 살아 있으면 제단 재료 6종(SDK: 각 섬 장비의 셋째 재료 + 축복의 돌)을 10개씩 바쳐야 열림
      (용암 성화 제단처럼 소모품, 한 번 바치면 그 보스를 잡거나 새로고침할 때까지 내 차원문은 열려 있음, 개인마다 따로)
    - 그림 = tools/cut-sky-boss.py → img/sd_<이름>.png (몸 = 오른쪽을 봄, 이펙트 = 바탕을 지운 빛 그림)
    - 패턴 (그림을 보고 정함): 초승달 날개 베기(앞 부채꼴) · 빛의 숨결(직선, 0.3초마다) · 별의 봉인(방 안 사람마다 발밑 + 무작위, 빛기둥) ·
@@ -17,64 +17,41 @@ var SDA = SKY_ARENA,
   SD_ALT = { x: SKYG[4].o.x + skS(1450), y: SKYG[4].o.y + skS(700) }; /* 수정 용의 둥지 제단 차원문 */
 /* 밸런스 (Lv.1000, 다른 보스와 같은 방식: 체력 = 5직업 DPS 합 × 0.6 × 600초를 용암 드래곤 때 유저가 정한 비율(약 0.53)만큼, 피해 = 보통 공격 한 대가 그 레벨 체력의 약 15%) */
 // prettier-ignore
-MT.sdr = { name: "천상의 용 · 하늘의 심판자", lv: 1000, hp: 1200000, xp: 60000, g: 150000, dmg: 22000, sp: 74, ad: 9999, th: 190, r: 46, z: "sd", boss: 1 };
+MT.sdr = { name: "천상의 수호룡", lv: 1000, hp: 1200000, xp: 60000, g: 150000, dmg: 22000, sp: 74, ad: 9999, th: 190, r: 46, z: "sd", boss: 1 };
 SZ.sd = { x: SDA.o.x + 400, y: SDA.o.y + 300, w: 1290, h: 1080 };
 BHB.sdr = [92, 58, 70];
-BOSS_LEG.sdr = 0.2;
+BOSS_LEG.sdr = 0; /* 고유 신화 장비가 생겨서 무작위 전설은 없앰 (용암 드래곤과 같게) */
 ZG.sdr = [9, 9];
 
-/* ----- 입장 재료: 섬마다 몬스터 재료 하나 (일반 몬스터 드랍, 피해 1등) ----- */
-var SKK_CH = 0.05; /* 한 마리에서 나올 확률 */
+/* ----- 입장 재료 (유저 2026.12.19 "수호룡 입장 조건은 폭풍의 눈, 하늘 보석, 고목의 심장, 축복의 돌, 바람 결정, 순풍의 핵 각각 10개씩"):
+   천공의 섬 장비 재료(core.js ZI)의 셋째 재료. 들어갈 때 모두 씀 ----- */
+var SD_NEED = 10;
+var SDK = ["sc_m3", "sh_m3", "st_m3", "an_m3", "sy_m3", "sv_m3"];
+["sharpy", "streant", "scloud", "swind", "swyrm"].forEach(function (k) {
+  ZG[k] = [4, 5]; /* 일반 장비 덤은 용암 몬스터처럼 4·5등급 */
+});
+/* 예전 입장 재료(섬 재료 5개)·천상의 별 결정: 이제 안 나옴. 가진 사람은 팔 수 있게 아이템만 남김 */
 // prettier-ignore
-var SKK = [
-  ["skk_sh", "sharpy", "하피의 수정 깃털", "수정 하피의 날개에서 떨어진 단단한 수정 깃털."],
-  ["skk_st", "streant", "트렌트의 수정 잎", "수정 트렌트 가지 끝에서 자라는 빛나는 잎."],
-  ["skk_sc", "scloud", "구름 정령의 숨결", "구름 정령이 남긴 차갑고 가벼운 공기 덩어리."],
-  ["skk_sv", "swind", "바람 정령의 정수", "바람 정령의 회오리 한가운데에 맺힌 정수."],
-  ["skk_sy", "swyrm", "아기 용의 수정 비늘", "아기 수정 용이 떨어뜨린 반짝이는 비늘."],
-];
-SKK.forEach(function (a) {
+[["skk_sh", "하피의 수정 깃털"], ["skk_st", "트렌트의 수정 잎"], ["skk_sc", "구름 정령의 숨결"], ["skk_sv", "바람 정령의 정수"],
+ ["skk_sy", "아기 용의 수정 비늘"], ["sd_gem", "천상의 별 결정"]].forEach(function (a) {
   SPR["ic_" + a[0]] = "img/ic_" + a[0] + ".png";
   var im = new Image();
   im.src = SPR["ic_" + a[0]];
   IMG["ic_" + a[0]] = im;
   ITEMS[a[0]] = {
-    n: a[2],
+    n: a[1],
     t: "m",
-    r: 4,
-    v: 2500,
+    r: a[0] === "sd_gem" ? 5 : 4,
+    v: a[0] === "sd_gem" ? 30000 : 2500,
     i: "ic_" + a[0],
-    from: SKY_MT[a[1]].name,
-    d:
-      a[3] +
-      " 천상의 제단을 여는 재료예요 (섬 다섯 곳 재료를 하나씩 바치면 차원문이 열리고, 바친 재료는 없어져요).",
+    from: "예전 재료",
+    d: "예전 천상의 제단 재료예요. 이제는 쓰지 않으니 상점에 팔 수 있어요.",
   };
-  DROPS[a[1]] = (DROPS[a[1]] || []).concat([[a[0], SKK_CH]]);
-  ZG[a[1]] = [4, 5]; /* 일반 장비 덤은 용암 몬스터처럼 4·5등급 */
 });
-SPR.ic_sd_gem = "img/ic_sd_gem.png";
-(function () {
-  var im = new Image();
-  im.src = SPR.ic_sd_gem;
-  IMG.ic_sd_gem = im;
-})();
-ITEMS.sd_gem = {
-  n: "천상의 별 결정",
-  t: "m",
-  r: 5,
-  v: 30000,
-  i: "ic_sd_gem",
-  from: "천상의 용 (보스)",
-  d: "천상의 용의 이마에서 빛나던 별 모양 결정. 상점에 아주 비싸게 팔 수 있어요.",
-};
-DROPS.sdr = [
-  ["sd_gem", 1],
-  ["sd_gem", 0.3],
-];
 var SD_PASS = false; /* 재료를 바쳐 내 차원문이 열렸는지 (저장 안 함) */
 function sdMissing() {
-  return SKK.filter(function (a) {
-    return !(P.inv[a[0]] > 0);
+  return SDK.filter(function (k) {
+    return (P.inv[k] | 0) < SD_NEED;
   });
 }
 function sdBossAlive() {
@@ -90,7 +67,7 @@ function sdGate() {
       x: P.x,
       y: P.y - 40,
       t: 2.4,
-      s: lt ? "천상의 용은 " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")" : "천상의 제단으로",
+      s: lt ? "천상의 수호룡은 " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")" : "천상의 제단으로",
       c: "#cfe0ff",
     });
     return true; /* 보스가 없을 때는 재료 없이 구경 */
@@ -102,24 +79,30 @@ function sdGate() {
       y: P.y - 40,
       t: 2.6,
       s:
-        "섬 재료가 " +
-        miss.length +
-        "개 모자라요: " +
+        "제단 재료가 모자라요 (각 " +
+        SD_NEED +
+        "개): " +
         miss
-          .map(function (a) {
-            return a[2];
+          .map(function (k) {
+            return ITEMS[k].n + " " + (P.inv[k] | 0) + "/" + SD_NEED;
           })
           .join(", "),
       c: "#ff9a7a",
     });
     return false;
   }
-  SKK.forEach(function (a) {
-    P.inv[a[0]]--;
-    if (P.inv[a[0]] <= 0) delete P.inv[a[0]];
+  SDK.forEach(function (k) {
+    P.inv[k] -= SD_NEED;
+    if (P.inv[k] <= 0) delete P.inv[k];
   });
   SD_PASS = true;
-  fx.push({ x: P.x, y: P.y - 58, t: 2.4, s: "섬 재료 5개를 바쳤다 · 천상의 제단이 열렸다", c: "#ffe9a8" });
+  fx.push({
+    x: P.x,
+    y: P.y - 58,
+    t: 2.4,
+    s: "제단 재료 6종을 10개씩 바쳤다 · 천상의 제단이 열렸다",
+    c: "#ffe9a8",
+  });
   if (typeof renderInv === "function") renderInv();
   if (typeof saveNow === "function") saveNow(true);
   return true;
@@ -134,7 +117,7 @@ PORTALS.push({
   y: SD_ALT.y,
   l: "천상의 제단으로",
   t: "천상의 제단",
-  lv: "보스 Lv.1000 · 섬 재료 5개",
+  lv: "보스 Lv.1000 · 제단 재료 6종 ×10",
   c: "b",
   sdk: 1,
   off: SD_OPEN ? 0 : 1,
@@ -442,7 +425,7 @@ function sdAI(m, dt, pin, d, dx, dy) {
   if (!m.enr && m.hp < m.max * 0.5) {
     m.enr = true;
     m.c_judg = 0;
-    fx.push({ x: m.x, y: m.y - 230, t: 2.6, s: "천상의 용이 분노했다!", c: "#ffd27a" });
+    fx.push({ x: m.x, y: m.y - 230, t: 2.6, s: "천상의 수호룡이 분노했다!", c: "#ffd27a" });
     shk = Math.max(shk, 10);
   }
   /* 패턴 중 */
@@ -508,7 +491,7 @@ function sdDie(m) {
   sdCorpse = { x: m.x, y: m.y, face: m.face || 1, t: 4, T: 4 };
   SD_PASS = false; /* 다음 판은 재료를 다시 바쳐야 함 */
   if (!m.ghost) {
-    fx.push({ x: m.x, y: m.y - 200, t: 3, s: "천상의 용 처치!", c: "#ffe9a8" });
+    fx.push({ x: m.x, y: m.y - 200, t: 3, s: "천상의 수호룡 처치!", c: "#ffe9a8" });
     shk = Math.max(shk, 16);
   }
 }
