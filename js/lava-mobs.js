@@ -236,6 +236,9 @@ var LV_SWAP = {
   rn_crys: "rn_stal",
   rn_rock: "rn_rock2",
 }; /* 골렘 유적 장식 중 용암에 안 어울리는 것: 수정 → 석순, 이끼 바위 → 회색 바위 */
+/* 투사체 그림 접두사(lv_<p>) → 빛 색 · 날아가는 방향으로 돌리는 투사체 그림 → 그림 각도 보정 (천공의 섬 sky-mobs.js도 여기에 넣음) */
+var LV_KRGB = {},
+  LV_KDIR = { lv_lh_fire: 0, lv_lp_proj: 0 };
 var LVZ = {} /* 구역 id → LVG 줄 */,
   lvFx = []; /* 잠깐 보이는 그림 {k, x, y, t, T, a(회전), sx(가로 배율), c(가운데 기준)} */
 (function () {
@@ -389,6 +392,14 @@ function lvLabel(id) {
   var q = LVZ[id];
   return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + (q.lv + 19) + ")";
 }
+/* 몬스터의 사냥터 줄 (용암 LVZ 또는 천공의 섬 SKYZ) */
+function lvQ(m) {
+  var z = MT[m.type] && MT[m.type].z;
+  return LVZ[z] || (typeof SKYZ !== "undefined" && SKYZ[z]) || {};
+}
+function lvRGB(m) {
+  return lvQ(m).rgb || "255,120,50";
+}
 function lvBurn(m) {
   return (LVM[m.type] && LVM[m.type].bn) || 0;
 }
@@ -479,20 +490,24 @@ function lvDrawBurn(x, y) {
 
 /* ---------- 특기 공격 ---------- */
 /* 내 캐릭터가 맞으면 피해 + 화상 (회피·무적이면 화상도 없음) */
-function lvHurtMe(dmg, bn) {
+function lvHurtMe(dmg, bn, sl, su) {
   if (P.safe || P.dead) return;
   var h0 = P.hp;
   hurt(dmg);
-  if (P.hp < h0 && !P.dead) applyBurn(bn);
+  if (P.hp < h0 && !P.dead) {
+    if (bn) applyBurn(bn);
+    if (sl) applySlow(sl); /* 천공의 섬: 트렌트 가시 둔화 */
+    if (su) applyStun(su); /* 구름 정령 회오리 기절 */
+  }
 }
 /* 원격 플레이어 중 test(x, y)가 참인 사람에게 피해 (src = 맞는 쪽 화면에서 다시 확인할 범위) */
-function lvHitOthers(test, dmg, bn, src) {
+function lvHitOthers(test, dmg, bn, src, sl, su) {
   if (!NET.online) return;
   var now = performance.now();
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (o.dead || o.safe || now - o.last > 3000) return;
-    if (test(netPX(o), netPY(o))) netHurt(o, dmg, 0, src, bn);
+    if (test(netPX(o), netPY(o))) netHurt(o, dmg, sl || 0, src, bn, su);
   });
 }
 function lvInLine(px, py, x, y, a, L, w) {
@@ -514,40 +529,89 @@ function lvFire(m, S, host) {
   var L = LVM[m.type],
     dmg = Math.round(m.dmg * S.dm),
     bn = L.bn,
-    q = LVZ[MT[m.type].z] || {},
-    rgb = q.rgb || "255,120,50";
+    rgb = lvRGB(m);
   if (S.k === "shot") {
     if (!host) return;
-    var vx = Math.cos(m.la) * S.ps,
-      vy = Math.sin(m.la) * S.ps,
-      sy = m.y - 10;
-    shots.push({
-      x: m.x,
-      y: sy,
-      vx: vx,
-      vy: vy,
-      t: 1.5,
+    var sn = S.n || 1;
+    for (var si = 0; si < sn; si++) {
+      var sa = m.la + (sn > 1 ? (si - (sn - 1) / 2) * (S.spr || 0.3) : 0) /* 부채꼴 여러 발 */,
+        vx = Math.cos(sa) * S.ps,
+        vy = Math.sin(sa) * S.ps,
+        sy = m.y - 10;
+      lvShot(m, S, vx, vy, sy, dmg, bn);
+    }
+    return;
+  }
+  if (S.k === "rain") {
+    /* 목표 둘레 여러 곳에 동시에 떨어짐 (자리는 lx·ly로 정해져서 다른 화면도 같음) */
+    var pts = lvRainPts(m, S),
+      hitMe = false;
+    pts.forEach(function (pt) {
+      rings.push({ x: pt[0], y: pt[1], r: S.R, t: 0.45, T: 0.45, c: rgb });
+      if (S.fk) lvAddFx(S.fk, pt[0], pt[1] + 6, 0.6);
+      if (inEll(P.x, P.y + 12, pt[0], pt[1], S.R, S.R * 0.55)) hitMe = true;
+    });
+    if (host) {
+      if (hitMe) lvHurtMe(dmg, bn, S.sl, S.su);
+      lvHitOthers(
+        function (x, y) {
+          return pts.some(function (pt) {
+            return inEll(x, y + 12, pt[0], pt[1], S.R, S.R * 0.55);
+          });
+        },
+        dmg,
+        bn,
+        null,
+        S.sl,
+        S.su,
+      );
+    }
+    return;
+  }
+  lvFire2(m, S, host, dmg, bn, rgb);
+}
+function lvShot(m, S, vx, vy, sy, dmg, bn) {
+  shots.push({
+    x: m.x,
+    y: sy,
+    vx: vx,
+    vy: vy,
+    t: 1.5,
+    dmg: dmg,
+    net: 1,
+    k: S.pk,
+    bn: bn,
+    hr: S.hr,
+    bk: S.bk,
+  });
+  if (NET.online)
+    netQ.s.push({
+      x: Math.round(m.x),
+      y: Math.round(sy),
+      vx: Math.round(vx),
+      vy: Math.round(vy),
       dmg: dmg,
-      net: 1,
       k: S.pk,
       bn: bn,
       hr: S.hr,
       bk: S.bk,
     });
-    if (NET.online)
-      netQ.s.push({
-        x: Math.round(m.x),
-        y: Math.round(sy),
-        vx: Math.round(vx),
-        vy: Math.round(vy),
-        dmg: dmg,
-        k: S.pk,
-        bn: bn,
-        hr: S.hr,
-        bk: S.bk,
-      });
-    return;
+}
+/* rain 자리: 목표 자리 + 둘레 (n-1)곳 */
+function lvRainPts(m, S) {
+  var pts = [[m.lx, m.ly + 10]],
+    a0 = ((m.lx * 7 + m.ly * 13) % 628) / 100,
+    z = m.z;
+  for (var i = 1; i < S.n; i++) {
+    var a = a0 + ((i - 1) * 6.283) / (S.n - 1);
+    pts.push([
+      Math.max(z.x, Math.min(z.x + z.w, m.lx + Math.cos(a) * S.d)),
+      Math.max(z.y, Math.min(z.y + z.h, m.ly + 10 + Math.sin(a) * S.d * 0.6)),
+    ]);
   }
+  return pts;
+}
+function lvFire2(m, S, host, dmg, bn, rgb) {
   var cx, cy, R;
   if (S.k === "slam" || S.k === "erupt" || S.k === "dive") {
     R = S.R;
@@ -560,7 +624,7 @@ function lvFire(m, S, host) {
       m.y = m.ly;
     }
     if (host) {
-      if (inEll(P.x, P.y + 12, cx, cy, R, R * 0.55)) lvHurtMe(dmg, bn);
+      if (inEll(P.x, P.y + 12, cx, cy, R, R * 0.55)) lvHurtMe(dmg, bn, S.sl, S.su);
       lvHitOthers(
         function (x, y) {
           return inEll(x, y + 12, cx, cy, R, R * 0.55);
@@ -568,6 +632,8 @@ function lvFire(m, S, host) {
         dmg,
         bn,
         { ax: cx, ay: cy, rx: R, ry: R * 0.55 },
+        S.sl,
+        S.su,
       );
     }
     return;
@@ -580,10 +646,10 @@ function lvFire(m, S, host) {
     w = S.w;
   if (S.k === "breath") {
     x0 += Math.cos(a) * 14;
-    lvAddFx(S.fk, x0, y0 - 18, 0.5, { a: a, sx: Ln / 103, c: 1 });
+    lvAddFx(S.fk, x0, y0 - 18, 0.5, { a: a, sx: Ln / ((IMG[S.fk] && IMG[S.fk].width) || 103), c: 1 });
   }
   if (host) {
-    if (lvInLine(P.x, P.y, x0, y0, a, Ln, w)) lvHurtMe(dmg, bn);
+    if (lvInLine(P.x, P.y, x0, y0, a, Ln, w)) lvHurtMe(dmg, bn, S.sl, S.su);
     lvHitOthers(
       function (x, y) {
         return lvInLine(x, y, x0, y0, a, Ln, w);
@@ -591,6 +657,8 @@ function lvFire(m, S, host) {
       dmg,
       bn,
       null,
+      S.sl,
+      S.su,
     );
   }
 }
@@ -656,7 +724,7 @@ function lvAI(m, dt, tg, pin, d, dx, dy) {
     if (!s || m.lcd[k] > 0 || d < s.rmin || d > s.rmax) continue;
     var tx = m.x + dx,
       ty = m.y + dy;
-    if (s.k === "dive" || s.k === "erupt") {
+    if (s.k === "dive" || s.k === "erupt" || s.k === "rain") {
       var zz = m.z;
       tx = Math.max(zz.x + 20, Math.min(zz.x + zz.w - 20, tx));
       ty = Math.max(zz.y + 20, Math.min(zz.y + zz.h - 20, ty));
@@ -665,8 +733,8 @@ function lvAI(m, dt, tg, pin, d, dx, dy) {
     m.lk = k + 1;
     m.lt = s.T;
     m.lf = 0;
-    m.lx = tx;
-    m.ly = ty;
+    m.lx = Math.round(tx); /* 다른 화면도 같은 자리(rain)가 되게 정수로 */
+    m.ly = Math.round(ty);
     m.la = Math.atan2(dy, dx);
     m.lcd[k] = s.cd * rnd(0.85, 1.15);
     m.vx = 0;
@@ -734,45 +802,67 @@ function lvDrawTele() {
     if (Math.abs(m.x - CCX) > 600 || Math.abs(m.y - CCY) > 420) return;
     var S = LVM[m.type] && LVM[m.type].s[m.lk - 1];
     if (!S) return;
-    var p = Math.max(0, Math.min(1, 1 - m.lt / S.T));
+    var p = Math.max(0, Math.min(1, 1 - m.lt / S.T)),
+      c = lvRGB(m),
+      cs = "rgba(" + c + ",";
     g.save();
-    if (S.k === "slam" || S.k === "erupt" || S.k === "dive") {
+    if (S.k === "rain") {
+      lvRainPts(m, S).forEach(function (pt) {
+        g.fillStyle = cs + (0.14 + 0.18 * p) + ")";
+        g.beginPath();
+        g.ellipse(pt[0], pt[1], S.R, S.R * 0.55, 0, 0, 6.28);
+        g.fill();
+        g.strokeStyle = cs + ".9)";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(pt[0], pt[1], S.R * p, S.R * p * 0.55, 0, 0, 6.28);
+        g.stroke();
+        g.strokeStyle = cs + ".55)";
+        g.beginPath();
+        g.ellipse(pt[0], pt[1], S.R, S.R * 0.55, 0, 0, 6.28);
+        g.stroke();
+      });
+    } else if (S.k === "slam" || S.k === "erupt" || S.k === "dive") {
       var cx = S.k === "slam" ? m.x : m.lx,
         cy = (S.k === "slam" ? m.y : m.ly) + 10,
         R = S.R;
-      g.fillStyle = "rgba(255,90,30," + (0.12 + 0.16 * p) + ")";
+      g.fillStyle = cs + (0.12 + 0.16 * p) + ")";
       g.beginPath();
       g.ellipse(cx, cy, R, R * 0.55, 0, 0, 6.28);
       g.fill();
-      g.strokeStyle = "rgba(255,170,70,.85)";
+      g.strokeStyle = cs + ".85)";
       g.lineWidth = 2;
       g.beginPath();
       g.ellipse(cx, cy, R * p, R * p * 0.55, 0, 0, 6.28);
       g.stroke();
-      g.strokeStyle = "rgba(255,120,50,.5)";
+      g.strokeStyle = cs + ".5)";
       g.beginPath();
       g.ellipse(cx, cy, R, R * 0.55, 0, 0, 6.28);
       g.stroke();
     } else if (S.k === "dash" || S.k === "breath") {
       g.translate(m.x, m.y + 6);
       g.rotate(m.la);
-      g.fillStyle = "rgba(255,90,30," + (0.12 + 0.14 * p) + ")";
+      g.fillStyle = cs + (0.12 + 0.14 * p) + ")";
       g.fillRect(0, -S.w / 2, S.L, S.w);
-      g.fillStyle = "rgba(255,170,70," + (0.18 + 0.2 * p) + ")";
+      g.fillStyle = cs + (0.18 + 0.2 * p) + ")";
       g.fillRect(0, -S.w / 2, S.L * p, S.w);
-      g.strokeStyle = "rgba(255,150,60,.6)";
+      g.strokeStyle = cs + ".6)";
       g.lineWidth = 1.5;
       g.strokeRect(0, -S.w / 2, S.L, S.w);
     } else if (S.k === "shot") {
       g.translate(m.x, m.y - 4);
       g.rotate(m.la);
-      g.strokeStyle = "rgba(255,150,60," + (0.25 + 0.4 * p) + ")";
+      g.strokeStyle = cs + (0.25 + 0.4 * p) + ")";
       g.setLineDash([6, 5]);
       g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(10, 0);
-      g.lineTo(150, 0);
-      g.stroke();
+      var sn = S.n || 1;
+      for (var si = 0; si < sn; si++) {
+        var sa = sn > 1 ? (si - (sn - 1) / 2) * (S.spr || 0.3) : 0;
+        g.beginPath();
+        g.moveTo(Math.cos(sa) * 10, Math.sin(sa) * 10);
+        g.lineTo(Math.cos(sa) * 150, Math.sin(sa) * 150);
+        g.stroke();
+      }
       g.setLineDash([]);
     }
     g.restore();
@@ -787,7 +877,7 @@ function lvDrawMob(m) {
     key,
     lift = 0;
   if (S && (S.k === "dash" || S.k === "breath" || S.k === "shot")) face = Math.cos(m.la || 0) < 0 ? -1 : 1;
-  if (S && S.k === "dive") face = m.lx < m.x ? -1 : 1;
+  if (S && (S.k === "dive" || S.k === "rain" || S.k === "erupt")) face = m.lx < m.x ? -1 : 1;
   if (S && m.lt > 0) {
     key = S.tf;
     if (S.k === "dive") lift = Math.sin(Math.max(0, Math.min(1, 1 - m.lt / S.T)) * Math.PI) * 46;
@@ -801,7 +891,7 @@ function lvDrawMob(m) {
   if (!im || !im.complete || !im.naturalWidth) return;
   var bx = Math.round(m.x),
     by = Math.round(m.y + 12 - lift);
-  glow(m.x, m.y - m.th * 0.4, 30 + m.th * 0.4, "255,120,40", 0.16);
+  glow(m.x, m.y - m.th * 0.4, 30 + m.th * 0.4, lvRGB(m), 0.16);
   g.globalAlpha = m.flash > 0 ? 0.55 : 1;
   if (face < 0) {
     g.save();
@@ -843,14 +933,15 @@ function lvTickFx(dt) {
 function lvDrawShot(s) {
   var im = IMG[s.k];
   if (!im || !im.complete || !im.naturalWidth) return false;
-  glow(s.x, s.y, 26, "255,130,40", 0.35);
+  glow(s.x, s.y, 26, LV_KRGB[s.k.substr(3, 2)] || "255,130,40", 0.35);
   g.save();
   g.translate(s.x, s.y);
-  var dir = s.k === "lv_lh_fire" || s.k === "lv_lp_proj"; /* 앞쪽이 있는 불덩이: 날아가는 방향으로 */
+  var off = LV_KDIR[s.k],
+    dir = off !== undefined; /* 앞쪽이 있는 투사체: 날아가는 방향으로 */
   if (!dir) g.rotate(performance.now() / 160);
   else {
-    g.rotate(Math.atan2(s.vy, s.vx));
-    if (s.vx < 0) g.scale(1, -1);
+    g.rotate(Math.atan2(s.vy, s.vx) + off);
+    if (!off && s.vx < 0) g.scale(1, -1);
   }
   var sc = dir ? 0.7 : 0.6;
   g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
@@ -860,7 +951,8 @@ function lvDrawShot(s) {
 /* 투사체가 내게 맞았을 때 */
 function lvShotHit(s) {
   if (s.bk) lvAddFx(s.bk, s.x, s.y + 20, 0.4);
-  else rings.push({ x: s.x, y: s.y + 8, r: 26, t: 0.3, T: 0.3, c: "255,140,50" });
+  else
+    rings.push({ x: s.x, y: s.y + 8, r: 26, t: 0.3, T: 0.3, c: LV_KRGB[s.k.substr(3, 2)] || "255,140,50" });
   var h0 = P.hp;
   hurt(s.dmg);
   if (s.bn && P.hp < h0 && !P.dead) applyBurn(s.bn);

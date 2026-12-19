@@ -52,6 +52,10 @@ for (i = 0; i < 11; i++) spawn("lbeast");
 for (i = 0; i < 10; i++) spawn("lgolem");
 for (i = 0; i < 10; i++) spawn("lgarg");
 for (i = 0; i < 10; i++) spawn("lreaper");
+/* 천공의 섬 3곳 (sky-mobs.js) */
+for (i = 0; i < 12; i++) spawn("sharpy");
+for (i = 0; i < 11; i++) spawn("streant");
+for (i = 0; i < 11; i++) spawn("scloud");
 spawn("boss");
 spawn("sking");
 spawn("lich");

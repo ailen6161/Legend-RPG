@@ -36,6 +36,7 @@
       ],
       ["사냥터", null] /* ZDEST에서 (레벨 순) */,
       ["용암 사냥터", null] /* LVG에서 */,
+      ["천공의 섬", null] /* SKG에서 (sky-mobs.js) */,
       [
         "보스방",
         [
@@ -150,6 +151,10 @@
       if (gi === 2)
         list = LVG.map(function (v) {
           return [v.o.x + 120, v.o.y + 420, v.n + " Lv." + v.lv];
+        });
+      if (gi === 3)
+        list = (typeof SKYG !== "undefined" ? SKYG : []).map(function (v) {
+          return [v.o.x + 175, v.o.y + 700, v.n + " Lv." + v.lv];
         });
       L.push([gr[0], list]);
     });

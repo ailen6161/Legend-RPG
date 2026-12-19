@@ -1,0 +1,80 @@
+"""천공의 섬 몬스터 3종 시트(assets-src/sky-m-{harpy,treant,cloud}-src.webp, 투명 바탕)를 잘라 img/lv_<몬스터>_<이름>.png 로 저장.
+용암 몬스터와 같은 이름 규칙이라 lava-mobs.js의 그리기·특기 코드를 그대로 씀(i0~3 대기 · m0~3 이동 · hurt · 특기 그림, 오른쪽을 봄).
+상자 표 F: (x0, y0, x1, y1, 옵션, 배율). 옵션 'f' = 좌우 반전(왼쪽을 보는 그림), 'a' = 상자 안 덩어리 모두(이펙트), 없으면 시트 전체에서 이어진 가장 큰 덩어리만.
+배율 = 몸 그림 배율(첫 대기 그림 높이를 H로)에 더 곱함(이펙트 크기 맞춤).
+몬스터: sh 수정 하피 · st 수정 트렌트 · sc 구름 정령."""
+from PIL import Image
+import numpy as np
+from scipy import ndimage
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+M = {
+    "sh": ("harpy", 74, {
+        "i0": (24, 21, 136, 178), "i1": (158, 16, 279, 178), "i2": (292, 19, 418, 177), "i3": (436, 23, 562, 178),
+        "m0": (300, 191, 422, 309, "f"), "m1": (434, 199, 567, 313, "f"), "m2": (856, 186, 982, 308, "f"), "m3": (996, 186, 1120, 320, "f"),
+        "cast": (22, 323, 172, 462, "f"), "swing": (187, 327, 336, 461, "f"), "dash": (597, 337, 844, 480, "fa"),
+        "air": (727, 172, 862, 321, "f"), "land": (869, 327, 1088, 479, "a"),
+        "hurt": (12, 616, 149, 729, "f"), "proj": (147, 481, 252, 604, "", 0.75), "erupt": (713, 471, 876, 616, "a", 1.5)}),
+    "st": ("treant", 86, {
+        "i0": (5, 3, 149, 173), "i1": (156, 3, 300, 176), "i2": (306, 2, 447, 176), "i3": (455, 4, 594, 174),
+        "m0": (605, 8, 748, 177), "m1": (753, 9, 918, 178), "m2": (605, 8, 748, 177), "m3": (753, 9, 918, 178),
+        "swing": (5, 182, 187, 342, "fa"), "cast": (834, 199, 971, 343), "wind": (391, 190, 597, 341, "fa"),
+        "land": (195, 190, 387, 339, "fa"), "hurt": (759, 370, 910, 509),
+        "spike": (228, 352, 405, 519, "a", 1.25), "burst": (566, 505, 789, 656, "a", 1.2), "proj": (949, 523, 1113, 640, "a", 0.8)}),
+    "sc": ("cloud", 60, {
+        "i0": (18, 12, 144, 144), "i1": (160, 10, 291, 135), "i2": (312, 13, 446, 142), "i3": (452, 14, 571, 133),
+        "m0": (466, 158, 600, 264, "f"), "m1": (601, 159, 751, 262, "f"), "m2": (746, 166, 869, 262, "f"), "m3": (867, 161, 982, 267, "f"),
+        "cast": (6, 283, 143, 402), "blow": (830, 311, 922, 398), "spin": (141, 276, 272, 412, "a"),
+        "hurt": (19, 426, 138, 538), "proj": (1056, 314, 1119, 382, "a", 1.1), "gust": (487, 559, 686, 652, "a", 1.0),
+        "torn": (989, 557, 1122, 732, "a", 1.1), "ring": (1, 553, 158, 658, "a", 1.0)}),
+}
+LAB = None
+
+
+def cut(im, al, box):
+    x0, y0, x1, y1 = box[:4]
+    opt = box[4] if len(box) > 4 else ""
+    a = np.asarray(im.crop((x0, y0, x1, y1)))
+    m = al[y0:y1, x0:x1] > 40
+    if "a" not in opt:
+        lb = LAB[y0:y1, x0:x1]
+        ids, cnt = np.unique(lb[m], return_counts=True)
+        m &= lb == ids[cnt.argmax()]
+    lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=2))
+    if n > 1:
+        sz = ndimage.sum(m, lab, range(1, n + 1))
+        big = sz.max()
+        for i in range(1, n + 1):
+            ys, xs = np.where(lab == i)
+            edge = xs.min() == 0 or xs.max() == m.shape[1] - 1 or ys.min() == 0 or ys.max() == m.shape[0] - 1
+            if (edge and sz[i - 1] < big * 0.2) or sz[i - 1] < 10:
+                m &= lab != i
+    q = a.copy()
+    q[..., 3] = np.where(m, a[..., 3], 0)
+    out = Image.fromarray(q, "RGBA")
+    out = out.crop(out.getchannel("A").getbbox())
+    if "f" in opt:
+        out = out.transpose(Image.FLIP_LEFT_RIGHT)
+    return out
+
+
+def main():
+    global LAB
+    for k, (sh, H, F) in M.items():
+        im = Image.open(os.path.join(ROOT, "assets-src", "sky-m-%s-src.webp" % sh)).convert("RGBA")
+        al = np.asarray(im)[..., 3]
+        LAB = ndimage.label(ndimage.binary_dilation(al > 40, iterations=3))[0]
+        sc = H / cut(im, al, F["i0"]).size[1]
+        for name, box in F.items():
+            c = cut(im, al, box)
+            s2 = sc * (box[5] if len(box) > 5 else 1)
+            w, h = max(2, round(c.size[0] * s2)), max(2, round(c.size[1] * s2))
+            s = c.resize((w, h), Image.BOX)
+            q = np.asarray(s).copy()
+            q[..., 3] = np.where(q[..., 3] >= 110, 255, 0)
+            Image.fromarray(q, "RGBA").save(os.path.join(ROOT, "img", "lv_%s_%s.png" % (k, name)))
+        print(k, round(sc, 3), len(F))
+
+
+main()
