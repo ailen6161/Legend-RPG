@@ -48,7 +48,9 @@ try {
 }
 /* 재등장은 정시에 (유저 요청): 보스는 처치한 뒤 다음 정각, 용암 드래곤은 한국 시각 0·6·12·18시 */
 function bossRespawnMs(type) {
-  return type === "ldr" ? 21600000 : 3600000; /* 용암 드래곤 6시간, 나머지 1시간 */
+  return type === "ldr" || type === "sdr"
+    ? 21600000
+    : 3600000; /* 용암 드래곤·천상의 용 6시간, 나머지 1시간 */
 }
 var BOSS_TZ = 9 * 3600000; /* 한국 시각(UTC+9) 기준으로 칸을 나눔 */
 function bossNextAt(type, t) {
@@ -858,6 +860,7 @@ function netBossGone(m) {
   if (m.type === "lich") lkDie(m);
   if (m.type === "gbk") gbDie(m);
   if (m.type === "ldr") ldDie(m);
+  if (m.type === "sdr") sdDie(m);
   /* 재등장은 netBossTick이 처치 시각을 보고 한다 */
 }
 

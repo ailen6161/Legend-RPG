@@ -311,10 +311,15 @@ def build(Z):
     top[rim2] = (top[rim2] * 1.1 + 8).clip(0, 255)
     topim = Image.fromarray(np.dstack([top.astype(np.uint8), np.where(M, 255, 0).astype(np.uint8)]), "RGBA")
     can.alpha_composite(topim)
+    if Z.get("decal"):  # 바닥 무늬 (보스 경기장: 별의 봉인)
+        nm, dx, dy, ds, da = Z["decal"]
+        di = Image.open(os.path.join(ROOT, "img", nm + ".png")).convert("RGBA")
+        di = di.resize((round(di.width * ds), round(di.height * ds)), Image.BICUBIC)
+        paste(can, di, dx - di.width / 2, dy - di.height / 2, clip=M, alpha=da)
     # 바닥 장식: 포장 길(시트 b 바닥 돌) 없이 꽃·풀만 흩뿌림
     walk0 = ndimage.binary_erosion(M, iterations=12)
     pts = np.argwhere(walk0)
-    nflor = int(len(pts) / 1400)
+    nflor = int(len(pts) / 1400 * Z.get("flor", 1))
     for i in range(nflor):
         y, x = pts[rs.randint(len(pts))]
         f = scl(FLI[rs.randint(len(FLI))], rnd.uniform(0.55, 0.8))
@@ -434,8 +439,10 @@ def build(Z):
         prev.alpha_composite(im, (int(x - im.width / 2), int(y + 6 - im.height))) if x - im.width / 2 >= 0 and y + 6 - im.height >= 0 else None
     pv = np.asarray(prev).copy()
     pv[~np.repeat(np.repeat(cells, CELL, 0), CELL, 1)] = (pv[~np.repeat(np.repeat(cells, CELL, 0), CELL, 1)] * 0.75).astype(np.uint8)
-    Image.fromarray(pv).convert("RGB").save("/tmp/claude-0/s/481266966127/scratchpad/ug/prev_%s.png" % k)
-    prev.convert("RGB").save("/tmp/claude-0/s/481266966127/scratchpad/ug/prevc_%s.png" % k)
+    PREV = os.environ.get("SKY_PREV")  # 미리보기 폴더 (있을 때만 저장)
+    if PREV:
+        Image.fromarray(pv).convert("RGB").save(os.path.join(PREV, "prev_%s.png" % k))
+        prev.convert("RGB").save(os.path.join(PREV, "prevc_%s.png" % k))
     return {"m": base64.b64encode(bits.tobytes()).decode(), "o": objs}
 
 
@@ -446,7 +453,15 @@ for nm, S in OBJ.items():
     im.save(os.path.join(ROOT, "img", "sky_o_%s.png" % nm))
 
 CAMP_KEEP = [(110, 640, 60), (200, 470, 60), (200, 810, 60), (240, 640, 50)]
+# 섬 5곳(2026.12.19 바람 정령·아기 수정 용 섬 추가): 새 섬 야영지는 차원문이 4개(다른 섬마다) → 비워 둘 곳
+CAMP_KEEP5 = [(110, 640, 60), (205, 440, 55), (205, 580, 55), (205, 720, 55), (205, 860, 55), (250, 640, 45), (120, 760, 40)]
 CAMP_OBJ = [("cpil1", 70, 560), ("cpil2", 70, 730), ("lamp", 280, 560), ("lamp", 280, 730), ("ban1", 140, 470), ("ban2", 140, 820)]
+ARENA_OBJ = [("angel", 800, 330), ("angel2", 560, 380), ("angel2", 1040, 380)]
+for _i in range(12):
+    _a = -math.pi / 2 + (_i + 0.5) * 2 * math.pi / 12
+    if math.sin(_a) > 0.75:
+        continue  # 아래(들어오는 곳)는 비움
+    ARENA_OBJ.append((["cpil1", "cpil2", "cpil3", "pil4"][_i % 4], int(800 + 395 * math.cos(_a)), int(650 + 300 * math.sin(_a))))
 # prettier-ignore
 ZS = [
     dict(k="sh", seed=11,
@@ -506,6 +521,54 @@ ZS = [
                   (5, ["pil1", "pil2", "pil3", "cpil3", "lamp", "tree_w"], 7), (6, ["pil2", "spil", "cpil4", "lamp"], 4),
                   (7, ["pil1", "pil3", "cpil3", "tree_w", "cped2"], 5), (8, ["pil1", "pil2", "spil", "lamp", "cpil4"], 6),
                   (9, ["pil3", "cpil3", "tree_w", "pil1"], 5), (10, ["cpil4", "spil"], 2)]),
+    dict(k="sv", seed=51, sky0=(176, 204, 226), sky1=(222, 234, 244),
+         isles=[[(165, 640, 150, 250), (240, 560, 90, 110)],
+                [(500, 300, 170, 120), (420, 370, 90, 70)],
+                [(470, 960, 170, 120), (560, 1030, 90, 70)],
+                [(820, 620, 165, 150), (740, 540, 90, 80)],
+                [(1120, 300, 175, 120), (1220, 370, 90, 70)],
+                [(1130, 980, 175, 120), (1030, 1040, 90, 60)],
+                [(1440, 640, 140, 220), (1400, 480, 80, 80)],
+                [(820, 170, 110, 70)], [(820, 1130, 120, 75)]],
+         bridges=[(280, 520, 390, 400), (280, 780, 380, 880), (610, 380, 720, 520), (610, 900, 730, 750),
+                  (930, 520, 1010, 390), (920, 740, 1040, 900), (1270, 370, 1380, 480), (1260, 920, 1390, 790),
+                  (630, 250, 730, 190), (620, 1010, 720, 1110)],
+         falls=[(500, 2), (1130, 6), (1440, 7)], ponds=[(1120, 280)],
+         objs=CAMP_OBJ + [("garch", 820, 600), ("warch", 500, 290), ("sage", 1150, 330), ("aarch", 1440, 700),
+                          ("angel2", 470, 970), ("wfall_b", 1130, 990), ("pil4", 820, 160)],
+         keep=CAMP_KEEP5,
+         scatter=[(2, ["pil1", "pil2", "spil", "cpil3", "tree_w", "lamp"], 5), (3, ["pil1", "pil3", "cpil4", "tree_w", "ban2"], 5),
+                  (4, ["pil1", "pil2", "pil3", "cpil3", "tree_w", "lamp"], 6), (5, ["pil2", "spil", "cpil4", "tree_w", "lamp"], 5),
+                  (6, ["pil1", "pil3", "cpil3", "tree_w", "cped2"], 5), (7, ["pil1", "pil2", "spil", "lamp", "cpil4", "tree_w"], 6),
+                  (8, ["spil", "cpil4"], 2), (9, ["spil", "lamp"], 2)]),
+    dict(k="sy", seed=67, sky0=(150, 176, 230), sky1=(200, 214, 246),
+         isles=[[(165, 640, 150, 250), (230, 740, 90, 100)],
+                [(510, 330, 175, 130), (600, 260, 90, 70)],
+                [(500, 960, 170, 120), (410, 1020, 90, 70)],
+                [(860, 640, 190, 170), (950, 530, 100, 80), (780, 740, 90, 70)],
+                [(1180, 280, 170, 120)],
+                [(1180, 1000, 170, 120), (1280, 930, 90, 70)],
+                [(1450, 620, 130, 200)],
+                [(840, 170, 110, 75)], [(860, 1150, 110, 70)]],
+         bridges=[(280, 520, 400, 400), (280, 790, 390, 900), (640, 400, 740, 520), (620, 900, 740, 770),
+                  (990, 500, 1070, 360), (970, 760, 1080, 920), (1300, 340, 1400, 470), (1290, 950, 1410, 780),
+                  (620, 250, 740, 190), (640, 1020, 760, 1130)],
+         falls=[(510, 2), (1180, 6), (860, 4)], ponds=[(1180, 260)],
+         objs=CAMP_OBJ + [("cstat", 860, 610), ("cry2", 510, 310), ("cry1", 1150, 300), ("angel", 500, 950),
+                          ("obel", 1450, 600), ("abox", 800, 560), ("abox", 920, 560), ("cry3", 840, 160)],
+         keep=CAMP_KEEP5 + [(1450, 700, 70)],
+         scatter=[(2, ["cry1", "cry2", "cry3", "rock1", "obel", "tree_w"], 6), (3, ["cry1", "cry2", "cry3", "rock2", "cped"], 5),
+                  (4, ["cry1", "cry2", "obel2", "apil", "rock1"], 6), (5, ["cry1", "cry2", "cry3", "rock1", "tree_w"], 5),
+                  (6, ["cry1", "cry2", "cped", "rock2"], 5), (7, ["cry1", "cry3", "cry2"], 3),
+                  (8, ["cry4", "cry5"], 2), (9, ["cry4", "cry5"], 2)]),
+    # 천상의 용 보스 경기장: 큰 둥근 섬 하나 + 둘레 기둥 + 바닥에 별의 봉인 무늬 (가운데 비움)
+    dict(k="sd", seed=83, sky0=(112, 140, 206), sky1=(182, 198, 238),
+         isles=[[(800, 650, 430, 330), (800, 360, 210, 110)],
+                [(250, 280, 90, 60)], [(1350, 300, 100, 65)], [(300, 1060, 100, 60)], [(1330, 1040, 90, 60)]],
+         bridges=[], falls=[(800, 1), (560, 1), (1040, 1)], ponds=[],
+         objs=ARENA_OBJ, keep=[(800, 650, 300), (800, 930, 80)],
+         decal=("sd_seal", 800, 660, 2.3, 0.6), flor=0.2,
+         scatter=[(2, ["cry4", "cry5"], 1), (3, ["cry4"], 1), (4, ["cry5"], 1), (5, ["cry4"], 1)]),
 ]
 
 FOOT = 0.55  # 막힘 타원 = 그림 발밑 너비 비율 × 0.55
@@ -522,14 +585,25 @@ def scale_zone(Z):
     Z["objs"] = [(n, f(x), f(y)) for (n, x, y) in Z["objs"]]
     Z["keep"] = [(f(x), f(y), r) for (x, y, r) in Z.get("keep", [])]
     Z["floor"] = [(n, f(x), f(y)) for (n, x, y) in Z.get("floor", [])]
+    if Z.get("decal"):
+        nm, dx, dy, ds, da = Z["decal"]
+        Z["decal"] = (nm, f(dx), f(dy), ds * SC, da)
     Z["scatter"] = [(i, nm, max(1, round(n * 0.85))) for (i, nm, n) in Z.get("scatter", [])]
 
 
+import sys, re
+ONLY = sys.argv[1:]  # 예: python3 tools/build-sky-isles.py sv sy sd → 그 구역만 다시 만들고 나머지는 sky-data.js 값 그대로
 data = {}
+if ONLY:
+    _old = open(os.path.join(ROOT, "js", "sky-data.js")).read()
+    data = json.loads(re.search(r"var SKY_DATA = (\{.*\});", _old).group(1))
 for Z in ZS:
+    if ONLY and Z["k"] not in ONLY:
+        continue
     scale_zone(Z)
     data[Z["k"]] = build(Z)
     print(Z["k"], len(data[Z["k"]]["o"]), "objs")
+data = {k: data[k] for k in [z["k"] for z in ZS] if k in data}
 with open(os.path.join(ROOT, "js", "sky-data.js"), "w") as f:
     f.write('"use strict";\n/* 천공의 섬 사냥터 데이터 (tools/build-sky-isles.py가 만듦, 직접 고치지 않음).\n'
             '   m = 걸을 곳(8px 칸, 260×208, 비트 little-endian, base64) · o = 큰 장식 [x, y, 그림 이름] (구역 왼쪽 위 기준, 발밑) */\n')

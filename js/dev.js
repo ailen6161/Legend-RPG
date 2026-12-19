@@ -137,6 +137,26 @@
         },
         min: "ldegg",
       },
+      {
+        t: "sdr",
+        p: [
+          ["claw", "날개 베기"],
+          ["beam", "빛의 숨결"],
+          ["seal", "별의 봉인"],
+          ["spike", "수정 가시"],
+          ["pill", "빛기둥 비"],
+          ["dive", "회전 돌진"],
+          ["judg", "천상의 심판"],
+        ],
+        f: function (c) {
+          sdForce = c;
+          var m = sdBossAlive();
+          if (m) m.gcd = 0;
+        },
+        clr: function () {
+          sdZ.length = 0;
+        },
+      },
     ];
   function dvTp() {
     var L = [];
@@ -153,9 +173,11 @@
           return [v.o.x + 120, v.o.y + 420, v.n + " Lv." + v.lv];
         });
       if (gi === 3)
-        list = (typeof SKYG !== "undefined" ? SKYG : []).map(function (v) {
-          return [v.o.x + skS(175), v.o.y + skS(700), v.n + " Lv." + v.lv];
-        });
+        list = (typeof SKYG !== "undefined" ? SKYG : [])
+          .map(function (v) {
+            return [v.o.x + SKY_IN.x, v.o.y + SKY_IN.y, v.n + " Lv." + v.lv];
+          })
+          .concat(typeof SD_IN !== "undefined" ? [[SD_IN.x, SD_IN.y, "천상의 제단 (보스)"]] : []);
       L.push([gr[0], list]);
     });
     return L;

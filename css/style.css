@@ -4560,3 +4560,13 @@ body.touch #innbtn {
     transform: translateX(50%);
   }
 }
+/* 천상의 용 (boss-sky.js) */
+#bossbar.sdr #bbi {
+  background: linear-gradient(#fff6d0, #b8d4ff 45%, #5a78e0);
+}
+#bossintro.sdr {
+  color: #f4f0ff;
+  text-shadow:
+    0 0 20px rgba(140, 180, 255, 0.95),
+    3px 3px 0 #000;
+}

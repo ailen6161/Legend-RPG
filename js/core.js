@@ -591,6 +591,11 @@ function spawn(type) {
       y = LZ.dragonRoom.spawn.y;
       break;
     }
+    if (type === "sdr") {
+      x = SDX;
+      y = SDY;
+      break;
+    }
     n++;
   } while (n < 30 && mobBlocked(x, y, t.r + 4));
   mobs.push({
@@ -633,6 +638,7 @@ function spawn(type) {
   if (type === "lich") lkInit(mobs[mobs.length - 1]);
   if (type === "gbk") gbInit(mobs[mobs.length - 1]);
   if (type === "ldr") ldInit(mobs[mobs.length - 1]);
+  if (type === "sdr") sdInit(mobs[mobs.length - 1]);
 }
 
 var nearShop = false,
@@ -1869,7 +1875,7 @@ function rollDropsOnce(m, cnt) {
       }
     });
     gr = [9, 9];
-  } else if (m.type === "ldr") {
+  } else if (m.type === "ldr" || m.type === "sdr") {
     [4].forEach(function (g) {
       if (Math.random() < 0.6) {
         var pl = GEN[g];
@@ -2518,6 +2524,7 @@ function mobDie(m, ext) {
     if (m.type === "lich") lkDie(m);
     if (m.type === "gbk") gbDie(m);
     if (m.type === "ldr") ldDie(m);
+    if (m.type === "sdr") sdDie(m);
   }
   if (mine) questKill(m.type);
   var n0 = loot.length;
@@ -3327,6 +3334,7 @@ function update(dt) {
   skTick(dt);
   lkTick(dt);
   gbTick(dt);
+  sdTick(dt);
   lzTick(dt);
   lootTick(dt);
   netTick(dt);
@@ -3419,6 +3427,10 @@ function update(dt) {
       return;
     }
     if (m.type === "ldr") return; /* 용암 드래곤은 lzTick(lava-zone.js)이 움직인다 */
+    if (m.type === "sdr") {
+      bossRun(m, dt, pin, d, dx, dy, sdAI); /* 천상의 용 (boss-sky.js) */
+      return;
+    }
     if (m.type === "boss") {
       bossRun(m, dt, pin, d, dx, dy, bossAI);
       return;
@@ -3579,6 +3591,7 @@ function update(dt) {
         { t: "lich", x0: 2848, x1: 3648, y0: 960, y1: 1696 },
         { t: "gbk", x0: 1856, x1: 2656, y0: 960, y1: 1696 },
         { t: "ldr", x0: SZ.ld.x, x1: SZ.ld.x + SZ.ld.w, y0: SZ.ld.y, y1: SZ.ld.y + SZ.ld.h },
+        { t: "sdr", x0: SZ.sd.x, x1: SZ.sd.x + SZ.sd.w, y0: SZ.sd.y, y1: SZ.sd.y + SZ.sd.h },
       ];
     if (!P.dead)
       BR.forEach(function (r) {
@@ -3604,6 +3617,7 @@ function update(dt) {
         bi.classList.toggle("lich", bm.type === "lich");
         bi.classList.toggle("gbk", bm.type === "gbk");
         bi.classList.toggle("ldr", bm.type === "ldr");
+        bi.classList.toggle("sdr", bm.type === "sdr");
         void bi.offsetWidth;
         bi.classList.add("on");
       }
@@ -3773,6 +3787,10 @@ function draw() {
       return;
     }
     if (m.type === "ldr") return; /* drawLZLow/drawLZTop에서 그림 */
+    if (m.type === "sdr") {
+      drawSD(m);
+      return;
+    }
     /* 화면 밖 몬스터는 그리지 않음 (예전엔 세계 전체 몬스터의 그림자·이름·체력 막대를 매번 그림) */
     var mg = m.type === "boss" ? 900 : 640;
     if (Math.abs(m.x - CCX) > mg || Math.abs(m.y - CCY) > mg - 200) return;
@@ -3851,6 +3869,7 @@ function draw() {
   drawLKTop();
   drawGBTop();
   drawLZTop();
+  drawSDTop();
   drawJ2(); /* 상태 이상 · 2차 스킬 (job2.js) */
   drawSfx();
   drawPfx();
@@ -4982,6 +5001,7 @@ function drawExtras() {
   drawSKFx(t);
   drawLKFx(t);
   drawGBFx(t);
+  drawSDFx();
   rings.forEach(function (r) {
     var p = 1 - r.t / r.T;
     g.strokeStyle = "rgba(" + r.c + "," + (1 - p) * 0.9 + ")";

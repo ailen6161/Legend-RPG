@@ -1,0 +1,688 @@
+"use strict";
+/* 천상의 용 (보스 sdr, Lv.1000) — 천공의 섬 마지막 보스 (유저 2026.12.19 보스 시트 assets-src/sky-boss-dragon-src → "보스 + 새 섬 2곳 추가" · 보스방 "들어가는 조건 있게")
+   - 경기장 = 천공의 섬 구역 sd(SKY_ARENA, sky-mobs.js): 큰 둥근 섬 + 바닥 별의 봉인 무늬 (tools/build-sky-isles.py)
+   - 들어가기: 수정 용의 둥지(sy) 동쪽 끝 "천상의 제단" 차원문. 보스가 살아 있으면 섬 다섯 곳 몬스터 재료(SKK)를 하나씩 바쳐야 열림
+     (용암 성화 제단처럼 소모품, 한 번 바치면 그 보스를 잡거나 새로고침할 때까지 내 차원문은 열려 있음, 개인마다 따로)
+   - 그림 = tools/cut-sky-boss.py → img/sd_<이름>.png (몸 = 오른쪽을 봄, 이펙트 = 바탕을 지운 빛 그림)
+   - 패턴 (그림을 보고 정함): 초승달 날개 베기(앞 부채꼴) · 빛의 숨결(직선, 0.3초마다) · 별의 봉인(방 안 사람마다 발밑 + 무작위, 빛기둥) ·
+     수정 가시 길(목표 쪽으로 차례로 솟음) · 빛기둥 비(경기장 여기저기) · 회전 돌진(날아올라 직선, 기절) ·
+     분노(체력 50% 아래) = 천상의 심판: 빛의 장막(용 둘레) 밖 전체에 큰 피해 → 용 곁으로 모여야 함
+   - 멀티: 보스 공통(net.js bossRun·bossSnap). 위험 지점은 모두 배열 sdZ(BHZ.sdZ)에 넣어 보내고, 각자 자기 화면에서 맞았는지 판정
+   boss 파일들 · sky-mobs.js 다음, mobile.js·main.js 앞에 로드 */
+var SD_OPEN = 1; /* 0이면 제단 차원문 닫힘 */
+var SDA = SKY_ARENA,
+  SDX = SDA.o.x + 1040 /* 보스 첫 자리 (경기장 가운데) */,
+  SDY = SDA.o.y + 790,
+  SD_IN = { x: SDA.o.x + 1040, y: SDA.o.y + 1170 } /* 경기장에 들어오는 자리 */,
+  SD_ALT = { x: SKYG[4].o.x + skS(1450), y: SKYG[4].o.y + skS(700) }; /* 수정 용의 둥지 제단 차원문 */
+/* 밸런스 (Lv.1000, 다른 보스와 같은 방식: 체력 = 5직업 DPS 합 × 0.6 × 600초를 용암 드래곤 때 유저가 정한 비율(약 0.53)만큼, 피해 = 보통 공격 한 대가 그 레벨 체력의 약 15%) */
+// prettier-ignore
+MT.sdr = { name: "천상의 용 · 하늘의 심판자", lv: 1000, hp: 1200000, xp: 60000, g: 150000, dmg: 22000, sp: 74, ad: 9999, th: 190, r: 46, z: "sd", boss: 1 };
+SZ.sd = { x: SDA.o.x + 400, y: SDA.o.y + 300, w: 1290, h: 1080 };
+BHB.sdr = [92, 58, 70];
+BOSS_LEG.sdr = 0.2;
+ZG.sdr = [9, 9];
+
+/* ----- 입장 재료: 섬마다 몬스터 재료 하나 (일반 몬스터 드랍, 피해 1등) ----- */
+var SKK_CH = 0.05; /* 한 마리에서 나올 확률 */
+// prettier-ignore
+var SKK = [
+  ["skk_sh", "sharpy", "하피의 수정 깃털", "수정 하피의 날개에서 떨어진 단단한 수정 깃털."],
+  ["skk_st", "streant", "트렌트의 수정 잎", "수정 트렌트 가지 끝에서 자라는 빛나는 잎."],
+  ["skk_sc", "scloud", "구름 정령의 숨결", "구름 정령이 남긴 차갑고 가벼운 공기 덩어리."],
+  ["skk_sv", "swind", "바람 정령의 정수", "바람 정령의 회오리 한가운데에 맺힌 정수."],
+  ["skk_sy", "swyrm", "아기 용의 수정 비늘", "아기 수정 용이 떨어뜨린 반짝이는 비늘."],
+];
+SKK.forEach(function (a) {
+  SPR["ic_" + a[0]] = "img/ic_" + a[0] + ".png";
+  var im = new Image();
+  im.src = SPR["ic_" + a[0]];
+  IMG["ic_" + a[0]] = im;
+  ITEMS[a[0]] = {
+    n: a[2],
+    t: "m",
+    r: 4,
+    v: 2500,
+    i: "ic_" + a[0],
+    from: SKY_MT[a[1]].name,
+    d:
+      a[3] +
+      " 천상의 제단을 여는 재료예요 (섬 다섯 곳 재료를 하나씩 바치면 차원문이 열리고, 바친 재료는 없어져요).",
+  };
+  DROPS[a[1]] = (DROPS[a[1]] || []).concat([[a[0], SKK_CH]]);
+  ZG[a[1]] = [4, 5]; /* 일반 장비 덤은 용암 몬스터처럼 4·5등급 */
+});
+SPR.ic_sd_gem = "img/ic_sd_gem.png";
+(function () {
+  var im = new Image();
+  im.src = SPR.ic_sd_gem;
+  IMG.ic_sd_gem = im;
+})();
+ITEMS.sd_gem = {
+  n: "천상의 별 결정",
+  t: "m",
+  r: 5,
+  v: 30000,
+  i: "ic_sd_gem",
+  from: "천상의 용 (보스)",
+  d: "천상의 용의 이마에서 빛나던 별 모양 결정. 상점에 아주 비싸게 팔 수 있어요.",
+};
+DROPS.sdr = [
+  ["sd_gem", 1],
+  ["sd_gem", 0.3],
+];
+var SD_PASS = false; /* 재료를 바쳐 내 차원문이 열렸는지 (저장 안 함) */
+function sdMissing() {
+  return SKK.filter(function (a) {
+    return !(P.inv[a[0]] > 0);
+  });
+}
+function sdBossAlive() {
+  for (var i = 0; i < mobs.length; i++) if (mobs[i].type === "sdr" && !mobs[i].dead) return mobs[i];
+  return null;
+}
+/* 제단 차원문을 탈 때: 보스가 있으면 재료(또는 이미 열린 상태)가 있어야 함 */
+function sdGate() {
+  if (DEV_OK || SD_PASS) return true;
+  if (!sdBossAlive()) {
+    var lt = typeof bossLeftTxt === "function" && bossLeft("sdr") > 0 ? bossLeftTxt("sdr") : null;
+    fx.push({
+      x: P.x,
+      y: P.y - 40,
+      t: 2.4,
+      s: lt ? "천상의 용은 " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")" : "천상의 제단으로",
+      c: "#cfe0ff",
+    });
+    return true; /* 보스가 없을 때는 재료 없이 구경 */
+  }
+  var miss = sdMissing();
+  if (miss.length) {
+    fx.push({
+      x: P.x,
+      y: P.y - 40,
+      t: 2.6,
+      s:
+        "섬 재료가 " +
+        miss.length +
+        "개 모자라요: " +
+        miss
+          .map(function (a) {
+            return a[2];
+          })
+          .join(", "),
+      c: "#ff9a7a",
+    });
+    return false;
+  }
+  SKK.forEach(function (a) {
+    P.inv[a[0]]--;
+    if (P.inv[a[0]] <= 0) delete P.inv[a[0]];
+  });
+  SD_PASS = true;
+  fx.push({ x: P.x, y: P.y - 58, t: 2.4, s: "섬 재료 5개를 바쳤다 · 천상의 제단이 열렸다", c: "#ffe9a8" });
+  if (typeof renderInv === "function") renderInv();
+  if (typeof saveNow === "function") saveNow(true);
+  return true;
+}
+var sdUsePortal0 = usePortal;
+usePortal = function (p) {
+  if (p.sdk && !(p.off && !DEV_OK) && !sdGate()) return;
+  sdUsePortal0(p);
+};
+PORTALS.push({
+  x: SD_ALT.x,
+  y: SD_ALT.y,
+  l: "천상의 제단으로",
+  t: "천상의 제단",
+  lv: "보스 Lv.1000 · 섬 재료 5개",
+  c: "b",
+  sdk: 1,
+  off: SD_OPEN ? 0 : 1,
+  bt: "sdr",
+  to: [SD_IN.x, SD_IN.y, "천상의 제단"],
+});
+PORTALS.push({
+  x: SDA.o.x + 910,
+  y: SDA.o.y + 1210,
+  l: "수정 용의 둥지로",
+  t: "귀환",
+  c: "p",
+  to: [SD_ALT.x, SD_ALT.y + 104, "수정 용의 둥지"],
+});
+
+/* ----- 그림 ----- */
+(function () {
+  // prettier-ignore
+  ["i0", "i1", "i2", "m0", "m1", "m2", "m3", "fly0", "fly1", "fly2", "roar", "low", "crouch", "cast", "hurt", "guard", "beamb",
+   "dead0", "dead1", "dead2", "slash", "spin", "beam", "orb", "dive", "seal1", "cres", "pill1", "seal", "pill2", "ring", "spike",
+   "dome", "pill3", "crown", "rubble"].forEach(function (k) {
+    var im = new Image();
+    im.src = "img/sd_" + k + ".png";
+    IMG["sd_" + k] = im;
+  });
+})();
+function sdIm(k) {
+  var im = IMG["sd_" + k];
+  return im && im.complete && im.naturalWidth ? im : null;
+}
+
+/* ----- 위험 지점 (모두 sdZ에: 호스트가 만들고 보내면 각자 자기 화면에서 판정) -----
+   {k: c 원 · l 직선 · f 부채꼴 · j 심판(장막 밖 전부), x, y, r, a, L, w, t 남은 경고, T 경고, A 발동 뒤 남는 시간, d 피해, tk 직선 반복 간격, su 기절, fk 그림} */
+var sdZ = [],
+  sdFx = [] /* 그림만 (발동 뒤 빛기둥·수정 등) */,
+  sdCorpse = null;
+BHZ.sdZ = [
+  "sdr",
+  function () {
+    return sdZ;
+  },
+];
+function sdHzIn(h, x, y) {
+  if (h.k === "c") return inEll(x, y + 12, h.x, h.y, h.r, h.r * 0.55);
+  if (h.k === "l") return lvInLine(x, y, h.x, h.y, h.a, h.L, h.w);
+  if (h.k === "f") {
+    var dx = x - h.x,
+      dy = (y - h.y) / 0.7,
+      dd = Math.hypot(dx, dy);
+    if (dd > h.r) return false;
+    var da = Math.atan2(dy, dx) - h.a;
+    while (da > Math.PI) da -= 6.2832;
+    while (da < -Math.PI) da += 6.2832;
+    return Math.abs(da) < h.w || dd < 40;
+  }
+  if (h.k === "j") return !inEll(x, y + 12, h.x, h.y, h.r, h.r * 0.6) && skyZoneAt(x, y) === SDA;
+  return false;
+}
+function sdTick(dt) {
+  for (var i = sdZ.length - 1; i >= 0; i--) {
+    var h = sdZ[i],
+      was = h.t;
+    h.t -= dt;
+    if (was > 0 && h.t <= 0) sdFire(h);
+    if (h.t <= 0 && h.k === "l" && h.tk) {
+      /* 빛의 숨결: 발동 동안 tk초마다 다시 판정 */
+      h.tc = (h.tc || 0) - dt;
+      if (h.tc <= 0 && h.t > -h.A + 0.05) {
+        h.tc = h.tk;
+        sdJudge(h);
+      }
+    }
+    if (h.t <= -(h.A || 0.3)) sdZ.splice(i, 1);
+  }
+  for (i = sdFx.length - 1; i >= 0; i--) {
+    sdFx[i].t -= dt;
+    if (sdFx[i].t <= 0) sdFx.splice(i, 1);
+  }
+  if (sdCorpse) {
+    sdCorpse.t -= dt;
+    if (sdCorpse.t <= 0) sdCorpse = null;
+  }
+}
+function sdJudge(h) {
+  if (P.dead || P.safe || !sdHzIn(h, P.x, P.y)) return;
+  bHitMe(h.d, 0, null, 0, h.su || 0);
+}
+function sdFire(h) {
+  if (!h.tk) sdJudge(h);
+  else h.tc = 0;
+  var c = "190,215,255";
+  if (h.k === "c") {
+    rings.push({ x: h.x, y: h.y, r: h.r, t: 0.45, T: 0.45, c: c });
+    if (h.fk) sdFx.push({ k: h.fk, x: h.x, y: h.y + 8, t: 0.7, T: 0.7, s: (h.r * 2.3) / 200 });
+  } else if (h.k === "f") {
+    sdFx.push({
+      k: "cres",
+      x: h.x + Math.cos(h.a) * 120,
+      y: h.y + Math.sin(h.a) * 70 + 30,
+      t: 0.45,
+      T: 0.45,
+      s: 1.1,
+      fl: Math.cos(h.a) < 0,
+    });
+  } else if (h.k === "j") {
+    shk = Math.max(shk, 14);
+    sdFx.push({ k: "pill2", x: h.x, y: h.y + 40, t: 1.0, T: 1.0, s: 4.2 });
+    for (var i = 0; i < 10; i++) {
+      var a = (i / 10) * 6.283;
+      sdFx.push({
+        k: "pill3",
+        x: h.x + Math.cos(a) * 480,
+        y: h.y + Math.sin(a) * 300,
+        t: 0.9,
+        T: 0.9,
+        s: 1.6,
+      });
+    }
+  } else if (h.k === "l" && h.su) shk = Math.max(shk, 6);
+  if (h.k === "c" && h.r > 100) shk = Math.max(shk, 4);
+}
+
+/* ----- 보스 AI (호스트만, net.js bossRun) ----- */
+var sdForce = null; /* 개발자 창: 다음 패턴 */
+// prettier-ignore
+var SD_P = {
+  claw: { cd: 2.6, w: 0.62, A: 0.45 }, beam: { cd: 9, w: 1.1, A: 1.0 }, seal: { cd: 11, w: 1.5, A: 0.5 },
+  spike: { cd: 7, w: 0.75, A: 0.6 }, pill: { cd: 13, w: 1.3, A: 0.6 }, dive: { cd: 10, w: 1.0, A: 0.5 }, judg: { cd: 30, w: 3.4, A: 0.8 },
+};
+var SD_NAME = {
+  claw: "초승달 날개 베기",
+  beam: "빛의 숨결",
+  seal: "별의 봉인",
+  spike: "수정 가시",
+  pill: "빛기둥 비",
+  dive: "회전 돌진",
+  judg: "천상의 심판",
+};
+function sdInit(m) {
+  m.x = SDX;
+  m.y = SDY;
+  m.st = "idle";
+  m.tm = 0;
+  m.gcd = 2.2;
+  m.enr = false;
+  m.la = 0;
+  m.lift = 0;
+  m.face = -1;
+  Object.keys(SD_P).forEach(function (k) {
+    m["c_" + k] = k === "judg" ? 0 : rnd(1, 4);
+  });
+  sdZ.length = 0;
+  sdCorpse = null;
+}
+function sdHz(m, h) {
+  h.d = Math.round(m.dmg * h.dm);
+  delete h.dm;
+  h.T = h.t;
+  sdZ.push(h);
+}
+/* 방 안 사람들 자리 (호스트 화면 기준) */
+function sdPeople(m) {
+  var L = [];
+  var R = BOSSCTX ? BOSSCTX.real : P;
+  if (!R.dead && bossInRoom(m, R.x, R.y)) L.push([R.x, R.y]);
+  if (NET.online) {
+    var now = performance.now();
+    for (var id in others) {
+      var o = others[id];
+      if (o.dead || now - o.last > 3000) continue;
+      var x = netPX(o),
+        y = netPY(o);
+      if (bossInRoom(m, x, y)) L.push([x, y]);
+    }
+  }
+  return L;
+}
+function sdRandPt() {
+  for (var i = 0; i < 30; i++) {
+    var a = Math.random() * 6.283,
+      r = Math.sqrt(Math.random()),
+      x = SDA.o.x + 1040 + Math.cos(a) * 560 * r,
+      y = SDA.o.y + 830 + Math.sin(a) * 400 * r;
+    if (!blocked(x, y, 10)) return [x, y];
+  }
+  return [SDX, SDY];
+}
+function sdStart(m, k, tx, ty) {
+  var S = SD_P[k];
+  m.st = k;
+  m.tm = S.w;
+  m.tT = S.w;
+  m["c_" + k] = S.cd * (m.enr ? 0.75 : 1);
+  m.la = Math.atan2(ty - m.y, tx - m.x);
+  m.face = Math.cos(m.la) < 0 ? -1 : 1;
+  m.vx = 0;
+  m.vy = 0;
+  var em = m.enr ? 1.25 : 1;
+  if (k === "claw") sdHz(m, { k: "f", x: m.x, y: m.y, a: m.la, r: 290, w: 0.95, t: S.w, A: 0.35, dm: 1.0 });
+  else if (k === "beam")
+    sdHz(m, {
+      k: "l",
+      x: m.x + Math.cos(m.la) * 40,
+      y: m.y,
+      a: m.la,
+      L: 820,
+      w: 104,
+      t: S.w,
+      A: S.A,
+      tk: 0.3,
+      dm: 0.42,
+    });
+  else if (k === "seal") {
+    var pts = sdPeople(m).slice(0, 6);
+    for (var i = 0, n = m.enr ? 4 : 2; i < n; i++) pts.push(sdRandPt());
+    pts.forEach(function (p, i) {
+      sdHz(m, {
+        k: "c",
+        x: p[0],
+        y: p[1] + 10,
+        r: 128,
+        t: S.w + i * 0.08,
+        A: 0.4,
+        dm: 1.3,
+        fk: "pill2",
+        sk: "seal1",
+      });
+    });
+  } else if (k === "spike") {
+    for (i = 0; i < 9; i++) {
+      var dd = 90 + i * 82;
+      var sx = m.x + Math.cos(m.la) * dd,
+        sy = m.y + 10 + Math.sin(m.la) * dd * 0.8;
+      sdHz(m, { k: "c", x: sx, y: sy, r: 62, t: S.w + i * 0.09, A: 0.5, dm: 0.95, fk: "spike" });
+    }
+  } else if (k === "pill") {
+    for (i = 0, n = Math.round(11 * em); i < n; i++) {
+      var p = sdRandPt();
+      sdHz(m, {
+        k: "c",
+        x: p[0],
+        y: p[1],
+        r: 88,
+        t: S.w + Math.random() * 0.7,
+        A: 0.5,
+        dm: 1.1,
+        fk: "pill1",
+        sk: "ring",
+      });
+    }
+    var ppl = sdPeople(m);
+    ppl.forEach(function (p) {
+      sdHz(m, {
+        k: "c",
+        x: p[0],
+        y: p[1] + 10,
+        r: 88,
+        t: S.w + 0.35,
+        A: 0.5,
+        dm: 1.1,
+        fk: "pill1",
+        sk: "ring",
+      });
+    });
+  } else if (k === "dive") {
+    /* 목표를 지나 경기장 끝까지 (막히기 전까지) */
+    var L = 0,
+      ex = m.x,
+      ey = m.y;
+    for (var s = 20; s <= 760; s += 20) {
+      var nx = m.x + Math.cos(m.la) * s,
+        ny = m.y + Math.sin(m.la) * s;
+      if (blocked(nx, ny, 30) || !bossInRoom(m, nx, ny)) break;
+      L = s;
+      ex = nx;
+      ey = ny;
+    }
+    m.dx2 = Math.round(ex);
+    m.dy2 = Math.round(ey);
+    m.dsx = Math.round(m.x);
+    m.dsy = Math.round(m.y);
+    sdHz(m, {
+      k: "l",
+      x: m.x,
+      y: m.y,
+      a: m.la,
+      L: Math.max(80, L),
+      w: 120,
+      t: S.w,
+      A: 0.3,
+      dm: 1.4,
+      su: 1.0,
+    });
+  } else if (k === "judg") {
+    sdHz(m, { k: "j", x: m.x, y: m.y + 20, r: 175, t: S.w, A: 0.8, dm: 2.6 });
+    fx.push({ x: m.x, y: m.y - 220, t: 3.2, s: "천상의 심판! 용 곁 빛의 장막 안으로!", c: "#ffe9a8" });
+  }
+}
+function sdAI(m, dt, pin, d, dx, dy) {
+  m.tm -= dt;
+  m.gcd -= dt;
+  Object.keys(SD_P).forEach(function (k) {
+    m["c_" + k] -= dt;
+  });
+  if (!m.enr && m.hp < m.max * 0.5) {
+    m.enr = true;
+    m.c_judg = 0;
+    fx.push({ x: m.x, y: m.y - 230, t: 2.6, s: "천상의 용이 분노했다!", c: "#ffd27a" });
+    shk = Math.max(shk, 10);
+  }
+  /* 패턴 중 */
+  if (m.st !== "idle") {
+    var S = SD_P[m.st];
+    if (m.st === "dive") {
+      if (m.tm > 0) m.lift = Math.min(60, (1 - m.tm / S.w) * 90);
+      else {
+        var p = Math.min(1, -m.tm / 0.3);
+        m.x = m.dsx + (m.dx2 - m.dsx) * p;
+        m.y = m.dsy + (m.dy2 - m.dsy) * p;
+        m.lift = 60 * (1 - p);
+      }
+    }
+    if (m.tm <= -S.A) {
+      m.st = "idle";
+      m.lift = 0;
+      m.gcd = m.enr ? 0.9 : 1.35;
+    }
+    return;
+  }
+  if (!pin) {
+    /* 아무도 안 노리면 가운데로 돌아감 */
+    var hx = SDX - m.x,
+      hy = SDY - m.y,
+      hd = Math.hypot(hx, hy);
+    if (hd > 20) {
+      m.vx = (hx / hd) * m.sp;
+      m.vy = (hy / hd) * m.sp;
+      bossMove(m, dt);
+    } else m.vx = m.vy = 0;
+    return;
+  }
+  m.face = dx < 0 ? -1 : 1;
+  if (m.gcd <= 0) {
+    var k = sdForce;
+    sdForce = null;
+    if (!k) {
+      var can = [];
+      if (m.enr && m.c_judg <= 0) can = ["judg"];
+      else {
+        if (d < 300 && m.c_claw <= 0) can.push("claw", "claw");
+        ["beam", "seal", "spike", "pill", "dive"].forEach(function (q) {
+          if (m["c_" + q] <= 0) can.push(q);
+        });
+      }
+      k = can.length ? can[Math.floor(Math.random() * can.length)] : null;
+    }
+    if (k) {
+      sdStart(m, k, m.x + dx, m.y + dy);
+      return;
+    }
+  }
+  /* 걷기: 가까이 붙음 */
+  if (d > 200) {
+    m.vx = (dx / d) * m.sp * (m.enr ? 1.2 : 1);
+    m.vy = (dy / d) * m.sp * (m.enr ? 1.2 : 1);
+    bossMove(m, dt);
+  } else m.vx = m.vy = 0;
+}
+function sdDie(m) {
+  sdZ.length = 0;
+  sdCorpse = { x: m.x, y: m.y, face: m.face || 1, t: 4, T: 4 };
+  SD_PASS = false; /* 다음 판은 재료를 다시 바쳐야 함 */
+  if (!m.ghost) {
+    fx.push({ x: m.x, y: m.y - 200, t: 3, s: "천상의 용 처치!", c: "#ffe9a8" });
+    shk = Math.max(shk, 16);
+  }
+}
+
+/* ----- 그리기 ----- */
+function sdPose(m) {
+  var t = performance.now();
+  if (m.st && m.st !== "idle") {
+    var w = m.tm > 0;
+    switch (m.st) {
+      case "claw":
+        return w ? "crouch" : "low";
+      case "beam":
+        return w ? "roar" : "beamb";
+      case "dive":
+        return w ? "fly0" : "fly1";
+      case "judg":
+        return "guard";
+      default:
+        return w ? "cast" : "roar";
+    }
+  }
+  if (m.flash > 0.05) return "hurt";
+  if (Math.abs(m.vx || 0) + Math.abs(m.vy || 0) > 8) return "m" + (Math.floor(t / 150) & 3);
+  return ["i0", "i1", "i2", "i1"][Math.floor(t / 260) & 3];
+}
+function drawSD(m) {
+  if (Math.abs(m.x - P.x) > 1200 || Math.abs(m.y - P.y) > 900) return;
+  var k = sdPose(m),
+    im = sdIm(k) || sdIm("i0");
+  if (!im) return;
+  var lift = (m.lift || 0) + (k === "fly0" || k === "fly1" ? Math.sin(performance.now() / 160) * 5 : 0),
+    face = m.st && m.st !== "idle" ? (Math.cos(m.la || 0) < 0 ? -1 : 1) : m.face || 1;
+  /* 그림자 */
+  g.fillStyle = "rgba(20,30,70,.28)";
+  g.beginPath();
+  g.ellipse(m.x, m.y + 16, 96 - lift * 0.4, 26 - lift * 0.12, 0, 0, 6.283);
+  g.fill();
+  glow(m.x, m.y - 80 - lift, 170, m.enr ? "255,220,150" : "190,210,255", 0.2);
+  var bx = Math.round(m.x),
+    by = Math.round(m.y + 22 - lift);
+  g.globalAlpha = m.flash > 0 ? 0.6 : 1;
+  g.save();
+  g.translate(bx, 0);
+  if (face < 0) g.scale(-1, 1);
+  g.drawImage(im, -Math.round(im.width / 2), by - im.height);
+  g.restore();
+  g.globalAlpha = 1;
+}
+/* 바닥: 경고 표시 (플레이어 아래) */
+function drawSDFx() {
+  if (!sdZ.length && !sdCorpse) return;
+  var q = skyZoneAt(P.x, P.y);
+  if (q !== SDA) return;
+  if (sdCorpse) {
+    var c = sdCorpse,
+      f = c.t > c.T * 0.66 ? "dead0" : c.t > c.T * 0.33 ? "dead1" : "dead2",
+      im = sdIm(f);
+    if (im) {
+      g.globalAlpha = Math.min(1, c.t / 1.2);
+      g.save();
+      g.translate(Math.round(c.x), 0);
+      if (c.face < 0) g.scale(-1, 1);
+      g.drawImage(im, -Math.round(im.width / 2), Math.round(c.y + 24 - im.height));
+      g.restore();
+      g.globalAlpha = 1;
+    }
+  }
+  sdZ.forEach(function (h) {
+    if (h.t <= 0 && h.k !== "l") return;
+    var p = Math.max(0, Math.min(1, 1 - h.t / h.T));
+    g.save();
+    if (h.k === "c") {
+      var sk = h.sk && sdIm(h.sk);
+      if (sk) {
+        var s = (h.r * 2.1) / sk.width;
+        g.globalAlpha = 0.35 + 0.5 * p;
+        g.drawImage(sk, h.x - (sk.width * s) / 2, h.y - (sk.height * s) / 2, sk.width * s, sk.height * s);
+        g.globalAlpha = 1;
+      }
+      g.fillStyle = "rgba(255,236,170," + (0.1 + 0.22 * p) + ")";
+      g.strokeStyle = "rgba(255,240,190,.85)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(h.x, h.y, h.r, h.r * 0.55, 0, 0, 6.283);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.ellipse(h.x, h.y, h.r * p, h.r * 0.55 * p, 0, 0, 6.283);
+      g.fillStyle = "rgba(255,230,150,.22)";
+      g.fill();
+    } else if (h.k === "l") {
+      if (h.t > 0) {
+        g.translate(h.x, h.y);
+        g.rotate(h.a);
+        g.fillStyle = "rgba(255,236,170," + (0.1 + 0.25 * p) + ")";
+        g.fillRect(0, -h.w / 2, h.L, h.w);
+        g.fillStyle = "rgba(255,240,190,.28)";
+        g.fillRect(0, -h.w / 2, h.L * p, h.w);
+        g.strokeStyle = "rgba(255,240,190,.8)";
+        g.lineWidth = 2;
+        g.strokeRect(0, -h.w / 2, h.L, h.w);
+      }
+    } else if (h.k === "f") {
+      g.translate(h.x, h.y);
+      g.scale(1, 0.7);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, h.r, h.a - h.w, h.a + h.w);
+      g.closePath();
+      g.fillStyle = "rgba(255,236,170," + (0.12 + 0.25 * p) + ")";
+      g.fill();
+      g.strokeStyle = "rgba(255,240,190,.85)";
+      g.lineWidth = 2.5;
+      g.stroke();
+    } else if (h.k === "j") {
+      /* 경기장 전체가 빛남 + 바닥 별의 봉인, 용 둘레 장막은 안전 */
+      var se = sdIm("seal");
+      if (se) {
+        var s2 = 1400 / se.width;
+        g.globalAlpha = 0.25 + 0.5 * p;
+        g.drawImage(se, SDA.o.x + 1040 - 700, SDA.o.y + 850 - (se.height * s2) / 2, 1400, se.height * s2);
+        g.globalAlpha = 1;
+      }
+      g.fillStyle = "rgba(255,240,180," + 0.08 * p + ")";
+      g.fillRect(SDA.o.x, SDA.o.y, SKY_W, SKY_H);
+      g.beginPath();
+      g.ellipse(h.x, h.y, h.r, h.r * 0.6, 0, 0, 6.283);
+      g.fillStyle = "rgba(140,220,255,.25)";
+      g.fill();
+      g.strokeStyle = "rgba(160,235,255,.95)";
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.restore();
+  });
+}
+/* 위: 발동 그림 (플레이어 위) */
+function drawSDTop() {
+  if (skyZoneAt(P.x, P.y) !== SDA) return;
+  sdZ.forEach(function (h) {
+    if (h.k === "l" && h.tk && h.t <= 0) {
+      /* 빛의 숨결 */
+      var im = sdIm("beam");
+      if (!im) return;
+      g.save();
+      g.translate(h.x, h.y - 60);
+      g.rotate(h.a);
+      if (Math.cos(h.a) < 0) g.scale(1, -1);
+      g.globalAlpha = Math.min(1, (h.t + h.A) / 0.25);
+      g.globalCompositeOperation = "lighter";
+      g.drawImage(im, 0, -h.w * 0.75, h.L, h.w * 1.5);
+      g.restore();
+    }
+    if (h.k === "j" && h.t > 0) {
+      var dm = sdIm("dome");
+      if (dm) {
+        var s = (h.r * 2.2) / dm.width;
+        g.globalAlpha = 0.55;
+        g.drawImage(dm, h.x - (dm.width * s) / 2, h.y + 20 - dm.height * s, dm.width * s, dm.height * s);
+        g.globalAlpha = 1;
+      }
+    }
+  });
+  sdFx.forEach(function (f) {
+    var im = sdIm(f.k);
+    if (!im) return;
+    var p = 1 - f.t / f.T,
+      s = (f.s || 1) * (0.9 + 0.2 * p);
+    g.save();
+    g.globalAlpha = Math.min(1, (f.t / f.T) * 2.2);
+    g.translate(f.x, f.y);
+    if (f.fl) g.scale(-1, 1);
+    g.drawImage(im, (-im.width * s) / 2, -im.height * s, im.width * s, im.height * s);
+    g.restore();
+  });
+}
