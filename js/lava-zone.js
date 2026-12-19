@@ -131,11 +131,12 @@ function lzLight() {
   shk = Math.max(shk, 6);
   return true;
 }
-/* 성화를 밝히려면 네 지역 보스의 전리품을 하나씩 가지고 있어야 한다 (쓰이지는 않음).
+/* 성화를 밝히려면 네 지역 보스의 전리품을 하나씩 가지고 있어야 한다.
+   2026.12.19 유저 "드래곤 보스 들어갈 때 필요한 재료 한 번 쓰면 사라지게 소모품 형식으로" → 밝힐 때 하나씩 써서 없어짐 (lzKey).
    개인마다 따로: 다른 사람이 밝혀도 내 문은 안 열린다 (성화·문 상태는 각자 화면에만 있음) */
 var LZ_KEYS = ["king_crown", "gb_helm", "lich_skull", "boss_crystal"];
 LZ_KEYS.forEach(function (k) {
-  if (ITEMS[k]) ITEMS[k].d += " 용암 지대 성화 제단을 밝히는 열쇠예요 (가지고만 있으면 돼요).";
+  if (ITEMS[k]) ITEMS[k].d += " 용암 지대 성화 제단을 밝히는 열쇠예요 (밝힐 때 하나씩 써서 없어져요).";
 });
 function lzMissing() {
   return LZ_KEYS.filter(function (k) {
@@ -151,7 +152,16 @@ function lzKey() {
     fx.push({ x: P.x, y: P.y - 40, t: 2, s: "보스 전리품이 " + miss.length + "개 모자라요", c: "#ff9a7a" });
     return true;
   }
-  lzLight();
+  if (lzLight()) {
+    /* 소모품: 네 전리품을 하나씩 씀 */
+    LZ_KEYS.forEach(function (k) {
+      P.inv[k]--;
+      if (P.inv[k] <= 0) delete P.inv[k];
+    });
+    fx.push({ x: P.x, y: P.y - 58, t: 2.2, s: "보스 전리품 4개를 바쳤다", c: "#ffd38a" });
+    if (typeof renderInv === "function") renderInv();
+    if (typeof saveNow === "function") saveNow(true);
+  }
   return true;
 }
 

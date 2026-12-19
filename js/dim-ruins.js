@@ -1,25 +1,25 @@
 "use strict";
-/* 차원의 유적 (유저 요청 2026.12.19 "북동쪽으로 · 유적 안은 동그랗게 · 시계 방향으로 다른 차원 8개 · 용암 12시 · 새 차원 1시~2시 사이 ·
-   섬 여러 개가 둥둥 떠 있고 왔다 갔다 하는 형식")
-   - 광장 동쪽 갈림길 세로 길을 파랑 슬라임 원판 위로 늘리고 그 끝에서 서쪽으로 꺾은 길 끝 대리석 원판(1380,1580)의 차원문 → 유적 가운데 섬
-   - 그림 img/dimr_bg.webp = tools/build-dim-ruins.py (가운데 섬 + 둘레 섬 8개 + 나무 다리), 광장 원판 img/dimr_pad.png는 hubbg.webp에 그려 넣음
-   - 둘레 섬(12시부터 시계 방향 45도마다): 0 용암 지대 · 1 천공의 섬(준비 중) · 2~7 봉인된 차원문
-   - 걸을 곳 = 섬 원(disc) + 다리를 따라 작은 원을 줄줄이. 섬 밖(하늘)은 못 감
+/* 차원의 유적 (유저 요청 2026.12.19 "북동쪽 · 유적 안은 동그랗게 · 시계 방향으로 다른 차원 8개 · 용암 12시 · 새 차원 1시~2시 사이",
+   다시 그림 "차원 이동 유적은 떠 있는 게 아님. 그냥 말 그대로 유적, 지상인데 지하에 있는 느낌")
+   - 광장 동쪽 갈림길 세로 길을 파랑 슬라임 원판 위로 늘리고 그 끝에서 서쪽으로 꺾은 길 끝 룬 원판(1380,1580)의 차원문 → 유적 가운데 룬 원판
+   - 그림 img/dimr_bg.webp = tools/build-dim-ruins.py (유저 시트 tiles-ruins-golem-src: 동그란 지하 홀 · 가운데 룬 원판 · 둘레 원판 + 무너진 아치 8곳)
+     광장 원판 img/dimr_pad.png는 hubbg.webp에 그려 넣음
+   - 차원문(12시부터 시계 방향 45도마다): 0 용암 지대 · 1 천공의 섬(준비 중) · 2~7 봉인된 차원문
+   - 걸을 곳 = 홀 원 하나(disc). 가운데 룬 원판 = 귀환 포탈
    chat.js 다음, main.js 앞에 로드 (최상위에서 ZONES·PORTALS·solid에 넣고 drawGround·hubLabel을 감싼다) */
 
 var DRX = 15500,
   DRY = 0,
-  DR_W = 1700,
-  DR_H = 1700,
-  DR_C = { x: DRX + 850, y: DRY + 820 }, // 가운데 섬 (build-dim-ruins.py CX, CY)
-  DR_CR = 270, // 가운데 섬 반지름
-  DR_RR = 590, // 둘레 섬까지 거리
-  DR_IR = 122, // 둘레 섬 반지름
+  DR_W = 1500,
+  DR_H = 1500,
+  DR_C = { x: DRX + 750, y: DRY + 770 }, // 홀 가운데 = 가운데 룬 원판 (build-dim-ruins.py CX, CY)
+  DR_HR = 650, // 홀 반지름 (HR)
+  DR_GR = 505, // 차원문 원판까지 거리 (GR)
   DR_PAD = { x: 1380, y: 1580 }, // 광장 입구 원판 (build-hub-forks.py DR_PAD)
-  DR_IN = { x: DRX + 850, y: DRY + 870 }, // 유적에 들어오면 서는 곳 (가운데 금 문양 아래)
+  DR_IN = { x: DRX + 750, y: DRY + 870 }, // 유적에 들어오면 서는 곳 (가운데 원판 아래)
   /* 장식 충돌 상자 (build-dim-ruins.py가 출력한 DR_SOLID, 유적 그림 왼쪽 위 기준) */
   // prettier-ignore
-  DR_SOLID = [[741, 630, 34, 22], [925, 630, 34, 22], [820, 704, 60, 24], [628, 770, 14, 10], [1058, 770, 14, 10], [643, 880, 14, 10], [1043, 880, 14, 10], [796, 190, 22, 18], [881, 190, 22, 18], [1213, 362, 22, 18], [1298, 362, 22, 18], [1386, 780, 22, 18], [1471, 780, 22, 18], [1213, 1197, 22, 18], [1298, 1197, 22, 18], [796, 1370, 22, 18], [881, 1370, 22, 18], [379, 1197, 22, 18], [464, 1197, 22, 18], [206, 780, 22, 18], [291, 780, 22, 18], [379, 362, 22, 18], [464, 362, 22, 18]],
+  DR_SOLID = [[696, 215, 26, 16], [778, 215, 26, 16], [1053, 362, 26, 16], [1135, 362, 26, 16], [1201, 720, 26, 16], [1283, 720, 26, 16], [1053, 1077, 26, 16], [1135, 1077, 26, 16], [696, 1225, 26, 16], [778, 1225, 26, 16], [338, 1077, 26, 16], [420, 1077, 26, 16], [191, 720, 26, 16], [273, 720, 26, 16], [338, 362, 26, 16], [420, 362, 26, 16], [636, 157, 15, 12], [657, 281, 22, 14], [821, 281, 22, 14], [953, 385, 24, 12], [1011, 434, 24, 14], [1178, 436, 30, 14], [603, 447, 40, 18], [856, 447, 40, 18], [660, 566, 22, 14], [1034, 625, 40, 18], [425, 625, 40, 18], [928, 677, 22, 14], [549, 834, 22, 14], [1034, 878, 40, 18], [425, 878, 40, 18], [324, 908, 24, 12], [817, 945, 22, 14], [856, 1056, 40, 18], [603, 1056, 40, 18], [1036, 1277, 27, 12]],
   /* 둘레 섬 차원문 (k = 12시부터 시계 방향). 새 차원을 열면 여기 to·off를 바꾼다 */
   DR_GATES = [
     {
@@ -40,28 +40,20 @@ var DRX = 15500,
   ];
 W = Math.max(W, DRX + DR_W + 100);
 
-function drIsl(k) {
+function drGate(k) {
   var a = ((-90 + 45 * k) * Math.PI) / 180;
-  return { x: DR_C.x + DR_RR * Math.cos(a), y: DR_C.y + DR_RR * Math.sin(a), a: a };
+  return { x: DR_C.x + DR_GR * Math.cos(a), y: DR_C.y + DR_GR * Math.sin(a), a: a };
 }
-/* 섬은 세로로 0.92배 납작하고 가장자리가 조금 울퉁불퉁(최소 약 0.9배)이라, 원 여러 개로 안쪽만 */
-(function () {
-  var disc = [
-    { x: DR_C.x, y: DR_C.y, r: 238 },
-    { x: DR_C.x - 32, y: DR_C.y, r: 226 },
-    { x: DR_C.x + 32, y: DR_C.y, r: 226 },
-  ];
-  for (var k = 0; k < 8; k++) {
-    var I = drIsl(k),
-      ux = Math.cos(I.a),
-      uy = Math.sin(I.a);
-    disc.push({ x: I.x, y: I.y, r: 112 }, { x: I.x - 14, y: I.y, r: 106 }, { x: I.x + 14, y: I.y, r: 106 });
-    /* 다리 (폭 44): 몸 반지름 14 + 길 반폭 18 → r 32 원을 10px마다 */
-    for (var s = DR_CR - 60; s <= DR_RR - DR_IR + 40; s += 10)
-      disc.push({ x: DR_C.x + ux * s, y: DR_C.y + uy * s, r: 32 });
-  }
-  ZONES.push({ id: "dr", x: DRX, y: DRY, w: DR_W, h: DR_H, i: 0, walk: [], disc: disc });
-})();
+ZONES.push({
+  id: "dr",
+  x: DRX,
+  y: DRY,
+  w: DR_W,
+  h: DR_H,
+  i: 0,
+  walk: [],
+  disc: [{ x: DR_C.x, y: DR_C.y, r: DR_HR - 10 }],
+});
 DR_SOLID.forEach(function (r) {
   solid.push({ x: DRX + r[0], y: DRY + r[1], w: r[2], h: r[3] });
 });
@@ -79,17 +71,17 @@ PORTALS.push(
   },
   {
     x: DR_C.x,
-    y: DR_C.y + 190,
+    y: DR_C.y,
     l: "마을 광장으로",
     t: "귀환",
     to: [DR_PAD.x + 100, DR_PAD.y, "마을 광장"],
   },
 );
 DR_GATES.forEach(function (G, k) {
-  var I = drIsl(k);
+  var I = drGate(k);
   PORTALS.push({
     x: Math.round(I.x),
-    y: Math.round(I.y + 6),
+    y: Math.round(I.y),
     l: G.l,
     t: G.t,
     lv: G.lv,
@@ -100,14 +92,14 @@ DR_GATES.forEach(function (G, k) {
 });
 
 var DR_IMG = new Image();
-DR_IMG.src = "img/dimr_bg.webp?v=c9e6a7ba";
+DR_IMG.src = "img/dimr_bg.webp?v=66f8ab23";
 function drIn(x, y) {
   return x >= DRX && x < DRX + DR_W && y >= DRY && y < DRY + DR_H;
 }
 var drGround0 = drawGround;
 drawGround = function (cx, cy, vw, vh) {
   if (!drIn(P.x, P.y) || (typeof DSPEC !== "undefined" && DSPEC.on)) return drGround0(cx, cy, vw, vh);
-  g.fillStyle = "#a8c6ec";
+  g.fillStyle = "#141210";
   g.fillRect(cx, cy, vw, vh);
   if (DR_IMG.complete && DR_IMG.naturalWidth) g.drawImage(DR_IMG, DRX, DRY);
 };
