@@ -430,8 +430,21 @@ function lvBurnTick(dt) {
   }
   if (P.burn <= 0) P.burn = 0;
 }
+/* 화상 그림 (유저 2026.12.19 "화상 이펙트가 너무 안 보임" → 용암 바위 짐승 분출 그림 lv_lr_erupt를 몸 위에 일렁이게, 플레이어 다음에 그림) */
 function lvDrawBurn(x, y) {
-  var t = performance.now();
+  var t = performance.now(),
+    im = IMG.lv_lr_erupt;
+  if (im && im.complete && im.width) {
+    g.save();
+    for (var j = 0; j < 2; j++) {
+      var fl = Math.sin(t / 70 + j * 2.3),
+        w = im.width * (j ? 0.42 : 0.6),
+        h = im.height * (j ? 0.5 : 0.72) * (1 + 0.12 * fl);
+      g.globalAlpha = j ? 0.6 : 0.72;
+      g.drawImage(im, x - w / 2 + (j ? 9 * Math.sin(t / 260) : 0), y + 12 - h, w, h);
+    }
+    g.restore();
+  }
   for (var i = 0; i < 4; i++) {
     var ph = (t / 420 + i * 0.25) % 1,
       fx_ = x + Math.sin(i * 2.1 + t / 300) * 9,

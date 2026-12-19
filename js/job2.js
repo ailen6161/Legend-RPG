@@ -161,7 +161,7 @@ function j2Cost() {
   return Math.round(skCost() * 1.5);
 }
 function skill2() {
-  if (!P.job || P.dead) return;
+  if (!P.job || P.dead || P.stun > 0) return;
   if (!P.j2) {
     fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "Lv." + J2_LV + " 전직 교관에게 배우세요", c: "#ffd27a" });
     return;

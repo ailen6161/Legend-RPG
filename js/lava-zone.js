@@ -231,15 +231,16 @@ function lzInFire(ang, px, py) {
   return al > 20 && al < LZ_CFG.fireLen * LZ_SC + P.r && Math.abs(pp) < LZ_CFG.fireHalf * LZ_SC + P.r * 0.5;
 }
 /* 드래곤 AI의 즉발 공격: 방 안 모든 플레이어 검사 (net.js bHitAll) */
-function lzHitAll(k, test) {
+function lzHitAll(k, test, once, stun) {
   var m = ldOf();
   bHitAll(
     test,
     Math.round((m ? m.dmg : MT.ldr.dmg * MOB_DMG_MUL) * LZ_MUL[k]),
     0,
     null,
-    null,
+    once || null,
     lzV2() ? LZ_BN[k] || 0 : 0,
+    stun || 0,
   );
   if (k === "stomp" || k === "burrow") shk = Math.max(shk, 8);
 }
@@ -261,7 +262,14 @@ function lzStart(k) {
   else if (k === "tail") A.wu = 0.7 * w;
   else if (k === "bite") A.wu = d.en ? 0.38 : 0.45;
   else if (k === "egg") A.wu = 0.9;
-  else if (k === "meteor") {
+  else if (k === "fly") {
+    /* 비행 돌진: 날아올라 둥지를 가로질러 3번 돌진 (맞으면 기절) */
+    A.wu = 0;
+    A.ph = 0;
+    A.pt = 0;
+    A.pass = 0;
+    A.n = 3;
+  } else if (k === "meteor") {
     A.wu = 0.7;
     A.n = d.en ? 16 : 11;
     A.sp = 0;
@@ -319,6 +327,7 @@ function lzChoose() {
   if (k === d.last && Math.random() < 0.7)
     k = k === "stomp" ? "tail" : k === "tail" ? "stomp" : k === "breath" ? "blast" : "breath";
   if (lzV2() && d.last !== "meteor" && Math.random() < (d.en ? 0.24 : 0.14)) k = "meteor";
+  if (lzV2() && d.last !== "fly" && Math.random() < (d.en ? 0.2 : 0.13)) k = "fly";
   d.face = P.x >= d.x ? 1 : -1;
   if (forced) k = forced;
   if (k === "breath") {
@@ -371,6 +380,51 @@ function lzStep(dt) {
       });
     }
     if (t >= A.wu + 0.35) lzEnd();
+  } else if (k === "fly") {
+    A.pt += dt;
+    if (A.ph === 0) {
+      if (A.pt >= LZ_CFG.flyUp) {
+        A.ph = 1;
+        A.pt = 0;
+        lzFlyLine(A);
+      }
+    } else if (A.ph === 1) {
+      if (A.pt >= A.tele) {
+        A.ph = 2;
+        A.pt = 0;
+        A.once = {};
+      }
+    } else if (A.ph === 2) {
+      var fp = Math.min(1, A.pt / LZ_CFG.flyT),
+        ox = d.x,
+        oy = d.y;
+      d.x = A.sx + (A.ex - A.sx) * fp;
+      d.y = A.sy + (A.ey - A.sy) * fp;
+      lzHitAll(
+        "fly",
+        function (x, y) {
+          return lzSegD(x, y, ox, oy, d.x, d.y) < LZ_CFG.flyW + P.r * 0.5;
+        },
+        A.once,
+        LZ_CFG.flyStun,
+      );
+      if (fp >= 1) {
+        A.pass++;
+        A.ph = A.pass < A.n ? 4 : 3;
+        A.pt = 0;
+        shk = Math.max(shk, 6);
+      }
+    } else if (A.ph === 4) {
+      if (A.pt >= 0.25) {
+        A.ph = 1;
+        A.pt = 0;
+        lzFlyLine(A);
+      }
+    } else if (A.pt >= LZ_CFG.flyUp) {
+      d.ring = { t: 0, R: 150 };
+      d.rn = (d.rn || 0) + 1;
+      lzEnd();
+    }
   } else if (k === "egg") {
     if (!A.hit && t >= A.wu) {
       A.hit = true;
@@ -482,6 +536,12 @@ function lzFrame() {
   if (A.k === "tail") return t < A.wu ? 9 : t < A.wu + 0.5 ? 20 + Math.min(4, ((t - A.wu) / 0.1) | 0) : 0;
   if (A.k === "breath") return t < A.wu + A.dur ? 10 : 11;
   if (A.k === "bite") return t < A.wu ? 10 : 11;
+  if (A.k === "fly")
+    return A.ph === 0
+      ? 15
+      : A.ph === 3
+        ? 16 + Math.min(3, (A.pt / 0.14) | 0)
+        : 5 + (((A.t * (A.ph === 2 ? 20 : 12)) | 0) % 5);
   if (A.k === "egg") return t < A.wu ? 15 : 16 + Math.min(3, ((t - A.wu) / 0.15) | 0);
   if (A.k === "meteor") return t < 1.2 ? 10 : 11;
   if (A.k === "burrow")
@@ -792,13 +852,16 @@ function drawLZDragon() {
     g.arc(d.x, d.y, (d.ring.R || C.stompR) * Math.min(1, d.ring.t / 0.35), 0, 6.283);
     g.stroke();
   }
+  if (A && A.k === "fly") lzDrawFlyTele(A);
+  var lift = lzLift(A),
+    sk = 1 - lift / 260;
   g.globalAlpha = fade;
   if (fi >= 0) {
-    g.fillStyle = "rgba(0,0,0,.35)";
+    g.fillStyle = "rgba(0,0,0," + 0.35 * sk + ")";
     g.beginPath();
-    g.ellipse(d.x, d.y + 4, 70 * LZ_SC, 16 * LZ_SC, 0, 0, 6.283);
+    g.ellipse(d.x, d.y + 4, 70 * LZ_SC * sk, 16 * LZ_SC * sk, 0, 0, 6.283);
     g.fill();
-    lzSprite(fi, d.x, d.y, d.face);
+    lzSprite(fi, d.x, d.y - lift, d.face);
   }
   g.globalAlpha = 1;
   if (A && A.k === "burrow") {
@@ -850,7 +913,7 @@ function drawLZDragon() {
   if (fi >= 0 && d.flash > 0) {
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.5;
-    lzSprite(fi, d.x, d.y, d.face);
+    lzSprite(fi, d.x, d.y - lift, d.face);
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
   }
@@ -1002,11 +1065,16 @@ Object.assign(LZ_CFG, { biteR: 200, biteA: 1.05, cd2: [1.0, 1.6], poolR: 62, poo
 var LD_EGG_T = 30,
   LD_HATCH_T = 1.0,
   LD_MAX = 4 /* 알 + 새끼 합계 */,
-  LD_BB = { rx: 62, ry: 30, off: 58, bn: 0.02 }; /* 새끼 불뿜기 범위 · 화상 */
+  LD_BB = {
+    rx: 100,
+    ry: 34,
+    off: 100,
+    bn: 0.025,
+  }; /* 새끼 불뿜기 범위 · 화상 (유저 2026.12.19 "좀 더 멀리서, 딜 높여": 닿는 거리 120 → 200) */
 MT.ldegg = {
   name: "용암 드래곤 알",
   lv: 400,
-  hp: 20000,
+  hp: 40000,
   xp: 0,
   g: 0,
   dmg: 0,
@@ -1018,7 +1086,7 @@ MT.ldegg = {
   nor: 1,
   sync: 1,
 };
-MT.ldbaby = { name: "새끼 용암 드래곤", lv: 400, hp: 50000, xp: 0, g: 0, dmg: 2400, sp: 62, ad: 9999, th: 54, r: 18, z: "ld", nor: 1, sync: 1 }; // prettier-ignore
+MT.ldbaby = { name: "새끼 용암 드래곤", lv: 400, hp: 50000, xp: 0, g: 0, dmg: 3600, sp: 62, ad: 9999, th: 54, r: 18, z: "ld", nor: 1, sync: 1 }; // prettier-ignore
 var LDM = { ldegg: 1, ldbaby: 1 };
 var LDI = {};
 [["egg", 4], ["bi", 4], ["bw", 6], ["bh", 5], ["bf", 4]].forEach(function (q) {
@@ -1153,7 +1221,7 @@ function ldMinAI(m, dt, pin, d, dx, dy) {
   }
   if (!tg) return;
   m.fc = dx >= 0 ? 1 : -1;
-  if (d < LD_BB.off + LD_BB.rx - 10 && Math.abs(dy) < 48 && m.cd <= 0) {
+  if (d < LD_BB.off + LD_BB.rx - 25 && Math.abs(dy) < 50 && m.cd <= 0) {
     m.atk = 1;
     m.bh = 0;
     m.cd = 2;
@@ -1161,7 +1229,7 @@ function ldMinAI(m, dt, pin, d, dx, dy) {
     return;
   }
   /* 옆으로 다가가서(위아래 높이를 맞춰) 불을 뿜음 */
-  var gx = tx - m.fc * (LD_BB.off + 10) - m.x,
+  var gx = tx - m.fc * (LD_BB.off + 40) - m.x,
     gy = ty - m.y,
     gl = Math.hypot(gx, gy) || 1;
   if (gl > 6) {
@@ -1225,6 +1293,26 @@ function ldDrawMin(m) {
     g.drawImage(im, -w / 2, -h, w, h);
   }
   g.restore();
+  /* 불뿜기 불길 (멀리까지 닿으니 그림도 길게, 용암 가고일 불길 lv_lw_fire) */
+  var fim = IMG.lv_lw_fire;
+  if (
+    m.type === "ldbaby" &&
+    !(m.wind > 0) &&
+    m.atk > 0.12 &&
+    m.atk < 0.6 &&
+    fim &&
+    fim.complete &&
+    fim.width
+  ) {
+    var fl2 = Math.min(1, (0.6 - m.atk) / 0.12),
+      L2 = (LD_BB.off + LD_BB.rx - 22) * fl2,
+      H2 = LD_BB.ry * 2.2 * (1 + 0.06 * Math.sin(performance.now() / 40));
+    g.save();
+    g.translate(m.x + face * 22, m.y - 14);
+    g.scale(face, 1);
+    g.drawImage(fim, 0, -H2 / 2, L2, H2);
+    g.restore();
+  }
   if (m.type === "ldegg") {
     var left = Math.max(0, Math.ceil(LD_EGG_T - (m.wind || 0)));
     g.font = "11px DungGeunMo, sans-serif";
@@ -1272,6 +1360,96 @@ function lzDrawPools() {
     g.fillStyle = gr;
     g.beginPath();
     g.ellipse(p.x, p.y, LZ_CFG.poolR, LZ_CFG.poolR * 0.55, 0, 0, 6.283);
+    g.fill();
+    /* 불길 그림 (lv_lr_erupt) 3개가 일렁임 */
+    var im = IMG.lv_lr_erupt;
+    if (im && im.complete && im.width)
+      for (var j = 0; j < 3; j++) {
+        var ox = (j - 1) * 34,
+          oy = j === 1 ? 6 : -4,
+          f2 = 1 + 0.14 * Math.sin(lzT * 11 + i * 1.7 + j * 2.1),
+          w = im.width * 0.8,
+          h = im.height * 0.8 * f2;
+        g.drawImage(im, p.x + ox - w / 2, p.y + oy + 8 - h, w, h);
+      }
+  }
+  g.restore();
+}
+
+/* ----- 비행 돌진 (유저 2026.12.19 "날아서 3번 맵을 가르면서 돌진, 맞으면 스턴") ----- */
+Object.assign(LZ_MUL, { fly: 1.3 });
+LZ_BN.fly = 0.02;
+Object.assign(LZ_CFG, { flyW: 78, flyT: 0.5, flyUp: 0.55, flyLift: 110, flyStun: 1.5, flyR: 335 });
+/* 점에서 선분까지 거리 */
+function lzSegD(px, py, ax, ay, bx, by) {
+  var vx = bx - ax,
+    vy = by - ay,
+    l2 = vx * vx + vy * vy,
+    u = l2 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)) : 0;
+  return Math.hypot(px - ax - vx * u, py - ay - vy * u);
+}
+/* 다음 돌진 길: 지금 자리에서 무작위 한 명 쪽으로, 둥지 반대편 끝까지 */
+function lzFlyLine(A) {
+  var d = lzD,
+    Q = LZ.dragonRoom,
+    L = lzRoomPlayers(),
+    T = L.length ? L[(Math.random() * L.length) | 0] : P,
+    ux = T.x - d.x,
+    uy = T.y - d.y,
+    ul = Math.hypot(ux, uy);
+  if (ul < 60) {
+    /* 바로 아래 있으면 둥지 가운데 쪽으로 */
+    ux = Q.x - d.x + rnd(-80, 80);
+    uy = Q.y - d.y + rnd(-80, 80);
+    ul = Math.hypot(ux, uy) || 1;
+  }
+  ux /= ul;
+  uy /= ul;
+  /* 원(가운데 Q, 반지름 flyR)을 나가는 곳: |S + t·u - Q| = R 의 큰 근 */
+  var fx_ = d.x - Q.x,
+    fy_ = d.y - Q.y,
+    b = fx_ * ux + fy_ * uy,
+    c = fx_ * fx_ + fy_ * fy_ - LZ_CFG.flyR * LZ_CFG.flyR,
+    tt = -b + Math.sqrt(Math.max(0, b * b - c));
+  A.sx = d.x;
+  A.sy = d.y;
+  A.ex = d.x + ux * Math.max(200, tt);
+  A.ey = d.y + uy * Math.max(200, tt);
+  A.tele = (d.en ? 0.6 : 0.8) + (A.pass ? 0 : 0.2);
+  d.face = ux >= 0 ? 1 : -1;
+}
+function lzLift(A) {
+  if (!A || A.k !== "fly") return 0;
+  var H = LZ_CFG.flyLift;
+  if (A.ph === 0) return H * Math.min(1, A.pt / LZ_CFG.flyUp);
+  if (A.ph === 3) return H * (1 - Math.min(1, A.pt / LZ_CFG.flyUp));
+  return H;
+}
+/* 돌진 경고: 갈 길을 따라 넓은 띠, 점점 차오름 */
+function lzDrawFlyTele(A) {
+  if (A.ph !== 1 || A.sx === undefined) return;
+  var p = Math.min(1, A.pt / (A.tele || 0.8)),
+    ang = Math.atan2(A.ey - A.sy, A.ex - A.sx),
+    len = Math.hypot(A.ex - A.sx, A.ey - A.sy),
+    W2 = LZ_CFG.flyW;
+  g.save();
+  g.translate(A.sx, A.sy);
+  g.rotate(ang);
+  g.fillStyle = "rgba(255,60,20," + (0.12 + 0.16 * p) + ")";
+  g.strokeStyle = "rgba(255,110,40,.9)";
+  g.lineWidth = 2;
+  g.fillRect(0, -W2, len, W2 * 2);
+  g.strokeRect(0, -W2, len, W2 * 2);
+  g.fillStyle = "rgba(255,150,60,.3)";
+  g.fillRect(0, -W2, len * p, W2 * 2);
+  /* 방향 화살표 */
+  g.fillStyle = "rgba(255,220,150,.75)";
+  for (var x = 60; x < len - 20; x += 90) {
+    g.beginPath();
+    g.moveTo(x + 22, 0);
+    g.lineTo(x - 6, -16);
+    g.lineTo(x - 6, 16);
+    g.closePath();
     g.fill();
   }
   g.restore();

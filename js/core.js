@@ -535,6 +535,13 @@ var SKX = 1390,
   GBY = 1330;
 var shots = [],
   rings = [];
+/* 기절 (2026.12.19 용암 드래곤 비행 돌진): 움직임·공격·스킬 못 함 */
+function applyStun(s) {
+  if (P.dead || (typeof DEV !== "undefined" && DEV.god)) return;
+  if (!(P.stun > 0)) fx.push({ x: P.x, y: P.y - 44, t: 1.1, s: "기절!", c: "#ffe066" });
+  P.stun = Math.max(P.stun || 0, s);
+  P.tx = null;
+}
 function applySlow(s) {
   var was = P.slow > 0;
   P.slow = Math.max(P.slow, s);
@@ -2612,7 +2619,7 @@ function safeNo() {
   return true;
 }
 function attack() {
-  if (P.dead || P.cd > 0 || safeNo()) return;
+  if (P.dead || P.cd > 0 || P.stun > 0 || safeNo()) return;
   var C = clsOf();
   P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1) / (1 + setBon("as")) / (P.bz > 0 ? 1.5 : 1);
   var R = C.R,
@@ -2737,7 +2744,7 @@ function magCast() {
   return true;
 }
 function skill() {
-  if (!P.job || P.dead || P.sk > 0) return;
+  if (!P.job || P.dead || P.sk > 0 || P.stun > 0) return;
   if (P.job !== "hea" && safeNo()) return; /* 힐러 회복은 안전지대에서도 (공격 부분은 lootCanHit이 막음) */
   var cost = skCost();
   if (P.mp < cost) {
@@ -2852,6 +2859,7 @@ function magPct(m) {
 function tickPlayer(dt) {
   if (P.aim > 0) P.aim -= dt;
   if (P.slow > 0) P.slow -= dt;
+  if (P.stun > 0) P.stun -= dt;
   lvBurnTick(dt); /* 화상 (lava-mobs.js) */
   ybrnTick(dt); /* 용염 각인 (드래곤 무기) */
   P.hfx = Math.max(0, P.hfx - dt * 2.2);
@@ -3215,6 +3223,7 @@ function hudUpdate() {
       "  ";
   });
   if (P.slow > 0) bt += "🐌 이동속도 -50% " + Math.ceil(P.slow) + "초  ";
+  if (P.stun > 0) bt += "💫 기절 " + Math.ceil(P.stun) + "초  ";
   if (P.burn > 0) bt += "🔥 화상 " + Math.ceil(P.burn) + "초  ";
   bt += j2BuffTxt();
   if (typeof acctBoostXp === "function" && acctBoostXp() > 1)
@@ -3283,6 +3292,7 @@ function die() {
   P.crit = 0;
   P.hp = 0;
   P.slow = 0;
+  P.stun = 0;
   P.burn = 0;
   $("dead").style.display = "flex";
 }
@@ -3327,7 +3337,7 @@ function update(dt) {
     ix = iy = 0;
     P.tx = null;
   }
-  if (P.dead) {
+  if (P.dead || P.stun > 0) {
     ix = 0;
     iy = 0;
     P.tx = null;
@@ -3774,7 +3784,6 @@ function draw() {
   g.beginPath();
   g.ellipse(P.x, P.y + 11, 12, 5, 0, 0, 6.28);
   g.fill();
-  if (P.burn > 0 && !P.dead) lvDrawBurn(P.x, P.y);
   if (P.slow > 0 && !P.dead) {
     g.strokeStyle = "rgba(140,220,255,.85)";
     g.lineWidth = 2;
@@ -3796,6 +3805,18 @@ function draw() {
   drawPlayer(pd);
   drawWeapon(1);
   if (P.sit) g.restore();
+  if (P.burn > 0 && !P.dead) lvDrawBurn(P.x, P.y); /* 화상: 몸 위에 불길 */
+  if (P.stun > 0 && !P.dead) {
+    /* 기절: 머리 위에 도는 별 */
+    var stt = performance.now() / 1000;
+    g.fillStyle = "#ffe066";
+    g.font = "12px DungGeunMo, sans-serif";
+    g.textAlign = "center";
+    for (var si = 0; si < 3; si++) {
+      var sa = stt * 5 + si * 2.09;
+      g.fillText("★", P.x + Math.cos(sa) * 14, P.y - 46 + Math.sin(sa) * 4);
+    }
+  }
   if (P.y < fountain.y - 6) drawFountain();
 
   g.textAlign = "center";

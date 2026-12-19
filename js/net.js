@@ -539,16 +539,18 @@ function netPY(o) {
   return o.y + (o.vy || 0) * Math.min(0.4, (performance.now() - (o.last || 0)) / 1000);
 }
 /* src: 때린 몬스터(근접) 또는 {ax,ay,rx,ry}(범위). 맞는 사람 화면에서 다시 확인한다 */
-function netHurt(tg, dmg, slow, src, bn) {
+function netHurt(tg, dmg, slow, src, bn, stun) {
   if (tg === P) {
     var h0 = P.hp;
     hurt(dmg);
+    if (stun && P.hp < h0 && !P.dead) applyStun(stun);
     if (slow && !P.dead) applySlow(slow);
     if (bn && P.hp < h0 && !P.dead) applyBurn(bn); /* 화상 (용암 몬스터) */
     return;
   }
   var u = { to: tg.id, dmg: dmg, sl: slow || 0 };
   if (bn) u.bn = bn;
+  if (stun) u.su = stun;
   if (src && src.nid) u.n = src.nid;
   else if (src && src.ax !== undefined) {
     u.ax = Math.round(src.ax);
@@ -795,6 +797,7 @@ var NETH = {
     hurt(Math.max(0, Math.min(99999, +d.dmg || 0)));
     if (d.sl && !P.dead) applySlow(d.sl);
     if (d.bn && P.hp < h0 && !P.dead) applyBurn(d.bn);
+    if (d.su && P.hp < h0 && !P.dead) applyStun(Math.min(3, +d.su || 0));
   },
   heal: function (f, n, d) {
     if (d.to !== MY_ID || P.dead || duelOn()) return; /* 결투 중에는 회복 안 받음 (1 대 1) */
@@ -1200,12 +1203,12 @@ function bossHostId(m) {
   return best || MY_ID;
 }
 /* 즉발 범위 공격: test(x, y)가 참인 모든 플레이어에게 피해 (kb = [dx, dy, 횟수] 밀쳐내기) */
-function bHitAll(test, dmg, slow, kb, once, bn) {
+function bHitAll(test, dmg, slow, kb, once, bn, stun) {
   var R = BOSSCTX ? BOSSCTX.real : P;
   if (!R.dead && !R.safe && !(once && once[MY_ID]) && test(R.x, R.y)) {
     if (once) once[MY_ID] = 1;
-    if (BOSSCTX) BOSSCTX.pend.push([dmg, slow || 0, kb || null, bn || 0]);
-    else bHitMe(dmg, slow, kb, bn);
+    if (BOSSCTX) BOSSCTX.pend.push([dmg, slow || 0, kb || null, bn || 0, stun || 0]);
+    else bHitMe(dmg, slow, kb, bn, stun);
   }
   if (!NET.online) return;
   var now = performance.now();
@@ -1214,13 +1217,14 @@ function bHitAll(test, dmg, slow, kb, once, bn) {
     if (o.dead || o.safe || now - o.last > 3000 || (once && once[id])) continue;
     if (test(netPX(o), netPY(o))) {
       if (once) once[id] = 1;
-      netHurt(o, dmg, slow || 0, null, bn || 0);
+      netHurt(o, dmg, slow || 0, null, bn || 0, stun || 0);
     }
   }
 }
-function bHitMe(dmg, slow, kb, bn) {
+function bHitMe(dmg, slow, kb, bn, stun) {
   var h0 = P.hp;
   hurt(dmg);
+  if (stun && P.hp < h0 && !P.dead) applyStun(stun); /* 기절 (용암 드래곤 비행 돌진) */
   if (bn && P.hp < h0 && !P.dead) applyBurn(bn); /* 화상 (용암 드래곤) */
   if (slow && !P.dead) applySlow(slow);
   if (kb && !P.dead) for (var k = 0; k < kb[2]; k++) move(P, kb[0], kb[1]);
@@ -1282,7 +1286,7 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
     var pend = BOSSCTX.pend;
     BOSSCTX = null;
     pend.forEach(function (h) {
-      if (!P.dead) bHitMe(h[0], h[1], h[2], h[3]);
+      if (!P.dead) bHitMe(h[0], h[1], h[2], h[3], h[4]);
     });
   }
   bossScanHz(m.type);
