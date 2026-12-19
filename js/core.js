@@ -2798,7 +2798,9 @@ function magCast() {
     t: 0.2,
     T: 0.2 /* 0.2초 동안 마법진이 커지다 폭발 (유저 요청. 처음 0.8초 → 즉발 → 0.2초) */,
     R: 95,
-    d: Math.round(baseDmg() * 4.8) /* 2.4 → 4.8 (유저 요청: 마법사 스킬 딜 2배) */,
+    d: Math.round(
+      baseDmg() * 6,
+    ) /* 2.4 → 4.8 (유저 "마법사 스킬 딜 2배") → 6 (2026.12.19 "마법사 스킬 딜 좀 높여줘") */,
     cr: critTake(),
     done: false,
   });
@@ -5530,12 +5532,13 @@ function sellPicked() {
     });
     if (all && LZ_KEYS.indexOf(id) >= 0) warn.push("⚠ " + ITEMS[id].n + ": 용암 지대 성화 제단 열쇠예요");
   });
-  if (
-    !confirm(
-      "고른 아이템 " + n + "개를 " + g + " G에 팔까요?" + (warn.length ? "\n\n" + warn.join("\n") : ""),
-    )
-  )
-    return;
+  askYes(
+    "고른 아이템 " + n + "개를 " + g + " G에 팔까요?" + (warn.length ? "\n\n" + warn.join("\n") : ""),
+  ).then(function (ok) {
+    if (ok) sellPickedGo(ids, o, g);
+  });
+}
+function sellPickedGo(ids, o, g) {
   ids.forEach(function (id) {
     var k = o[id];
     P.gold += ITEMS[id].v * k;
@@ -5558,6 +5561,7 @@ function sellPicked() {
   invMulti = false;
   invSel = null;
   if (typeof saveNow === "function") saveNow(true);
+  renderInv();
 }
 function rcol(r) {
   return RARC[r] || "#6b5a45";
@@ -5926,21 +5930,25 @@ invEl.addEventListener("click", function (e) {
       sb = si.t === "w" || si.t === "a" || si.t === "x",
       en = enbLv(invSel, invSelK);
     if (sb && a === "sellall") return;
+    var sid = invSel,
+      sk = invSelK,
+      msg = "";
     if (sb) {
-      var msg = si.n + (en ? " +" + en : "") + "을(를) 판매할까요?";
+      msg = si.n + (en ? " +" + en : "") + "을(를) 판매할까요?";
       if (en) msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
-      if (!confirm(msg)) return;
     }
     /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
-    if (LZ_KEYS.indexOf(invSel) >= 0 && (a === "sellall" || P.inv[invSel] <= 1))
-      if (
-        !confirm(
-          si.n + "은(는) 용암 지대 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?",
-        )
-      )
-        return;
-    sellItem(invSel, a === "sellall", invSelK);
-    if (P.inv[invSel] && invSelK >= P.inv[invSel]) invSelK = P.inv[invSel] - 1;
+    if (LZ_KEYS.indexOf(sid) >= 0 && (a === "sellall" || P.inv[sid] <= 1))
+      msg +=
+        (msg ? "\n\n" : "") +
+        si.n +
+        "은(는) 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?";
+    (msg ? askYes(msg) : Promise.resolve(true)).then(function (ok) {
+      if (!ok || invSel !== sid) return;
+      sellItem(sid, a === "sellall", sk);
+      if (P.inv[sid] && invSelK >= P.inv[sid]) invSelK = P.inv[sid] - 1;
+      renderInv();
+    });
   }
   renderInv();
 });
@@ -6115,7 +6123,11 @@ $("jbody").addEventListener("click", function (e) {
   var b = e.target.closest("button");
   var k = b && b.getAttribute("data-j");
   if (!k || P.job || P.lv < 10) return;
-  if (!confirm(JOBS[k].n + "(으)로 전직할까요? 한 번 고르면 바꿀 수 없어요.")) return;
+  askYes(JOBS[k].n + "(으)로 전직할까요? 한 번 고르면 바꿀 수 없어요.", "전직하기").then(function (ok) {
+    if (ok && !P.job) jobPick(k);
+  });
+});
+function jobPick(k) {
   P.job = k;
   P.mp = P.mm;
   P.sk = 0;
@@ -6126,7 +6138,7 @@ $("jbody").addEventListener("click", function (e) {
   fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: JOBS[k].n + " 전직!", c: "#ffe066" });
   renderJob();
   saveNow(true); /* 전직은 바로 저장 */
-});
+}
 $("skl").addEventListener("click", skill);
 $("resp").addEventListener("click", respawn);
 var started = false,

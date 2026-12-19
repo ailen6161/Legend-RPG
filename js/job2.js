@@ -203,7 +203,7 @@ function j2Cast(job, x, y, a, rm) {
       vy: cy * 420,
       a: a,
       t: 1.2 /* 사거리 357 → 504, 맞는 굵기 30 → 55 (2026.12.17 유저 "마법사 e스킬 범위 늘려") */,
-      d: rm ? 0 : Math.round(baseDmg() * 3),
+      d: rm ? 0 : Math.round(baseDmg() * 3.75) /* 3 → 3.75 (2026.12.19 "마법사 스킬 딜 좀 높여줘") */,
       cr: critTake(),
       hs: [],
       rm: rm,
@@ -217,7 +217,7 @@ function j2Cast(job, x, y, a, rm) {
       vy: cy * 560,
       a: a,
       t: 0.8,
-      d: rm ? 0 : Math.round(baseDmg() * 3.5),
+      d: rm ? 0 : Math.round(baseDmg() * 4.2) /* 3.5 → 4.2 (2026.12.19 "궁수 버프") */,
       cr: critTake(),
       hs: [],
       rm: rm,
@@ -436,7 +436,13 @@ function j2Learn() {
     fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "골드가 모자라요", c: "#ff8a8a" });
     return;
   }
-  if (!confirm(J2_COST.toLocaleString() + "골드를 내고 " + J2_INFO[P.job][0] + "을(를) 배울까요?")) return;
+  askYes(J2_COST.toLocaleString() + "골드를 내고 " + J2_INFO[P.job][0] + "을(를) 배울까요?", "배우기").then(
+    function (ok) {
+      if (ok && !P.j2 && P.gold >= J2_COST) j2LearnGo();
+    },
+  );
+}
+function j2LearnGo() {
   P.gold -= J2_COST;
   P.j2 = 1;
   P.sk2 = 0;

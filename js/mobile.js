@@ -9,6 +9,49 @@ var JOY = { on: 0, x: 0, y: 0, id: null, ox: 0, oy: 0 };
 var MJ_R = 52 /* 조이스틱 손잡이가 움직이는 반지름(px) */,
   MJ_ZONE = 0.42 /* 화면 왼쪽 몇 %에서 조이스틱이 생기는지 */,
   MJ_DEAD = 0.18; /* 이만큼 안 밀면 가만히 */
+var MJ_KB = 0; /* 1 = 키보드로 하는 중 (body.touch 뺌) */
+/* 확인 창 (유저 2026.12.19 "모바일에서 전직할까요? 같은 창 뜨고 나면 전체 화면 풀림"): 브라우저 confirm()은 전체 화면을 풀어서 게임 안 창으로 바꿈.
+   askYes(글, 확인 글자, 취소 글자) → Promise(true/false). Enter = 확인, Esc = 취소. 새로 열면 앞의 것은 취소 */
+var ASK_RES = null;
+function askYes(msg, yes, no) {
+  if (ASK_RES) ASK_RES(false);
+  var w = document.getElementById("ask");
+  if (!w) {
+    w = document.createElement("div");
+    w.id = "ask";
+    w.innerHTML =
+      '<div class="box"><p id="askm"></p><div class="askb"><button id="askn"></button><button id="asky"></button></div></div>';
+    document.body.appendChild(w);
+    w.addEventListener("click", function (e) {
+      if (!ASK_RES) return;
+      if (e.target.id === "asky") ASK_RES(true);
+      else if (e.target.id === "askn") ASK_RES(false);
+    });
+    window.addEventListener(
+      "keydown",
+      function (e) {
+        if (!ASK_RES) return;
+        e.stopPropagation();
+        if (e.key === "Enter" || e.key === "Escape") {
+          e.preventDefault();
+          ASK_RES(e.key === "Enter");
+        }
+      },
+      true,
+    );
+  }
+  document.getElementById("askm").textContent = msg;
+  document.getElementById("asky").textContent = yes || "확인";
+  document.getElementById("askn").textContent = no || "취소";
+  w.style.display = "flex";
+  return new Promise(function (res) {
+    ASK_RES = function (v) {
+      ASK_RES = null;
+      w.style.display = "none";
+      res(v);
+    };
+  });
+}
 function mjTouch() {
   return (window.matchMedia && matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
 }
@@ -53,9 +96,33 @@ function mjFullscreen(on) {
   window.addEventListener(
     "touchstart",
     function () {
-      document.body.classList.add("touch");
+      if (!MJ_KB) document.body.classList.add("touch");
     },
     { once: true, passive: true },
+  );
+  /* 키보드로 하면 원래(컴퓨터) 배치 (유저 2026.12.19 "키보드 입력되면 원래 UI들 원래 구조로, 모바일 구조 x"):
+     글 칸(채팅·로그인 등) 밖에서 진짜 키를 누르면 body.touch를 뺌. 화면 키보드(글 칸 안, key "Unidentified"·keyCode 229)는 셈하지 않음.
+     게임 화면(#c)을 손가락으로 누르면 다시 모바일 배치 */
+  window.addEventListener(
+    "keydown",
+    function (e) {
+      var t = e.target,
+        tag = t && t.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+      if (!e.key || e.key === "Unidentified" || e.keyCode === 229) return;
+      MJ_KB = 1;
+      if (document.body.classList.contains("touch")) document.body.classList.remove("touch");
+    },
+    true,
+  );
+  stage.addEventListener(
+    "pointerdown",
+    function (e) {
+      if (e.pointerType !== "touch" || e.target.id !== "c") return;
+      MJ_KB = 0;
+      document.body.classList.add("touch");
+    },
+    true,
   );
   /* 위 줄 전체 화면 버튼 */
   var fb = document.createElement("button");

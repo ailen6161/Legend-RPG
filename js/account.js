@@ -102,8 +102,14 @@ function acctLogin(isNew) {
 }
 function acctLogout() {
   if (started) return;
-  if (!confirm("로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요."))
-    return;
+  askYes(
+    "로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요.",
+    "로그아웃",
+  ).then(function (ok) {
+    if (ok && !started) acctLogoutGo();
+  });
+}
+function acctLogoutGo() {
   sbClient().auth.signOut();
   try {
     localStorage.removeItem(SK);
@@ -179,25 +185,22 @@ async function acctBeforeStart() {
     if (
       local &&
       llv > (row.lv | 0) &&
-      !confirm(
-        "이 기기에 더 높은 기록(Lv." +
-          llv +
-          ")이 있어요.\n" +
-          "[확인] 서버 기록(Lv." +
-          (row.lv | 0) +
-          ")으로 시작\n[취소] 이 기기 기록을 내 계정에 올리기",
-      )
+      !(await askYes(
+        "이 기기에 더 높은 기록(Lv." + llv + ")이 있어요.\n어느 기록으로 시작할까요?",
+        "서버 기록 (Lv." + (row.lv | 0) + ")",
+        "이 기기 기록을 계정에 올리기",
+      ))
     ) {
       /* 이 기기 기록 유지 → 시작 후 서버에 올림 */
     } else ls(SK, sj);
     if (row.nick) ls(NK, row.nick);
   } else if (local) {
     if (
-      !confirm(
-        "이 기기의 기록(Lv." +
-          lvOf(local) +
-          ")을 내 학교 계정으로 가져갈까요?\n[취소]를 누르면 새로 시작해요.",
-      )
+      !(await askYes(
+        "이 기기의 기록(Lv." + lvOf(local) + ")을 내 학교 계정으로 가져갈까요?",
+        "가져가기",
+        "새로 시작",
+      ))
     ) {
       localStorage.removeItem(SK);
       localStorage.removeItem(NK);

@@ -297,12 +297,14 @@ $("stbody").addEventListener("click", function (e) {
   if (b.id === "streset") {
     var rc = resetCost();
     if (!statUsed() || P.gold < rc) return;
-    if (!confirm(rc + "G를 내고 능력치를 모두 초기화할까요?")) return;
-    P.gold -= rc;
-    P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
-    recalc();
-    renderStat();
-    saveNow(true);
+    askYes(rc + "G를 내고 능력치를 모두 초기화할까요?", "초기화").then(function (ok) {
+      if (!ok || P.gold < rc) return;
+      P.gold -= rc;
+      P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+      recalc();
+      renderStat();
+      saveNow(true);
+    });
     return;
   }
   var k = b.getAttribute("data-s");
