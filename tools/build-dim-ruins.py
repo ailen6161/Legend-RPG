@@ -181,7 +181,7 @@ def main():
         x, y = gate_pos(k)
         cc = sc(O["circ_c"], 0.66)
         im.alpha_composite(cc, (int(x - cc.width / 2), int(y - cc.height / 2)))
-        th = ["lava", "sky", "mtn", "sea"][k] if k < 4 else "seal"
+        th = ["lava", "mtn", "sea", "sky"][k] if k < 4 else "seal"
         a = np.array(O["arch"]).astype(np.float32)
         if th == "seal":
             a[..., :3] *= 0.7

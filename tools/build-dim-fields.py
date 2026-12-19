@@ -201,23 +201,23 @@ ZONES = [
     dict(k="mg", seed=11, base=[("ro", 0, 2), ("ro", 1, 2), ("ro", 0, 6)], p1=[("ro", 0, 0), ("ro", 1, 0)], p2=[("ro", 0, 1), ("ro", 1, 1), ("fa", 0, 6)],
          objs=["ro", "fa"], nopool={"ro": [(0, 150, 700, 560)]},
          terr=dict(cliff=("ro", (285, 330, 425, 420), 1.15), drop=150, fog=(44, 46, 60), lip=18,
-                   lv=[[(x, 30, 230, 150) for x in range(-100, 2300, 260)] + [(980, 520, 280, 170), (1180, 450, 190, 130), (1700, 1180, 280, 150),
-                        (1820, 560, 170, 220), (850, 1220, 220, 120)], [(1020, 470, 150, 85)]],
+                   lv=[[(x, 30, 230, 150) for x in range(-100, 2300, 260)] + [(980, 480, 280, 215), (1180, 450, 190, 130), (1700, 1180, 280, 150),
+                        (1820, 560, 170, 220), (850, 1220, 220, 120)], [(1020, 400, 175, 115)]],
                    top=[[("ro", 0, 1), ("ro", 1, 1)], [("ro", 0, 1)]],
                    st=[(0, 960), (0, 1240), (0, 1650), (0, 1820, 1000), (1, 1020)]), camp=[("fo", 0, 0)], cobj=[("ro", 1030, 560), ("ro", 790, 470), ("fa", 600, 570), ("ro", 880, 590)]),
     dict(k="my", seed=12, base=[("nb", 0, 0), ("nc", 0, 0), ("nc", 1, 0)], p1=[("nc", 0, 1), ("nb", 0, 1), ("nc", 1, 1)], p2=[("nb", 0, 2)],
          objs=["na", "nb", "nc"], nopool={"na": [(0, 0, 800, 560), (800, 0, 1000, 130), (980, 40, 1125, 135)], "nc": [(730, 150, 1125, 260)]},
          terr=dict(cliff=("na", (110, 146, 320, 222), 1.25), stair=("na", (476, 234, 542, 302), 1.4), drop=150, fog=(70, 92, 130),
-                   lv=[[(x, 30, 230, 150) for x in range(-100, 2300, 260)] + [(1000, 560, 300, 175), (1200, 470, 200, 140), (1640, 1150, 250, 160),
+                   lv=[[(x, 30, 230, 150) for x in range(-100, 2300, 260)] + [(1000, 515, 300, 220), (1200, 470, 200, 140), (1640, 1150, 250, 160),
                         (1480, 1215, 170, 110), (1800, 560, 190, 230), (880, 1230, 210, 120)],
-                       [(1060, 500, 170, 95)]],
+                       [(1060, 425, 190, 115)]],
                    top=[[("nb", 0, 0), ("nc", 0, 0)], [("nb", 0, 0)]],
                    st=[(0, 960), (0, 1250), (0, 1600), (0, 1780), (0, 1810, 1000), (1, 1060)]), camp=[("nb", 0, 0)], cobj=[("na", 745, 390), ("na", 1080, 525), ("nc", 1085, 520), ("na", 860, 590)]),
     dict(k="mf", seed=13, base=[("fo", 0, 1), ("fo", 1, 0), ("fa", 0, 4)], p1=[("fo", 0, 0), ("fo", 1, 1), ("fa", 0, 0)], p2=[("fo", 0, 2), ("ro", 0, 2)],
          objs=["fo", "le", "fa"], nopool={"le": [(0, 0, 1125, 270)], "fa": [(0, 160, 700, 620)], "fo": [(0, 170, 720, 600)]},
          terr=dict(cliff=("le", (15, 15, 528, 75), 1.45), drop=150, fog=(40, 64, 60), lip=22,
-                   lv=[[(x, 30, 230, 150) for x in range(-100, 2300, 260)] + [(1000, 560, 300, 170), (1650, 1160, 260, 150), (1820, 520, 170, 220),
-                        (860, 1230, 220, 120), (1330, 860, 150, 100)], [(1040, 500, 160, 90)]],
+                   lv=[[(x, 30, 230, 150) for x in range(-100, 2300, 260)] + [(1000, 515, 300, 215), (1650, 1160, 260, 150), (1820, 520, 170, 220),
+                        (860, 1230, 220, 120), (1330, 860, 150, 100)], [(1040, 425, 185, 115)]],
                    top=[[("fo", 0, 1), ("fa", 0, 4)], [("fo", 0, 1)]],
                    st=[(0, 960), (0, 1600), (0, 1820, 1000), (0, 1150, 900), (0, 1330), (1, 1040)]), camp=[("ro", 0, 6)], cobj=[("fo", 1025, 545), ("fo", 825, 695), ("fo", 795, 630), ("fo", 1070, 465)]),
     dict(k="oc", seed=21, base=[("wr", 0, 0), ("wr", 1, 0), ("we", 0, 0)], p1=[("wr", 0, 1), ("wr", 1, 1), ("wr", 1, 7)], p2=[("wr", 0, 5), ("wr", 1, 5)],
@@ -301,7 +301,11 @@ def terrace(Z, rs, can, walk):
     for li, ells in enumerate(T["lv"]):
         M = ell_mask(ells, rs)
         if li >= 1:
-            M &= ndimage.binary_erosion(masks[li - 1], iterations=60)
+            # 위층은 아래층 끝에서 옆으로 60px 안쪽, 아래로는 절벽 면 + 지나갈 길 120px 위까지만
+            # (유저 2026.12.19 "계단 2개 있는 곳 1층을 돌기가 너무 어려움, 지나갈 수 있는 데가 좁음")
+            lo = ndimage.binary_erosion(masks[li - 1], iterations=60)
+            gap = CH + 120
+            M &= lo & np.vstack([masks[li - 1][gap:], np.zeros((gap, ZW), bool)])
         Fm = np.zeros((ZH, ZW), bool)
         bot = cliff_faces(can, M, S, lip, Fm)
         # 면 아래 그림자
@@ -356,6 +360,7 @@ def terrace(Z, rs, can, walk):
         sh = slice(int(y1), min(ZH, int(y1) + 10))
         can[sh, sx - 40:sx + 41] *= 0.85
         walk[max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = True
+        Z["_strect"].append((max(0, y0 - 40), min(ZH, y1 + 24), sx - 40, sx + 41))
         Z["_st"].append((sx, (y0 + y1) // 2))
     return masks, face
 
@@ -396,6 +401,7 @@ def build(Z):
     walk[:t] = walk[ZH - b:] = False
     walk[:, :l] = walk[:, ZW - r:] = False
     Z["_st"] = []
+    Z["_strect"] = []
     masks, face = (terrace(Z, rs, can, walk) if Z.get("terr") else ([], None))
     placed = []  # (x, y, 이름)
     used = []  # (x, y, 반지름)
@@ -410,11 +416,26 @@ def build(Z):
         return all((x - ux) ** 2 + (y - uy) ** 2 > (rad + ur) ** 2 for ux, uy, ur in used)
 
     def block(nm, x, y):
-        o, kind, fw = OBJ[nm][:3]
-        rx = max(10, fw * FOOT)
-        ry = max(7, rx * 0.42)
-        e = ((xx - x) / rx) ** 2 + ((yy - (y - ry * 0.4)) / ry) ** 2 < 1
-        walk[e] = False
+        """그림 모양대로: 열마다 맨 아래 불투명 칸에서 위로 fh만큼(발밑 띠)을 막음.
+        예전 타원(폭 × 0.42)은 그림과 안 맞아 '충돌 판정이 구림'(유저 2026.12.19)"""
+        o = OBJ[nm][0]
+        A = np.asarray(o)[..., 3] > 0
+        h, w = A.shape
+        fh = int(np.clip(h * 0.2, 8, 30))
+        F = np.zeros_like(A)
+        cols = np.where(A.any(0))[0]
+        for c in cols:
+            bc = np.where(A[:, c])[0].max()
+            F[max(0, bc - fh):bc + 1, c] = A[max(0, bc - fh):bc + 1, c]
+        F = ndimage.binary_erosion(F, iterations=2) | (F & ndimage.binary_erosion(F, structure=np.ones((1, 5)), iterations=1))
+        F = ndimage.binary_opening(F, iterations=1)
+        if F.sum() < 20:
+            return
+        ox, oy = int(x - w // 2), int(y + 6 - h)
+        ys, xs = np.nonzero(F)
+        ys, xs = ys + oy, xs + ox
+        ok = (ys >= 0) & (ys < ZH) & (xs >= 0) & (xs < ZW)
+        walk[ys[ok], xs[ok]] = False
 
     pool = [k for k in OBJ if re.match("(%s)\\d+$" % "|".join(Z["objs"]), k)]
     nop = Z.get("nopool", {})
@@ -459,12 +480,14 @@ def build(Z):
             nm = MED[rs.randint(len(MED))]
             placed.append((x, y, nm))
             used.append((x, y, 60))
+            block(nm, x, y)
             nm_ += 1
     # 야영지 장식 (위·아래 가장자리, 포탈 자리 피함)
     cps = [(cx0 + 70, cy0 + 40), (cx1 - 60, cy0 + 40), (cx0 + 60, cy1 - 10), (cx1 - 70, cy1 - 10)]
     for (code, sx, sy), (x, y) in zip(Z["cobj"], cps):
         nm = by_pt(code, sx, sy)
         placed.append((x, y, nm))
+        block(nm, x, y)
     # 바닥 작은 장식 (납작한 것 F 먼저)
     flo = np.zeros((ZH, ZW, 3)) + can
     FL = [k for k in pool if OBJ[k][1] == "F"]
@@ -499,7 +522,19 @@ def build(Z):
     keep = lab == st
     print(Z["k"], "objs", len(placed), "walk cells", wc.sum(), "reach", keep.sum())
     bits = np.packbits(keep.flatten(), bitorder="little")
-    return {"m": base64.b64encode(bits.tobytes()).decode(), "o": [[int(x), int(y), nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
+    extra = {}
+    if masks:
+        Hm = np.zeros((ZH, ZW), np.uint8)
+        for li, M in enumerate(masks):
+            Hm[M] = li + 1
+        Hm[:200][masks[0][:200]] = 0  # 맨 위 띠(절벽 너머)는 바닥 취급
+        for y0, y1, x0, x1 in Z["_strect"]:
+            Hm[y0:y1, max(0, x0):x1] = 3
+        hc = Hm[CELL // 2::CELL, CELL // 2::CELL].flatten()
+        hc = np.concatenate([hc, np.zeros((-len(hc)) % 4, np.uint8)]).reshape(-1, 4)
+        hb = (hc[:, 0] | (hc[:, 1] << 2) | (hc[:, 2] << 4) | (hc[:, 3] << 6)).astype(np.uint8)
+        extra["h"] = base64.b64encode(hb.tobytes()).decode()
+    return {**extra, "m": base64.b64encode(bits.tobytes()).decode(), "o": [[int(x), int(y), nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
 
 
 ONLY = sys.argv[1:]

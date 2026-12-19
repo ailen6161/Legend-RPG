@@ -1,7 +1,7 @@
 "use strict";
 /* 천공의 섬 사냥터 3곳 (유저 2026.12.19 "아까 올린 몬스터들로 사냥터도 만들어주고, 이렇게 좀 복잡한 느낌" + 참고 그림 assets-src/sky-concept-src
    · "조형물도 다 만들었으니까 자연스럽게 활용" · "구상했던 모션이 아니라도 그림 보고 이렇게 하면 되겠다 하면 그 그림 써서 공격 패턴").
-   - 차원의 유적 1시~2시 차원문(dim-ruins.js DR_GATES[1]) → 수정 하피 섬 야영지. 야영지마다 유적 귀환 + 다른 섬 차원문
+   - 차원의 유적 4시 반 차원문(dim-ruins.js DR_GATES[SKY_GATE=3]) → 수정 하피 섬 야영지. 야영지마다 유적 귀환 + 다른 섬 차원문
    - 섬 그림 img/sky_<구역>_bg.webp · 걸을 곳 · 큰 장식 자리 js/sky-data.js = tools/build-sky-isles.py (유저 시트 sky-tiles-a/b: 섬 밑 절벽은 시트 섬 조각을 잘라 붙임)
      큰 장식(나무·석상·기둥·정자·분수·수정)은 img/sky_o_*.png를 trees에 넣어 사람과 앞뒤가 맞게 그림(충돌은 걸을 곳 칸에 들어 있음)
    - 몬스터 = 용암 몬스터 틀(lava-mobs.js LVM·lvAI·lvFire·lvDrawMob) 그대로 + 새 특기 rain(목표 둘레 여러 곳에 떨어짐)·shot n(부채꼴 여러 발)
@@ -9,6 +9,7 @@
    - 먼저 때려야 싸움(mobPassive: LVM), 공격력 × LV_DMG 그대로
    lava-mobs.js·dim-ruins.js 다음, main.js 앞에 로드 */
 var SKY_OPEN = 1; /* 0이면 유적 차원문·사냥터 닫힘 */
+var SKY_GATE = 3; /* 유적 차원문 자리(12시부터 시계 방향 45도씩): 4시 반 */
 /* 크기: 처음 1600×1280 → 1.3배(SKY_S, 유저 2026.12.19 "공간이 너무 좁아서 사냥하기 불편"). 야영지 좌표는 처음 기준 숫자 × SKY_S(skS) */
 var SKYX = 17100,
   SKY_S = 1.3,
@@ -182,7 +183,7 @@ var SKY_MW = SKY_W / 8,
       ZONE_OFF[q.k] = 1;
     });
   /* 야영지: 유적 귀환 · 다른 다섯 섬 차원문 (오른쪽에 세로로 다섯, 퀘스트 NPC는 그 오른쪽, 도착 자리 SKY_IN은 왼쪽 아래) */
-  var g1 = drGate(1),
+  var g1 = drGate(SKY_GATE),
     back = {
       x: Math.round(DR_C.x + (DR_GR - 95) * Math.cos(g1.a)),
       y: Math.round(DR_C.y + (DR_GR - 95) * Math.sin(g1.a)),
@@ -253,11 +254,11 @@ var SKY_MW = SKY_W / 8,
     if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
   });
 })();
-/* 유적 1시~2시 차원문 → 수정 하피 섬 */
+/* 유적 4시 반 차원문 → 수정 하피 섬 (2026.12.19 유저: 시계 방향으로 용암 → 산 → 바다 → 하늘) */
 (function () {
-  var G = DR_GATES[1],
+  var G = DR_GATES[SKY_GATE],
     q = SKYG[0],
-    I = drGate(1);
+    I = drGate(SKY_GATE);
   G.lv = "Lv." + SKYG[0].lv + "~" + SKYG[SKYG.length - 1].to;
   G.c = "b";
   G.off = SKY_OPEN ? 0 : 1;

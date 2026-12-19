@@ -2,7 +2,7 @@
 /* 산(Lv.501~750) · 바다(Lv.751~1000) 사냥터 (유저 그림 2026.12.19: 몬스터 9종 + 타일 시트, "아이템이랑 배경 몇 개는 아직 못 만들었으니 간단하게, 너가 만들어서 굳이 붙이지 말고")
    - 순서: 용암(~500) → 산 → 바다 → 천공의 섬(1001~). 사냥터마다 30레벨.
      산 = 고블린 광부 501 · 설인 531 · 천둥 그리핀 561 (591~750은 다음 몬스터 그림이 오면) / 바다 = 수정 게 751 · 해골 해적 781 · 해파리 811 · 인어 841 · 아귀 871 · 삼지창 기사 901 (보스 크라켄은 그림이 오면)
-   - 차원의 유적 3시 차원문(DR_GATES[2]) → 고블린 광산 야영지 · 4시 반(DR_GATES[3]) → 산호초 해안 야영지. 야영지마다 유적 귀환 + 같은 차원 다른 사냥터 차원문
+   - 차원의 유적 1시 반 차원문(DR_GATES[1]) → 고블린 광산 야영지 · 3시(DR_GATES[2]) → 산호초 해안 야영지. 야영지마다 유적 귀환 + 같은 차원 다른 사냥터 차원문
    - 바닥 그림 img/df_<구역>_bg.webp · 걸을 곳 · 장식 자리 js/df-data.js = tools/build-dim-fields.py (유저 시트의 타일·장식만 씀, 산은 시트 b처럼 층진 언덕·절벽·계단)
    - 몬스터 = 용암 몬스터 틀(lava-mobs.js LVM·lvAI·lvDrawMob) 그대로, 그림 = tools/cut-dim-mobs.py → img/lv_<p>_<프레임>.png. 먼저 때려야 싸움, 체력·공격력 = skyBal(lv)
    - 전용 장비·재료는 아직 없음(유저 그림이 오면) → 드랍은 일반 장비 덤 4·5등급(ZG)
@@ -29,9 +29,9 @@ DFG.forEach(function (q, i) {
   q.bg = "img/df_" + q.k + "_bg.webp";
 });
 var DF_BG = {
-  mg: "img/df_mg_bg.webp?v=1170f5a6",
-  my: "img/df_my_bg.webp?v=61fd38a0",
-  mf: "img/df_mf_bg.webp?v=01fd2205",
+  mg: "img/df_mg_bg.webp?v=818bf574",
+  my: "img/df_my_bg.webp?v=6e5fd289",
+  mf: "img/df_mf_bg.webp?v=5cd85235",
   oc: "img/df_oc_bg.webp?v=3935830e",
   op: "img/df_op_bg.webp?v=0d368f24",
   oj: "img/df_oj_bg.webp?v=d03b94f8",
@@ -40,8 +40,8 @@ var DF_BG = {
   ot: "img/df_ot_bg.webp?v=214f1de6",
 };
 var DF_DIM = {
-  m: { n: "산", g: 2, fill: "#2a2e3a" },
-  o: { n: "바다", g: 3, fill: "#0e2a4a" },
+  m: { n: "산", g: 1, fill: "#2a2e3a" },
+  o: { n: "바다", g: 2, fill: "#0e2a4a" },
 };
 // prettier-ignore
 var DF_MT = {
@@ -132,7 +132,8 @@ W = Math.max(W, DFG[DFG.length - 1].o.x + DF_W + 100);
 
 var DF_MW = DF_W / 8,
   DF_MH = DF_H / 8,
-  DF_BITS = {};
+  DF_BITS = {},
+  DF_HGT = {}; /* 산: 8px 칸마다 높이 0 바닥 · 1 고원 · 2 위 고원 · 3 계단 (칸마다 2비트) */
 (function () {
   /* 몬스터 그림 */
   var FR = {
@@ -176,6 +177,12 @@ var DF_MW = DF_W / 8,
       b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     DF_BITS[q.k] = b;
+    if (D.h) {
+      var hb = atob(D.h),
+        h = new Uint8Array(hb.length);
+      for (i = 0; i < hb.length; i++) h[i] = hb.charCodeAt(i);
+      DF_HGT[q.k] = h;
+    }
     q.img = new Image();
     q.img.src = DF_BG[q.k];
     ZONES.push({
@@ -283,7 +290,7 @@ var DF_MW = DF_W / 8,
     if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
   });
 })();
-/* 유적 3시 차원문 → 산 · 4시 반 → 바다 (그 차원 첫 사냥터 야영지) */
+/* 유적 1시 반 차원문 → 산 · 3시 → 바다 (그 차원 첫 사냥터 야영지) */
 (function () {
   ["m", "o"].forEach(function (dk) {
     var gi = DF_DIM[dk].g,
@@ -327,6 +334,56 @@ function dfCell(q, x, y) {
   var i = cy * DF_MW + cx;
   return (DF_BITS[q.k][i >> 3] >> (i & 7)) & 1;
 }
+/* 높이 (산 고원): 계단(3)은 어느 높이와도 이어짐 */
+function dfHgt(q, x, y) {
+  var H = DF_HGT[q.k];
+  if (!H) return 0;
+  var cx = Math.floor((x - q.o.x) / 8),
+    cy = Math.floor((y - q.o.y) / 8);
+  if (cx < 0 || cy < 0 || cx >= DF_MW || cy >= DF_MH) return 0;
+  var i = cy * DF_MW + cx;
+  return (H[i >> 2] >> ((i & 3) * 2)) & 3;
+}
+/* 두 자리가 서로 다른 높이인가 (절벽 위 몬스터 ↔ 아래 사람) — 유저 2026.12.19 "몬스터가 절벽 위에 있는데 아래에서 공격이 맞는 게 이상" */
+function dfApart(ax, ay, bx, by) {
+  var q = dfZoneAt(ax, ay);
+  if (!q || !DF_HGT[q.k] || dfZoneAt(bx, by) !== q) return false;
+  var a = dfHgt(q, ax, ay),
+    b = dfHgt(q, bx, by);
+  return a !== 3 && b !== 3 && a !== b;
+}
+/* 내 공격: 높이가 다르면 안 맞음 */
+var dfCanHit0 = lootCanHit;
+lootCanHit = function (m) {
+  if (m && !MT[m.type].boss && dfApart(P.x, P.y, m.x, m.y)) {
+    if (!dfCanHit0.t || performance.now() - dfCanHit0.t > 900) {
+      dfCanHit0.t = performance.now();
+      fx.push({ x: P.x, y: P.y - 34, t: 1, s: "높이가 달라서 닿지 않아요", c: "#ffb27a" });
+    }
+    return false;
+  }
+  return dfCanHit0(m);
+};
+/* 막히면 옆으로 비껴 가기 (비탈진 절벽·장식 끝에 걸려 멈추지 않게) */
+var dfMove0 = move;
+move = function (o, dx, dy, mb) {
+  var x0 = o.x,
+    y0 = o.y;
+  dfMove0(o, dx, dy, mb);
+  if (o !== P || o.x !== x0 || o.y !== y0 || !(dx || dy) || !dfZoneAt(o.x, o.y)) return;
+  var A = [0.5, -0.5, 0.95, -0.95];
+  for (var i = 0; i < A.length; i++) {
+    var c = Math.cos(A[i]),
+      sn = Math.sin(A[i]),
+      nx = (dx * c - dy * sn) * 0.85,
+      ny = (dx * sn + dy * c) * 0.85;
+    if (!blocked(o.x + nx, o.y + ny, o.r)) {
+      o.x += nx;
+      o.y += ny;
+      return;
+    }
+  }
+};
 /* 걸을 곳 밖은 막힘: 발 가운데 + 좌우·위아래 몸 끝 */
 var dfBlocked0 = blocked;
 blocked = function (x, y, r) {

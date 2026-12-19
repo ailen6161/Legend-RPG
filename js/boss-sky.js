@@ -245,8 +245,8 @@ function sdFire(h) {
 var sdForce = null; /* 개발자 창: 다음 패턴 */
 // prettier-ignore
 var SD_P = {
-  claw: { cd: 2.6, w: 0.62, A: 0.45 }, beam: { cd: 9, w: 1.1, A: 1.0 }, seal: { cd: 11, w: 1.5, A: 0.5 },
-  spike: { cd: 7, w: 0.75, A: 0.6 }, pill: { cd: 13, w: 1.3, A: 0.6 }, dive: { cd: 10, w: 1.0, A: 0.5 }, judg: { cd: 30, w: 3.4, A: 0.8 },
+  claw: { cd: 2.2, w: 0.46, A: 0.8 }, beam: { cd: 7, w: 0.8, A: 1.7 }, seal: { cd: 8, w: 1.05, A: 1.3 },
+  spike: { cd: 5.5, w: 0.55, A: 0.9 }, pill: { cd: 10, w: 0.9, A: 1.2 }, dive: { cd: 7, w: 0.75, A: 0.5 }, judg: { cd: 26, w: 2.6, A: 0.8 },
 };
 var SD_NAME = {
   claw: "초승달 날개 베기",
@@ -317,23 +317,56 @@ function sdStart(m, k, tx, ty) {
   m.vx = 0;
   m.vy = 0;
   var em = m.enr ? 1.25 : 1;
-  if (k === "claw") sdHz(m, { k: "f", x: m.x, y: m.y, a: m.la, r: 290, w: 0.95, t: S.w, A: 0.35, dm: 1.0 });
-  else if (k === "beam")
+  if (k === "claw") {
+    sdHz(m, { k: "f", x: m.x, y: m.y, a: m.la, r: 290, w: 0.95, t: S.w, A: 0.35, dm: 1.0 });
     sdHz(m, {
-      k: "l",
-      x: m.x + Math.cos(m.la) * 40,
+      k: "f",
+      x: m.x,
       y: m.y,
-      a: m.la,
-      L: 820,
-      w: 104,
-      t: S.w,
-      A: S.A,
-      tk: 0.3,
-      dm: 0.42,
+      a: m.la + Math.PI,
+      r: 250,
+      w: 1.2,
+      t: S.w + 0.4,
+      A: 0.35,
+      dm: 0.9,
+    }); /* 뒤로 꼬리 휩쓸기 */
+  } else if (k === "beam") {
+    var BA = m.enr ? [0, 0.42, -0.42, 0.84, -0.84] : [0, 0.45, -0.45];
+    BA.forEach(function (da, i) {
+      sdHz(m, {
+        k: "l",
+        x: m.x + Math.cos(m.la + da) * 40,
+        y: m.y,
+        a: m.la + da,
+        L: 820,
+        w: 104,
+        t: S.w + i * 0.3,
+        A: 0.8,
+        tk: 0.3,
+        dm: 0.42,
+      });
     });
-  else if (k === "seal") {
+  } else if (k === "seal") {
     var pts = sdPeople(m).slice(0, 6);
-    for (var i = 0, n = m.enr ? 4 : 2; i < n; i++) pts.push(sdRandPt());
+    var pp = pts.slice();
+    for (var i = 0, n = m.enr ? 7 : 4; i < n; i++) pts.push(sdRandPt());
+    /* 두 번째 물결: 처음 자리 둘레 여섯 곳 (밖으로 멀리 피해야 함) */
+    pp.forEach(function (p) {
+      for (var j = 0; j < 6; j++) {
+        var a = (j / 6) * 6.283 + Math.random() * 0.5;
+        sdHz(m, {
+          k: "c",
+          x: p[0] + Math.cos(a) * 190,
+          y: p[1] + 10 + Math.sin(a) * 140,
+          r: 100,
+          t: S.w + 0.85,
+          A: 0.4,
+          dm: 1.1,
+          fk: "pill2",
+          sk: "seal1",
+        });
+      }
+    });
     pts.forEach(function (p, i) {
       sdHz(m, {
         k: "c",
@@ -348,14 +381,29 @@ function sdStart(m, k, tx, ty) {
       });
     });
   } else if (k === "spike") {
-    for (i = 0; i < 9; i++) {
-      var dd = 90 + i * 82;
-      var sx = m.x + Math.cos(m.la) * dd,
-        sy = m.y + 10 + Math.sin(m.la) * dd * 0.8;
-      sdHz(m, { k: "c", x: sx, y: sy, r: 62, t: S.w + i * 0.09, A: 0.5, dm: 0.95, fk: "spike" });
-    }
+    var LA = [m.la];
+    sdPeople(m)
+      .slice(0, 3)
+      .forEach(function (p) {
+        var a = Math.atan2(p[1] - m.y, p[0] - m.x);
+        if (
+          LA.every(function (b) {
+            return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.3;
+          })
+        )
+          LA.push(a);
+      });
+    if (m.enr) LA.push(m.la + 0.5, m.la - 0.5);
+    LA.forEach(function (la) {
+      for (i = 0; i < 10; i++) {
+        var dd = 90 + i * 80;
+        var sx = m.x + Math.cos(la) * dd,
+          sy = m.y + 10 + Math.sin(la) * dd * 0.8;
+        sdHz(m, { k: "c", x: sx, y: sy, r: 62, t: S.w + i * 0.07, A: 0.5, dm: 0.95, fk: "spike" });
+      }
+    });
   } else if (k === "pill") {
-    for (i = 0, n = Math.round(11 * em); i < n; i++) {
+    for (i = 0, n = Math.round(16 * em); i < n; i++) {
       var p = sdRandPt();
       sdHz(m, {
         k: "c",
@@ -383,6 +431,7 @@ function sdStart(m, k, tx, ty) {
         sk: "ring",
       });
     });
+    m.pill2 = 0.95; /* 0.95초 뒤 그때 자리에 한 번 더 (sdAI) */
   } else if (k === "dive") {
     /* 목표를 지나 경기장 끝까지 (막히기 전까지) */
     var L = 0,
@@ -441,10 +490,37 @@ function sdAI(m, dt, pin, d, dx, dy) {
         m.lift = 60 * (1 - p);
       }
     }
+    if (m.st === "pill" && m.pill2 > 0) {
+      m.pill2 -= dt;
+      if (m.pill2 <= 0)
+        sdPeople(m).forEach(function (p) {
+          sdHz(m, {
+            k: "c",
+            x: p[0],
+            y: p[1] + 10,
+            r: 92,
+            t: 0.55,
+            A: 0.5,
+            dm: 1.1,
+            fk: "pill1",
+            sk: "ring",
+          });
+        });
+    }
     if (m.tm <= -S.A) {
+      var was = m.st;
       m.st = "idle";
       m.lift = 0;
-      m.gcd = m.enr ? 0.9 : 1.35;
+      m.gcd = m.enr ? 0.55 : 0.85;
+      /* 분노: 돌진은 두 번 연속, 다른 패턴도 45%는 쉬지 않고 이어서 (2026.12.19 유저 "패턴이 피하기 개쉬움") */
+      if (was === "dive" && m.enr && !m.dv2) {
+        m.dv2 = 1;
+        m.gcd = 0;
+        sdForce = sdForce || "dive";
+      } else {
+        m.dv2 = 0;
+        if (m.enr && Math.random() < 0.45) m.gcd = 0.15;
+      }
     }
     return;
   }
@@ -686,6 +762,6 @@ function drawSDTop() {
   ZQ.push(q.k);
   LORE.push(
     "네 번째 차원. 구름 위에 떠 있는 섬 여섯 곳(하피 · 트렌트 · 구름 정령 · 바람 정령 · 천사 석상 · 아기 수정 용)이 다리로 이어져 있어요. " +
-      "수정 용의 둥지 동쪽 끝 차원문으로 천상의 수호룡에게 가요(폭풍의 눈·하늘 보석·고목의 심장·축복의 돌·바람 결정·순풍의 핵 각 10개). 광장 북동쪽 차원의 유적 1시 반 차원문으로도 가요.",
+      "수정 용의 둥지 동쪽 끝 차원문으로 천상의 수호룡에게 가요(폭풍의 눈·하늘 보석·고목의 심장·축복의 돌·바람 결정·순풍의 핵 각 10개). 광장 북동쪽 차원의 유적 4시 반 차원문으로도 가요.",
   );
 })();

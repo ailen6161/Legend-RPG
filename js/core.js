@@ -3498,6 +3498,13 @@ function update(dt) {
     else if (mobPassive(m.type))
       tg =
         null; /* 용암 몬스터·스켈레톤 궁수는 먼저 때린 사람만 쫓아옴 (2026.12.17 유저 "공격하는 거 아니면 어그로 안 끌리게", 궁수 2026.12.18) */
+    /* 산 고원: 높이가 다르면(절벽 위·아래) 노리지 않음 (dim-fields.js dfApart) */
+    if (
+      tg &&
+      typeof dfApart === "function" &&
+      dfApart(m.x, m.y, tg === P ? P.x : netPX(tg), tg === P ? P.y : netPY(tg))
+    )
+      tg = null;
     if (frz) return;
     if (mobBlind(m)) {
       tg = null;
