@@ -37,6 +37,7 @@
       ["사냥터", null] /* ZDEST에서 (레벨 순) */,
       ["용암 사냥터", null] /* LVG에서 */,
       ["천공의 섬", null] /* SKG에서 (sky-mobs.js) */,
+      ["산 · 바다", null] /* DFG에서 (dim-fields.js) */,
       [
         "보스방",
         [
@@ -178,6 +179,10 @@
             return [v.o.x + SKY_IN.x, v.o.y + SKY_IN.y, v.n + " Lv." + v.lv];
           })
           .concat(typeof SD_IN !== "undefined" ? [[SD_IN.x, SD_IN.y, "천상의 제단 (보스)"]] : []);
+      if (gi === 4)
+        list = (typeof DFG !== "undefined" ? DFG : []).map(function (v) {
+          return [v.o.x + DF_IN.x, v.o.y + DF_IN.y, v.n + " Lv." + v.lv];
+        });
       L.push([gr[0], list]);
     });
     return L;

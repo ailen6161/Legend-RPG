@@ -181,10 +181,14 @@ def main():
         x, y = gate_pos(k)
         cc = sc(O["circ_c"], 0.66)
         im.alpha_composite(cc, (int(x - cc.width / 2), int(y - cc.height / 2)))
-        th = "lava" if k == 0 else "sky" if k == 1 else "seal"
+        th = ["lava", "sky", "mtn", "sea"][k] if k < 4 else "seal"
         a = np.array(O["arch"]).astype(np.float32)
         if th == "seal":
             a[..., :3] *= 0.7
+        elif th == "sea":  # 바다 (2026.12.19): 물빛으로
+            a[..., 0] *= 0.72
+            a[..., 1] *= 0.95
+            a[..., 2] = np.minimum(255, a[..., 2] * 1.18)
         elif th == "lava":
             g_ = a[..., 1] > a[..., 0] + 8  # 이끼 → 그을음
             a[g_, 0], a[g_, 1], a[g_, 2] = a[g_, 1] * 0.75, a[g_, 1] * 0.5, a[g_, 2] * 0.5
@@ -202,6 +206,13 @@ def main():
             items.append((y + 36, "put", "crybig", x - 84, y + 36, 0.7, (24, 14)))
             items.append((y + 38, "put", "cry2", x + 86, y + 38, 0.62, (30, 14)))
             lights += [(x - 84, y + 10, 85, (110, 220, 255), 0.65), (x + 86, y + 14, 85, (110, 220, 255), 0.6), (x, y, 120, (150, 210, 255), 0.35)]
+        elif th == "mtn":  # 산 (2026.12.19): 바위 둘 + 흐린 초록빛
+            items.append((y + 36, "put", "boulder", x - 84, y + 36, 0.62, (24, 14)))
+            items.append((y + 38, "put", "rockm1", x + 86, y + 38, 0.62, (30, 14)))
+            lights += [(x, y, 110, (170, 220, 150), 0.35)]
+        elif th == "sea":
+            items.append((y + 38, "put", "cry2", x + 86, y + 38, 0.55, (30, 14)))
+            lights += [(x - 84, y + 10, 85, (80, 200, 255), 0.55), (x + 86, y + 14, 85, (80, 200, 255), 0.55), (x, y, 120, (90, 180, 255), 0.45)]
         else:
             r2 = random.Random(k)
             items.append((y + 40, "put", r2.choice(["rflat", "rflat2", "rockm1"]), x + r2.choice((-1, 1)) * 80, y + 40, 0.7, None))

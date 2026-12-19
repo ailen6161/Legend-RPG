@@ -392,10 +392,10 @@ function lvLabel(id) {
   var q = LVZ[id];
   return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + (q.lv + 19) + ")";
 }
-/* 몬스터의 사냥터 줄 (용암 LVZ 또는 천공의 섬 SKYZ) */
+/* 몬스터의 사냥터 줄 (용암 LVZ · 천공의 섬 SKYZ · 산·바다 DFZ) */
 function lvQ(m) {
   var z = MT[m.type] && MT[m.type].z;
-  return LVZ[z] || (typeof SKYZ !== "undefined" && SKYZ[z]) || {};
+  return LVZ[z] || (typeof SKYZ !== "undefined" && SKYZ[z]) || (typeof DFZ !== "undefined" && DFZ[z]) || {};
 }
 function lvRGB(m) {
   return lvQ(m).rgb || "255,120,50";

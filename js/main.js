@@ -68,6 +68,12 @@ for (i = 0; i < 15; i++) spawn("scloud");
 for (i = 0; i < 15; i++) spawn("swind");
 for (i = 0; i < 15; i++) spawn("sangel");
 for (i = 0; i < 15; i++) spawn("swyrm");
+/* 산 3곳 · 바다 6곳 (dim-fields.js) */
+["mminer", "myeti", "mgriff", "ocrab", "opirate", "ojelly", "omaid", "oangler", "otrident"].forEach(
+  function (t) {
+    for (var k = 0; k < 15; k++) spawn(t);
+  },
+);
 spawn("boss");
 spawn("sking");
 spawn("lich");
