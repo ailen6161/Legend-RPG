@@ -17,49 +17,51 @@ var SKYX = 17100,
 function skS(v) {
   return Math.round(v * SKY_S);
 }
-/* 섬 6곳 (2026.12.19 바람 정령·아기 수정 용 → 섬 5곳, 같은 날 천사 석상 → "새 섬 하나 따로"): 섬마다 30레벨(유저 "1000렙에 맞추지 마, 30렙 기준"): Lv.501~680.
+/* 섬 6곳 (2026.12.19 바람 정령·아기 수정 용 → 섬 5곳, 같은 날 천사 석상 → "새 섬 하나 따로"): 섬마다 30레벨(유저 "1000렙에 맞추지 마, 30렙 기준", 지금은 Lv.1001~ → 아래 레벨 주석): 예전 Lv.501~680.
    마지막 아기 수정 용 섬 동쪽 끝 = 천상의 제단(보스 천상의 용, js/boss-sky.js) 가는 차원문 */
 // prettier-ignore
 var SKYG = [
-  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 501, to: 530, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
-  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 531, to: 560, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
-  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 561, to: 590, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
-  { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 591, to: 620, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=61c7314e" },
-  { k: "sn", mt: "sangel", o: { x: SKYX + 8800, y: 0 }, n: "천사 석상 섬", lv: 621, to: 650, rgb: "245,225,170", bg: "img/sky_sn_bg.webp?v=517b2120" },
-  { k: "sy", mt: "swyrm", o: { x: SKYX + 11000, y: 0 }, n: "수정 용의 둥지", lv: 651, to: 680, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=819873d1" },
+  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 1001, to: 1030, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
+  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 1031, to: 1060, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
+  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 1061, to: 1090, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
+  { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 1091, to: 1120, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=61c7314e" },
+  { k: "sn", mt: "sangel", o: { x: SKYX + 8800, y: 0 }, n: "천사 석상 섬", lv: 1121, to: 1150, rgb: "245,225,170", bg: "img/sky_sn_bg.webp?v=517b2120" },
+  { k: "sy", mt: "swyrm", o: { x: SKYX + 11000, y: 0 }, n: "수정 용의 둥지", lv: 1151, to: 1180, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=819873d1" },
 ];
 /* 보스 경기장 (사냥터 아님: 몬스터·퀘스트·야영지 없음) */
 var SKY_ARENA = {
     k: "sd",
     o: { x: SKYX + 13200, y: 0 },
     n: "천상의 제단",
-    lv: 750,
-    to: 750,
+    lv: 1250,
+    to: 1250,
     bg: "img/sky_sd_bg.webp?v=1d8acd58",
   },
   SKY_ALL = SKYG.concat([SKY_ARENA]);
 // prettier-ignore
 var SKY_MT = {
-  sharpy: { name: "수정 하피", lv: 501, hp: 20400, xp: 7300, g: 1250, dmg: 320, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
-  streant: { name: "수정 트렌트", lv: 531, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
-  scloud: { name: "구름 정령", lv: 561, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
-  swind: { name: "바람 정령", lv: 591, hp: 25800, xp: 9400, g: 2400, dmg: 365, sp: 78, ad: 260, th: 72, r: 20, z: "sv" },
-  sangel: { name: "천사 석상", lv: 621, hp: 26700, xp: 9700, g: 2550, dmg: 372, sp: 66, ad: 250, th: 80, r: 22, z: "sn" },
-  swyrm: { name: "아기 수정 용", lv: 651, hp: 27600, xp: 10100, g: 2700, dmg: 380, sp: 74, ad: 250, th: 70, r: 22, z: "sy" },
+  sharpy: { name: "수정 하피", lv: 1001, hp: 20400, xp: 7300, g: 1250, dmg: 320, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
+  streant: { name: "수정 트렌트", lv: 1031, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
+  scloud: { name: "구름 정령", lv: 1061, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
+  swind: { name: "바람 정령", lv: 1091, hp: 25800, xp: 9400, g: 2400, dmg: 365, sp: 78, ad: 260, th: 72, r: 20, z: "sv" },
+  sangel: { name: "천사 석상", lv: 1121, hp: 26700, xp: 9700, g: 2550, dmg: 372, sp: 66, ad: 250, th: 80, r: 22, z: "sn" },
+  swyrm: { name: "아기 수정 용", lv: 1151, hp: 27600, xp: 10100, g: 2700, dmg: 380, sp: 74, ad: 250, th: 70, r: 22, z: "sy" },
 };
 /* 레벨 (유저 2026.12.19 "신규 차원 몬스터 시작 레벨 500부터, 첫 번째 차원은 500렙까지, 두 번째 차원은 1000렙, 세 번째 차원은 1500렙")
    → 처음엔 Lv.501~1000을 섬마다 나눴다가 유저 "1000렙에 맞추지 마, 30렙 기준으로(501~530, 531~560 …), 2번째 차원 최종 보스는 권장 750렙,
-     만렙 상한은 일단 1000렙(3번째 차원 만들 것)" → 섬 6곳 501~680 · 천상의 수호룡 Lv.750 · LV_MAX(core.js) 1000 그대로.
+     만렙 상한은 일단 1000렙(3번째 차원 만들 것)" → 섬 6곳 501~680 · 천상의 수호룡 Lv.750
+   → 다시 유저 2026.12.19 "산 갔다가 바다 갔다가 하늘: 산 750렙 · 바다 1000렙 · 하늘 1250렙까지, 하늘은 1001렙부터 30렙씩"
+     → 섬 6곳 1001~1180 · 천상의 수호룡 Lv.1250 · LV_MAX(core.js) 1250. 산(501~750)·바다(751~1000)는 아직 없음.
    실제 체력·공격력: 용암 사신(Lv.341)까지의 곡선(MOB_BAL) 끝 기울기(레벨당 체력 +126 · 공격 +6.7)로 곧게 이어서 (전용 장비가 생기면 다시 맞춤) */
 function skyBal(lv) {
   return [Math.round((26840 + 126 * (lv - 361)) / 10) * 10, Math.round(1205 + 6.7 * (lv - 361))];
 }
-MOB_BAL.sharpy = skyBal(501);
-MOB_BAL.streant = skyBal(531);
-MOB_BAL.scloud = skyBal(561);
-MOB_BAL.swind = skyBal(591);
-MOB_BAL.sangel = skyBal(621);
-MOB_BAL.swyrm = skyBal(651);
+MOB_BAL.sharpy = skyBal(1001);
+MOB_BAL.streant = skyBal(1031);
+MOB_BAL.scloud = skyBal(1061);
+MOB_BAL.swind = skyBal(1091);
+MOB_BAL.sangel = skyBal(1121);
+MOB_BAL.swyrm = skyBal(1151);
 /* 특기 (그림을 보고 정함):
    하피 = 수정 깃털 세 갈래(shot n) · 바람 초승달 베기 돌진(dash) · 수정 비(rain: 목표 둘레 4곳에 수정 솟음)
    트렌트 = 수정 덩굴 가시(erupt, 둔화) · 뿌리 폭발(slam, 둘레) · 나뭇잎 돌풍(shot)
