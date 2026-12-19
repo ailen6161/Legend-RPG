@@ -164,7 +164,7 @@
       var list = gr[1];
       if (gi === 1)
         list = ZDEST.filter(function (d) {
-          return !/용암/.test(d.n);
+          return !/용암|천공/.test(d.n);
         }).map(function (d) {
           return [d.x, d.y, d.n + " " + d.r];
         });

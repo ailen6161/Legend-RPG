@@ -349,7 +349,10 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   - 둥지에 아무도 없으면 제자리로 돌아가고, 플레이어가 용암 지대를 떠나 있으면 체력이 초당 5% 회복된다.
 - 음악: 드래곤 둥지 안에서만 `MUS.lava`, 나머지 용암 지대는 조용함(원본 모듈과 같음).
 - 여행 안내인 창: 간판·LORE·ENTER는 통일된 디자인 시트 `assets-src/travel-ui-src.webp`를 `tools/cut-travel-ui.py`로 자른 `img/ui_t_{s,l,e}_{sl,gob,skel,gol,lava}.webp`.
-  LORE를 누르면 지역 설명 + (퀘스트가 있는 초원·숲·유적은) 진행 중 퀘스트가 나온다. 용암 지대는 맨 아래 "새로운 차원" 구분선 아래 어두운 용암 카드.
+  LORE를 누르면 지역 설명 + (퀘스트가 있는 초원·숲·유적은) 진행 중 퀘스트가 나온다. 용암 지대는 맨 아래 "새로운 차원" 구분선 아래 어두운 용암 카드("첫 번째 차원", 예전 글자 "세 번째 차원").
+  흑요석·푸른 균열 골렘(`t-gola`/`t-goln`)은 그림만 있고 css 줄이 없어 안 보였음(유저 2026.12.19) → 추가.
+  **천공의 섬 카드**(유저 2026.12.19 "3번째 차원 텔포 용암 지대 뒤에" → 천공의 섬으로 확인): boss-sky.js 끝에서 ZDEST·ZT("sky")·ZQ("sh")·LORE에 넣음, 하늘빛 카드 `.dsky`("두 번째 차원"), 도착 = 하피 섬 야영지.
+  그림 `img/ui_t_{s,l,e}_sky.webp` = `tools/make-sky-travel-ui.py`(골렘 그림 글자 지우기 → 대리석·하늘빛·금빛 눈으로 색 바꿈 → 둥근모꼴 "SKY ISLANDS" + 구름).
 
 ## 마법사 스프라이트
 - 앞·오른쪽 = `assets-src/mage-sheet-src.webp`의 Idle·Walk(3/4 정면)를 `tools/cut-mage-front.py`로 잘라 만든 것, 왼쪽 = 좌우 반전, 뒤 = 예전 뒷모습(`c_mag_back*.png`).

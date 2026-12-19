@@ -669,3 +669,22 @@ function drawSDTop() {
     g.restore();
   });
 }
+/* 여행 안내인: 용암 지대 뒤에 천공의 섬 (유저 2026.12.19 "3번째 차원 텔포 용암 지대 뒤에" → 천공의 섬, 카드 글자는 "두 번째 차원").
+   간판·LORE·ENTER 그림 img/ui_t_{s,l,e}_sky.webp = tools/make-sky-travel-ui.py. 도착 = 하피 섬 야영지. MT.sdr 다음이라 boss-sky.js에 둠 */
+(function () {
+  var q = SKYG[0];
+  ZDEST.push({
+    n: "천공의 섬",
+    r: "사냥터 Lv." + q.lv + "~" + SKYG[SKYG.length - 1].to + " · 보스 Lv." + MT.sdr.lv,
+    lv: q.lv,
+    x: q.o.x + SKY_IN.x,
+    y: q.o.y + SKY_IN.y,
+    off: SKY_OPEN ? 0 : 1,
+  });
+  ZT.push("sky");
+  ZQ.push(q.k);
+  LORE.push(
+    "두 번째 차원. 구름 위에 떠 있는 섬 여섯 곳(하피 · 트렌트 · 구름 정령 · 바람 정령 · 천사 석상 · 아기 수정 용)이 다리로 이어져 있어요. " +
+      "수정 용의 둥지 동쪽 끝 차원문으로 천상의 수호룡에게 가요(폭풍의 눈·하늘 보석·고목의 심장·축복의 돌·바람 결정·순풍의 핵 각 10개). 광장 북동쪽 차원의 유적 1시 반 차원문으로도 가요.",
+  );
+})();
