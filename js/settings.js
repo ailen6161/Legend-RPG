@@ -27,6 +27,9 @@ function renderSet() {
     '<div class="row"><span>화면 흔들림<small>보스 공격·충격 때 화면이 흔들려요</small></span><input type="checkbox" id="o_shake"' +
     (OPT.shake ? " checked" : "") +
     "></div>" +
+    (typeof acctStatus === "function"
+      ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
+      : "") +
     '<div class="row"><span>프롤로그</span><button class="sbtn" id="o_story">다시 보기</button></div>' +
     '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>';
 }

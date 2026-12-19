@@ -12,7 +12,19 @@ var ACCT_ON = true, // 서버 설정(메일 확인 끄기 + saves 표) 끝남 �
   ACCT_ID_RE = /^202\d{5}$/, // 학번: 202 + 입학년도 끝자리 + 1학년 학번 4자리
   ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
-  ACCT = { user: null, email: "", off: false, t: 0, last: "", pend: false, busy: false, net: false };
+  ACCT = {
+    user: null,
+    email: "",
+    off: false,
+    t: 0,
+    last: "",
+    pend: false,
+    busy: false,
+    net: false,
+    stamp: null,
+    ok: 0,
+    okLv: 0,
+  };
 /* 오프라인 저장 (유저 요청 2026.12.16 "오프라인으로 하면 저장해놨다가 연결돼서 들어왔을 때 반영"):
    서버에 못 올린 기록이 있으면 ACCT_UNSYNC(=계정 메일)를 적어 둔다. 다시 연결되면(같은 판이든 다음에 켤 때든)
    서버 기록보다 레벨·경험치가 낮지 않을 때만 올린다(다른 기기에서 더 한 기록을 덮어쓰지 않게). */
@@ -144,7 +156,7 @@ async function acctBeforeStart() {
   tmsg("서버에서 기록을 불러오는 중…");
   var r;
   try {
-    r = await c.from("saves").select("data,nick,lv").eq("email", uid).maybeSingle();
+    r = await c.from("saves").select("data,nick,lv,updated_at").eq("email", uid).maybeSingle();
   } catch (e) {
     r = { error: e };
   }
@@ -212,6 +224,15 @@ async function acctBeforeStart() {
     } catch (e) {}
   }
   ls(ACCT_OWNER, uid);
+  /* 서버 줄의 저장 시각: 올리기 전에 이것과 다르면 다른 기기가 그 사이 저장한 것 (acctPush) */
+  ACCT.stamp = row ? row.updated_at : null;
+  acctNote(
+    row && ls(SK) === JSON.stringify(row.data)
+      ? "☁ 서버 기록(Lv." + (row.lv | 0) + ")으로 시작해요"
+      : row
+        ? "☁ 이 기기 기록을 서버에 올려요"
+        : "☁ 서버에 기록이 없어 새로 저장해요",
+  );
   ACCT.pend = true; /* 시작하면 한 번 올린다 */
   acctBoostLoad(true);
   return true;
@@ -302,34 +323,118 @@ function acctPush(force) {
   ACCT.t = now;
   ACCT.pend = false;
   ACCT.busy = true;
+  var mine = JSON.parse(j);
+  /* 올리기 전에 서버 줄을 먼저 본다: 다른 기기(한 파일 HTML ↔ 링크·휴대폰)가 그 사이 더 높은 기록을 올렸으면
+     예전 기록이 열려 있던 이 화면이 덮어쓰지 않게 멈춘다 (유저 제보 2026.12.19 "같은 학번으로 했는데 기록이 안 옴") */
+  acctServer(function (s, err) {
+    if (err) {
+      ACCT.busy = false;
+      ACCT.pend = true;
+      if (acctNetErr(err)) acctOffline();
+      return;
+    }
+    if (acctNewer(s, mine)) {
+      ACCT.busy = false;
+      acctAhead(s.lv);
+      return;
+    }
+    var stamp = new Date().toISOString();
+    sbClient()
+      .from("saves")
+      .upsert({
+        email: ACCT.email,
+        user_id: ACCT.user.id,
+        nick: myName,
+        lv: P.lv,
+        data: mine,
+        updated_at: stamp,
+      })
+      .then(
+        function (r) {
+          ACCT.busy = false;
+          if (r.error) {
+            console.warn("save upload:", r.error.message);
+            ACCT.pend = true;
+            if (acctNetErr(r.error)) acctOffline();
+          } else {
+            ACCT.last = j;
+            ACCT.stamp = stamp;
+            ACCT.ok = Date.now();
+            ACCT.okLv = mine.lv | 0;
+            if (!ACCT.pend) localStorage.removeItem(ACCT_UNSYNC);
+          }
+        },
+        function (e) {
+          ACCT.busy = false;
+          ACCT.pend = true;
+          acctOffline();
+        },
+      );
+  });
+}
+/* 서버 줄의 레벨·경험치·저장 시각만 읽음 → cb(줄 또는 null, 오류) */
+function acctServer(cb) {
   sbClient()
     .from("saves")
-    .upsert({
-      email: ACCT.email,
-      user_id: ACCT.user.id,
-      nick: myName,
-      lv: P.lv,
-      data: JSON.parse(j),
-      updated_at: new Date().toISOString(),
-    })
+    .select("lv,updated_at,dlv:data->lv,dxp:data->xp")
+    .eq("email", ACCT.email)
+    .maybeSingle()
     .then(
       function (r) {
-        ACCT.busy = false;
-        if (r.error) {
-          console.warn("save upload:", r.error.message);
-          ACCT.pend = true;
-          if (acctNetErr(r.error)) acctOffline();
-        } else {
-          ACCT.last = j;
-          if (!ACCT.pend) localStorage.removeItem(ACCT_UNSYNC);
-        }
+        cb(r.error ? null : r.data, r.error);
       },
       function (e) {
-        ACCT.busy = false;
-        ACCT.pend = true;
-        acctOffline();
+        cb(null, e || "network");
       },
     );
+}
+/* 서버 줄이 내가 마지막으로 읽거나 쓴 뒤에 다른 곳에서 바뀌었고, 내 기록보다 앞서 있음 */
+function acctNewer(s, mine) {
+  if (!s) return false;
+  var same = ACCT.stamp && Date.parse(s.updated_at) === Date.parse(ACCT.stamp);
+  return !same && acctProg({ lv: s.dlv, xp: s.dxp }) > acctProg(mine);
+}
+/* 다른 기기에 더 높은 기록 → 이 화면은 더 저장하지 않고 새로고침 안내 */
+function acctAhead(lv) {
+  ACCT.off = true;
+  ACCT.pend = false;
+  localStorage.removeItem(ACCT_UNSYNC);
+  if (typeof tabLock !== "undefined") tabLock = true; /* 이 기기 저장도 멈춤 → 새로고침하면 서버 기록으로 */
+  if ($("tablock")) return;
+  var b = document.createElement("div");
+  b.id = "tablock";
+  b.textContent =
+    "다른 기기에서 더 높은 기록(Lv." + (lv | 0) + ")이 저장됐어요. 이 화면의 진행은 저장되지 않아요.";
+  var rb = document.createElement("button");
+  rb.textContent = "최신 기록 불러오기";
+  rb.onclick = function () {
+    location.reload();
+  };
+  b.appendChild(rb);
+  document.body.appendChild(b);
+}
+/* 다른 앱·탭에 갔다가 돌아오면(휴대폰에서 링크 탭을 켜 둔 채 다른 기기로 한 경우) 바로 확인 */
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden || !started || !ACCT.user || ACCT.off || ACCT.net || ACCT.busy) return;
+  acctServer(function (s, err) {
+    if (!err && !ACCT.off && acctNewer(s, JSON.parse(snapSave()))) acctAhead(s.lv);
+  });
+});
+/* 시작한 뒤 머리 위에 잠깐 */
+function acctNote(t) {
+  (function show() {
+    if (!started) return setTimeout(show, 500);
+    fx.push({ x: P.x, y: P.y - 50, t: 3, s: t, c: "#9fd8ff" });
+  })();
+}
+/* 설정 창에 보여 줄 서버 저장 상태 */
+function acctStatus() {
+  if (!ACCT.user) return "로그인 안 함 (이 기기에만 저장)";
+  if (ACCT.off) return "⚠ 지금은 서버에 저장하지 않아요";
+  if (ACCT.net) return "⚠ 인터넷 끊김: 연결되면 올려요";
+  if (!ACCT.ok) return "아직 올리는 중…";
+  var s = Math.round((Date.now() - ACCT.ok) / 1000);
+  return "☁ " + (s < 60 ? s + "초 전" : Math.floor(s / 60) + "분 전") + " 저장됨 (Lv." + ACCT.okLv + ")";
 }
 /* 플레이 중 인터넷이 끊김 → 이 기기에 저장해 두고 다시 연결되면 맞춰서 올림 */
 function acctOffline() {
@@ -360,16 +465,7 @@ function acctResync() {
         ACCT.net = false;
         if (r.data && acctProg(r.data.data) > acctProg(JSON.parse(snapSave()))) {
           /* 다른 기기에서 더 한 기록이 서버에 있음 → 덮어쓰지 않음 */
-          ACCT.pend = false;
-          localStorage.removeItem(ACCT_UNSYNC);
-          ACCT.off = true;
-          fx.push({
-            x: P.x,
-            y: P.y - 40,
-            t: 4,
-            s: "서버에 더 높은 기록이 있어요. 새로고침하면 서버 기록으로 해요",
-            c: "#ff9a8a",
-          });
+          acctAhead(r.data.lv);
           return;
         }
         fx.push({ x: P.x, y: P.y - 40, t: 2, s: "다시 연결됨: 기록을 서버에 올려요", c: "#7fd67f" });
