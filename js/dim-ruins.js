@@ -91,6 +91,18 @@ DR_GATES.forEach(function (G, k) {
   });
 });
 
+/* 용암 지대 귀환 포탈 → 유적 12시 용암 차원문 앞 (광장 용암 포탈을 지워서, 2026.12.19) */
+(function () {
+  var I = drGate(0),
+    bx = Math.round(DR_C.x + (DR_GR - 95) * Math.cos(I.a)),
+    by = Math.round(DR_C.y + (DR_GR - 95) * Math.sin(I.a));
+  PORTALS.forEach(function (p) {
+    if (p.x === LZX + 528 && p.y === LZY + 1745) {
+      p.l = "차원의 유적으로";
+      p.to = [bx, by, "차원의 유적"];
+    }
+  });
+})();
 var DR_IMG = new Image();
 DR_IMG.src = "img/dimr_bg.webp?v=66f8ab23";
 function drIn(x, y) {
