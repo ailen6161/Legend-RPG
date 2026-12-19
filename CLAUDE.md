@@ -632,5 +632,5 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   평타 물기 bite(가까우면 1.4초/분노 1.0, 앞쪽 부채꼴 r200, ×0.75, 패턴 쿨과 따로) · 모든 공격 화상 `LZ_BN`(0.02 → 1.2%/초 5초, `bHitAll`·`bHitMe`·netHurt에 bn 추가) · 경고 시간 ×0.72 · 쿨 `cd2` 1.0~1.6 ·
   휩쓰는 브레스(A.sw, 다른 사람 화면은 lzMirror가 같이 돌림) · 화염 폭발 6/8(방 안 여러 사람에게 나눠) + 터진 자리 불바다(`pools` 3.5초, 각자 판정 ×0.12 + 화상) · 유성우 meteor(11/16개) · 밟기 → 꼬리 연타.
   **알** `ldegg`(25초/분노 18초마다, 1/2개, 알+새끼 최대 `LD_MAX` 4, 체력 14000) → 30초(`LD_EGG_T`) 지나면 부화 → **새끼** `ldbaby`(체력 35000, 불뿜기 1680 + 화상, 옆으로 다가가 뿜음). 둘 다 nor·sync 졸개(`NET_BROOM.ld`), 알 나이 = m.wind, 부화 연출 = 새끼 m.wind, 불뿜기 = m.atk.
-  드래곤이 죽거나 둥지가 비면 알·새끼 치움. 드랍 없음. 그림 = `assets-src/dragon-egg-src.webp` → `tools/cut-dragon-egg.py` → `img/ld_{egg,bi,bw,bh,bf}_N.png`(오른쪽을 봄).
+  드래곤이 죽거나 둥지가 비면 알·새끼 치움. 드랍·경험치·골드 없음(유저 "새끼 드래곤은 잡아도 경험치 안 주게", lootReward에서 LDM은 바로 끝, "+0 EXP" 글자도 안 뜸). 그림 = `assets-src/dragon-egg-src.webp` → `tools/cut-dragon-egg.py` → `img/ld_{egg,bi,bw,bh,bf}_N.png`(오른쪽을 봄).
   개발자 창 보스 줄 드래곤: 패턴 버튼(밟기·꼬리·물기·브레스·폭발·유성우·잠복·알 낳기·알 즉시 부화).

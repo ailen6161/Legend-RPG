@@ -134,6 +134,7 @@ function lootReward(m) {
   var sh = lootShare(m),
     mt = MT[m.type] || {};
   if (sh <= 0) return;
+  if (typeof LDM !== "undefined" && LDM[m.type]) return; /* 드래곤 알·새끼: 경험치·골드 없음 (유저 2026.12.19) */
   var xp = m.xp * sh,
     gd = m.g * sh;
   if (mt.boss && xp > 0) {
