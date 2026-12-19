@@ -430,30 +430,51 @@ function lvBurnTick(dt) {
   }
   if (P.burn <= 0) P.burn = 0;
 }
-/* 화상 그림 (유저 2026.12.19 "화상 이펙트가 너무 안 보임" → 용암 바위 짐승 분출 그림 lv_lr_erupt를 몸 위에 일렁이게, 플레이어 다음에 그림) */
+/* 화상 그림 (유저 2026.12.19 "화상 이펙트가 안 보임" → 분출 그림을 몸에 얹었더니 "조잡함" → 다시 그림):
+   발밑 주황 빛 + 몸 둘레에서 피어오르는 작은 불꽃 혀(노랑 → 주황 → 빨강, 밝게 겹침) + 튀는 불씨 */
 function lvDrawBurn(x, y) {
-  var t = performance.now(),
-    im = IMG.lv_lr_erupt;
-  if (im && im.complete && im.width) {
-    g.save();
-    for (var j = 0; j < 2; j++) {
-      var fl = Math.sin(t / 70 + j * 2.3),
-        w = im.width * (j ? 0.42 : 0.6),
-        h = im.height * (j ? 0.5 : 0.72) * (1 + 0.12 * fl);
-      g.globalAlpha = j ? 0.6 : 0.72;
-      g.drawImage(im, x - w / 2 + (j ? 9 * Math.sin(t / 260) : 0), y + 12 - h, w, h);
-    }
-    g.restore();
-  }
-  for (var i = 0; i < 4; i++) {
-    var ph = (t / 420 + i * 0.25) % 1,
-      fx_ = x + Math.sin(i * 2.1 + t / 300) * 9,
-      fy = y + 4 - ph * 30;
-    g.fillStyle = "rgba(255," + (120 + Math.round(100 * (1 - ph))) + ",40," + 0.75 * (1 - ph) + ")";
+  var t = performance.now() / 1000,
+    i;
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  /* 발밑 빛 */
+  var pu = 0.8 + 0.2 * Math.sin(t * 9),
+    gr = g.createRadialGradient(x, y + 8, 2, x, y + 8, 22);
+  gr.addColorStop(0, "rgba(255,150,50," + 0.45 * pu + ")");
+  gr.addColorStop(1, "rgba(255,60,10,0)");
+  g.fillStyle = gr;
+  g.beginPath();
+  g.ellipse(x, y + 8, 22, 9, 0, 0, 6.283);
+  g.fill();
+  /* 불꽃 혀: 몸 둘레 여섯 자리에서 차례로 피어올라 작아짐 */
+  for (i = 0; i < 6; i++) {
+    var ph = (t * 1.6 + i / 6) % 1,
+      side = i % 2 ? 1 : -1,
+      bx = x + side * (5 + ((i * 7) % 6)) + Math.sin(t * 6 + i) * 1.5,
+      by = y + 6 - (i % 3) * 9 - ph * 20,
+      s = (1 - ph) * (i % 3 === 0 ? 1.15 : 0.85),
+      w = 5.5 * s,
+      h = 15 * s;
+    if (s <= 0.05) continue;
+    var lg = g.createLinearGradient(bx, by, bx, by - h);
+    lg.addColorStop(0, "rgba(255,90,20," + 0.75 * (1 - ph) + ")");
+    lg.addColorStop(0.55, "rgba(255,170,40," + 0.8 * (1 - ph) + ")");
+    lg.addColorStop(1, "rgba(255,240,150,0)");
+    g.fillStyle = lg;
     g.beginPath();
-    g.ellipse(fx_, fy, 3.2 * (1 - ph * 0.5), 5 * (1 - ph * 0.5), 0, 0, 6.28);
+    g.moveTo(bx - w, by);
+    g.quadraticCurveTo(bx - w * 0.9, by - h * 0.55, bx + side * 1.5, by - h);
+    g.quadraticCurveTo(bx + w * 0.9, by - h * 0.55, bx + w, by);
+    g.quadraticCurveTo(bx, by + w * 0.7, bx - w, by);
     g.fill();
   }
+  /* 불씨 */
+  for (i = 0; i < 5; i++) {
+    var e = (t * 0.9 + i * 0.21) % 1;
+    g.fillStyle = "rgba(255," + (200 - Math.round(e * 120)) + ",60," + (1 - e) + ")";
+    g.fillRect(Math.round(x + Math.sin(i * 2.4 + t * 2) * 11), Math.round(y - 4 - e * 40), 2, 2);
+  }
+  g.restore();
 }
 
 /* ---------- 특기 공격 ---------- */

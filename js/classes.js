@@ -68,9 +68,10 @@ function heaPulse() {
    + 같은 범위 안의 적에게는 피해 HEAL_DM × 기본 피해, 빨간 이펙트 (유저 요청: "범위 내 적은 피해를 입고, 아군은 힐을") */
 var HEALR = 200,
   HEAL_DM = 2.4 /* 3 → 2.4 (2026.12.18 유저 "힐러 q 데미지 조금 낮춰") */,
+  HEAL_P = 0.34 /* 회복량 최대 체력의 40% → 34% (2026.12.19 유저 "힐러 치유량 조금 감소") */,
   HEAL_DUEL = 0.5; /* 결투 중 힐러 자기 회복 ×0.5 (최대 체력 40% → 20%, 2026.12.18 유저 "결투할 때 회복량 너프") */
 function healAura() {
-  var h = Math.round(P.max * 0.4 * healMul() * (duelOn() ? HEAL_DUEL : 1)),
+  var h = Math.round(P.max * HEAL_P * healMul() * (duelOn() ? HEAL_DUEL : 1)),
     n = 0;
   P.hp = Math.min(P.max, P.hp + h);
   fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
@@ -83,9 +84,9 @@ function healAura() {
     if (duelOn() || o.du || o.dead)
       return; /* 결투 중이면(나든 상대든) 치유 안 함: 1 대 1 상대가 치유되던 문제 */
     n++;
-    var ha = o.max ? Math.round(o.max * 0.4 * healMul()) : 0;
+    var ha = o.max ? Math.round(o.max * HEAL_P * healMul()) : 0;
     if (o.max) o.hp = Math.min(o.max, (o.hp || 0) + ha);
-    if (o.id) NET.send("heal", { to: o.id, p: 0.4 * healMul() }); /* 멀티: 상대 화면에서 회복 */
+    if (o.id) NET.send("heal", { to: o.id, p: HEAL_P * healMul() }); /* 멀티: 상대 화면에서 회복 */
     fx.push({ x: o.x, y: o.y - 30, t: 1, s: ha ? "+" + ha : "치유!", c: "#7fe08a" });
     sfx.push({ k: "fx_heal", x: o.x, y: o.y, t: 0.6, T: 0.6, sc: 0.8 });
     pfx("heal", o.x, o.y + 12, {});
