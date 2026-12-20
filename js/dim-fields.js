@@ -1,14 +1,20 @@
 "use strict";
 /* 산(Lv.501~750) · 바다(Lv.751~1000) 사냥터 (유저 그림 2026.12.19: 몬스터 9종 + 타일 시트, "아이템이랑 배경 몇 개는 아직 못 만들었으니 간단하게, 너가 만들어서 굳이 붙이지 말고")
    - 순서: 용암(~500) → 산 → 바다 → 천공의 섬(1001~). 사냥터마다 30레벨.
-     산 = 고블린 광부 501 · 설인 531 · 천둥 그리핀 561 (591~750은 다음 몬스터 그림이 오면) / 바다 = 수정 게 751 · 해골 해적 781 · 해파리 811 · 인어 841 · 아귀 871 · 삼지창 기사 901 (보스 크라켄은 그림이 오면)
+     산 = 고블린 광부 501 · 설인 531 · 천둥 그리핀 561 · 바위 멧돼지 591 · 산양 수인 621 · 서리 거미 651~680 (+ 보스 서리 거인왕 750) / 바다 = 수정 게 751 · 해골 해적 781 · 해파리 811 · 인어 841 · 아귀 871 · 삼지창 기사 901 (보스 크라켄은 그림이 오면)
    - 차원의 유적 1시 반 차원문(DR_GATES[1]) → 고블린 광산 야영지 · 3시(DR_GATES[2]) → 산호초 해안 야영지. 야영지마다 유적 귀환 + 같은 차원 다른 사냥터 차원문
    - 바닥 그림 img/df_<구역>_bg.webp · 걸을 곳 · 장식 자리 js/df-data.js = tools/build-dim-fields.py (유저 시트의 타일·장식만 씀, 산은 시트 b처럼 층진 언덕·절벽·계단)
    - 몬스터 = 용암 몬스터 틀(lava-mobs.js LVM·lvAI·lvDrawMob) 그대로, 그림 = tools/cut-dim-mobs.py → img/lv_<p>_<프레임>.png. 먼저 때려야 싸움, 체력·공격력 = skyBal(lv)
    - 전용 장비·재료는 아직 없음(유저 그림이 오면) → 드랍은 일반 장비 덤 4·5등급(ZG)
    sky-mobs.js 다음, boss-sky.js 앞에 로드 */
+/* 받침 따라 "으로" / "로" (받침 없거나 ㄹ이면 "로"): "서리 거미 둥지로" · "빙하로" */
+function dfRo(s) {
+  var c = s.charCodeAt(s.length - 1) - 0xac00;
+  return c < 0 || c > 11171 || c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
+}
 var DF_OPEN = 1; /* 0이면 유적 차원문·사냥터 닫힘 */
 var DFX = 32600,
+  DFX2 = 60400 /* 새 산 사냥터 (산 · 바다 · 하늘 입구 방 뒤) */,
   DF_W = 2080,
   DF_H = 1664;
 // prettier-ignore
@@ -16,6 +22,10 @@ var DFG = [
   { k: "mg", d: "m", mt: "mminer", n: "고블린 광산", lv: 501, rgb: "230,170,90" },
   { k: "my", d: "m", mt: "myeti", n: "설인의 설원", lv: 531, rgb: "170,210,255" },
   { k: "mf", d: "m", mt: "mgriff", n: "천둥 그리핀 절벽", lv: 561, rgb: "250,220,110" },
+  /* 2026.12.20 새 산 사냥터 3곳: 원래 사냥터 좌표가 안 바뀌게 맨 뒤(하늘 입구 방 다음, DFX2)에 놓음 */
+  { k: "mw", d: "m", mt: "mboar", n: "바위 멧돼지 숲", lv: 591, rgb: "200,170,130", x: DFX2 },
+  { k: "mk", d: "m", mt: "mgoat", n: "산양 수인 협곡", lv: 621, rgb: "220,190,150", x: DFX2 + 2200 },
+  { k: "ms", d: "m", mt: "mspider", n: "서리 거미 둥지", lv: 651, rgb: "140,200,255", x: DFX2 + 4400 },
   { k: "oc", d: "o", mt: "ocrab", n: "산호초 해안", lv: 751, rgb: "120,210,255" },
   { k: "op", d: "o", mt: "opirate", n: "난파선 무덤", lv: 781, rgb: "120,190,255" },
   { k: "oj", d: "o", mt: "ojelly", n: "해파리 숲", lv: 811, rgb: "170,150,255" },
@@ -23,15 +33,19 @@ var DFG = [
   { k: "oa", d: "o", mt: "oangler", n: "심해 협곡", lv: 871, rgb: "150,110,255" },
   { k: "ot", d: "o", mt: "otrident", n: "가라앉은 신전", lv: 901, rgb: "110,170,255" },
 ];
-DFG.forEach(function (q, i) {
+var DF_N0 = 0; /* x를 따로 안 준 사냥터 수 = 예전 9곳 (보스 경기장 DFA_X 자리) */
+DFG.forEach(function (q) {
   q.to = q.lv + 29;
-  q.o = { x: DFX + 2200 * i, y: 0 };
+  q.o = { x: q.x || DFX + 2200 * DF_N0++, y: 0 };
   q.bg = "img/df_" + q.k + "_bg.webp";
 });
 var DF_BG = {
   mg: "img/df_mg_bg.webp?v=8fdb06c1",
   my: "img/df_my_bg.webp?v=6e5fd289",
-  mf: "img/df_mf_bg.webp?v=5cd85235",
+  mf: "img/df_mf_bg.webp?v=762b402c",
+  mw: "img/df_mw_bg.webp?v=d494bda9",
+  mk: "img/df_mk_bg.webp?v=c03742c2",
+  ms: "img/df_ms_bg.webp?v=466d6a8e",
   oc: "img/df_oc_bg.webp?v=3935830e",
   op: "img/df_op_bg.webp?v=0d368f24",
   oj: "img/df_oj_bg.webp?v=d03b94f8",
@@ -48,6 +62,9 @@ var DF_MT = {
   mminer: { name: "고블린 광부", lv: 501, hp: 12000, xp: 4000, g: 640, dmg: 190, sp: 78, ad: 250, th: 64, r: 18, z: "mg" },
   myeti: { name: "설인", lv: 531, hp: 13000, xp: 4300, g: 680, dmg: 200, sp: 62, ad: 240, th: 80, r: 24, z: "my" },
   mgriff: { name: "천둥 그리핀", lv: 561, hp: 13800, xp: 4600, g: 720, dmg: 210, sp: 84, ad: 260, th: 76, r: 22, z: "mf" },
+  mboar: { name: "바위 멧돼지", lv: 591, hp: 14500, xp: 4900, g: 760, dmg: 220, sp: 86, ad: 250, th: 60, r: 22, z: "mw" },
+  mgoat: { name: "산양 수인", lv: 621, hp: 15000, xp: 5200, g: 800, dmg: 230, sp: 80, ad: 260, th: 76, r: 18, z: "mk" },
+  mspider: { name: "서리 거미", lv: 651, hp: 15500, xp: 5500, g: 840, dmg: 240, sp: 82, ad: 250, th: 66, r: 24, z: "ms" },
   ocrab: { name: "수정 게", lv: 751, hp: 16000, xp: 5800, g: 950, dmg: 250, sp: 64, ad: 240, th: 56, r: 22, z: "oc" },
   opirate: { name: "해골 해적", lv: 781, hp: 16600, xp: 6000, g: 990, dmg: 260, sp: 76, ad: 260, th: 68, r: 18, z: "op" },
   ojelly: { name: "해파리", lv: 811, hp: 17200, xp: 6200, g: 1030, dmg: 270, sp: 58, ad: 250, th: 64, r: 20, z: "oj" },
@@ -65,6 +82,9 @@ Object.keys(DF_MT).forEach(function (t) {
    고블린 광부 = 광차 돌진(dash) · 시한 폭탄(erupt) · 곡괭이 내려찍기 → 돌 가시(slam, 둔화)
    설인 = 눈덩이(shot) · 포효(slam, 짧은 기절) · 눈사태 얼음 솟음(erupt, 둔화)
    천둥 그리핀 = 급강하 돌진(dash) · 낙뢰(rain 4곳, 짧은 기절) · 날개 돌풍(slam)
+   바위 멧돼지 = 돌진(dash) · 땅 구르기(dash, 짧은 기절) · 돌 튀기기(shot)
+   산양 수인 = 뿔 돌진(dash, 짧은 기절) · 바위 던지기(shot) · 바위 가시 솟음(erupt, 둔화) · 대지 충격(slam)
+   서리 거미 = 얼음 파편 세 갈래(shot) · 거미줄 비(rain 3곳, 둔화) · 얼음 폭발(slam, 짧은 기절) · 얼음 가시(erupt)
    수정 게 = 물 초승달 세 갈래(shot) · 회전 돌진(dash) · 얼음 가시(erupt, 둔화)
    해골 해적 = 권총(shot) · 닻 휘두르기 돌진(dash) · 유령 해골(rain 3곳, 짧은 기절)
    해파리 = 전기 구슬 세 갈래(shot) · 전기 소용돌이(slam, 기절) · 얼음 가시(rain, 둔화)
@@ -87,6 +107,23 @@ Object.assign(LVM, {
     { k: "dash", T: 0.65, A: 0.4, cd: 5.5, rmin: 0, rmax: 250, dm: 1.3, L: 270, w: 54, tf: "dive0", af: "dive" },
     { k: "rain", T: 1.0, A: 0.5, cd: 7, rmin: 0, rmax: 300, dm: 1.2, R: 48, n: 4, d: 92, tf: "charge", af: "charge", fk: "lv_mf_bolt", su: 0.5 },
     { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 128, tf: "cast", af: "storm", fk: "lv_mf_ring" },
+  ] },
+  mboar: { p: "mw", bn: 0, mel: "rush1", idle: ["i0", "i1", "i2", "i3"], s: [
+    { k: "dash", T: 0.65, A: 0.4, cd: 5.5, rmin: 0, rmax: 260, dm: 1.3, L: 300, w: 60, tf: "rush0", af: "rush" },
+    { k: "dash", T: 0.75, A: 0.5, cd: 7, rmin: 0, rmax: 240, dm: 1.25, L: 260, w: 72, tf: "roll0", af: "roll", su: 0.5 },
+    { k: "shot", T: 0.6, A: 0.35, cd: 4.5, rmin: 0, rmax: 330, dm: 1.0, tf: "dig", af: "kick", pk: "lv_mw_rock", ps: 300, hr: 15 },
+  ] },
+  mgoat: { p: "mk", bn: 0, mel: "rush1", idle: ["i0", "i1", "i2", "i3"], s: [
+    { k: "dash", T: 0.65, A: 0.4, cd: 5.5, rmin: 0, rmax: 250, dm: 1.35, L: 280, w: 56, tf: "rush0", af: "rush", su: 0.5 },
+    { k: "shot", T: 0.6, A: 0.35, cd: 4.5, rmin: 0, rmax: 340, dm: 1.0, tf: "wind", af: "throw", pk: "lv_mk_rock", ps: 300, hr: 15 },
+    { k: "erupt", T: 0.9, A: 0.45, cd: 6, rmin: 0, rmax: 300, dm: 1.35, R: 70, tf: "hold", af: "rush1", fk: "lv_mk_spire", sl: 1.3 },
+    { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 125, tf: "rush0", af: "rush1", fk: "lv_mk_burst" },
+  ] },
+  mspider: { p: "ms", bn: 0, mel: "bite", idle: ["i0", "i1", "i2", "i3"], s: [
+    { k: "shot", T: 0.55, A: 0.3, cd: 4.5, rmin: 0, rmax: 330, dm: 0.78, tf: "webc", af: "claw", pk: "lv_ms_proj", ps: 310, hr: 14, n: 3, spr: 0.26 },
+    { k: "rain", T: 1.0, A: 0.5, cd: 7, rmin: 0, rmax: 300, dm: 1.15, R: 52, n: 3, d: 92, tf: "webc", af: "webbed", fk: "lv_ms_web", sl: 1.6 },
+    { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 125, tf: "hurt", af: "nova", fk: "lv_ms_burst", su: 0.6 },
+    { k: "erupt", T: 0.85, A: 0.45, cd: 6, rmin: 0, rmax: 300, dm: 1.35, R: 66, tf: "bite", af: "sweep", fk: "lv_ms_spike" },
   ] },
   ocrab: { p: "oc", bn: 0, mel: "pinch", idle: ["i0", "i1", "i2", "i3"], s: [
     { k: "shot", T: 0.55, A: 0.3, cd: 4.5, rmin: 0, rmax: 330, dm: 0.78, tf: "cast", af: "swing", pk: "lv_oc_proj", ps: 300, hr: 14, n: 3, spr: 0.26 },
@@ -130,7 +167,10 @@ DFG.forEach(function (q) {
 LV_KDIR.lv_ot_proj = Math.PI / 4; /* 물 창: 그림 끝이 ↗ */
 LV_KDIR.lv_oj_proj = 0; /* 전기 구슬: 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_my_proj = 0; /* 눈덩이: 오른쪽으로 날아가는 그림 */
-W = Math.max(W, DFG[DFG.length - 1].o.x + DF_W + 100);
+LV_KDIR.lv_ms_proj = (-3 * Math.PI) / 4; /* 얼음 파편: 머리가 ↙ */
+DFG.forEach(function (q) {
+  W = Math.max(W, q.o.x + DF_W + 100);
+});
 
 var DF_MW = DF_W / 8,
   DF_MH = DF_H / 8,
@@ -142,6 +182,50 @@ var DF_MW = DF_W / 8,
     mg: ["boom", "cart", "cart0", "hold", "hurt", "rock", "smash", "smash2", "spike", "throw", "wind"],
     my: ["cloud", "crouch", "hold", "hurt", "ice", "proj", "roar", "roar0", "slam", "throw"],
     mf: ["bolt", "burst", "cast", "charge", "dive", "dive0", "hurt", "ring", "storm"],
+    mw: [
+      "burst",
+      "debris",
+      "dig",
+      "hurt",
+      "kick",
+      "rock",
+      "roll",
+      "roll0",
+      "roll2",
+      "rush",
+      "rush0",
+      "rush1",
+      "spike",
+    ],
+    mk: [
+      "burst",
+      "hold",
+      "hurt",
+      "ring",
+      "rock",
+      "rush",
+      "rush0",
+      "rush1",
+      "spike",
+      "spire",
+      "throw",
+      "wind",
+    ],
+    ms: [
+      "bite",
+      "burst",
+      "claw",
+      "egg",
+      "hurt",
+      "nova",
+      "proj",
+      "spike",
+      "sweep",
+      "web",
+      "webbed",
+      "webc",
+      "whirl",
+    ],
     oc: ["cast", "hurt", "pinch", "proj", "ring", "spike", "spin", "swing"],
     op: ["aim", "anch", "aura", "ghost", "hurt", "proj", "raise", "shoot", "skull", "sweep", "swing", "wave"],
     oj: ["aura", "aura2", "blow", "cast", "hurt", "proj", "spike", "whirl"],
@@ -243,6 +327,9 @@ var DF_MW = DF_W / 8,
     mg: [["반짝이는 곡괭이", "고블린 광부 소탕", "광산의 폭탄꾼", "끝없는 광산 (반복)"], "광산 감독관 브론", "gorman", "hue-rotate(20deg) saturate(.9)", "감독관 퀘스트"],
     my: [["눈 속의 발자국", "설인 사냥", "설원의 포효", "끝없는 설원 (반복)"], "설산 사냥꾼 요른", "ethan", "hue-rotate(190deg) saturate(.5) brightness(1.2)", "사냥꾼 퀘스트"],
     mf: [["떨어진 깃털", "천둥 그리핀 사냥", "폭풍의 날개", "끝없는 절벽 (반복)"], "매사냥꾼 카야", "ethan", "hue-rotate(40deg) saturate(1.1)", "매사냥꾼 퀘스트"],
+    mw: [["땅이 울리는 소리", "바위 멧돼지 사냥", "구르는 바위", "끝없는 숲 (반복)"], "나무꾼 하겐", "gorman", "hue-rotate(30deg) saturate(.7)", "나무꾼 퀘스트"],
+    mk: [["협곡의 뿔피리", "산양 수인 토벌", "바위를 던지는 자", "끝없는 협곡 (반복)"], "협곡 정찰병 리사", "ethan", "hue-rotate(10deg) saturate(.6) brightness(1.05)", "정찰병 퀘스트"],
+    ms: [["얼어붙은 거미줄", "서리 거미 퇴치", "얼음 알주머니", "끝없는 둥지 (반복)"], "얼음 약초꾼 에델", "ethan", "hue-rotate(200deg) saturate(.6) brightness(1.15)", "약초꾼 퀘스트"],
     oc: [["모래 위의 집게", "수정 게 잡기", "산호초의 껍데기", "끝없는 해안 (반복)"], "해안 어부 마린", "gorman", "hue-rotate(170deg) saturate(.8)", "어부 퀘스트"],
     op: [["녹슨 닻", "해골 해적 소탕", "유령선의 선원", "끝없는 난파선 (반복)"], "난파선 선장 그레이", "gorman", "saturate(.4) brightness(.95)", "선장 퀘스트"],
     oj: [["빛나는 촉수", "해파리 채집", "전기의 숲", "끝없는 해파리 숲 (반복)"], "해파리 학자 루미", "ethan", "hue-rotate(230deg) saturate(.8) brightness(1.1)", "학자 퀘스트"],
@@ -313,9 +400,10 @@ var DF_MW = DF_W / 8,
 
 function dfZoneAt(x, y) {
   if (x < DFX || y < 0 || y >= DF_H) return null;
-  var i = Math.floor((x - DFX) / 2200);
-  var q = DFG[i];
-  if (q && x < q.o.x + DF_W) return q;
+  for (var i = 0; i < DFG.length; i++) {
+    var q = DFG[i];
+    if (x >= q.o.x && x < q.o.x + DF_W) return q;
+  }
   return null;
 }
 function dfCell(q, x, y) {

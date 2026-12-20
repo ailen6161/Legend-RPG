@@ -27,11 +27,6 @@ var DFH = [
 ];
 W = Math.max(W, DFH_X + 3900);
 var DFH_BITS = {};
-/* 받침 따라 "으로" / "로" (받침 없거나 ㄹ이면 "로") */
-function dfhRo(s) {
-  var c = s.charCodeAt(s.length - 1) - 0xac00;
-  return c < 0 || c > 11171 || c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
-}
 (function () {
   var objIm = {};
   DFH.forEach(function (H) {
@@ -88,7 +83,7 @@ function dfhRo(s) {
         PORTALS.push({
           x: x,
           y: y,
-          l: q.n + dfhRo(q.n),
+          l: q.n + dfRo(q.n),
           t: q.n,
           lv: "Lv." + q.lv + "~" + q.to,
           c: H.c,

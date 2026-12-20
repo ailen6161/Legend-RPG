@@ -1,6 +1,6 @@
 "use strict";
 /* 산 · 바다 보스 (유저 그림 2026.12.20 "보스도 만들어 옴": assets-src/mtn-boss-icegiant-src · ocean-boss-kraken-src)
-   - 산 보스 = 서리 거인왕 (migiant, Lv.750) · 경기장 mb "서리 거인왕의 빙하" — 천둥 그리핀 절벽 동쪽 끝 차원문
+   - 산 보스 = 서리 거인왕 (migiant, Lv.750) · 경기장 mb "서리 거인왕의 빙하" — 산 마지막 사냥터 서리 거미 둥지 동쪽 끝 차원문 (2026.12.20 새 산 사냥터 3곳 전엔 천둥 그리핀 절벽)
    - 바다 보스 = 크라켄 (okraken, Lv.1000) · 경기장 ob "크라켄의 심연" — 가라앉은 신전 동쪽 끝 차원문
    - 들어가기: 보스가 살아 있으면 그 차원 사냥터 셋째 재료(_m3)를 10개씩 바쳐야 열림 (천상의 수호룡과 같은 방식, 한 번 바치면 그 보스를 잡거나 새로고침할 때까지 열림)
    - 경기장 그림 · 걸을 곳 · 장식 = tools/build-df-arenas.py (js/dfa-data.js), 보스 그림 = tools/cut-df-bosses.py (img/ig_* · kr_*, 발 자리 js/dfb-data.js)
@@ -11,14 +11,14 @@
 var DFB_OPEN = 1; /* 0이면 경기장 차원문 닫힘 */
 var DFA_W = 1800,
   DFA_H = 1400,
-  DFA_X = DFX + 2200 * DFG.length,
+  DFA_X = DFX + 2200 * DF_N0 /* 원래 산·바다 9곳 뒤 (새 산 사냥터는 DFX2에 따로) */,
   DFA_MW = DFA_W / 8,
   DFA_MH = DFA_H / 8,
   DFB_NEED = 10;
 // prettier-ignore
 var DFA = [
-  { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "mf", p: "ig", o: { x: DFA_X, y: 0 }, fill: "#1a202c", rgb: "170,225,255",
-    need: ["mg_m3", "my_m3", "mf_m3"] },
+  { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "ms", p: "ig", o: { x: DFA_X, y: 0 }, fill: "#1a202c", rgb: "170,225,255",
+    need: ["mg_m3", "my_m3", "mf_m3", "mw_m3", "mk_m3", "ms_m3"] },
   { k: "ob", d: "o", n: "크라켄의 심연", t: "okraken", src: "ot", p: "kr", o: { x: DFA_X + 2000, y: 0 }, fill: "#081530", rgb: "160,150,255",
     need: ["oc_m3", "op_m3", "oj_m3", "om_m3", "oa_m3", "ot_m3"] },
 ];
@@ -159,7 +159,7 @@ function dfbGate(A) {
       x: P.x,
       y: P.y - 40,
       t: 2.4,
-      s: lt ? nm + "은(는) " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")" : A.n + "으로",
+      s: lt ? nm + "은(는) " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")" : A.n + dfRo(A.n),
       c: "#cfe0ff",
     });
     return true; /* 보스가 없으면 재료 없이 구경 */
@@ -229,7 +229,7 @@ DFA.forEach(function (A) {
   PORTALS.push({
     x: gx,
     y: gy,
-    l: A.n + "으로",
+    l: A.n + dfRo(A.n),
     t: A.n,
     lv: "보스 Lv." + MT[A.t].lv + " · 재료 " + A.need.length + "종 ×" + DFB_NEED,
     c: A.d === "m" ? "g" : "b",
@@ -241,7 +241,7 @@ DFA.forEach(function (A) {
   PORTALS.push({
     x: A.o.x + 900,
     y: A.o.y + 1215,
-    l: q.n + "으로",
+    l: q.n + dfRo(q.n),
     t: "귀환",
     c: "p",
     to: [gx, gy + 90, q.n],
