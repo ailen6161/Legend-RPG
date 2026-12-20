@@ -444,6 +444,8 @@ def build(Z):
     Z["_ringfix"] = np.zeros((ZH, ZW), bool)
     Z["_ringn"] = np.zeros((ZH, ZW), bool)
     objm = np.zeros((ZH, ZW), bool)
+    objc = np.zeros((ZH, ZW), np.int16)  # 장식 발밑이 몇 개 겹쳤는지
+    foot = {}  # placed 번호 → (ys, xs, 막기 전 walk)
     masks, face = (terrace(Z, rs, can, walk) if Z.get("terr") else ([], None))
     placed = []  # (x, y, 이름)
     used = []  # (x, y, 반지름)
@@ -477,8 +479,11 @@ def build(Z):
         ys, xs = np.nonzero(F)
         ys, xs = ys + oy, xs + ox
         ok = (ys >= 0) & (ys < ZH) & (xs >= 0) & (xs < ZW)
-        walk[ys[ok], xs[ok]] = False
-        objm[ys[ok], xs[ok]] = True
+        ys, xs = ys[ok], xs[ok]
+        foot[len(placed) - 1] = (ys, xs, walk[ys, xs].copy())
+        walk[ys, xs] = False
+        objm[ys, xs] = True
+        objc[ys, xs] += 1
 
     pool = [k for k in OBJ if re.match("(%s)\\d+$" % "|".join(Z["objs"]), k)]
     nop = Z.get("nopool", {})
@@ -561,14 +566,61 @@ def build(Z):
     # 야영지에서 사냥터 끝까지 이어졌는지
     # 걸을 칸: 예전엔 8px 칸이 99% 비어야 걸을 수 있어 벽이 최대 8px 더 두꺼웠음 → 60%로.
     # 장식 발밑·고원 둘레 얇은 띠가 20% 넘게 걸친 칸은 그대로 막음(틈으로 빠지지 않게)
-    wx = walk | (Z["_ringfix"] & ~objm & ~(face if face is not None else np.zeros_like(walk)))
+    F0 = face if face is not None else np.zeros_like(walk)
     cm = lambda A: A.reshape(ZH // CELL, CELL, ZW // CELL, CELL).mean((1, 3))
-    wc = (cm(wx) > 0.6) & (cm(objm) < 0.2) & (cm(Z["_ringn"]) < 0.2)
-    if face is not None:
-        wc &= cm(face) < 0.3
-    lab, n = ndimage.label(wc)
-    st = lab[832 // CELL, 143 // CELL]
-    keep = lab == st
+
+    def reach():
+        wx = walk | (Z["_ringfix"] & ~objm & ~F0)
+        wc = (cm(wx) > 0.6) & (cm(objm) < 0.2) & (cm(Z["_ringn"]) < 0.2) & (cm(F0) < 0.3)
+        lab, n = ndimage.label(wc)
+        return wc, lab == lab[832 // CELL, 143 // CELL]
+
+    def unfoot(i):
+        ys, xs, prev = foot[i]
+        objc[ys, xs] -= 1
+        free_ = objc[ys, xs] == 0
+        objm[ys[free_], xs[free_]] = False
+        walk[ys[free_], xs[free_]] = prev[free_]
+
+    # 길목 막는 장식 빼기 (유저 2026.12.20 설인의 설원 "저기가 안 지나가진대": 고원 옆 끝과 앞 절벽 사이 좁은 길을 나무 한 그루가 막음)
+    # 장식 하나를 치웠을 때 야영지에서 이어지는 칸이 150칸(약 100×100px) 넘게 늘면 그 장식을 뺌
+    wc, keep = reach()
+    gone = set()
+    for i in sorted(foot):
+        ys, xs, prev = foot[i]
+        sv = (objc.copy(), objm.copy(), walk.copy())
+        unfoot(i)
+        wc2, keep2 = reach()
+        if keep2.sum() - keep.sum() > 150:
+            print(Z["k"], "길목 장식 뺌", placed[i], keep2.sum() - keep.sum())
+            gone.add(i)
+            wc, keep = wc2, keep2
+        else:
+            objc[:], objm[:], walk[:] = sv
+    # 둘러 갈 길은 있어도 좁은 길을 장식이 딱 막은 곳 (설인의 설원 나무: 오른쪽 고원 옆 끝과 앞 절벽 사이):
+    # 장식 둘레 48px 창 안에서 장식이 있으면 걸을 칸이 둘 이상으로 갈리고, 없으면 하나로 이어지면 뺌
+    def parts(w, y0, y1, x0, x1):
+        lab, n = ndimage.label(w[y0:y1, x0:x1])
+        return sum(1 for c in np.bincount(lab.ravel())[1:] if c >= 6)
+
+    for i in sorted(foot):
+        if i in gone:
+            continue
+        ys, xs, prev = foot[i]
+        y0, y1 = max(0, ys.min() // CELL - 6), min(ZH // CELL, ys.max() // CELL + 7)
+        x0, x1 = max(0, xs.min() // CELL - 6), min(ZW // CELL, xs.max() // CELL + 7)
+        n1 = parts(wc, y0, y1, x0, x1)
+        sv = (objc.copy(), objm.copy(), walk.copy())
+        unfoot(i)
+        wc2, keep2 = reach()
+        n2 = parts(wc2, y0, y1, x0, x1)
+        if n1 > n2 and keep2.sum() >= keep.sum():
+            print(Z["k"], "좁은 길 막는 장식 뺌", placed[i], n1, "→", n2)
+            gone.add(i)
+            wc, keep = wc2, keep2
+        else:
+            objc[:], objm[:], walk[:] = sv
+    placed = [p for i, p in enumerate(placed) if i not in gone]
     print(Z["k"], "objs", len(placed), "walk cells", wc.sum(), "reach", keep.sum())
     bits = np.packbits(keep.flatten(), bitorder="little")
     extra = {}

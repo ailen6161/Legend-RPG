@@ -31,7 +31,9 @@ var QL_LV = {
     gn: "푸른 균열 골렘 유적",
   },
   qlEl = $("qlog"),
-  qlTimer = 0;
+  qlTimer = 0,
+  QL_TAB = "f" /* f 사냥터 퀘스트 · d 일일 퀘스트 · a 접속 보상 (js/daily.js) */,
+  qlLastH = "";
 /* 맡고 있는 퀘스트: 이미 진행한 기록이 있는 곳 + 내 레벨에 맞는 사냥터(그 사냥터 레벨 ~ +39) */
 function qlActive(k) {
   if (QD[k].off) return false;
@@ -76,15 +78,57 @@ function qlRender() {
       "</div>";
   });
   if (!n) h = '<p class="qlnone">맡고 있는 퀘스트가 없어요.</p>';
-  $("qlbody").innerHTML = h;
-  $("qlsum").textContent = n ? "진행 중 " + n + "개" + (ready ? " · 완료 " + ready + "개" : "") : "";
-  $("qlbtn").classList.toggle("has", ready > 0);
+  var dr = typeof dqReady === "function" ? dqReady() : 0;
+  $("qlbtn").classList.toggle("has", ready + dr > 0);
+  if (qlEl.style.display !== "block") return;
+  if (QL_TAB === "d" && typeof dqHtml === "function") h = dqHtml();
+  else if (QL_TAB === "a" && typeof attHtml === "function") h = attHtml();
+  /* 0.5초마다 다시 그려서, 바뀌었을 때만 바꿈 (안 그러면 보상 받기 버튼 누르는 중에 사라짐) */
+  if (h !== qlLastH) {
+    qlLastH = h;
+    $("qlbody").innerHTML = h;
+  }
+  $("qlsum").textContent =
+    QL_TAB === "f"
+      ? n
+        ? "진행 중 " + n + "개" + (ready ? " · 완료 " + ready + "개" : "")
+        : ""
+      : QL_TAB === "d"
+        ? "오늘의 퀘스트"
+        : "7일 접속 보상";
+  var tb = $("qltabs");
+  if (tb)
+    [].forEach.call(tb.children, function (b) {
+      b.classList.toggle("on", b.getAttribute("data-qt") === QL_TAB);
+      b.classList.toggle(
+        "has",
+        b.getAttribute("data-qt") !== "f" &&
+          typeof dqReady === "function" &&
+          (b.getAttribute("data-qt") === "a" ? attCan() : dr - (attCan() ? 1 : 0) > 0),
+      );
+    });
 }
+$("qltabs").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-qt]");
+  if (!b) return;
+  QL_TAB = b.getAttribute("data-qt");
+  qlLastH = "";
+  qlRender();
+});
+$("qlbody").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-dq],[data-att]");
+  if (!b) return;
+  if (b.hasAttribute("data-dq")) dqClaim(+b.getAttribute("data-dq"));
+  else attClaim();
+  qlLastH = "";
+  qlRender();
+});
 function toggleQLog(on) {
   var show = on === undefined ? qlEl.style.display !== "block" : on;
   qlEl.style.display = show ? "block" : "none";
   clearInterval(qlTimer);
   if (show) {
+    qlLastH = "";
     qlRender();
     qlTimer = setInterval(qlRender, 500);
   }

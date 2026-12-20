@@ -31,6 +31,33 @@ Object.keys(MT).forEach(function (k) {
   t.hp = Math.round(t.hp * BOSS_UP);
   t.dmg = Math.round(t.dmg * BOSS_UP);
 });
+/* 홀 없앰 (유저 2026.12.20): 힐러 무기(cls hea) → 같은 몬스터·같은 등급 마법사 지팡이. 모든 아이템이 만들어진 뒤라 여기서.
+   드랍 표는 지팡이로 바꿔 넣고(무기 드랍 전체 확률은 그대로), 아이템·일반 장비 목록·사냥터 표에서는 지움.
+   예전 기록의 홀은 loadInv가, 다른 사람(예전 버전) 드랍은 addItem·dropLoot·fitWeapon이 HEA2MAG로 바꿈 */
+(function () {
+  var ids = Object.keys(ITEMS);
+  ids.forEach(function (id) {
+    var it = ITEMS[id];
+    if (it.t !== "w" || it.cls !== "hea") return;
+    var to = ids.filter(function (j) {
+      var w = ITEMS[j];
+      return w.t === "w" && w.cls === "mag" && w.r === it.r && w.from === it.from;
+    })[0];
+    if (!to) to = "w_mag" + Math.min(5, it.r);
+    HEA2MAG[id] = to;
+  });
+  Object.keys(DROPS).forEach(function (k) {
+    (DROPS[k] || []).forEach(function (d) {
+      if (HEA2MAG[d[0]]) d[0] = HEA2MAG[d[0]];
+    });
+  });
+  for (var g in GEN)
+    GEN[g] = GEN[g].filter(function (id) {
+      return !HEA2MAG[id];
+    });
+  for (var z in ZI) if (ZI[z] && ZI[z].w) delete ZI[z].w.hea;
+  for (var id in HEA2MAG) delete ITEMS[id];
+})();
 /* 시작: 모든 파일이 로드된 뒤 몬스터를 배치하고 게임 루프를 돌립니다 */
 /* 사냥터 몬스터 경험치: 그 몬스터 레벨에서 xpKills(레벨)마리 잡으면 1레벨 (유저 2026.12.17 "처음엔 4마리에 1렙, 나중엔 좀 느려도 5마리에 1렙").
    Lv.1 4마리 → Lv.61 약 4.3 → Lv.121 약 4.5 → Lv.241 약 4.8 → Lv.341 5마리.

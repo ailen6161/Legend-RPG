@@ -107,7 +107,7 @@ function pcRoll() {
   }
   var id = null,
     n = 1;
-  if (kind === "leg") id = "pc_w_" + (P.job || pcPick(["war", "arc", "hea", "ass", "mag"])) + "5";
+  if (kind === "leg") id = "pc_w_" + (wJob(P.job) || pcPick(["war", "arc", "ass", "mag"])) + "5";
   else if (kind === "acc") id = "pc_x_" + pcPick(["ring", "neck"]) + (Math.random() < 0.25 ? 5 : 4);
   else if (kind === "arm") id = "pc_a_" + pcPick(["head", "body", "feet"]) + (Math.random() < 0.3 ? 5 : 4);
   else if (kind === "pot") {
@@ -336,7 +336,7 @@ function pcDraw(dt) {
 }
 function pcIcon(kind) {
   return {
-    leg: "w_" + (P.job || "war") + "5",
+    leg: "w_" + (wJob(P.job) || "war") + "5",
     acc: "i_ring4",
     arm: "i_body3",
     pot: "p_hp3",
@@ -367,7 +367,7 @@ function togglePach(on) {
 }
 /* 오른쪽 "획득 가능 아이템" 판: 12칸에 실제 상품 그림 + 확률 */
 function pcPanel() {
-  var job = P.job,
+  var job = wJob(P.job),
     cells = [
       ["pc_w_" + (job || "war") + "5", "leg"],
       ["pc_w_" + (job ? job : "arc") + "5", "leg"],

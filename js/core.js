@@ -1846,6 +1846,28 @@ function sellOK() {
   return nearShop || nearInn;
 }
 function loadInv(sv) {
+  /* 예전 홀(힐러 무기) → 같은 곳 지팡이 (가방·장착·강화 단계 모두) */
+  var hm = function (id) {
+    return HEA2MAG[id] || id;
+  };
+  var inv0 = sv.inv && typeof sv.inv === "object" ? sv.inv : {};
+  ["enb", "inv", "enh", "smp"].forEach(function (k) {
+    var src = sv[k];
+    if (!src || typeof src !== "object") return;
+    var dst = {};
+    Object.keys(src).forEach(function (id) {
+      var t = hm(id);
+      if (k === "inv") dst[t] = (dst[t] | 0) + (src[id] | 0);
+      else if (k === "enb") {
+        /* 칸 단계는 앞에서부터라, 합치기 전에 그 장비 개수만큼 0으로 채움 */
+        var a = Array.isArray(src[id]) ? src[id].slice(0, inv0[id] | 0) : [];
+        while (a.length < (inv0[id] | 0)) a.push(0);
+        dst[t] = (dst[t] || []).concat(a);
+      } else dst[t] = Math.max(dst[t] | 0, src[id] | 0);
+    });
+    sv[k] = dst;
+  });
+  if (sv.eqW) sv.eqW = hm(sv.eqW);
   var o = {};
   if (sv.inv && typeof sv.inv === "object")
     Object.keys(sv.inv).forEach(function (k) {
@@ -1908,6 +1930,7 @@ function enbPut(id, l) {
   if (l > 0) (P.enb[id] = P.enb[id] || []).unshift(l);
 }
 function addItem(id, n) {
+  id = HEA2MAG[id] || id;
   P.inv[id] = (P.inv[id] | 0) + n;
   var it = ITEMS[id];
   if (it && it.t === "p" && P.peq && (!P.peq[it.k] || !P.inv[P.peq[it.k]])) P.peq[it.k] = id;
@@ -1947,7 +1970,7 @@ function lvAtk() {
   return P.lv <= 100 ? Math.floor(P.lv / 4) : 25 + Math.floor((P.lv - 100) / 8);
 }
 function atkB() {
-  return P.eqW ? wAtk(P.eqW) : 0;
+  return P.eqW ? Math.round(wAtk(P.eqW) * heaWMul()) : 0;
 }
 function defTot() {
   var t = 0;
@@ -1978,6 +2001,8 @@ function rollDrops(m, job) {
 /* 무기 드랍을 직업에 맞게: 다른 직업 전용 무기면 같은 등급의 그 직업 무기로 바꾼다.
    그 몬스터가 원래 떨어뜨리는 그 직업 무기가 있으면 그걸, 없으면 일반 무기(w_직업등급). 전용이 아닌 무기는 그대로 */
 function fitWeapon(id, job, type) {
+  id = HEA2MAG[id] || id;
+  job = wJob(job);
   var it = ITEMS[id];
   if (!job || !it || it.t !== "w" || !it.cls || it.cls === job) return id;
   var own = (DROPS[type] || []).filter(function (d) {
@@ -2076,8 +2101,21 @@ function devBossHp(m, frac) {
   m.dmgBy[MY_ID] = Math.max(m.dmgBy[MY_ID] || 0, m.max * (1 - frac) - other);
   bossRecalc(m);
 }
+/* 홀 없앰 (유저 2026.12.20 "홀이랑 지팡이 나누는 거 개힘듦, 홀 없애고 지팡이를 힐러·마법사 둘 다"):
+   힐러 무기(cls hea)는 main.js가 같은 몬스터·같은 등급 마법사 지팡이로 바꿔 지움(HEA2MAG). 힐러가 쓰는 무기 종류 = 마법사 지팡이 */
+var HEA2MAG = {};
+function wJob(j) {
+  return j === "hea" ? "mag" : j;
+}
+function clsName(c) {
+  return c === "mag" ? "마법사·힐러" : JOBS[c] ? JOBS[c].n : "";
+}
+/* 힐러가 지팡이를 들면 공격력 = 지팡이 × 힐러 계수/마법사 계수 (예전 홀 공격력과 같게, 0.7/0.85) */
+function heaWMul() {
+  return P.job === "hea" ? WF.hea / WF.mag : 1;
+}
 function canUse(it) {
-  return it.t !== "w" || !it.cls || !P.job || it.cls === P.job;
+  return it.t !== "w" || !it.cls || !P.job || it.cls === P.job || it.cls === wJob(P.job);
 }
 ITEMS.club_jelly.cls = "war";
 ITEMS.sword_bone.cls = "war";
@@ -2088,7 +2126,7 @@ function equip(id, k) {
   if (!it || !P.inv[id]) return;
   if (k === undefined || k >= P.inv[id]) k = P.inv[id] - 1; /* 칸을 안 정하면 맨 뒤(강화 안 된 것) */
   if (!canUse(it)) {
-    fx.push({ x: P.x, y: P.y - 30, t: 1.3, s: JOBS[it.cls].n + " 전용 무기예요", c: "#ff8a7a" });
+    fx.push({ x: P.x, y: P.y - 30, t: 1.3, s: clsName(it.cls) + " 전용 무기예요", c: "#ff8a7a" });
     return;
   }
   if (it.t !== "w" && it.t !== "a" && it.t !== "x") return;
@@ -6006,7 +6044,7 @@ function renderInv() {
       ' G</p><div class="ib">';
     var big = it.t === "w" || it.t === "a" || it.t === "x";
     if (it.t === "w" && !canUse(it))
-      d += '<span class="mt">' + JOBS[it.cls].n + " 전용 무기라 지금은 장착할 수 없어요</span>";
+      d += '<span class="mt">' + clsName(it.cls) + " 전용 무기라 지금은 장착할 수 없어요</span>";
     else if (it.t === "w" && nearInn) d += "";
     else if (big) d += '<button class="ibtn" data-a="eq">장착</button>';
     if (it.t === "p")
@@ -6142,7 +6180,7 @@ function shopList() {
   Object.keys(ITEMS).forEach(function (id) {
     var it = ITEMS[id];
     if (!it.pr || it.t !== shopTab) return;
-    if (it.t === "w" && it.cls !== (P.job || "war")) return;
+    if (it.t === "w" && it.cls !== wJob(P.job || "war")) return;
     L.push(id);
   });
   L.sort(function (a, b) {

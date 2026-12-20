@@ -2447,6 +2447,127 @@ canvas {
   margin-top: 30px;
   font-size: 12px;
 }
+/* 퀘스트 창 탭 · 일일 퀘스트 · 접속 보상 (js/daily.js) */
+#qltabs {
+  display: flex;
+  gap: 3px;
+  margin: 3px 0 1px;
+}
+#qltabs button {
+  position: relative;
+  flex: 1;
+  padding: 3px 0;
+  font:
+    11px "DungGeunMo",
+    sans-serif;
+  color: #5a2f12;
+  background: rgba(90, 47, 18, 0.12);
+  border: 1px solid rgba(90, 47, 18, 0.45);
+  border-radius: 4px;
+  cursor: pointer;
+}
+#qltabs button.on {
+  background: #8a5a30;
+  color: #fff3d6;
+}
+#qltabs button.has::after {
+  content: "!";
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  width: 13px;
+  height: 13px;
+  line-height: 13px;
+  border-radius: 50%;
+  background: #d9381e;
+  color: #fff;
+  font-size: 10px;
+}
+.qlnote {
+  margin: 2px 0 4px;
+  font-size: 10px;
+  color: #8a5a30;
+  text-align: center;
+}
+.qldone {
+  color: #2f7a1c;
+  font-size: 11px;
+  text-align: center;
+}
+.qlbtn2 {
+  display: block;
+  margin: 4px auto 2px;
+  padding: 4px 12px;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  color: #fff;
+  background: linear-gradient(#8fd45a, #4c9a2a);
+  border: 1px solid #2f6a18;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.attg {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+.attd {
+  position: relative;
+  padding: 4px 5px;
+  border: 1px solid rgba(90, 47, 18, 0.35);
+  border-radius: 4px;
+  background: rgba(255, 248, 230, 0.5);
+  font-size: 10px;
+}
+.attd b {
+  display: block;
+  font-size: 11px;
+  color: #5a2f12;
+}
+.attd.got {
+  opacity: 0.55;
+}
+.attd.now {
+  border-color: #4c9a2a;
+  box-shadow: 0 0 0 2px rgba(76, 154, 42, 0.45);
+}
+.attd.my {
+  grid-column: span 2;
+  border-color: #d6338f;
+  background: rgba(255, 122, 214, 0.15);
+}
+.attd em {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  color: #2f7a1c;
+  font-style: normal;
+}
+.smscr {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  text-align: center;
+}
+.smscr button {
+  margin: 0 2px;
+  padding: 2px 6px;
+  font:
+    11px "DungGeunMo",
+    sans-serif;
+  border: 1px solid #8a5a30;
+  border-radius: 4px;
+  background: #fff3d6;
+  cursor: pointer;
+}
+.smscr button.on {
+  background: #4c9a2a;
+  color: #fff;
+}
+.smscr button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 #qlclose {
   position: absolute;
   right: 9%;

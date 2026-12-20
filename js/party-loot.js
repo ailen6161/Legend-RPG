@@ -218,6 +218,8 @@ function xpMul() {
 }
 /* 아이템을 바닥에 떨어뜨림 */
 function dropLoot(m, id, i) {
+  id = HEA2MAG[id] || id;
+  if (!ITEMS[id]) return;
   var boss = MT[m.type] && MT[m.type].boss,
     a = Math.random() * 6.283,
     r = (boss ? 30 : 10) + Math.random() * (boss ? 60 : 22),
