@@ -163,6 +163,7 @@ var SKY_MW = SKY_W / 8,
     });
     if (q.mt) {
       MT[q.mt] = SKY_MT[q.mt];
+      MT[q.mt].span = (q.to || q.lv + 29) - q.lv;
       SZ[q.k] = { x: o.x + skS(330), y: o.y + 48, w: SKY_W - skS(330) - 50, h: SKY_H - 96 };
       CAMPS[q.k] = { x: o.x + skS(20), y: o.y + skS(400), w: skS(310), h: skS(480) };
     }

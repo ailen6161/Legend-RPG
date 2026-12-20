@@ -30,6 +30,9 @@ function renderSet() {
     (typeof acctStatus === "function"
       ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
       : "") +
+    (DEV_OK
+      ? '<div class="row"><span>개발자 창<small>F2 · ` 키와 같아요</small></span><button class="sbtn" id="o_dev">열기</button></div>'
+      : "") +
     '<div class="row"><span>프롤로그</span><button class="sbtn" id="o_story">다시 보기</button></div>' +
     '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>';
 }
@@ -67,7 +70,10 @@ $("setbody").addEventListener("change", function (e) {
 });
 $("setbody").addEventListener("click", function (e) {
   var t = e.target;
-  if (t.id === "o_story") {
+  if (t.id === "o_dev") {
+    $("setp").style.display = "none";
+    if (typeof devToggle === "function") devToggle();
+  } else if (t.id === "o_story") {
     $("setp").style.display = "none";
     playStory();
   } else if (t.id === "o_wipe") {

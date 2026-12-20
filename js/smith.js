@@ -32,8 +32,18 @@ var SM_ZONE = [
   ["lgarg", "lw_m1", "lw_m2", "dr_m1"],
   ["lreaper", "lp_m1", "lp_m2", "dr_m1"],
   ["ldr", "dr_m1", "dr_m2", "dr_m3"],
-  /* 천공의 섬 (5번째 칸 = 한 단계 아래 지역: 하피 섬은 용암 사신, 수호룡은 아기 수정 용 — 바로 앞 줄이 드래곤이라) */
-  ["sharpy", "sh_m1", "sh_m2", "gd_m1", "lreaper"],
+  /* 산 · 바다: 아직 보스가 없어서 +10은 그 사냥터의 아주 드문 재료(_m3). 고블린 광부의 한 단계 아래 = 용암 사신 */
+  ["mminer", "mg_m1", "mg_m2", "mg_m3", "lreaper"],
+  ["myeti", "my_m1", "my_m2", "my_m3"],
+  ["mgriff", "mf_m1", "mf_m2", "mf_m3"],
+  ["ocrab", "oc_m1", "oc_m2", "oc_m3"],
+  ["opirate", "op_m1", "op_m2", "op_m3"],
+  ["ojelly", "oj_m1", "oj_m2", "oj_m3"],
+  ["omaid", "om_m1", "om_m2", "om_m3"],
+  ["oangler", "oa_m1", "oa_m2", "oa_m3"],
+  ["otrident", "ot_m1", "ot_m2", "ot_m3"],
+  /* 천공의 섬 (5번째 칸 = 한 단계 아래 지역: 하피 섬은 삼지창 기사, 수호룡은 아기 수정 용 — 바로 앞 줄이 드래곤이라) */
+  ["sharpy", "sh_m1", "sh_m2", "gd_m1", "otrident"],
   ["streant", "st_m1", "st_m2", "gd_m1"],
   ["scloud", "sc_m1", "sc_m2", "gd_m1"],
   ["swind", "sv_m1", "sv_m2", "gd_m1"],

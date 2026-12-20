@@ -646,11 +646,15 @@ var NETH = {
       o = others[f] = { id: f, x: d.x, y: d.y, dx: d.x, dy: d.y, face: { x: 0, y: 1 } };
     }
     o.name = n;
-    o.x = d.x;
-    o.y = d.y;
-    o.face = { x: d.fx || 0, y: d.fy || 0 };
-    if (!o.face.x && !o.face.y) o.face.y = 1;
-    o.mv = !!d.mv;
+    /* 결투 상대는 결투 채널(duel.js duelPos)이 초당 10번 보내는 위치가 더 새것 → 묶음 위치로 되돌리지 않음 */
+    var fresh = o.dpT && performance.now() - o.dpT < 1000;
+    if (!fresh) {
+      o.x = d.x;
+      o.y = d.y;
+      o.face = { x: d.fx || 0, y: d.fy || 0 };
+      if (!o.face.x && !o.face.y) o.face.y = 1;
+      o.mv = !!d.mv;
+    }
     o.job = d.j || null;
     o.eqW = d.w || null;
     o.swing = d.sw || 0;
@@ -665,8 +669,10 @@ var NETH = {
     o.pk = d.pk || f;
     o.du = d.du || 0;
     var spd = +d.sp || 0;
-    o.vx = o.mv ? o.face.x * spd : 0;
-    o.vy = o.mv ? o.face.y * spd : 0;
+    if (!fresh) {
+      o.vx = o.mv ? o.face.x * spd : 0;
+      o.vy = o.mv ? o.face.y * spd : 0;
+    }
     o.last = performance.now();
   },
   /* 묶음 메시지: 위치 · 몬스터 상태 · 공격 · 피해 · 화살 */
@@ -998,8 +1004,9 @@ function netTick(dt) {
   });
   mobs.forEach(function (m) {
     if (!MT[m.type].boss || m.dead) return;
-    /* 개발자가 소환한 보스는 피해를 안 줬어도 2초마다 알림 → 나중에 온 사람 화면에도 생김 */
-    var dv = m.dev && DEV_OK;
+    /* 개발자가 소환한 보스는 피해를 안 줬어도 2초마다 알림 → 나중에 온 사람 화면에도 생김.
+       개발자가 나간 뒤에도 그 보스를 본 사람이 이어서 알림(늦게 온 사람만 안 보이던 틈) */
+    var dv = !!m.dev;
     if (!dv && (!m.dmgBy || !(m.dmgBy[MY_ID] > 0))) return;
     var tot = Math.round((m.dmgBy && m.dmgBy[MY_ID]) || 0),
       lb = netBdT[m.type];
@@ -1137,8 +1144,10 @@ function netDrawOthers() {
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     if (now - (o.last || 0) > 10000) return;
-    o.dx += (netPX(o) - o.dx) * 0.3;
-    o.dy += (netPY(o) - o.dy) * 0.3;
+    /* 결투 상대(위치가 자주 옴)는 거의 바로 따라가서 보이는 자리 = 맞는 자리 */
+    var k = o.dpT && now - o.dpT < 1000 ? 0.75 : 0.3;
+    o.dx += (netPX(o) - o.dx) * k;
+    o.dy += (netPY(o) - o.dy) * k;
     if (Math.abs(o.dx - CCX) > 600 || Math.abs(o.dy - CCY) > 420) return;
     g.fillStyle = "rgba(0,0,0,.2)";
     g.beginPath();

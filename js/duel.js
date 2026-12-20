@@ -398,8 +398,8 @@ function duelTick(dt) {
       else if (DUEL.t <= -3) duelFinish("draw", "시간이 다 돼서 무승부예요");
       else if (DUEL.dm) {
         /* 과녁을 상대 위치로 */
-        DUEL.dm.x = netPX(o);
-        DUEL.dm.y = netPY(o);
+        DUEL.dm.x = o.dx != null ? o.dx : netPX(o);
+        DUEL.dm.y = o.dy != null ? o.dy : netPY(o);
         DUEL.dm.hide = !!o.dead;
         DUEL.dm.flash -= dt;
       }
@@ -422,6 +422,7 @@ function duelTick(dt) {
     /* 결투 중이 아닌데 결투장 안 (새로고침 등) → 대기실로 */
     duelToLobby();
   }
+  duelPos(dt);
   duelSpecTick(dt);
   duelUI(o);
 }
@@ -644,3 +645,77 @@ camOf = function (cw, ch) {
   CCY = cy + vh / 2;
   return [cx, cy];
 };
+
+/* ===== 결투 전용 채널 (유저 2026.12.20 "상대 위치가 실시간으로 반영이 안 돼서 공격도 안 맞고 렉 걸리는 느낌") =====
+   큰 채널은 0.35초마다 묶어 보내서 상대가 늦게 보였음 → 두 사람만 들어가는 채널(NET_CH + "-duel-" + 두 id)에서
+   위치를 0.1초마다(바뀌었을 때만, 가만히 있으면 0.5초마다) 주고받음. 받으면 others[상대]를 바로 고치고(o.dpT),
+   net.js는 1초 동안 묶음 위치로 되돌리지 않음. 무료 요금제 메시지 수: 결투 한 판에 초당 최대 약 20개. */
+var DPC = { ch: null, key: "", t: 0, last: "", lastT: 0 };
+function duelChName() {
+  return NET_CH + "-duel-" + [MY_ID, DUEL.op].sort().join("-");
+}
+function duelChOpen() {
+  if (DPC.ch || typeof netSb === "undefined" || !netSb || !NET.online) return;
+  var ch = netSb.channel(duelChName(), { config: { broadcast: { self: false } } });
+  ch.on("broadcast", { event: "dp" }, function (m) {
+    var p = m.payload;
+    if (!p || p.f !== DUEL.op) return;
+    var o = others[p.f],
+      d = p.d;
+    if (!o || !d) return;
+    o.x = d.x;
+    o.y = d.y;
+    o.face = { x: d.fx || 0, y: d.fy || 0 };
+    if (!o.face.x && !o.face.y) o.face.y = 1;
+    o.mv = !!d.mv;
+    o.vx = o.mv ? o.face.x * (d.sp || 0) : 0;
+    o.vy = o.mv ? o.face.y * (d.sp || 0) : 0;
+    o.swing = d.sw || 0;
+    o.aim = d.am || 0;
+    o.aa = d.aa || 0;
+    if (d.hp != null) o.hp = d.hp;
+    o.dead = !!d.dd;
+    o.last = o.dpT = performance.now();
+  });
+  ch.subscribe();
+  DPC.ch = ch;
+  DPC.key = DUEL.op;
+}
+function duelChClose() {
+  if (!DPC.ch) return;
+  try {
+    netSb.removeChannel(DPC.ch);
+  } catch (e) {}
+  DPC.ch = null;
+  DPC.key = "";
+  DPC.last = "";
+}
+function duelPos(dt) {
+  var on = (DUEL.st === 2 || DUEL.st === 3) && DUEL.op;
+  if (!on || (DPC.ch && DPC.key !== DUEL.op)) duelChClose();
+  if (!on) return;
+  if (!DPC.ch) duelChOpen();
+  if (!DPC.ch) return;
+  DPC.t -= dt;
+  if (DPC.t > 0) return;
+  DPC.t = 0.1;
+  var d = {
+      x: Math.round(P.x),
+      y: Math.round(P.y),
+      fx: Math.round(P.face.x * 100) / 100,
+      fy: Math.round(P.face.y * 100) / 100,
+      mv: P.mv ? 1 : 0,
+      sp: P.mv ? Math.round(150 * (P.slow > 0 ? 0.5 : 1) * spdMul()) : 0,
+      sw: P.swing > 0 ? Math.round(P.swing * 100) / 100 : 0,
+      am: P.aim > 0 ? Math.round(P.aim * 100) / 100 : 0,
+      aa: Math.round((P.aa || 0) * 100) / 100,
+      hp: Math.round(P.hp),
+      dd: P.dead ? 1 : 0,
+    },
+    k = JSON.stringify(d),
+    now = performance.now();
+  if (k === DPC.last && now - DPC.lastT < 500) return;
+  DPC.last = k;
+  DPC.lastT = now;
+  DPC.ch.send({ type: "broadcast", event: "dp", payload: { f: MY_ID, d: d } }).catch(function () {});
+}

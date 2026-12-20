@@ -12,8 +12,11 @@ var LVG = [
   { k: "lr", mt: "lbeast", p: "lr", o: { x: 11136, y: 2304 }, n: "용암 바위 짐승 지대", lv: 281, tile: [410, 1104], rgb: "255,120,60", tint: "rgba(200,50,20,.24)" },
   { k: "lm", mt: "lgolem", p: "lm", o: { x: 12416, y: 0 }, n: "용암 골렘 지대", lv: 301, tile: [646, 1104], rgb: "255,150,60", tint: "rgba(230,70,10,.26)" },
   { k: "lw", mt: "lgarg", p: "lw", o: { x: 12416, y: 1152 }, n: "불꽃 가고일 지대", lv: 321, tile: [763, 1308], rgb: "255,90,60", tint: "rgba(170,20,30,.28)" },
-  { k: "lp", mt: "lreaper", p: "lp", o: { x: 12416, y: 2304 }, n: "용암 사신 지대", lv: 341, tile: [646, 1512], rgb: "255,90,110", tint: "rgba(110,15,55,.3)" },
+  { k: "lp", mt: "lreaper", p: "lp", o: { x: 12416, y: 2304 }, n: "용암 사신 지대", lv: 341, to: 370 /* 마지막 사냥터는 30레벨 (유저 2026.12.20) */, tile: [646, 1512], rgb: "255,90,110", tint: "rgba(110,15,55,.3)" },
 ];
+LVG.forEach(function (q) {
+  q.to = q.to || q.lv + 19;
+});
 /* 몬스터 (피해는 유저 요청으로 처음 안의 0.85배 + 화상). bn = 화상 1초 피해(최대 체력 비율) */
 // prettier-ignore
 var LV_MT = {
@@ -271,6 +274,7 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
       oy = o.y - GLD.y;
     LVZ[q.k] = q;
     MT[q.mt] = LV_MT[q.mt];
+    MT[q.mt].span = q.to - q.lv;
     ZONES.push({
       id: q.k,
       x: o.x,
@@ -332,7 +336,7 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
         y: LZY + q.tile[1],
         l: q.n + "으로",
         t: q.n,
-        lv: "Lv." + q.lv + "~" + (q.lv + 19),
+        lv: "Lv." + q.lv + "~" + q.to,
         c: "r",
         off: LV_OPEN ? 0 : 1,
         to: [q.o.x + 120, q.o.y + 420, q.n],
@@ -385,12 +389,12 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
       QL_LV[q.k] = q.lv;
       QL_ZN[q.k] = q.n;
     }
-    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + (q.lv + 19) + ")";
+    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
   });
 })();
 function lvLabel(id) {
   var q = LVZ[id];
-  return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + (q.lv + 19) + ")";
+  return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + q.to + ")";
 }
 /* 몬스터의 사냥터 줄 (용암 LVZ · 천공의 섬 SKYZ · 산·바다 DFZ) */
 function lvQ(m) {

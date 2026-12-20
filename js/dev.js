@@ -332,7 +332,7 @@
       "<h4>기타</h4>" +
       mk("story", "프롤로그 보기") +
       mk("mobs", "필드 몬스터 전부 처치") +
-      "<small>단축키: F2 / ` · 모바일: 상단 구역 표시줄 5번 탭</small>";
+      "<small>단축키: F2 / ` · 모바일: 설정(⚙) → 개발자 창</small>";
     dvaRender();
     dvaCheck();
     refresh();
@@ -508,6 +508,7 @@
     },
     true,
   );
+  window.devToggle = toggle;
   var zc = 0,
     zt = 0;
   $("zone").addEventListener("click", function () {

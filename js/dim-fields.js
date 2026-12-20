@@ -57,7 +57,9 @@ var DF_MT = {
 };
 Object.keys(DF_MT).forEach(function (t) {
   MOB_BAL[t] = skyBal(DF_MT[t].lv);
-  ZG[t] = [4, 5]; /* 전용 장비가 아직 없어서 일반 장비 덤 4·5등급만 */
+  ZG[t] = [
+    9, 9,
+  ]; /* 전용 장비(core.js ZI)만 떨어뜨림 — 일반 장비 덤 없음(유저 2026.12.20 "다른 거 떨구지 말고") */
 });
 /* 특기 (그림을 보고 정함):
    고블린 광부 = 광차 돌진(dash) · 시한 폭탄(erupt) · 곡괭이 내려찍기 → 돌 가시(slam, 둔화)
@@ -196,6 +198,7 @@ var DF_MW = DF_W / 8,
       walk: [{ x: o.x, y: o.y, w: DF_W, h: DF_H }],
     });
     MT[q.mt] = DF_MT[q.mt];
+    MT[q.mt].span = q.to - q.lv;
     SZ[q.k] = { x: o.x + 429, y: o.y + 48, w: DF_W - 429 - 50, h: DF_H - 96 };
     CAMPS[q.k] = { x: o.x + 26, y: o.y + 520, w: 403, h: 624 };
     /* 장식: trees에 넣어 사람과 앞뒤를 맞춤 (충돌은 걸을 곳 칸) */

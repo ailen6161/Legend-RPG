@@ -319,6 +319,24 @@ function lootTick(dt) {
   }
 }
 /* 바닥 아이템 그리기 (drawExtras 다음) */
+/* 바닥 아이템 그림: IMG에 없으면 SPR 주소로 그때 만들고, 그림 파일이 없으면(산·바다 장비 등) 등급 색 칸 */
+function lootIm(it) {
+  var k = it.t === "w" ? it.s : it.i;
+  if (!k) return null;
+  if (!IMG[k] && SPR[k]) {
+    IMG[k] = new Image();
+    IMG[k].src = SPR[k];
+  }
+  return IMG[k];
+}
+function drawNoArt(x, y, r) {
+  g.fillStyle = "#1a1410";
+  g.fillRect(x - 9, y - 9, 18, 18);
+  g.fillStyle = rcol(r);
+  g.fillRect(x - 7, y - 7, 14, 14);
+  g.fillStyle = "rgba(255,255,255,.35)";
+  g.fillRect(x - 7, y - 7, 14, 3);
+}
 function drawLoot() {
   var t = performance.now() / 1000,
     near = lootNear();
@@ -327,7 +345,7 @@ function drawLoot() {
     if (Math.abs(l.x - CCX) > 560 || Math.abs(l.y - CCY) > 400) continue;
     var it = ITEMS[l.id];
     if (!it) continue;
-    var im = IMG[it.t === "w" ? it.s : it.i];
+    var im = lootIm(it);
     /* 튀어나오는 포물선 (0.45초) */
     var p = Math.min(1, Math.max(0, (l.t - l.d) / 0.45)),
       x = l.sx + (l.x - l.sx) * p,
@@ -364,10 +382,7 @@ function drawLoot() {
         im.width * s,
         im.height * s,
       );
-    } else {
-      g.fillStyle = col;
-      g.fillRect(x - 5, y - bob - 8, 10, 10);
-    }
+    } else drawNoArt(x, y - bob - 4, it.r);
     if (l === near) {
       g.font = "12px DungGeunMo, sans-serif";
       g.textAlign = "center";
