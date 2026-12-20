@@ -24,6 +24,10 @@ var BOSS_UP = 1.1;
 Object.keys(MT).forEach(function (k) {
   var t = MT[k];
   if (!t.boss) return;
+  /* 보스 경험치를 레벨로 다시 계산 (party-loot.js와 같은 식). 그 뒤에 로드되는 보스(수호룡·거인왕·크라켄)는
+     MT의 임시 숫자(6만)가 그대로 남아 Lv.446이 수호룡을 잡아도 1레벨도 안 올랐음 (유저 2026.12.20) */
+  var L = t.lv;
+  t.xp = Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
   t.hp = Math.round(t.hp * BOSS_UP);
   t.dmg = Math.round(t.dmg * BOSS_UP);
 });

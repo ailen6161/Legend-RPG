@@ -22,13 +22,17 @@ function skS(v) {
    마지막 아기 수정 용 섬 동쪽 끝 = 천상의 제단(보스 천상의 용, js/boss-sky.js) 가는 차원문 */
 // prettier-ignore
 var SKYG = [
-  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 1001, to: 1030, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
-  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 1031, to: 1060, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
-  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 1061, to: 1090, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
+  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 1031, to: 1060, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
+  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 1061, to: 1090, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
+  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 1001, to: 1030, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
   { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 1091, to: 1120, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=61c7314e" },
   { k: "sn", mt: "sangel", o: { x: SKYX + 8800, y: 0 }, n: "천사 석상 섬", lv: 1121, to: 1150, rgb: "245,225,170", bg: "img/sky_sn_bg.webp?v=517b2120" },
   { k: "sy", mt: "swyrm", o: { x: SKYX + 11000, y: 0 }, n: "수정 용의 둥지", lv: 1151, to: 1180, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=819873d1" },
 ];
+/* 레벨 순서로 (유저 2026.12.20: 구름 정령 · 하피 · 트렌트 · 바람 정령 · 천사 석상 · 아기 수정 용). 자리(o.x)는 그대로 */
+SKYG.sort(function (a, b) {
+  return a.lv - b.lv;
+});
 /* 보스 경기장 (사냥터 아님: 몬스터·퀘스트·야영지 없음) */
 var SKY_ARENA = {
     k: "sd",
@@ -41,9 +45,9 @@ var SKY_ARENA = {
   SKY_ALL = SKYG.concat([SKY_ARENA]);
 // prettier-ignore
 var SKY_MT = {
-  sharpy: { name: "수정 하피", lv: 1001, hp: 20400, xp: 7300, g: 1250, dmg: 320, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
-  streant: { name: "수정 트렌트", lv: 1031, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
-  scloud: { name: "구름 정령", lv: 1061, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
+  sharpy: { name: "수정 하피", lv: 1031, hp: 22200, xp: 8000, g: 1670, dmg: 335, sp: 86, ad: 260, th: 74, r: 20, z: "sh" },
+  streant: { name: "수정 트렌트", lv: 1061, hp: 24000, xp: 8700, g: 2090, dmg: 350, sp: 50, ad: 230, th: 86, r: 24, z: "st" },
+  scloud: { name: "구름 정령", lv: 1001, hp: 20400, xp: 7300, g: 1250, dmg: 320, sp: 72, ad: 260, th: 60, r: 20, z: "sc" },
   swind: { name: "바람 정령", lv: 1091, hp: 25800, xp: 9400, g: 2400, dmg: 365, sp: 78, ad: 260, th: 72, r: 20, z: "sv" },
   sangel: { name: "천사 석상", lv: 1121, hp: 26700, xp: 9700, g: 2550, dmg: 372, sp: 66, ad: 250, th: 80, r: 22, z: "sn" },
   swyrm: { name: "아기 수정 용", lv: 1151, hp: 27600, xp: 10100, g: 2700, dmg: 380, sp: 74, ad: 250, th: 70, r: 22, z: "sy" },
@@ -57,9 +61,9 @@ var SKY_MT = {
 function skyBal(lv) {
   return [Math.round((26840 + 126 * (lv - 361)) / 10) * 10, Math.round(1205 + 6.7 * (lv - 361))];
 }
-MOB_BAL.sharpy = skyBal(1001);
-MOB_BAL.streant = skyBal(1031);
-MOB_BAL.scloud = skyBal(1061);
+MOB_BAL.sharpy = skyBal(1031);
+MOB_BAL.streant = skyBal(1061);
+MOB_BAL.scloud = skyBal(1001);
 MOB_BAL.swind = skyBal(1091);
 MOB_BAL.sangel = skyBal(1121);
 MOB_BAL.swyrm = skyBal(1151);

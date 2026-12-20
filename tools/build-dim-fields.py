@@ -352,7 +352,12 @@ def terrace(Z, rs, can, walk):
         can[rim] = np.minimum(255, can[rim] * 1.12)
         face |= Fm
         walk &= ~Fm
-        walk &= ~(ndimage.binary_dilation(M, iterations=6) & ~ndimage.binary_erosion(M, iterations=8))
+        R = ndimage.binary_dilation(M, iterations=6) & ~ndimage.binary_erosion(M, iterations=8)
+        walk &= ~R  # 장식 놓을 자리 계산은 예전 띠 그대로(그림·장식 자리가 안 바뀌게)
+        # 걸을 곳으로 내보낼 때는 얇은 띠만 (유저 2026.12.20 "벽 판정 에바": 고원 둘레 14px 띠 + 칸 계산으로 30px 가까이 보이지 않는 벽)
+        Rn = ndimage.binary_dilation(M, iterations=4) & ~ndimage.binary_erosion(M, iterations=5)
+        Z["_ringfix"] |= R & ~Rn
+        Z["_ringn"] |= Rn
         masks.append(M)
     # 계단: 층 아래 끝(x에서)에 계단 그림 + 걸을 길
     # 계단: 절벽 면을 파내고 그 층 윗면(디딤판) + 절벽 바위(챌판)로 한 칸씩 새김 → 절벽과 같은 그림으로 이어짐
@@ -392,6 +397,8 @@ def terrace(Z, rs, can, walk):
         sh = slice(int(y1), min(ZH, int(y1) + 10))
         can[sh, sx - 40:sx + 41] *= 0.85
         walk[max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = True
+        Z["_ringn"][max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = False
+        face[max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = False
         Z["_strect"].append((max(0, y0 - 40), min(ZH, y1 + 24), sx - 40, sx + 41))
         Z["_st"].append((sx, (y0 + y1) // 2))
     return masks, face
@@ -434,6 +441,9 @@ def build(Z):
     walk[:, :l] = walk[:, ZW - r:] = False
     Z["_st"] = []
     Z["_strect"] = []
+    Z["_ringfix"] = np.zeros((ZH, ZW), bool)
+    Z["_ringn"] = np.zeros((ZH, ZW), bool)
+    objm = np.zeros((ZH, ZW), bool)
     masks, face = (terrace(Z, rs, can, walk) if Z.get("terr") else ([], None))
     placed = []  # (x, y, 이름)
     used = []  # (x, y, 반지름)
@@ -468,6 +478,7 @@ def build(Z):
         ys, xs = ys + oy, xs + ox
         ok = (ys >= 0) & (ys < ZH) & (xs >= 0) & (xs < ZW)
         walk[ys[ok], xs[ok]] = False
+        objm[ys[ok], xs[ok]] = True
 
     pool = [k for k in OBJ if re.match("(%s)\\d+$" % "|".join(Z["objs"]), k)]
     nop = Z.get("nopool", {})
@@ -548,7 +559,13 @@ def build(Z):
     img = Image.fromarray(np.clip(can, 0, 255).astype(np.uint8))
     img.save(os.path.join(ROOT, "img", "df_%s_bg.webp" % Z["k"]), quality=88, method=6)
     # 야영지에서 사냥터 끝까지 이어졌는지
-    wc = walk.reshape(ZH // CELL, CELL, ZW // CELL, CELL).mean((1, 3)) > 0.99
+    # 걸을 칸: 예전엔 8px 칸이 99% 비어야 걸을 수 있어 벽이 최대 8px 더 두꺼웠음 → 60%로.
+    # 장식 발밑·고원 둘레 얇은 띠가 20% 넘게 걸친 칸은 그대로 막음(틈으로 빠지지 않게)
+    wx = walk | (Z["_ringfix"] & ~objm & ~(face if face is not None else np.zeros_like(walk)))
+    cm = lambda A: A.reshape(ZH // CELL, CELL, ZW // CELL, CELL).mean((1, 3))
+    wc = (cm(wx) > 0.6) & (cm(objm) < 0.2) & (cm(Z["_ringn"]) < 0.2)
+    if face is not None:
+        wc &= cm(face) < 0.3
     lab, n = ndimage.label(wc)
     st = lab[832 // CELL, 143 // CELL]
     keep = lab == st

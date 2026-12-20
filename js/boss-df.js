@@ -17,7 +17,7 @@ var DFA_W = 1800,
   DFB_NEED = 10;
 // prettier-ignore
 var DFA = [
-  { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "ms", p: "ig", o: { x: DFA_X, y: 0 }, fill: "#1a202c", rgb: "170,225,255",
+  { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "mf", p: "ig", o: { x: DFA_X, y: 0 }, fill: "#1a202c", rgb: "170,225,255",
     need: ["mg_m3", "my_m3", "mf_m3", "mw_m3", "mk_m3", "ms_m3"] },
   { k: "ob", d: "o", n: "크라켄의 심연", t: "okraken", src: "ot", p: "kr", o: { x: DFA_X + 2000, y: 0 }, fill: "#081530", rgb: "160,150,255",
     need: ["oc_m3", "op_m3", "oj_m3", "om_m3", "oa_m3", "ot_m3"] },

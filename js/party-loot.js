@@ -151,7 +151,9 @@ function lootReward(m) {
     pb = mt.boss ? 0 : lootPartyBonus(m);
   xp *= 1 + pb; /* 파티 사냥 보너스: 같이 때린 파티원 1명당 +20% (유저 2026.12.19) */
   if (mt.boss && xp > 0) {
-    var k = Math.min(1, bossXpCap(mt.lv) / xp);
+    /* 내가 보스보다 낮으면 (유저 2026.12.20 "Lv.446이 수호룡을 잡았는데 1렙도 안 오름"): 내 레벨에서 실제로 약 7레벨(XP_GAIN 곱한 뒤)까지 */
+    var cap = P.lv < mt.lv ? bossXpCap(P.lv) / XP_GAIN : bossXpCap(mt.lv),
+      k = Math.min(1, cap / xp);
     xp *= k;
     gd *= k;
   }
