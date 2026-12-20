@@ -47,7 +47,7 @@ var ASS_KN = 12 /* 암살자 스킬 단검 수 */,
   ARC_PN = 3 /* 궁수 화살(기본·Q)이 꿰뚫는 적 수 */,
   ARC_QM = 1.6; /* 궁수 Q 화살 한 발 피해 배율 (1.1 → 1.4 → 2026.12.19 "궁수 버프" 1.6) */
 function clsOf() {
-  return CLS[P.job] || CLS[""];
+  return CLS[atkJob()] || CLS[""]; /* 전직 전이면 장착한 무기 종류 (core.js atkJob) */
 }
 /* 힐러 기본 공격: 내 주변 원형 마법 (골렘 땅찍기처럼 범위 안 모든 적에게 약한 피해) */
 function heaPulse() {

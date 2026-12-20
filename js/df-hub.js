@@ -70,8 +70,9 @@ var DFH_BITS = {};
       : DFG.filter(function (q) {
           return q.d === H.d;
         });
+    /* 첫 사냥터는 시계 방향 한 칸 뒤(오른쪽 위), 마지막 사냥터가 왼쪽 위 (유저 2026.12.20) */
     DFH_SLOTS.forEach(function (s, i) {
-      var q = L[i],
+      var q = L[(i + 5) % 6],
         x = o.x + DFH_C.x + s[0],
         y = o.y + DFH_C.y + s[1];
       if (q) {
@@ -134,6 +135,54 @@ var DFH_BITS = {};
           d.y = H.inPt.y;
         }
       });
+  });
+})();
+/* 여행 안내인 카드: 용암 지대와 천공의 섬 사이에 산 · 바다 (유저 그림 2026.12.20 travel-ui-dims-src, tools/cut-travel-dims.py).
+   입장 레벨 = 유적 차원문과 같음(DR_NEED 산 500 · 바다 750), 도착 = 입구 방 */
+(function () {
+  var at = ZT.indexOf("sky");
+  if (at < 0) at = ZT.length;
+  var add = [];
+  DFH.forEach(function (H) {
+    if (H.sky) return;
+    var L = DFG.filter(function (q) {
+        return q.d === H.d;
+      }),
+      A = DFA.filter(function (a) {
+        return a.d === H.d;
+      })[0],
+      need = DR_NEED[DF_DIM[H.d].g] || 0;
+    add.push([
+      {
+        n: DF_DIM[H.d].n,
+        r:
+          "사냥터 Lv." +
+          L[0].lv +
+          "~" +
+          L[L.length - 1].to +
+          (A ? " · 보스 Lv." + MT[A.t].lv : "") +
+          " · 입장 Lv." +
+          need,
+        lv: L[0].lv,
+        need: need,
+        x: H.inPt.x,
+        y: H.inPt.y,
+        off: DF_OPEN ? 0 : 1,
+      },
+      H.d === "m" ? "mtn" : "sea",
+      L[0].k,
+      H.d === "m"
+        ? "두 번째 차원. 눈 덮인 봉우리와 절벽이 이어진 산이에요. 폐광 입구 방의 룬 타일 차원문으로 사냥터 여섯 곳(고블린 광산 · 설인의 설원 · 천둥 그리핀 절벽 · 바위 멧돼지 숲 · 산양 수인 협곡 · 서리 거미 둥지)에 가요. " +
+          "서리 거미 둥지 동쪽 끝 차원문으로 서리 거인왕에게 가요(산 사냥터 여섯 곳의 셋째 재료 각 10개)."
+        : "세 번째 차원. 산호초와 난파선, 가라앉은 신전이 있는 바다예요. 산호 제단 방의 룬 타일 차원문으로 사냥터 여섯 곳에 가요. " +
+          "가라앉은 신전 동쪽 끝 차원문으로 크라켄에게 가요(바다 사냥터 여섯 곳의 셋째 재료 각 10개).",
+    ]);
+  });
+  add.forEach(function (a, k) {
+    ZDEST.splice(at + k, 0, a[0]);
+    ZT.splice(at + k, 0, a[1]);
+    ZQ.splice(at + k, 0, a[2]);
+    LORE.splice(at + k, 0, a[3]);
   });
 })();
 function dfhAt(x, y) {

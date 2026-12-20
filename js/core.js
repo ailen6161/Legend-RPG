@@ -2771,33 +2771,41 @@ function safeNo() {
   }
   return true;
 }
+/* 공격 방식 직업: 전직했으면 그 직업, 전직 전이면 장착한 무기 종류 (유저 2026.12.20 "10렙 전에 활을 장착하면 활로 때리지 말고 쏘게, 지팡이면 마법사 공격")
+   패시브(검사 피해 감소·암살자 회피 등)·스킬은 그대로 전직해야 생김 */
+function atkJob() {
+  if (P.job) return P.job;
+  var w = P.eqW && ITEMS[P.eqW];
+  return (w && w.cls) || "";
+}
 function attack() {
   if (P.dead || P.cd > 0 || P.stun > 0 || safeNo()) return;
-  var C = clsOf();
+  var C = clsOf(),
+    J = atkJob();
   P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1) / (1 + setBon("as")) / (P.bz > 0 ? 1.5 : 1);
   var R = C.R,
     hitN = 0;
-  if (P.job === "hea") {
+  if (J === "hea") {
     heaPulse();
     return;
   }
-  if (P.job === "arc") {
+  if (J === "arc") {
     arrowShot();
     return;
   }
-  if (P.job === "mag") {
+  if (J === "mag") {
     magBolt();
     return;
   }
   P.swing = 0.25;
-  if (P.job === "war") {
+  if (J === "war") {
     var sa = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
     /* pixelfx 칼 베기 (예전 fx_slash) */
     pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sp: 1.3 });
     netFx(["w", P.x, P.y, sa, P.wc ? 1 : 0]);
   }
-  if (P.job === "ass") {
+  if (J === "ass") {
     var sa2 = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
     pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.8, sp: 1.6 });
@@ -5416,10 +5424,10 @@ function renderTravel() {
     var t = ZT[i];
     if (t === "lava") h += '<div class="dimh"><span>새로운 차원</span></div>';
     /* 유저 2026.12.19: 용암 첫 번째 → 산 → 바다 → 천공의 섬 네 번째 */
-    var dim = { lava: "첫 번째 차원", sky: "네 번째 차원" }[t];
+    var dim = { lava: "첫 번째 차원", mtn: "두 번째 차원", sea: "세 번째 차원", sky: "네 번째 차원" }[t];
     h +=
       '<div class="dr' +
-      (t === "lava" ? " dlava" : t === "sky" ? " dsky" : "") +
+      (dim ? " d" + t : "") +
       (d.off ? " doff" : "") +
       '"><div class="dl"><div class="sign t-' +
       t +
@@ -5427,7 +5435,13 @@ function renderTravel() {
       (dim ? '<b class="dimt">' + dim + "</b> · " : "") +
       "권장 " +
       d.r +
-      (d.off ? ' · <b class="dng">닫힘 (준비 중)</b>' : P.lv < d.lv ? ' · <b class="dng">위험!</b>' : "") +
+      (d.off
+        ? ' · <b class="dng">닫힘 (준비 중)</b>'
+        : d.need && P.lv < d.need
+          ? ' · <b class="dng">Lv.' + d.need + "부터</b>"
+          : P.lv < d.lv
+            ? ' · <b class="dng">위험!</b>'
+            : "") +
       '</span><button class="lore t-' +
       t +
       '" data-l="' +

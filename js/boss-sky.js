@@ -747,7 +747,7 @@ function drawSDTop() {
   });
 }
 /* 여행 안내인: 용암 지대 뒤에 천공의 섬 (유저 2026.12.19 "3번째 차원 텔포 용암 지대 뒤에" → 천공의 섬, 카드 글자는 "두 번째 차원").
-   간판·LORE·ENTER 그림 img/ui_t_{s,l,e}_sky.webp = tools/make-sky-travel-ui.py. 도착 = 하피 섬 야영지. MT.sdr 다음이라 boss-sky.js에 둠 */
+   간판·LORE·ENTER 그림 img/ui_t_{s,l,e}_skyi.webp = 유저 그림(tools/cut-travel-dims.py, 예전 make-sky-travel-ui.py 그림은 지움). 도착 = 하피 섬 야영지. MT.sdr 다음이라 boss-sky.js에 둠 */
 (function () {
   var q = SKYG[0];
   ZDEST.push({

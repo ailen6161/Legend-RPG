@@ -263,8 +263,12 @@ function acctBoostLoad(first) {
     if (BOOST_DBG && first) alert("[버프 확인] 로그인이 안 돼 있어요");
     return;
   }
+  /* 내 학번 줄과 * 줄만 (2026.12.20 고침: 개발자 계정은 RLS boosts_select_dev로 모든 학생 줄이 보여서,
+     다른 학생에게 준 버프가 개발자 자신에게도 걸렸음 — 유저 "갑자기 나 경험치 2배 9일 1시간") */
+  var sid = String(ACCT.email || "").split("@")[0];
   c.from("boosts")
     .select("xp,until")
+    .in("sid", ["*", sid])
     .gt("until", new Date().toISOString())
     .then(function (r) {
       if (BOOST_DBG && first)
