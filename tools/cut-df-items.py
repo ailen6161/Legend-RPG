@@ -83,6 +83,20 @@ def unchecker(im, cell=6):
 CLEAN = {"ic_oa_m2"}
 
 
+def decheck(im):
+    """바탕 체크무늬(색이 옅은 회색 칸)가 그림 안에 구워진 곳: 바깥 투명과 이어진 옅은 회색만 지움 → 번개(아주 밝음)·깃털(색 진함)은 남음"""
+    a = np.asarray(im).astype(int).copy()
+    rgb = a[..., :3]
+    lum = rgb.mean(2)
+    chroma = rgb.max(2) - rgb.min(2)
+    C = (a[..., 3] > 0) & (chroma < 60) & (lum > 80) & (lum < 230)
+    out = a[..., 3] < 40
+    lab, n = ndimage.label(C | out)
+    keep = list(set(np.unique(lab[out])) - {0})
+    a[..., 3] = np.where(np.isin(lab, keep) & C, 0, a[..., 3])
+    return czi.tight(Image.fromarray(a.astype(np.uint8), "RGBA"))
+
+
 def save_icon(im, name):
     if name in CLEAN:
         im = unchecker(im)
@@ -168,6 +182,24 @@ def main():
     for k, (r, c0) in MATS.items():
         for j in range(3):
             prev.append(save_icon(piece(im, lab, G[(r, c0 + j)]), "ic_" + k + "_m" + str(j + 1)))
+    # 천둥 그리핀(따로 그림): 윗줄 대검 · 단검 · 활 · 홀(힐러, 그리핀 구슬) · 지팡이(마법사) / 아랫줄 투구 · 갑옷 · 장화 · 반지 · 목걸이
+    # 지팡이 머리 · 목걸이 펜던트 뒤에 바탕 체크무늬가 남아 있어 `decheck`로 바깥과 이어진 회색 칸을 지움
+    im = load("items-z24-df-griff-src.webp")
+    bs, lab = blobs(im, 3)
+    top = sorted([b for b in bs if b[1] < 380], key=lambda b: b[0])
+    bot = sorted([b for b in bs if b[1] >= 380 and (b[2] - b[0]) * (b[3] - b[1]) > 3000], key=lambda b: b[0])
+    assert len(top) == 5 and len(bot) == 5, (len(top), len(bot))
+    for nm, b, kind in zip(["sword", "dagger", "bow", "rod", "staff"], top, ["bl", "bl", "r-45", "bl", "bl"]):
+        p = piece(im, lab, b)
+        if nm == "staff":
+            p = decheck(p)
+        prev.append(save_weapon(p, "mf_" + nm, kind))
+    for nm, b in zip(["head", "body", "feet", "ring", "neck"], bot):
+        x0, y0, x1, y1, li = b
+        p = czi.tight(im.crop((x0, y0, x1, y1)))  # 반지 둘레 번개 조각까지 같이
+        if nm == "neck":
+            p = decheck(p)
+        prev.append(save_icon(p, "ic_mf_" + nm))
     if os.environ.get("DF_PREV"):
         S = 72
         n = len(prev)
