@@ -2,7 +2,7 @@
 /* ===== 개발자 창 "플레이어 관리" (유저 요청 2026.12.19 "이름 넣고 경험치 버프, 레벨 조정, 무기 지급") =====
    - 공개 키라 네트워크 메시지로 주면 누구나 흉내 낼 수 있어서, Supabase 표 dev_cmds를 거친다(tools/supabase-dev.sql).
      넣기는 devs 표에 있는 학번 계정만(서버가 로그인한 메일로 확인), 받는 사람은 자기 명령만 읽고 dev_claim()으로 한 번만 받는다.
-   - 찾기: saves 표의 닉네임·학번(개발자만 읽기 가능). 접속하지 않은 사람은 다음에 시작했을 때 받는다.
+   - 대상: 학번 8자리(saves 표에 있으면 닉네임·레벨 표시). 접속하지 않은 사람은 다음에 시작했을 때 받는다.
    - 경험치 버프는 boosts 표에 줄을 넣고(예전엔 대시보드로만), 받는 사람에게 다시 읽으라고 명령 boost를 보낸다.
    (account.js 다음에 로드) */
 var DVA = { ok: null, why: "", res: [], tg: null, busy: false, ch: null, tm: 0 };
@@ -125,13 +125,6 @@ function dvaOnline(nick) {
   return false;
 }
 function dvaHtml() {
-  var on = Object.keys(NET.players || {})
-    .filter(function (k) {
-      return k !== MY_ID;
-    })
-    .map(function (k) {
-      return NET.players[k];
-    });
   return (
     '<div class="dvsub" id="dvast">' +
     (DVA.ok === null
@@ -140,17 +133,8 @@ function dvaHtml() {
         ? "✅ 서버 권한 있음 (" + dvaSafe(ACCT.email.split("@")[0]) + ")"
         : '<span class="dvt">⚠ ' + dvaSafe(DVA.why) + "</span>") +
     "</div>" +
-    '<input id="dvaq" placeholder="닉네임 또는 학번" maxlength="12" style="width:130px">' +
-    '<button data-d="pa:find">찾기</button>' +
-    (on.length
-      ? '<div class="dvsub">접속 중</div><div class="dvrow">' +
-        on
-          .map(function (o) {
-            return '<button data-d="pa:on" data-n="' + dvaSafe(o.name) + '">' + dvaSafe(o.name) + "</button>";
-          })
-          .join("") +
-        "</div>"
-      : "") +
+    '<input id="dvaq" placeholder="학번 8자리" maxlength="8" inputmode="numeric" style="width:110px">' +
+    '<button data-d="pa:find">대상 정하기</button>' +
     '<div id="dvares" class="dvrow">' +
     DVA.res
       .map(function (r, i) {
@@ -177,7 +161,7 @@ function dvaHtml() {
     'Lv <input id="dvalv" type="number" min="1" max="' +
     LV_MAX +
     '" value="' +
-    (DVA.tg ? DVA.tg.lv | 0 : 100) +
+    (DVA.tg && DVA.tg.lv ? DVA.tg.lv | 0 : 100) +
     '"><button data-d="pa:lv">레벨 설정</button><br>' +
     '경험치 ×<input id="dvaxp" type="number" min="1" max="10" step="0.5" value="2" style="width:44px">' +
     '<input id="dvah" type="number" min="1" max="720" value="24" style="width:48px">시간 ' +
@@ -195,23 +179,31 @@ function dvaRender() {
   e.innerHTML = dvaHtml();
   if ($("dvaq")) $("dvaq").value = q;
 }
+/* 학번 8자리로만 고름 (유저 2026.12.20 "학번 8자리로 하자, 이름으로 버프 주지 말고").
+   saves 표에 줄이 있으면 닉네임·레벨을 보여 주고, 없어도(아직 서버 저장 전·읽기 정책 없음) 그 학번으로 보냄 */
 function dvaFind(q) {
-  q = String(q || "")
-    .trim()
-    .replace(/[%_,()*\\]/g, "");
+  q = String(q || "").replace(/\D/g, "");
   var c = ACCT.user && sbClient();
-  if (!c || !q) return;
+  if (!c) return;
+  if (!ACCT_ID_RE.test(q)) return dvaMsg("학번 8자리(202?????)를 넣어 주세요", true);
   if (!DVA.ok) return dvaMsg("서버 권한이 없어요: " + DVA.why, true);
-  var req = c.from("saves").select("email,nick,lv").order("lv", { ascending: false }).limit(20);
-  req = /^\d+$/.test(q) ? req.ilike("email", q + "%") : req.ilike("nick", "%" + q + "%");
-  dvaMsg("찾는 중…");
-  req.then(function (r) {
-    if (r.error) return dvaMsg("찾지 못했어요: " + r.error.message, true);
-    DVA.res = r.data || [];
-    if (DVA.res.length === 1) DVA.tg = DVA.res[0];
-    dvaRender();
-    dvaMsg(DVA.res.length ? DVA.res.length + "명 찾음" : "그런 이름이 없어요", !DVA.res.length);
-  });
+  var em = q + "@" + ACCT_DOMAIN;
+  DVA.tg = { email: em, nick: q, lv: 0 };
+  DVA.res = [];
+  dvaRender();
+  dvaMsg("확인 중…");
+  c.from("saves")
+    .select("email,nick,lv")
+    .eq("email", em)
+    .maybeSingle()
+    .then(function (r) {
+      if (!DVA.tg || DVA.tg.email !== em) return;
+      if (r.data) {
+        DVA.tg = r.data;
+        dvaRender();
+        dvaMsg("대상: " + (r.data.nick || q) + " (Lv." + (r.data.lv | 0) + ")");
+      } else dvaMsg("서버 기록은 못 찾았지만 이 학번으로 보낼 수 있어요 (다음 접속 때 받아요)");
+    });
 }
 function dvaSend(kind, data, done) {
   var c = sbClient(),
@@ -254,10 +246,7 @@ function dvaBoost(on) {
 /* dev.js 클릭에서 부름 (data-d가 pa:로 시작) */
 function dvaClick(a, b) {
   if (a === "pa:find") dvaFind($("dvaq").value);
-  else if (a === "pa:on") {
-    $("dvaq").value = b.getAttribute("data-n");
-    dvaFind($("dvaq").value);
-  } else if (a.indexOf("pa:pick:") === 0) {
+  else if (a.indexOf("pa:pick:") === 0) {
     DVA.tg = DVA.res[+a.slice(8)] || null;
     dvaRender();
   } else if (a === "pa:lv") {
