@@ -24,6 +24,7 @@ grant execute on function public.is_dev() to authenticated;
 -- 2) 개발자는 모든 기록의 닉네임·학번·레벨을 읽을 수 있다 (이름으로 찾기)
 drop policy if exists "saves_select_dev" on public.saves;
 create policy "saves_select_dev" on public.saves for select to authenticated using (public.is_dev());
+grant select, insert, update on public.saves to authenticated;
 
 -- 3) 개발자는 경험치 버프 표(boosts)를 읽고 쓸 수 있다
 drop policy if exists "boosts_select_dev" on public.boosts;

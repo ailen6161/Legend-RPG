@@ -22,3 +22,6 @@ create policy "saves_insert_own" on public.saves for insert to authenticated
 create policy "saves_update_own" on public.saves for update to authenticated
   using (email = lower(auth.jwt() ->> 'email'))
   with check (email = lower(auth.jwt() ->> 'email') and email ~ '^202[0-9]{5}@hanilgo\.cnehs\.kr$');
+
+-- 표 권한 (2026.12.20 "permission denied for table saves": 정책만 있고 GRANT가 없으면 로그인한 사람도 못 읽음)
+grant select, insert, update on public.saves to authenticated;
