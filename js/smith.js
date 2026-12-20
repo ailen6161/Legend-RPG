@@ -32,16 +32,18 @@ var SM_ZONE = [
   ["lgarg", "lw_m1", "lw_m2", "dr_m1"],
   ["lreaper", "lp_m1", "lp_m2", "dr_m1"],
   ["ldr", "dr_m1", "dr_m2", "dr_m3"],
-  /* 산 · 바다: 아직 보스가 없어서 +10은 그 사냥터의 아주 드문 재료(_m3). 고블린 광부의 한 단계 아래 = 용암 사신 */
-  ["mminer", "mg_m1", "mg_m2", "mg_m3", "lreaper"],
-  ["myeti", "my_m1", "my_m2", "my_m3"],
-  ["mgriff", "mf_m1", "mf_m2", "mf_m3"],
-  ["ocrab", "oc_m1", "oc_m2", "oc_m3"],
-  ["opirate", "op_m1", "op_m2", "op_m3"],
-  ["ojelly", "oj_m1", "oj_m2", "oj_m3"],
-  ["omaid", "om_m1", "om_m2", "om_m3"],
-  ["oangler", "oa_m1", "oa_m2", "oa_m3"],
-  ["otrident", "ot_m1", "ot_m2", "ot_m3"],
+  /* 산 · 바다: +10 = 그 차원 보스 재료(거인왕의 서리 조각 · 크라켄 촉수). 고블린 광부의 한 단계 아래 = 용암 사신 */
+  ["mminer", "mg_m1", "mg_m2", "fz_m1", "lreaper"],
+  ["myeti", "my_m1", "my_m2", "fz_m1"],
+  ["mgriff", "mf_m1", "mf_m2", "fz_m1"],
+  ["migiant", "fz_m1", "fz_m2", "fz_m3", "mgriff"],
+  ["ocrab", "oc_m1", "oc_m2", "ab_m1", "mgriff"],
+  ["opirate", "op_m1", "op_m2", "ab_m1"],
+  ["ojelly", "oj_m1", "oj_m2", "ab_m1"],
+  ["omaid", "om_m1", "om_m2", "ab_m1"],
+  ["oangler", "oa_m1", "oa_m2", "ab_m1"],
+  ["otrident", "ot_m1", "ot_m2", "ab_m1"],
+  ["okraken", "ab_m1", "ab_m2", "ab_m3", "otrident"],
   /* 천공의 섬 (5번째 칸 = 한 단계 아래 지역: 하피 섬은 삼지창 기사, 수호룡은 아기 수정 용 — 바로 앞 줄이 드래곤이라) */
   ["sharpy", "sh_m1", "sh_m2", "gd_m1", "otrident"],
   ["streant", "st_m1", "st_m2", "gd_m1"],
@@ -51,7 +53,7 @@ var SM_ZONE = [
   ["swyrm", "sy_m1", "sy_m2", "gd_m1"],
   ["sdr", "gd_m1", "gd_m2", "gd_m3", "swyrm"],
 ],
-  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr", sdr: "sdr" },
+  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr", sdr: "sdr", migiant: "migiant", okraken: "okraken" },
   SM_GENZ = { 1: "slime", 2: "bslime", 3: "rslime", 4: "goblin", 5: "gknife" },
   smZCache = {};
 function smZoneIdx(id) {

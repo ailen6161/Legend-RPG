@@ -1,0 +1,146 @@
+"""산 · 바다 입구 방 (유저 2026.12.20 "차원 들어가면 바로 첫 번째 사냥터 말고 용암 지대처럼 사냥터 포탈만 있는 방,
+ 각 지형의 첫 번째 지형 스타일로, 용암 지대를 그대로 따와서 — 보스방 · 성화는 따오면 안 되고")
+ 용암 지대 아래쪽 제단 모양 그대로: 둥근 바닥(가운데 무늬) + 둘레 띠(용암 대신 산 = 깊은 낭떠러지, 바다 = 물) + 아래로 이어진 입구 길.
+ 둥근 바닥 둘레 여섯 자리에 룬 원판(차원문 자리, img/dimr_pad.png). 위쪽 드래곤 둥지 · 가운데 성화는 없음.
+ 바닥 타일 · 장식은 그 차원 첫 사냥터 시트(산 = 폐광 mi, 바다 = 산호초 해안 wr·ca). build-dim-fields.py의 시트 읽기·타일 깔기를 씀.
+출력: img/dfh_<k>_bg.webp · img/dfh_o_<이름>.png · js/dfh-data.js (8px 칸 걸을 곳 비트 · 장식 [x, y, 이름])
+python3 tools/build-df-hubs.py"""
+from PIL import Image
+import numpy as np
+from scipy import ndimage
+import os, json, base64, math, importlib.util
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("bdf", os.path.join(ROOT, "tools", "build-dim-fields.py"))
+bdf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bdf)
+
+HW, HH, CELL = 1120, 1120, 8
+CX, CY = 560, 500  # 둥근 바닥 가운데 (js/df-hub.js DFH_C와 같게)
+R0, R1 = 300, 368  # 바닥 반지름 · 둘레 띠 바깥
+WALK_R = 288  # 걸을 곳 반지름 (용암 지대 제단과 같음)
+LANE = 48  # 입구 길 반쪽 폭 (용암 지대 96)
+# 룬 원판 자리 = 용암 지대 제단과 같은 육각 (가운데 기준)
+SLOTS = [(-118, -204), (118, -204), (235, 0), (118, 204), (-118, 204), (-235, 0)]
+# prettier-ignore
+HUBS = [
+    dict(k="mh", seed=41, floor=[("mi", 1, 3), ("mi", 0, 1)], mid=[("mi", 1, 4), ("mi", 0, 4)], lane=[("mi", 0, 0), ("mi", 1, 2)],
+         out=[("mi", 0, 0), ("mi", 1, 2), ("mi", 0, 5)], outmul=(0.62, 0.58, 0.62), ring="pit", rune=(240, 180, 90), objs=["mi"],
+         nopool={"mi": [(0, 225, 650, 720), (560, 230, 1040, 650)]}),
+    dict(k="oh", seed=42, floor=[("wr", 0, 0), ("wr", 1, 0)], mid=[("wr", 0, 5), ("wr", 1, 5)], lane=[("wr", 0, 4), ("wr", 1, 4)],
+         out=[("wr", 0, 3), ("wr", 1, 3)], outmul=(0.75, 0.8, 0.9), ring="water", rune=(120, 220, 255), water=[("wr", 0, 1), ("wr", 1, 1)], objs=["ca"], nopool={}),
+]
+
+
+def paste(canvas, im, x, y):
+    x, y = int(round(x)), int(round(y))
+    q = np.asarray(im).astype(float)
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(HW, x + im.width), min(HH, y + im.height)
+    if x1 <= x0 or y1 <= y0:
+        return
+    s = q[y0 - y:y1 - y, x0 - x:x1 - x]
+    a = s[..., 3:] / 255
+    canvas[y0:y1, x0:x1] = canvas[y0:y1, x0:x1] * (1 - a) + s[..., :3] * a
+
+
+def build(Z):
+    rs = np.random.RandomState(Z["seed"])
+    for c in Z["objs"]:
+        if c not in bdf.SRC:
+            bdf.load_sheet(c)
+    yy, xx = np.mgrid[0:HH, 0:HW]
+    d = np.hypot(xx - CX, yy - CY)
+    nz = bdf.noise(rs, 40, HW, HH) * 7 + bdf.noise(rs, 10, HW, HH) * 2
+    floor = bdf.quilt(bdf.tiles(Z["floor"]), rs, HW, HH)
+    mid = bdf.quilt(bdf.tiles(Z["mid"]), rs, HW, HH)
+    lane = bdf.quilt(bdf.tiles(Z["lane"]), rs, HW, HH)
+    out = bdf.quilt(bdf.tiles(Z["out"]), rs, HW, HH) * np.array(Z["outmul"])
+    can = out.copy()
+    # 둘레 띠 (용암 자리)
+    band = (d + nz >= R0) & (d + nz < R1)
+    t = np.clip((d - R0) / (R1 - R0), 0, 1)
+    if Z["ring"] == "pit":  # 산: 바닥 없는 낭떠러지 — 안쪽 끝은 바위 면, 가운데로 갈수록 캄캄
+        dark = np.array([22, 18, 30], float) * (0.55 + 0.45 * np.abs(t - 0.45)[..., None] * 2)
+        can[band] = dark[band]
+        face = band & (d + nz < R0 + 22)
+        can[face] = (floor[face] * 0.45 + np.array([40, 34, 50]) * 0.55)
+        glow = band & (bdf.noise(rs, 14, HW, HH) > 0.78)
+        can[glow] = can[glow] * 0.5 + np.array([150, 110, 60]) * 0.5  # 깊은 곳 광맥 불빛
+    else:  # 바다: 물 띠 — 가장자리 물거품, 가운데 짙은 푸른 물
+        wn = bdf.noise(rs, 26, HW, HH) * 0.5 + bdf.noise(rs, 7, HW, HH) * 0.2
+        wc = bdf.quilt(bdf.tiles(Z["water"]), rs, HW, HH)
+        can[band] = wc[band]
+        foam = band & ((d + nz < R0 + 6) | (d + nz > R1 - 6))
+        can[foam] = can[foam] * 0.4 + np.array([190, 230, 245]) * 0.6
+    # 둥근 바닥 + 가운데 무늬
+    disc = d + nz < R0
+    can[disc] = floor[disc]
+    mm = np.clip((150 - (d + nz)) / 30, 0, 1)[..., None]
+    can = np.where(disc[..., None], can * (1 - mm) + mid * mm, can)
+    # 입구 길 (아래로, 띠 위는 다리)
+    ln = (np.abs(xx - CX) < LANE + (nz * 0.3).astype(int)) & (yy > CY + R0 - 30)
+    can[ln] = lane[ln]
+    edge = ln & ~(np.abs(xx - CX) < LANE - 6)
+    can[edge] *= 0.7
+    br = ln & band
+    can[br & (np.abs(xx - CX) > LANE - 10)] = np.array([70, 52, 34])  # 다리 난간
+    # 룬 타일 자리 (용암 지대 제단의 네모 룬 타일처럼: 짙은 돌판 + 밝은 테두리 + 마름모 문양)
+    rc = np.array(Z.get("rune", (240, 190, 110)), float)
+    for sx, sy in SLOTS:
+        x0, y0 = CX + sx - 40, CY + sy - 40
+        sub = can[y0:y0 + 80, x0:x0 + 80]
+        ly, lx = np.mgrid[0:80, 0:80]
+        sub[:] = sub * 0.55
+        bd = (np.minimum(np.minimum(lx, 79 - lx), np.minimum(ly, 79 - ly)) < 4)
+        sub[bd] = sub[bd] * 0.4 + np.array([200, 190, 170]) * 0.35
+        dm = np.abs(np.abs(lx - 39.5) + np.abs(ly - 39.5) - 26) < 2.2
+        sub[dm] = sub[dm] * 0.3 + rc * 0.7
+        cr = np.abs(np.hypot(lx - 39.5, ly - 39.5) - 10) < 1.6
+        sub[cr] = sub[cr] * 0.3 + rc * 0.7
+    # 가운데 둥근 무늬 테두리 (성화 자리 대신 빈 원)
+    ring2 = np.abs(d - 150) < 3
+    can[ring2 & disc] *= 0.7
+    # 걸을 곳 = 바닥 원 + 입구 길
+    walk = (d < WALK_R) | ((np.abs(xx - CX) < LANE - 4) & (yy > CY) & (yy < HH - 8))
+    # 바깥 장식: 띠 바깥 둘레에 큰 장식 (입구 길 옆은 비움), 바닥 작은 장식
+    pool = [k for k in bdf.OBJ if any(k.startswith(c) and k[len(c):].isdigit() for c in Z["objs"])]
+    nop = Z["nopool"]
+    pool = [k for k in pool if not any(k.startswith(c) and r[0] <= bdf.OBJ[k][3] <= r[2] and r[1] <= bdf.OBJ[k][4] <= r[3] for c, rr in nop.items() for r in rr)]
+    BIG = [k for k in pool if bdf.OBJ[k][1] == "B"]
+    MED = [k for k in pool if bdf.OBJ[k][1] == "M"]
+    SM = [k for k in pool if bdf.OBJ[k][1] in "SF"]
+    placed = []
+    for ring, step, P in ((R1 + 70, 0.2, BIG), (R1 + 200, 0.17, BIG + MED)):
+        a = rs.rand() * step
+        while a < 6.283:
+            x = CX + math.cos(a) * ring + rs.randint(-16, 17)
+            y = CY + math.sin(a) * ring * 0.95 + rs.randint(-12, 13)
+            a += step * (0.8 + 0.4 * rs.rand())
+            if abs(x - CX) < LANE + 110 and y > CY:
+                continue
+            if not (40 < x < HW - 40 and 60 < y < HH - 10):
+                continue
+            placed.append((int(x), int(y), P[rs.randint(len(P))]))
+    for i in range(60):
+        x, y = rs.randint(30, HW - 30), rs.randint(40, HH - 20)
+        dd = math.hypot(x - CX, y - CY)
+        if dd < R1 + 30 or (abs(x - CX) < LANE + 30 and y > CY):
+            continue
+        o = bdf.OBJ[SM[rs.randint(len(SM))]][0]
+        paste(can, o, x - o.width // 2, y - o.height)
+    # 가장자리 어둡게 (용암 지대처럼 바깥은 어둑하게)
+    vd = np.minimum(np.minimum(xx, HW - 1 - xx), np.minimum(yy, HH - 1 - yy)).astype(float)
+    can *= (0.55 + 0.45 * np.clip(vd / 140, 0, 1))[..., None]
+    Image.fromarray(np.clip(can, 0, 255).astype(np.uint8)).save(os.path.join(ROOT, "img", "dfh_%s_bg.webp" % Z["k"]), quality=88, method=6)
+    wc = walk.reshape(HH // CELL, CELL, HW // CELL, CELL).mean((1, 3)) > 0.99
+    print(Z["k"], "objs", len(placed), "walk", wc.sum())
+    bits = np.packbits(wc.flatten(), bitorder="little")
+    return {"m": base64.b64encode(bits.tobytes()).decode(), "o": [[x, y, nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
+
+
+data = {Z["k"]: build(Z) for Z in HUBS}
+for nm in sorted({o[2] for d in data.values() for o in d["o"]}):
+    bdf.OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfh_o_%s.png" % nm), optimize=True)
+with open(os.path.join(ROOT, "js", "dfh-data.js"), "w") as f:
+    f.write("/* tools/build-df-hubs.py가 만듦 — 직접 고치지 않음. 산·바다 입구 방 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
+    f.write("// prettier-ignore\nvar DFH_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")

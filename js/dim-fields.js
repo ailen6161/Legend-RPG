@@ -29,7 +29,7 @@ DFG.forEach(function (q, i) {
   q.bg = "img/df_" + q.k + "_bg.webp";
 });
 var DF_BG = {
-  mg: "img/df_mg_bg.webp?v=818bf574",
+  mg: "img/df_mg_bg.webp?v=8fdb06c1",
   my: "img/df_my_bg.webp?v=6e5fd289",
   mf: "img/df_mf_bg.webp?v=5cd85235",
   oc: "img/df_oc_bg.webp?v=3935830e",

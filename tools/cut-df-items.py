@@ -132,6 +132,16 @@ AFIX = {("oj", "body"): (2, 8)}  # 해파리 칸 몸 그림은 해파리 모양�
 # 재료: 접두사 → (줄, 첫 칸)
 MATS = {"mg": (0, 0), "my": (1, 0), "mf": (2, 0), "oc": (3, 0), "op": (2, 3), "om": (3, 3), "ot": (4, 3), "oj": (2, 6), "oa": (3, 6)}
 
+# 보스 장비 상자 (원본 1125×750 좌표) · 무기 돌리기 (대검 손잡이 오른쪽 위 → tr, 단검 손잡이 왼쪽 아래 → bl, 홀·지팡이 세로 → b, 활 시위 오른쪽 → bow)
+_W = [("sword", (0, 395, 185, 580), "tr"), ("bow", (155, 395, 285, 580), "bow"), ("dagger", (285, 395, 380, 580), "bl"),
+      ("rod", (380, 390, 468, 580), "b"), ("staff", (468, 390, 563, 580), "b")]
+_A = [("head", (0, 556, 138, 672)), ("body", (138, 556, 272, 672)), ("feet", (272, 556, 384, 672)), ("ring", (384, 556, 462, 672)), ("neck", (462, 556, 563, 672))]
+BOSS_BOX = {
+    "fz": _W + [(n, b, None) for n, b in _A] + [("m1", (150, 672, 240, 750), None), ("m2", (0, 672, 150, 750), None), ("m3", (360, 672, 500, 750), None)],
+    "ab": [(n, (b[0] + 563, b[1], min(1125, b[2] + 563), b[3]), k) for n, b, k in _W] + [(n, (b[0] + 563, b[1], min(1125, b[2] + 563), b[3]), None) for n, b in _A]
+    + [("m1", (563, 672, 700, 750), None), ("m2", (700, 672, 840, 750), None), ("m3", (840, 672, 1125, 750), None)],
+}
+
 
 def main():
     prev = []
@@ -200,6 +210,26 @@ def main():
         if nm == "neck":
             p = decheck(p)
         prev.append(save_icon(p, "ic_mf_" + nm))
+    # 보스 신화 장비(items-z25-df-boss-src): 왼쪽 = 서리 거인왕(fz 빙하 군주), 오른쪽 = 크라켄(ab 심연 지배자), 위·아래 두 벌 중 아래 벌을 씀
+    # 크라켄 아래 벌은 방어구와 재료가 붙어 있어 덩어리를 작게(grow 1) 잡고 상자 안에 가운데가 든 덩어리를 모음
+    im = load("items-z25-df-boss-src.webp")
+    for k, grow in (("fz", 1), ("ab", 0)):
+        if grow:
+            bs, lab = blobs(im, grow)
+        else:  # 크라켄 몸통 · 먹물 주머니는 1px만 불려도 붙음 → 불리지 않고 작은 반짝이 조각까지 모두
+            lab, n = ndimage.label(np.asarray(im)[..., 3] > 40)
+            bs = [(s[1].start, s[0].start, s[1].stop, s[0].stop, i + 1) for i, s in enumerate(ndimage.find_objects(lab))]
+        for nm, box, kind in BOSS_BOX[k]:
+            x0, y0, x1, y1 = box
+            sel = [b[4] for b in bs if x0 <= (b[0] + b[2]) / 2 < x1 and y0 <= (b[1] + b[3]) / 2 < y1]
+            assert sel, (k, nm)
+            a = np.asarray(im).copy()
+            a[..., 3] = np.where(np.isin(lab, sel), a[..., 3], 0)
+            p = czi.tight(Image.fromarray(a, "RGBA"))
+            if kind:
+                prev.append(save_weapon(p, k + "_" + nm, kind))
+            else:
+                prev.append(save_icon(p, "ic_" + k + "_" + nm))
     if os.environ.get("DF_PREV"):
         S = 72
         n = len(prev)

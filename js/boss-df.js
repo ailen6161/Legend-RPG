@@ -81,23 +81,8 @@ var DFB_BITS = {},
       im.src = "img/" + A.p + "_" + f + ".png";
       IMG[A.p + "_" + f] = im;
     });
-    /* 드랍: 그 차원 사냥터 전용 장비 (무기 합 6% · 방어구 부위마다 8% · 장신구 5%를 사냥터 수로 나눔) + 입장 재료 15%씩 */
-    var zs = DFG.filter(function (q) {
-        return q.d === A.d;
-      }),
-      n = zs.length,
-      L = [];
-    zs.forEach(function (q) {
-      ["sword", "bow", "rod", "dagger", "staff"].forEach(function (w) {
-        L.push([q.k + "_" + w, 0.012 / n]);
-      });
-      ["head", "body", "feet"].forEach(function (a) {
-        L.push([q.k + "_" + a, 0.08 / n]);
-      });
-      ["ring", "neck"].forEach(function (x) {
-        L.push([q.k + "_" + x, 0.05 / n]);
-      });
-    });
+    /* 드랍: 보스 고유 신화 장비·재료(core.js ZI가 DROPS를 만듦) + 입장 재료 15%씩 */
+    var L = (DROPS[A.t] || []).slice();
     A.need.forEach(function (k) {
       L.push([k, 0.15]);
     });
