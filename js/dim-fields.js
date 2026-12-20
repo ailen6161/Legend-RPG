@@ -214,7 +214,7 @@ var DF_MW = DF_W / 8,
     });
     if (!DF_OPEN) ZONE_OFF[q.k] = 1;
   });
-  /* 야영지: 유적 귀환 · 같은 차원 다른 사냥터 차원문 (오른쪽에 세로로) · 퀘스트 NPC */
+  /* 야영지: 귀환 포탈 하나(df-hub.js가 입구 방으로 바꿈) · 퀘스트 NPC */
   ["m", "o"].forEach(function (dk) {
     var I = drGate(DF_DIM[dk].g),
       back = {
@@ -234,19 +234,7 @@ var DF_MW = DF_W / 8,
         c: "p",
         to: [back.x, back.y, "차원의 유적"],
       });
-      L.filter(function (v) {
-        return v !== q;
-      }).forEach(function (v, i) {
-        PORTALS.push({
-          x: o.x + 267,
-          y: o.y + 559 + 146 * i,
-          l: v.n + "으로",
-          t: v.n,
-          lv: "Lv." + v.lv + "~" + v.to,
-          off: DF_OPEN ? 0 : 1,
-          to: [v.o.x + DF_IN.x, v.o.y + DF_IN.y, v.n],
-        });
-      });
+      /* 같은 차원 다른 사냥터 차원문은 없앰 (유저 2026.12.20 "안전지대에 귀환 포탈만 남겨줘") → 입구 방 룬 타일로 */
     });
   });
   /* 퀘스트: 처치 수 10·25·40·30(반복) */

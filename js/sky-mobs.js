@@ -199,20 +199,7 @@ var SKY_MW = SKY_W / 8,
       c: "p",
       to: [back.x, back.y, "차원의 유적"],
     });
-    var others = SKYG.filter(function (v) {
-      return v !== q;
-    });
-    others.forEach(function (v, i) {
-      PORTALS.push({
-        x: o.x + skS(205),
-        y: o.y + skS(430 + 112 * i),
-        l: v.n + "으로",
-        t: v.n,
-        lv: "Lv." + v.lv + "~" + v.to,
-        off: SKY_OPEN ? 0 : 1,
-        to: [v.o.x + SKY_IN.x, v.o.y + SKY_IN.y, v.n],
-      });
-    });
+    /* 다른 섬 차원문은 없앰 (유저 2026.12.20 "안전지대에 귀환 포탈만") → 입구 방 룬 타일로 */
   });
   /* 퀘스트: 처치 수 10·25·40·30(반복) */
   // prettier-ignore

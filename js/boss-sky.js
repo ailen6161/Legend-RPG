@@ -752,8 +752,9 @@ function drawSDTop() {
   var q = SKYG[0];
   ZDEST.push({
     n: "천공의 섬",
-    r: "사냥터 Lv." + q.lv + "~" + SKYG[SKYG.length - 1].to + " · 보스 Lv." + MT.sdr.lv,
+    r: "사냥터 Lv." + q.lv + "~" + SKYG[SKYG.length - 1].to + " · 보스 Lv." + MT.sdr.lv + " · 입장 Lv.1000",
     lv: q.lv,
+    need: 1000,
     x: q.o.x + SKY_IN.x,
     y: q.o.y + SKY_IN.y,
     off: SKY_OPEN ? 0 : 1,

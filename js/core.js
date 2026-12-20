@@ -5357,7 +5357,14 @@ var ZDEST = [
   { n: "골렘 유적", r: "Lv.181~200", lv: 181, x: GLD.x + 120, y: GLD.y + 420 },
   { n: "흑요석 골렘 유적", r: "Lv.201~220", lv: 201, x: GLA.x + 120, y: GLA.y + 420 },
   { n: "푸른 균열 골렘 유적", r: "Lv.221~240", lv: 221, x: GLN.x + 120, y: GLN.y + 420 },
-  { n: "용암 지대", r: "사냥터 Lv.241~360 · 보스 Lv.400", lv: 241, x: 2528, y: 3880 },
+  {
+    n: "용암 지대",
+    r: "사냥터 Lv.241~370 · 보스 Lv.400 · 입장 Lv.241",
+    lv: 241,
+    need: 241,
+    x: 2528,
+    y: 3880,
+  },
 ];
 /* 닫아 둔 지역 (유저 요청: "골렘이랑 용암지대 폐쇄해줘 우선"). 여행 안내인·광장 북쪽 포탈이 막히고, 들어가 있으면 광장으로 돌려보냄(개발자 모드 제외) */
 var ZONE_OFF =
@@ -5436,11 +5443,18 @@ function toggleTravel() {
   travel.style.display = travel.style.display === "block" ? "none" : "block";
   renderTravel();
 }
+/* 차원 입장 레벨 (유저 2026.12.20): 포탈 p.need · 여행 안내인 ZDEST d.need. 개발자는 통과 */
+function lvGateOK(need, nm) {
+  if (!need || P.lv >= need || DEV_OK) return true;
+  fx.push({ x: P.x, y: P.y - 30, t: 2, s: nm + "은(는) Lv." + need + "부터 들어갈 수 있어요", c: "#ff9a7a" });
+  return false;
+}
 function usePortal(p) {
   if (p.off && !DEV_OK) {
     fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: p.t + "은(는) 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
     return;
   }
+  if (!lvGateOK(p.need, p.t)) return;
   teleport(p.to[0], p.to[1], p.to[2]);
 }
 function teleport(x, y, n) {
@@ -5465,6 +5479,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
       fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: d.n + "은(는) 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
       return;
     }
+    if (!lvGateOK(d.need, d.n)) return;
     teleport(d.x, d.y, d.n);
     travel.style.display = "none";
     return;

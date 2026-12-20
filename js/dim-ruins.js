@@ -25,7 +25,7 @@ var DRX = 15500,
     {
       t: "용암 지대",
       l: "용암 지대로",
-      lv: "Lv.241~370",
+      lv: "Lv.241~500",
       c: "r",
       to: [2528, 3880, "용암 지대 · 성화 제단"],
       lava: 1,
@@ -77,6 +77,8 @@ PORTALS.push(
     to: [DR_PAD.x + 100, DR_PAD.y, "마을 광장"],
   },
 );
+/* 차원 입장 레벨 (유저 2026.12.20 "새로운 차원들은 레벨 241 · 500 · 750 · 1000 아니면 못 들어가게"): 용암 · 산 · 바다 · 천공의 섬. core usePortal이 확인 */
+var DR_NEED = [241, 500, 750, 1000];
 DR_GATES.forEach(function (G, k) {
   var I = drGate(k);
   PORTALS.push({
@@ -88,6 +90,7 @@ DR_GATES.forEach(function (G, k) {
     c: G.c,
     off: G.lava ? (ZONE_OFF && ZONE_OFF.l ? 1 : 0) : G.off,
     to: G.to || [DR_IN.x, DR_IN.y, "차원의 유적"],
+    need: DR_NEED[k] || 0,
   });
 });
 

@@ -1,5 +1,5 @@
 "use strict";
-/* 산 · 바다 입구 방 (유저 2026.12.20 "차원 들어가면 바로 첫 번째 사냥터 말고 용암 지대처럼 사냥터 포탈만 있는 방으로,
+/* 산 · 바다 · 천공의 섬 입구 방 (천공의 섬은 유저 2026.12.20 "천공의 섬도 산 바다랑 똑같이 포탈 방", 룬 타일 여섯 = 섬 여섯 곳) (유저 2026.12.20 "차원 들어가면 바로 첫 번째 사냥터 말고 용암 지대처럼 사냥터 포탈만 있는 방으로,
    각 지형의 첫 번째 지형 스타일로 용암 지대를 그대로 따와서 — 보스방 · 성화는 따오면 안 되고")
    - 용암 지대 아래쪽 제단 모양: 둥근 바닥 + 둘레 띠(산 = 낭떠러지, 바다 = 물) + 아래 입구 길. 둘레 여섯 룬 타일 = 그 차원 사냥터 차원문(모자라면 봉인)
    - 차원의 유적 차원문 → 입구 방 아래, 입구 방 아래 끝 포탈 → 유적. 사냥터 야영지의 귀환 포탈은 입구 방(그 사냥터 룬 타일 앞)으로.
@@ -23,9 +23,15 @@ var DFH_W = 1120,
 var DFH = [
   { k: "mh", d: "m", n: "산 · 폐광 입구", bl: "폐광 입구로", o: { x: DFH_X, y: 0 }, fill: "#1c1712", c: "g" },
   { k: "oh", d: "o", n: "바다 · 산호 제단", bl: "산호 제단으로", o: { x: DFH_X + 1300, y: 0 }, fill: "#0b2a52", c: "b" },
+  { k: "sk", d: "s", n: "천공의 섬 · 구름 제단", bl: "구름 제단으로", o: { x: DFH_X + 2600, y: 0 }, fill: "#5c86b8", c: "b", sky: 1 },
 ];
-W = Math.max(W, DFH_X + 2600);
+W = Math.max(W, DFH_X + 3900);
 var DFH_BITS = {};
+/* 받침 따라 "으로" / "로" (받침 없거나 ㄹ이면 "로") */
+function dfhRo(s) {
+  var c = s.charCodeAt(s.length - 1) - 0xac00;
+  return c < 0 || c > 11171 || c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
+}
 (function () {
   var objIm = {};
   DFH.forEach(function (H) {
@@ -59,11 +65,16 @@ var DFH_BITS = {};
       }
       trees.push([o.x + t[0], o.y + t[1], key, 0, 6]);
     });
-    if (!DF_OPEN) ZONE_OFF[H.k] = 1;
-    /* 룬 타일 차원문: 그 차원 사냥터 순서대로, 남는 자리는 봉인 */
-    var L = DFG.filter(function (q) {
-      return q.d === H.d;
-    });
+    var OPEN = H.sky ? SKY_OPEN : DF_OPEN,
+      gi = H.sky ? SKY_GATE : DF_DIM[H.d].g,
+      IN = H.sky ? SKY_IN : DF_IN;
+    if (!OPEN) ZONE_OFF[H.k] = 1;
+    /* 룬 타일 차원문: 그 차원 사냥터 순서대로, 남는 자리는 봉인 (천공의 섬 = 섬 여섯 곳) */
+    var L = H.sky
+      ? SKYG
+      : DFG.filter(function (q) {
+          return q.d === H.d;
+        });
     DFH_SLOTS.forEach(function (s, i) {
       var q = L[i],
         x = o.x + DFH_C.x + s[0],
@@ -77,18 +88,18 @@ var DFH_BITS = {};
         PORTALS.push({
           x: x,
           y: y,
-          l: q.n + "으로",
+          l: q.n + dfhRo(q.n),
           t: q.n,
           lv: "Lv." + q.lv + "~" + q.to,
           c: H.c,
-          off: DF_OPEN ? 0 : 1,
-          to: [q.o.x + DF_IN.x, q.o.y + DF_IN.y, q.n],
+          off: OPEN ? 0 : 1,
+          to: [q.o.x + IN.x, q.o.y + IN.y, q.n],
         });
       } else
         PORTALS.push({ x: x, y: y, l: "봉인된 차원문", t: "봉인", c: H.c, off: 1, to: [x, y + 40, H.n] });
     });
     /* 아래 입구 끝: 차원의 유적으로 */
-    var I = drGate(DF_DIM[H.d].g);
+    var I = drGate(gi);
     PORTALS.push({
       x: o.x + DFH_C.x,
       y: o.y + DFH_H - 26,
@@ -102,7 +113,7 @@ var DFH_BITS = {};
       ],
     });
     /* 유적 차원문 → 입구 방 */
-    var G = DR_GATES[DF_DIM[H.d].g];
+    var G = DR_GATES[gi];
     G.to = [H.inPt.x, H.inPt.y, H.n];
     for (i = 0; i < PORTALS.length; i++) {
       var p = PORTALS[i];
@@ -110,14 +121,24 @@ var DFH_BITS = {};
     }
     /* 사냥터 야영지 귀환 포탈(유적으로) → 입구 방 */
     L.forEach(function (q) {
+      var rx = q.o.x + (H.sky ? skS(110) : 143),
+        ry = q.o.y + (H.sky ? skS(640) : 832);
       for (var j = 0; j < PORTALS.length; j++) {
         var p = PORTALS[j];
-        if (p.x === q.o.x + 143 && p.y === q.o.y + 832) {
+        if (Math.abs(p.x - rx) < 2 && Math.abs(p.y - ry) < 2) {
           p.l = H.bl;
           p.to = [Math.round(q.hub.x), Math.round(q.hub.y), H.n];
         }
       }
     });
+    /* 여행 안내인 카드(천공의 섬)도 입구 방으로 */
+    if (H.sky)
+      ZDEST.forEach(function (d) {
+        if (d.n === "천공의 섬") {
+          d.x = H.inPt.x;
+          d.y = H.inPt.y;
+        }
+      });
   });
 })();
 function dfhAt(x, y) {
