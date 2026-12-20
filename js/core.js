@@ -987,6 +987,24 @@ for (var _i = 1; _i <= 5; _i++) SPR["w_mag" + _i] = SPR["w_hea" + _i];
     },
   );
 });
+/* 새 캐릭터 그림 (유저 2026.12.20, tools/cut-chars.py → img/ch_<직업>_<프레임>.png). 무기는 그림에 없어서 drawWeapon이 손에 그림 */
+var CH_FR = [
+  "front",
+  "front2",
+  "back",
+  "back2",
+  "right",
+  "right_w1",
+  "right_w2",
+  "left",
+  "left_w1",
+  "left_w2",
+];
+["war", "arc", "hea", "mag", "ass"].forEach(function (j) {
+  CH_FR.forEach(function (k) {
+    SPR["ch_" + j + "_" + k] = "img/ch_" + j + "_" + k + ".png";
+  });
+});
 /* 마법사 그림 속 지팡이 자리 [아래 x, 아래 y, 위 x, 위 y] (그림 92×55 기준, cut-mage-staff.py가 출력) */
 // prettier-ignore
 var MAG_ST = {"front": [56.9, 47, 57.8, 11], "front2": [58.2, 45, 59.3, 11], "right": [56.9, 47, 57.8, 11], "right_w1": [58.2, 45, 59.3, 11], "right_w2": [56.5, 46, 61.4, 10], "left": [34.1, 47, 33.2, 11], "left_w1": [32.8, 45, 31.7, 11], "left_w2": [34.5, 46, 29.6, 10], "back": [56.3, 47, 55.6, 10], "back2": [56.0, 46, 56.0, 10]},
@@ -3347,7 +3365,13 @@ function drawPlayer(pd) {
   if (P.dead) g.globalAlpha = 0.4;
   if (P.job) {
     if (P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2) fk = pd + "2";
-    if (P.job === "mag") {
+    var chi = IMG["ch_" + P.job + "_" + fk];
+    if (chi && chi.complete && chi.width) {
+      /* 새 캐릭터 그림: 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
+      magHold = null;
+      g.drawImage(chi, Math.round(P.x - chi.width / 2 + sh), Math.round(P.y + 12 - chi.height - bob));
+      ty = P.y + 12 - chi.height - bob;
+    } else if (P.job === "mag") {
       var mk = fk,
         fl = 0;
       if (P.aim > 0) {
@@ -4340,8 +4364,8 @@ function imgAxis(k, im) {
 }
 function drawWeapon(pass) {
   var w = curW();
-  if (P.job === "mag") {
-    /* 마법사: 그림 속 지팡이 자리(magHold)에 장착한 지팡이를 세워서 그림. 공격·시전 동작 중에는 그림 속 지팡이 그대로 */
+  if (P.job === "mag" && magHold) {
+    /* (예전 그림) 마법사: 그림 속 지팡이 자리(magHold)에 장착한 지팡이를 세워서 그림. 공격·시전 동작 중에는 그림 속 지팡이 그대로 */
     if (pass !== 1 || !magHold || !w.s || !IMG[w.s]) return;
     var mi = IMG[w.s],
       ax = imgAxis(w.s, mi),
@@ -6312,7 +6336,7 @@ function renderJob() {
         '<button class="jb" data-j="' +
         k +
         '"><img src="' +
-        SPR["c_" + k + "_front"] +
+        SPR["ch_" + k + "_front"] +
         '" alt=""><span><b>' +
         JOBS[k].n +
         "</b><small>" +

@@ -369,7 +369,13 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   df-hub.js가 입구 방을 만든 뒤 ZDEST·ZT(mtn/sea)·ZQ·LORE를 천공의 섬 카드 앞에 끼움. 도착 = 입구 방 `H.inPt`, `need` = DR_NEED(산 500 · 바다 750) → 여행 창 클릭의 `lvGateOK`가 막음, 카드에 "Lv.N부터" 빨간 글자.
   카드 `.dr.dmtn`("두 번째 차원", 회청색) · `.dr.dsea`("세 번째 차원", 남색), renderTravel의 dim 표.
 
-## 마법사 스프라이트
+## 새 캐릭터 그림 (유저 그림 2026.12.20, `assets-src/char-{war,arc,hea,mag,ass}-src.webp`)
+- 시트 왼쪽 = 캐릭터 프레임, 오른쪽 = 스킬 이펙트, 아래 = 스킬 아이콘(3차 전직용, 아직 안 씀).
+- `tools/cut-chars.py`: 알파 덩어리 번호(위→아래 줄, 왼→오)로 고른 프레임(`F` 표)을 1125 시트 기준 0.44배로 줄여 `img/ch_<직업>_<front|front2|back|back2|right|right_w1|right_w2|left…>.png`(키 약 38~45px). 왼쪽 = 오른쪽 반전(암살자는 왼쪽 그림 → 오른쪽 반전). `DEBUG=폴더`면 번호 미리보기.
+- 마법사 · 암살자 시트에 뒷모습이 없어 back = 앞모습(유저가 그려 오면 F 표만 바꾸기).
+- `drawPlayer`: `ch_` 그림이 있으면 그것(발끝 P.y+12), 무기는 그림에 없어 모든 직업이 `drawWeapon` 일반 갈래(손 위치)로 그림. 마법사 magHold·MAG_ST·`_ns`·공격/시전 그림은 예전 그림(c_*)용으로 남아 있음. 전직 교관 창 그림도 ch_*_front.
+
+## 마법사 스프라이트 (예전 그림)
 - 앞·오른쪽 = `assets-src/mage-sheet-src.webp`의 Idle·Walk(3/4 정면)를 `tools/cut-mage-front.py`로 잘라 만든 것, 왼쪽 = 좌우 반전, 뒤 = 예전 뒷모습(`c_mag_back*.png`).
   공격·시전(`c_mag_atk*`, `c_mag_cast*`)은 아직 예전 뒷모습 그림.
 
