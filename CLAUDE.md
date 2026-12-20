@@ -793,6 +793,11 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   전설(5), 용암 사신(Lv.341)~수정 하피(Lv.1001) 사이를 레벨로 곧게 이음(공격 181 ~ 333, 방어·반지·목걸이도 같은 비율). 접두사 = 사냥터 키(mg·my·mf·oc·op·oj·om·oa·ot) + `_sword/_bow/_rod/_dagger/_staff/_head/_body/_feet/_ring/_neck/_m1~3`.
   이름: 광산 강철 · 설인 모피 · 천둥 깃 · 산호 껍질 · 해적 선장 · 해파리 비단 · 인어 비늘 · 심해 아귀 · 신전 기사. `ZG`=[9,9](일반 장비 덤 없음). 판매 값 ZW_V·ZA_V 27~35.
   **그림 자리**: `img/wp_<id>.png`(무기) · `img/ic_<id>.png` — 유저 그림이 오면 그 이름으로 잘라 넣기만 하면 됨. 파일이 없으면 가방 = `iconHtml`의 onerror → 등급 색 칸(`noArtSrc`), 바닥 = `drawNoArt`.
+  **그림 들어옴**(유저 2026.12.20, 바탕은 유저가 지운 투명 시트): `tools/cut-df-items.py`(`DF_PREV=파일.png`면 미리보기) ← `assets-src/items-z23-df-weapons-src`(위 줄 mg·my·oc·op / 아래 줄 oj·om·oa·ot, 칸마다 대검·활·지팡이·단검, 아래 줄은 둥근 홀 그림이 하나 더) ·
+  `z20-df-rods-src`(해적 선장 홀 · 신전 기사 홀, 따로 그림) · `z21-df-armor-src`(14칸 × 8줄, 쓰는 칸 `ACOL`·줄 `AROW`, 해파리 몸은 옆 칸 옷 `AFIX`, 안 쓰는 다른 모양 칸 있음) · `z22-df-mats-src`(9칸 × 5줄, `MATS`).
+  무기는 세로(끝 위) → `b`(시계 방향 90°)로 손잡이 왼쪽, 대각선 홀 둘은 `bl`, 둥근 홀(해파리·조개·아귀)은 안 돌리고 정사각 판(가방이 무기 폭을 고정해 세로 그림이 칸을 넘었음).
+  홀 그림이 없는 mg·my·oc는 지팡이 그림을 힐러가 같이. 해적 칸 삼지창·단검이 빛으로 붙어 있어 `split_op`(진한 곳 두 덩어리 → 옅은 픽셀은 가까운 쪽). 아귀 미끼 빛 속 체크무늬는 `unchecker`.
+  **천둥 그리핀(mf) 장비 그림은 시트에 없음** → 아직 등급 색 칸(재료 3개만 그림). `assets-src/mine-tiles-src.webp` = 유저가 준 폐광 타일(아직 안 씀).
   강화 `SM_ZONE`: 용암 드래곤 뒤에 9줄(+10 = 그 사냥터 _m3, 보스가 생기면 보스 재료로), 고블린 광부 아래 단계 = 용암 사신, 하피 섬 아래 단계 = 삼지창 기사.
   퀘스트 = 처치 10·25·40·30(반복), NPC 이름은 dim-fields.js `QT`.
 - 바닥 = `tools/build-dim-fields.py [구역…]`(유저 시트 `assets-src/{mtn,sea}-tiles-*-src`의 타일·장식만): 타일을 겹쳐 이어 붙인 바닥(`quilt`) + 잡음 얼룩 + 큰 장식(막힘, trees `df_o_<이름>.png` 256색 PNG) · 중간(지나감) · 작은 것(바닥에 구움).
