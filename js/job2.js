@@ -18,7 +18,7 @@ var J2_INFO = {
     "바라보는 쪽으로 순간이동하며 지나간 길의 적을 베고(×2.5), 4초 안의 다음 기본 공격 피해 ×2",
   ],
 };
-var J2_ST_N = { f: "동결", b: "실명", s: "둔화" };
+var J2_ST_N = { f: "동결", b: "실명", s: "둔화", n: "기절" };
 [
   "j2_ic_war",
   "j2_ic_mag",
@@ -73,7 +73,7 @@ function mobStatus(m, k, sec) {
 }
 function mobStApply(m, st) {
   if (!st || typeof st !== "object") return;
-  ["f", "b", "s"].forEach(function (k) {
+  ["f", "b", "s", "n"].forEach(function (k) {
     var v = +st[k];
     if (v > 0) mobStatus(m, k, Math.min(6, v));
   });
@@ -83,7 +83,7 @@ function mobStTick(m, dt) {
   var s = m.st;
   if (!s) return false;
   var any = false;
-  ["f", "b", "s"].forEach(function (k) {
+  ["f", "b", "s", "n"].forEach(function (k) {
     if (s[k] > 0) {
       s[k] -= dt;
       if (s[k] > 0) any = true;
@@ -94,7 +94,8 @@ function mobStTick(m, dt) {
     m.st = null;
     return false;
   }
-  if (s.f > 0) {
+  if (s.f > 0 || s.n > 0) {
+    /* 동결 · 기절(n, 검사 궁극기) */
     m.vx = 0;
     m.vy = 0;
     m.atk = 0;

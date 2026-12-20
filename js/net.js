@@ -541,7 +541,7 @@ function netTarget(m, pin, d) {
     now = performance.now();
   Object.keys(others).forEach(function (id) {
     var o = others[id];
-    if (o.dead || o.safe || now - o.last > 3000) return;
+    if (o.dead || o.safe || now - o.last > 3000 || o.hid3T > now) return; /* 암살자 은신 (job3.js) */
     var ox = netPX(o),
       oy = netPY(o);
     if (!(ox > z.x && ox < z.x + z.w && oy > z.y && oy < z.y + z.h)) return;
@@ -1083,6 +1083,10 @@ function netFxPlay(f, e) {
       o.aa = a;
     }
   }
+  if (k === "K") {
+    j3Cast(["war", "mag", "hea", "arc", "ass"][ex] || "", x, y, a, true, o); /* 3차 궁극기 그림 (job3.js) */
+    return;
+  }
   if (k === "J") {
     j2Cast(["war", "mag", "hea", "arc", "ass"][ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
     return;
@@ -1139,7 +1143,7 @@ function netFxPlay(f, e) {
 }
 
 /* ---------- 다른 플레이어 그리기 (draw에서 부름) ---------- */
-var NET_SWAP = ["x", "y", "mv", "job", "aim", "face", "dead", "hit", "eqW", "swing", "aa", "sit"];
+var NET_SWAP = ["x", "y", "mv", "job", "aim", "face", "dead", "hit", "eqW", "swing", "aa", "sit", "hid3"];
 function netDrawOthers() {
   var now = performance.now();
   Object.keys(others).forEach(function (id) {
@@ -1172,6 +1176,7 @@ function netDrawOthers() {
     P.swing = o.swing;
     P.aa = o.aa;
     P.sit = o.sit;
+    P.hid3 = o.hid3T > now ? (o.hid3T - now) / 1000 : 0;
     myName = (inMyParty(id) ? "★ " : "") + "Lv." + (o.lv || 1) + " " + (o.name || "");
     try {
       if (o.sit) {

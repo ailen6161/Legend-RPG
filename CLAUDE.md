@@ -46,6 +46,7 @@ js/pfx-data.js      pixelfx 이펙트 시트 정보 (tools/build-pfx.py가 만�
 js/pfx.js           pixelfx 이펙트 재생: pfx(이름, x, y, {a, fy, sc, sp, follow, oy})
 js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼, 배경 img/ui_qscroll.png) · 탭(사냥터 · 일일 퀘스트 · 접속 보상)
 js/daily.js         일일 퀘스트 · 접속 보상 · 강화 축복 주문서 (df-hub.js 다음, mobile.js 앞)
+js/job3.js          3차 전직 궁극기 (R, daily.js 다음, mobile.js 앞)
 js/restaurant.js    음식점: 주인 NPC(바 위로 상체만), 위쪽 간판, 의자·벤치·스툴에 앉기(E)
 js/party-loot.js    파티·몬스터 찜(소유권)·피해 비율 보상·바닥 드랍(F 줍기). 멀티 서버 자리(NET)
 js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거절(오른쪽 위 #pinv)
@@ -318,7 +319,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 파티 사냥 아이템: 일반 몬스터 아이템 주인(피해 1등)과 같은 파티(pk)이고 그 사냥터(m.z) 안에 있는 힐러는 피해와 상관없이 따로 한 번 더 굴려 자기 몫(`lootHealers`, `LOOT_OWN`, 호스트의 mobDie). 경험치·골드는 그대로 피해 비율.
 
 ## 조작
-- 이동 방향키/WASD · 기본 공격 **J** (예전 스페이스) · 스킬 Q · 물약 1~3 · 능력치 O · 가방 I · 퀘스트 P · 상호작용 **F**(유저 요청 2026.12.16, 예전 E — 글자·키 처리 모두 F) · 설정 Esc
+- 이동 방향키/WASD · 기본 공격 **J** (예전 스페이스) · 스킬 Q · 2차 E · 궁극기 R · 물약 1~3 · 능력치 O · 가방 I · 퀘스트 P · 상호작용 **F**(유저 요청 2026.12.16, 예전 E — 글자·키 처리 모두 F) · 설정 Esc
 - **아이템 줍기는 위를 지나가면 저절로만**(`LOOT_AUTO`): F 줍기·#pkbtn 줍기 버튼은 유저 요청으로 없앰.
 
 ## 신화 등급 (6등급)
@@ -374,6 +375,15 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - `tools/cut-chars.py`: 알파 덩어리 번호(위→아래 줄, 왼→오)로 고른 프레임(`F` 표)을 1125 시트 기준 0.44배로 줄여 `img/ch_<직업>_<front|front2|back|back2|right|right_w1|right_w2|left…>.png`(키 약 38~45px). 왼쪽 = 오른쪽 반전(암살자는 왼쪽 그림 → 오른쪽 반전). `DEBUG=폴더`면 번호 미리보기.
 - 마법사 · 암살자 시트에 뒷모습이 없어 back = 앞모습(유저가 그려 오면 F 표만 바꾸기).
 - `drawPlayer`: `ch_` 그림이 있으면 그것(발끝 P.y+12), 무기는 그림에 없어 모든 직업이 `drawWeapon` 일반 갈래(손 위치)로 그림. 마법사 magHold·MAG_ST·`_ns`·공격/시전 그림은 예전 그림(c_*)용으로 남아 있음. 전직 교관 창 그림도 ch_*_front.
+
+## 3차 전직 궁극기 (js/job3.js, 유저 2026.12.20 "궁극기 느낌이 강했으면, 추천 숫자로")
+- Lv.500(`J3_LV`) · 1,000,000G(`J3_COST`) · 2차 스킬을 배운 뒤 · R 키 · `#skl3`(공격 버튼 위, 금빛 테두리, 준비되면 빛남) · 쿨 60초(`J3_CD`, `P.sk3`) · 마나 skCost×3 · 저장 칸 `j3`.
+  숫자는 표 `J3_WAR`·`J3_MAG`·`J3_ARC`·`J3_HEA`·`J3_ASS`(내가 정한 추천값, 단일 대상 약 30~45×baseDmg = 기본 공격 15초어치 정도).
+- 검사 대지 붕괴: 0.35초 뒤 반경 210 타원 ×30 + 기절 3초(새 상태 `n`, job2 mobStTick이 동결처럼 멈춤, ★ 그림) + 몸이 들림(`m.air`, drawMob 감싸기). 보스는 피해만(면역).
+  마법사 메테오: 반경 250(힐러 HEALR 200보다 조금 넓게) 안 적에게 가까운 순으로 돌아가며 운석 12개(0.12초 간격, 폭발 반경 90, ×4). 궁수 폭풍 화살: 0.35초마다 3번, 32발 사방(물결마다 반 칸 비틀어), ×5, 꿰뚫기 3.
+  힐러 축복의 날개: 반경 300 안 나·아군 12초 `P.hb3` → atkMul ×1.3 · P.cd ÷`J3_HEA_AS`(1.3) · spdMul ×1.2(결투 중 제외), 등 뒤 날개. 암살자 그림자 은신 5초 `P.hid3`: pin·mobProvTg·netTarget이 무시(일반 몬스터만, 보스 AI는 그대로) · baseDmg ×1.5 · 흐리게(drawPlayer · drawWeapon).
+- 멀티: netFx 종류 "K"(덧값 = 직업 번호) → 받는 쪽 `j3Cast(rm)` 그림만, 힐러면 범위 안의 나에게 버프, 암살자면 그 사람 `o.hid3T`(흐리게 · 몬스터가 안 노림), 힐러는 `o.hb3T`(날개).
+- 그림 `img/j3_*.webp` = `tools/cut-job3-fx.py`(캐릭터 시트 오른쪽 이펙트·아래 아이콘을 상자 표 `BOX`로). 로드 순서: daily.js 다음(spdMul 등 감싸기 때문에 stats-potions.js 뒤여야 함).
 
 ## 마법사 스프라이트 (예전 그림)
 - 앞·오른쪽 = `assets-src/mage-sheet-src.webp`의 Idle·Walk(3/4 정면)를 `tools/cut-mage-front.py`로 잘라 만든 것, 왼쪽 = 좌우 반전, 뒤 = 예전 뒷모습(`c_mag_back*.png`).

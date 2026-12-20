@@ -844,6 +844,44 @@ canvas {
 #skl2.nomp {
   opacity: 0.5;
 }
+/* 3차 전직 궁극기 버튼: 공격 버튼 위 */
+#skl3 {
+  display: none;
+  position: absolute;
+  right: 30px;
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid #ffcf4a;
+  background: var(--panel);
+  cursor: pointer;
+  padding: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font:
+    12px "DungGeunMo",
+    monospace;
+  text-shadow: 1px 1px 0 #000;
+}
+#skl3.ready {
+  box-shadow: 0 0 10px 2px rgba(255, 207, 74, 0.75);
+}
+#skl3 img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#skl3.nomp {
+  opacity: 0.5;
+}
+.j2box.j3box {
+  border-color: #b8860b;
+  background: rgba(255, 225, 150, 0.6);
+}
 .j2box {
   display: flex;
   gap: 10px;

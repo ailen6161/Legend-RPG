@@ -2483,6 +2483,7 @@ function applySave(sv) {
     P[p[1]] = sv[p[1]] | 0;
   });
   P.j2 = sv.j2 ? 1 : 0;
+  P.j3 = sv.j3 ? 1 : 0; /* 3차 전직 궁극기 (job3.js) */
   loadInv(sv);
   loadStats(sv);
   recalc();
@@ -2503,6 +2504,7 @@ function snapSave() {
     enb: P.enb,
     smp: P.smp,
     j2: P.j2 ? 1 : 0,
+    j3: P.j3 ? 1 : 0,
     mig: 1,
     st: P.st,
     peq: P.peq,
@@ -2632,9 +2634,11 @@ function mobProvTg(m) {
   var z = m.z,
     id = m.provId;
   if (!id || id === MY_ID)
-    return !P.safe && !P.dead && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h ? P : null;
+    return !P.safe && !P.dead && !(P.hid3 > 0) && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h
+      ? P
+      : null;
   var o = others[id];
-  if (!o || o.dead || o.safe || performance.now() - o.last > 3000) return null;
+  if (!o || o.dead || o.safe || performance.now() - o.last > 3000 || o.hid3T > performance.now()) return null;
   var ox = netPX(o),
     oy = netPY(o);
   return ox > z.x && ox < z.x + z.w && oy > z.y && oy < z.y + z.h ? o : null;
@@ -2861,7 +2865,12 @@ function attack() {
   if (P.dead || P.cd > 0 || P.stun > 0 || safeNo()) return;
   var C = clsOf(),
     J = atkJob();
-  P.cd = C.cd / (P.buf.sp ? P.buf.sp.m : 1) / (1 + setBon("as")) / (P.bz > 0 ? 1.5 : 1);
+  P.cd =
+    C.cd /
+    (P.buf.sp ? P.buf.sp.m : 1) /
+    (1 + setBon("as")) /
+    (P.bz > 0 ? 1.5 : 1) /
+    (P.hb3 > 0 ? J3_HEA_AS : 1); /* 힐러 궁극기 버프 (job3.js) */
   var R = C.R,
     hitN = 0;
   if (J === "hea") {
@@ -3363,6 +3372,7 @@ function drawPlayer(pd) {
     sh = P.hit > 0 ? rnd(-2, 2) : 0,
     ty = P.y - 20 - bob;
   if (P.dead) g.globalAlpha = 0.4;
+  else if (P.hid3 > 0) g.globalAlpha = 0.3; /* 암살자 궁극기 은신 (job3.js) */
   if (P.job) {
     if (P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2) fk = pd + "2";
     var chi = IMG["ch_" + P.job + "_" + fk];
@@ -3637,7 +3647,8 @@ function update(dt) {
       dy = P.y - m.y,
       d = Math.hypot(dx, dy) || 1,
       z = m.z,
-      pin = !P.safe && !P.dead && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h,
+      pin =
+        !P.safe && !P.dead && !(P.hid3 > 0) && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h,
       rg = m.type === "archer";
     m.cd -= dt;
     m.flash -= dt;
@@ -4212,6 +4223,10 @@ window.addEventListener("keydown", function (e) {
   }
   if (e.code === "KeyE") {
     skill2(); /* 2차 전직 스킬 (job2.js) */
+    return;
+  }
+  if (e.code === "KeyR") {
+    skill3(); /* 3차 전직 궁극기 (job3.js) */
     return;
   }
   if (e.code === "KeyO" || e.code === "KeyC") {
