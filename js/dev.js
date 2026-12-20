@@ -1,4 +1,5 @@
 "use strict";
+var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B와 같은 모양 */
 /* 개발자 모드 창 (닉네임 개발자 + 비밀번호일 때만, DEV_OK) (core.js에서 옮김: core.js 바로 다음에 로드) */
 /* ===== 개발자 모드 (F2 · 백틱(`) · 구역 표시줄 5번 탭) ===== */
 (function () {
@@ -307,26 +308,28 @@
       "<h4>이동</h4>" +
       tp +
       "<h4>보스</h4>" +
-      DV_B.map(function (B) {
-        var t = MT[B.t],
-          lf = bossLeft(B.t);
-        return (
-          '<div class="dvsub">' +
-          t.name.split(" · ")[0] +
-          " Lv." +
-          t.lv +
-          (lf ? ' <span class="dvt">' + bossLeftTxt(B.t).at + " 등장</span>" : "") +
-          "</div>" +
-          mk("bs:" + B.t, "소환") +
-          mk("bh:" + B.t, "체력 49%") +
-          mk("bk:" + B.t, "처치") +
-          B.p
-            .map(function (q) {
-              return mk("bp:" + B.t + ":" + q[0], q[1]);
-            })
-            .join("")
-        );
-      }).join("") +
+      DV_B.concat(DV_BEXT)
+        .map(function (B) {
+          var t = MT[B.t],
+            lf = bossLeft(B.t);
+          return (
+            '<div class="dvsub">' +
+            t.name.split(" · ")[0] +
+            " Lv." +
+            t.lv +
+            (lf ? ' <span class="dvt">' + bossLeftTxt(B.t).at + " 등장</span>" : "") +
+            "</div>" +
+            mk("bs:" + B.t, "소환") +
+            mk("bh:" + B.t, "체력 49%") +
+            mk("bk:" + B.t, "처치") +
+            B.p
+              .map(function (q) {
+                return mk("bp:" + B.t + ":" + q[0], q[1]);
+              })
+              .join("")
+          );
+        })
+        .join("") +
       "<br>" +
       mk("bclr", "보스 재등장 기록 지우기 (바로 다시 생김)") +
       "<h4>기타</h4>" +
@@ -437,7 +440,7 @@
     } else if (/^b[shkp]:/.test(a)) {
       var bp = a.split(":"),
         bt = bp[1],
-        BB = DV_B.filter(function (q) {
+        BB = DV_B.concat(DV_BEXT).filter(function (q) {
           return q.t === bt;
         })[0],
         bm = bOf(bt);

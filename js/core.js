@@ -554,6 +554,8 @@ function applySlow(s) {
   P.slow = Math.max(P.slow, s);
   if (!was) fx.push({ x: P.x, y: P.y - 34, t: 1.1, s: "둔화! 이동속도 50%", c: "#8fd8ff" });
 }
+/* 나중 파일에서 붙이는 보스 (js/boss-df.js 산·바다 보스): {x, y 첫 자리, init(m), ai(m, dt, pin, d, dx, dy), draw(m), die(m), room 보스방 사각형} */
+var BOSS_EXT = {};
 function spawn(type) {
   if (
     MT[type].boss &&
@@ -594,6 +596,11 @@ function spawn(type) {
     if (type === "sdr") {
       x = SDX;
       y = SDY;
+      break;
+    }
+    if (BOSS_EXT[type]) {
+      x = BOSS_EXT[type].x;
+      y = BOSS_EXT[type].y;
       break;
     }
     n++;
@@ -639,6 +646,7 @@ function spawn(type) {
   if (type === "gbk") gbInit(mobs[mobs.length - 1]);
   if (type === "ldr") ldInit(mobs[mobs.length - 1]);
   if (type === "sdr") sdInit(mobs[mobs.length - 1]);
+  if (BOSS_EXT[type]) BOSS_EXT[type].init(mobs[mobs.length - 1]);
 }
 
 var nearShop = false,
@@ -1983,7 +1991,7 @@ function rollDropsOnce(m, cnt) {
       }
     });
     gr = [9, 9];
-  } else if (m.type === "ldr" || m.type === "sdr") {
+  } else if (m.type === "ldr" || m.type === "sdr" || BOSS_EXT[m.type]) {
     [4].forEach(function (g) {
       if (Math.random() < 0.6) {
         var pl = GEN[g];
@@ -2633,6 +2641,7 @@ function mobDie(m, ext) {
     if (m.type === "gbk") gbDie(m);
     if (m.type === "ldr") ldDie(m);
     if (m.type === "sdr") sdDie(m);
+    if (BOSS_EXT[m.type]) BOSS_EXT[m.type].die(m);
   }
   if (mine) questKill(m.type);
   var n0 = loot.length;
@@ -3541,6 +3550,10 @@ function update(dt) {
       bossRun(m, dt, pin, d, dx, dy, sdAI); /* 천상의 용 (boss-sky.js) */
       return;
     }
+    if (BOSS_EXT[m.type]) {
+      bossRun(m, dt, pin, d, dx, dy, BOSS_EXT[m.type].ai); /* 산·바다 보스 (boss-df.js) */
+      return;
+    }
     if (m.type === "boss") {
       bossRun(m, dt, pin, d, dx, dy, bossAI);
       return;
@@ -3709,7 +3722,12 @@ function update(dt) {
         { t: "gbk", x0: 1856, x1: 2656, y0: 960, y1: 1696 },
         { t: "ldr", x0: SZ.ld.x, x1: SZ.ld.x + SZ.ld.w, y0: SZ.ld.y, y1: SZ.ld.y + SZ.ld.h },
         { t: "sdr", x0: SZ.sd.x, x1: SZ.sd.x + SZ.sd.w, y0: SZ.sd.y, y1: SZ.sd.y + SZ.sd.h },
-      ];
+      ].concat(
+        Object.keys(BOSS_EXT).map(function (t) {
+          var z = SZ[MT[t].z];
+          return { t: t, x0: z.x, x1: z.x + z.w, y0: z.y, y1: z.y + z.h };
+        }),
+      );
     if (!P.dead)
       BR.forEach(function (r) {
         if (P.x > r.x0 && P.x < r.x1 && P.y > r.y0 && P.y < r.y1) br = r;
@@ -3906,6 +3924,10 @@ function draw() {
     if (m.type === "ldr") return; /* drawLZLow/drawLZTop에서 그림 */
     if (m.type === "sdr") {
       drawSD(m);
+      return;
+    }
+    if (BOSS_EXT[m.type]) {
+      BOSS_EXT[m.type].draw(m);
       return;
     }
     /* 화면 밖 몬스터는 그리지 않음 (예전엔 세계 전체 몬스터의 그림자·이름·체력 막대를 매번 그림) */

@@ -80,5 +80,7 @@ spawn("lich");
 spawn("gbk");
 spawn("ldr");
 spawn("sdr");
+spawn("migiant");
+spawn("okraken");
 
 requestAnimationFrame(loop);

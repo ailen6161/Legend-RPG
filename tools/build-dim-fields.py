@@ -537,20 +537,25 @@ def build(Z):
     return {**extra, "m": base64.b64encode(bits.tobytes()).decode(), "o": [[int(x), int(y), nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
 
 
-ONLY = sys.argv[1:]
-data = {}
-if ONLY and os.path.exists(os.path.join(ROOT, "js", "df-data.js")):
-    data = json.loads(re.search(r"var DF_DATA = (\{.*\});", open(os.path.join(ROOT, "js", "df-data.js")).read()).group(1))
-for Z in ZONES:
-    if ONLY and Z["k"] not in ONLY:
-        continue
-    data[Z["k"]] = build(Z)
-used_names = sorted({o[2] for d in data.values() for o in d["o"]})
-for nm in used_names:
-    if nm in OBJ:
-        # 256색 팔레트 PNG (픽셀 그림이라 거의 같고 크기는 약 1/4)
-        OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "df_o_%s.png" % nm), optimize=True)
-with open(os.path.join(ROOT, "js", "df-data.js"), "w") as f:
-    f.write("/* tools/build-dim-fields.py가 만듦 — 직접 고치지 않음. 산·바다 사냥터 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
-    f.write("// prettier-ignore\nvar DF_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
-print("objects", len(used_names))
+def main():
+    ONLY = sys.argv[1:]
+    data = {}
+    if ONLY and os.path.exists(os.path.join(ROOT, "js", "df-data.js")):
+        data = json.loads(re.search(r"var DF_DATA = (\{.*\});", open(os.path.join(ROOT, "js", "df-data.js")).read()).group(1))
+    for Z in ZONES:
+        if ONLY and Z["k"] not in ONLY:
+            continue
+        data[Z["k"]] = build(Z)
+    used_names = sorted({o[2] for d in data.values() for o in d["o"]})
+    for nm in used_names:
+        if nm in OBJ:
+            # 256색 팔레트 PNG (픽셀 그림이라 거의 같고 크기는 약 1/4)
+            OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "df_o_%s.png" % nm), optimize=True)
+    with open(os.path.join(ROOT, "js", "df-data.js"), "w") as f:
+        f.write("/* tools/build-dim-fields.py가 만듦 — 직접 고치지 않음. 산·바다 사냥터 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
+        f.write("// prettier-ignore\nvar DF_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+    print("objects", len(used_names))
+
+
+if __name__ == "__main__":
+    main()
