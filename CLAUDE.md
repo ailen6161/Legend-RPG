@@ -319,7 +319,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 파티 사냥 아이템: 일반 몬스터 아이템 주인(피해 1등)과 같은 파티(pk)이고 그 사냥터(m.z) 안에 있는 힐러는 피해와 상관없이 따로 한 번 더 굴려 자기 몫(`lootHealers`, `LOOT_OWN`, 호스트의 mobDie). 경험치·골드는 그대로 피해 비율.
 
 ## 조작
-- 이동 방향키/WASD · 기본 공격 **J** (예전 스페이스) · 스킬 Q · 2차 E · 궁극기 R · 물약 1~3 · 능력치 O · 가방 I · 퀘스트 P · 상호작용 **F**(유저 요청 2026.12.16, 예전 E — 글자·키 처리 모두 F) · 설정 Esc
+- (키는 설정 창에서 바꿀 수 있음, js/keybind.js) 이동 방향키/WASD · 기본 공격 **J** (예전 스페이스) · 스킬 Q · 2차 E · 궁극기 R · 물약 1~3 · 능력치 O · 가방 I · 퀘스트 P · 상호작용 **F**(유저 요청 2026.12.16, 예전 E — 글자·키 처리 모두 F) · 설정 Esc
 - **아이템 줍기는 위를 지나가면 저절로만**(`LOOT_AUTO`): F 줍기·#pkbtn 줍기 버튼은 유저 요청으로 없앰.
 
 ## 신화 등급 (6등급)
@@ -930,3 +930,13 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 서서 쏘기 치명타 50%는 기본 공격만: 스킬 피해는 `sklDmg()`(core.js baseDmg 위, `ARC_SKL` 켜고 baseDmg) — 궁수 Q(ARC_QM)·E(×4.2)·R(j3Arrow). 실측 치명 비율 기본 51% · 스킬 5%.
 - 힐러 체력 물약 × `POT_HEA_MUL`(0.5, stats-potions.js usePotion), 직업 설명에도 적음.
 - **경험치 넘침 버그**(유저 "500렙 상한 때 500렙 찍고 경험치 모았던 애들 레벨이 안 오름"): applySave의 `sv.xp | 0`이 21억 넘는 경험치를 음수로 바꿈 → Math.floor로 읽고, 이미 음수로 저장된 값은 +2^32로 되돌림. job3.js applySave 감싸기가 1.5초 뒤 `gainXp(0)`으로 모아 둔 만큼 바로 레벨 업.
+
+## 키 설정 · 파티 퀘스트 · 산 고원 높이 (유저 2026.12.21)
+- **키 설정**(js/keybind.js, settings.js 다음): 설정 창 아래 `#kbbox`(터치 화면에서는 숨김). `KB_ACTS`[동작, 이름, 기본 code] 20개(이동 4 · 공격 · Q · E · R · F · 물약 1~5 · I · O · P · U · N · V), 저장 `legendrpg_keys_v1`(기본과 다른 것만).
+  게임 코드는 그대로 기본 키(e.code)를 봄 → `kbRoute`(window capture, keydown·keyup)가 바꾼 키를 그 동작의 기본 키로 바꾼 가짜 KeyboardEvent를 window에 다시 보내고, 다른 키로 옮긴 동작의 기본 키는 막음. 이미 쓰는 키를 고르면 두 동작 키를 서로 바꿈(한 키 한 동작).
+  고를 수 있는 키 `KB_OK`(글자·숫자·Numpad·Space·기호). 방향키·Esc·Enter·F2·`는 고정. 버튼 글자 "(F)"·"(V)"는 `kbTxt`(포탈·NPC·상점·앉기·결투 버튼), 메뉴 버튼 작은 글자·공지 조작법은 `kbL(동작)`.
+  새 키를 쓰는 기능을 만들면 KB_ACTS에 한 줄 추가.
+- **파티 퀘스트**(core.js `partyQk`, mobDie): 일반 몬스터가 죽을 때 내 피해 기록이 없어도 같은 파티원이 때렸거나(dmgBy) 아직 안 보낸 내 공격(netQ.h)이 있고 내가 그 몬스터 활동 범위(SZ) 안이면 questKill(일일 퀘스트 포함).
+  원인: 호스트가 먼저 잡으면 0.35초 묶음으로 보내던 내 공격이 버려져(죽은 몬스터) 피해 기록이 0 → 한 사람만 셈.
+- **산 고원 높이**: `aimOff(m)`(core.js arrowShot 위) = dfApart → 자동 조준(arrowShot·magBolt·magCast·dagHome·힐러 빛의 창·메테오 대상)에서 뺌.
+  몬스터 쪽(dim-fields.js 끝): `lvFire` 감싸기로 쏜 몬스터(`DF_SRC`)를 기억 → lvHurtMe·lvHitOthers가 높이가 다르면 피해 안 줌, 투사체는 처음 자리(s.ox/oy, core shots 루프)와 높이가 다르면 lvShotHit 안 함, NETH.hurt도 몬스터 id로 높이 확인.

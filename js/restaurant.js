@@ -65,7 +65,8 @@ function rsTick() {
   }
   var b = $("sitbtn");
   b.style.display = rsNear || P.sit ? "block" : "none";
-  b.textContent = P.sit ? "일어나기 (F · 이동키)" : "앉기 (F)";
+  var st = kbTxt(P.sit ? "일어나기 (F · 이동키)" : "앉기 (F)");
+  if (b.textContent !== st) b.textContent = st;
 }
 function rsKey() {
   if (P.sit) {

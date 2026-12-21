@@ -136,7 +136,7 @@ function j3Cast(job, x, y, a, rm, o) {
     /* 범위 안 적에게 차례로(가까운 순, 운석이 남으면 다시 처음부터). 적이 없으면 범위 안 아무 데나 */
     var tg = [];
     mobs.forEach(function (m) {
-      if (m.dead || m.hide || m.pvp) return;
+      if (m.dead || m.hide || m.pvp || (!rm && aimOff(m))) return;
       if (inEll(m.x, m.y, x, y, J3_MAG.r + mobBR(m), (J3_MAG.r + mobBR(m)) * 0.6)) tg.push(m);
     });
     tg.sort(function (p, q) {

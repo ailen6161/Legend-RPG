@@ -5002,3 +5002,53 @@ body.touch #innbtn {
 .jcrow .j2learn {
   margin: 0;
 }
+/* 키 설정 (js/keybind.js) */
+#kbbox {
+  border-top: 2px dashed rgba(246, 227, 180, 0.25);
+  padding-top: 8px;
+}
+#kbbox .kbhead {
+  margin-bottom: 6px;
+}
+.kbgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+.kbrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+#setp .sbtn.kbk {
+  min-width: 52px;
+  padding: 4px 6px;
+}
+#setp .sbtn.kbk.chg {
+  background: #2f5a2a;
+}
+#setp .sbtn.kbk.wait {
+  background: #d9a432;
+  color: #2a150a;
+}
+.kbfoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kbmsg {
+  font-size: 11px;
+  color: #9fe8a0;
+}
+.kbnote {
+  margin-top: 4px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+body.touch #kbbox {
+  display: none;
+}

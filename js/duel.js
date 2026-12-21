@@ -433,10 +433,10 @@ function duelUI(o) {
   var busy = near ? duelBusyArena() : false;
   setDisp("duelbtn", near && !busy && !nearPortal ? "block" : "none");
   setDisp("dspecbtn", (DSPEC.on || duelSpecCan()) && !nearPortal ? "block" : "none");
-  var st = DSPEC.on ? "👁 관전 그만하기 (V)" : "👁 결투 관전하기 (V)";
+  var st = kbTxt(DSPEC.on ? "👁 관전 그만하기 (V)" : "👁 결투 관전하기 (V)");
   if ($("dspecbtn").textContent !== st) $("dspecbtn").textContent = st;
   if (near) {
-    var bt = "⚔ " + (near.name || "상대") + "에게 결투 신청 (F)";
+    var bt = kbTxt("⚔ " + (near.name || "상대") + "에게 결투 신청 (F)");
     if ($("duelbtn").textContent !== bt) $("duelbtn").textContent = bt;
   }
   /* 위쪽 결투 막대: 내 결투 · 또는 구경 중인 결투 */

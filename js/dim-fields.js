@@ -509,3 +509,42 @@ hubLabel = function () {
     return P.safe ? q.n + " 야영지 (안전지대)" : q.n + " (Lv." + q.lv + "~" + q.to + ")";
   return dfLabel0();
 };
+
+/* 높이가 다른 몬스터의 공격은 안 닿음 (유저 2026.12.21 "위에 있는 몬스터는 날 때림"):
+   특기(lvFire 안의 lvHurtMe·lvHitOthers)는 쏜 몬스터 자리와 맞는 사람 자리의 높이를 비교, 투사체는 날아온 처음 자리와 비교 */
+var DF_SRC = null;
+var dfFire0 = lvFire;
+lvFire = function (m, S, host) {
+  DF_SRC = m;
+  try {
+    dfFire0(m, S, host);
+  } finally {
+    DF_SRC = null;
+  }
+};
+var dfHurtMe0 = lvHurtMe;
+lvHurtMe = function (dmg, bn, sl, su) {
+  if (DF_SRC && dfApart(DF_SRC.x, DF_SRC.y, P.x, P.y)) return;
+  dfHurtMe0(dmg, bn, sl, su);
+};
+var dfHitOthers0 = lvHitOthers;
+lvHitOthers = function (test, dmg, bn, src, sl, su) {
+  var m = DF_SRC;
+  dfHitOthers0(
+    m
+      ? function (x, y) {
+          return !dfApart(m.x, m.y, x, y) && test(x, y);
+        }
+      : test,
+    dmg,
+    bn,
+    src,
+    sl,
+    su,
+  );
+};
+var dfShotHit0 = lvShotHit;
+lvShotHit = function (s) {
+  if (s.ox !== undefined && dfApart(s.ox, s.oy, P.x, P.y)) return;
+  dfShotHit0(s);
+};

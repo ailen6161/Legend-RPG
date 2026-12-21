@@ -820,6 +820,8 @@ var NETH = {
     if (d.n) {
       var hm = netById(d.n);
       if (hm && Math.hypot(P.x - hm.x, P.y - hm.y) > hm.r + P.r + 30) return;
+      if (hm && typeof dfApart === "function" && dfApart(hm.x, hm.y, P.x, P.y))
+        return; /* 산 고원 높이가 다름 */
     }
     if (d.ax !== undefined && !inEll(P.x, P.y + 12, d.ax, d.ay, d.rx * 1.1 + 6, d.ry * 1.1 + 4)) return;
     var h0 = P.hp;

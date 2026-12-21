@@ -2726,6 +2726,22 @@ function ybrnTick(dt) {
     if (b.t <= 0) m.ybrn = null;
   }
 }
+/* 파티 사냥 퀘스트 (유저 2026.12.21 "파티로 잡으면 한 명만 오름"): 같은 파티원이 때린 몬스터면
+   내 피해가 기록되지 않았어도(호스트가 먼저 잡아 내 공격 묶음이 버려짐 등) 그 사냥터 안에 있으면 처치 수를 셈 */
+function partyQk(m) {
+  if (P.dead) return false;
+  var b = m.dmgBy || {},
+    ok =
+      typeof netQ !== "undefined" &&
+      m.nid &&
+      netQ.h[m.nid] &&
+      netQ.h[m.nid].dmg > 0; /* 아직 안 보낸 내 공격 */
+  if (PARTY.members.length > 1) for (var k in b) if (b[k] > 0 && k !== MY_ID && inMyParty(k)) ok = true;
+  if (!ok) return false;
+  var z = m.z || SZ[(MT[m.type] || {}).z];
+  if (z) return P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h;
+  return Math.hypot(P.x - m.x, P.y - m.y) < 900;
+}
 function mobDie(m, ext) {
   var isBoss = MT[m.type] && MT[m.type].boss,
     mine = isBoss ? !!(m.dmgBy && m.dmgBy[MY_ID] > 0) : !ext || (m.dmgBy && m.dmgBy[MY_ID] > 0);
@@ -2750,7 +2766,7 @@ function mobDie(m, ext) {
     if (m.type === "sdr") sdDie(m);
     if (BOSS_EXT[m.type]) BOSS_EXT[m.type].die(m);
   }
-  if (mine) questKill(m.type);
+  if (mine || (!isBoss && partyQk(m))) questKill(m.type);
   var n0 = loot.length;
   if (ext)
     ext.forEach(function (l) {
@@ -2816,6 +2832,10 @@ function critTake() {
   pfxCrit = false;
   return c;
 }
+/* 자동 조준에서 뺄 몬스터: 산 고원에서 높이가 다른 곳(절벽 위·아래) — 유저 2026.12.21 "공격할 수 없는 위 몬스터에 끌림" */
+function aimOff(m) {
+  return typeof dfApart === "function" && !MT[m.type].boss && dfApart(P.x, P.y, m.x, m.y);
+}
 function arrowShot() {
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
     fx0 = P.face.x / fl,
@@ -2823,7 +2843,7 @@ function arrowShot() {
     best = null,
     bd = 320;
   mobs.forEach(function (m) {
-    if (m.dead || m.hide) return;
+    if (m.dead || m.hide || aimOff(m)) return;
     var dx = m.x - P.x,
       dy = m.y - P.y,
       d = Math.hypot(dx, dy);
@@ -2944,7 +2964,7 @@ function magBolt() {
     best = null,
     bd = 300;
   mobs.forEach(function (m) {
-    if (m.dead || m.hide) return;
+    if (m.dead || m.hide || aimOff(m)) return;
     var dx = m.x - P.x,
       dy = m.y - P.y,
       d = Math.hypot(dx, dy);
@@ -2975,7 +2995,7 @@ function magCast() {
   var best = null,
     bd = 340;
   mobs.forEach(function (m) {
-    if (m.dead || m.hide) return;
+    if (m.dead || m.hide || aimOff(m)) return;
     var d = Math.hypot(m.x - P.x, m.y - P.y);
     if (d < bd) {
       bd = d;
@@ -3025,7 +3045,7 @@ function skill() {
     netFx(["W", P.x, P.y, 0]);
     mobs.forEach(function (m) {
       /* 몸 가운데끼리 + 몸 반지름 (큰 보스는 BHB 타원) — 발끝 거리로 재면 큰 보스에 안 맞았다 */
-      if (m.dead || m.hide) return;
+      if (m.dead || m.hide || aimOff(m)) return;
       var sx = m.x - P.x,
         sy = mobCY(m) - (P.y - 8);
       if (BHB[m.type] ? bHit(m, P.x, P.y - 8, 62) : Math.hypot(sx, sy) < 92 + mobBR(m) - 16)
@@ -3097,7 +3117,7 @@ function dagHome(a, dt) {
     c = Math.atan2(a.vy, a.vx);
   for (var i = 0; i < mobs.length; i++) {
     var m = mobs[i];
-    if (m.dead || m.hide || m.pvp || (a.hs && a.hs.indexOf(m) >= 0)) continue;
+    if (m.dead || m.hide || m.pvp || aimOff(m) || (a.hs && a.hs.indexOf(m) >= 0)) continue;
     var dx = m.x - a.x,
       dy = mobCY(m) - a.y,
       d = Math.hypot(dx, dy);
@@ -3821,6 +3841,10 @@ function update(dt) {
   });
   lvTickFx(dt);
   shots.forEach(function (s) {
+    if (s.ox === undefined) {
+      s.ox = s.x; /* 날아온 처음 자리 (산 고원 높이 비교, dim-fields.js) */
+      s.oy = s.y + 10;
+    }
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.t -= dt;
@@ -3946,7 +3970,7 @@ function update(dt) {
     })[0].lbl;
     if (npcLbl !== nl) {
       npcLbl = nl;
-      document.getElementById("npcbtn").textContent = nl;
+      document.getElementById("npcbtn").textContent = kbTxt(nl);
     }
   }
   setDisp("npcbtn", nearNpc ? "block" : "none");
@@ -3959,8 +3983,8 @@ function update(dt) {
     if (Math.hypot(P.x - p.x, P.y - p.y) < 60) nearPortal = p;
   });
   setDisp("ptbtn", nearPortal ? "block" : "none");
-  if (nearPortal && $("ptbtn").textContent !== nearPortal.l + " (F)")
-    $("ptbtn").textContent = nearPortal.l + " (F)";
+  if (nearPortal && $("ptbtn").textContent !== kbTxt(nearPortal.l + " (F)"))
+    $("ptbtn").textContent = kbTxt(nearPortal.l + " (F)");
   nearShop =
     Math.hypot(P.x - SHOPX, P.y - SHOPY) < 80
       ? "w"
@@ -3971,7 +3995,7 @@ function update(dt) {
           : false;
   if (nearShop && shopKindLbl !== nearShop) {
     shopKindLbl = nearShop;
-    document.getElementById("shopbtn").textContent = SHOPK[nearShop].btn;
+    document.getElementById("shopbtn").textContent = kbTxt(SHOPK[nearShop].btn);
   }
   if (invEl && invEl.style.display === "block" && lastNS !== sellOK()) {
     lastNS = sellOK();

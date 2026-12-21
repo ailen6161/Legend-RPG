@@ -234,7 +234,7 @@ function j2Cast(job, x, y, a, rm) {
       var best = null,
         bd = J2_HEA_R;
       mobs.forEach(function (m) {
-        if (m.dead || m.hide || m.pvp) return;
+        if (m.dead || m.hide || m.pvp || aimOff(m)) return;
         var dd = Math.hypot(m.x - x, m.y - y);
         if (dd < bd) {
           bd = dd;
