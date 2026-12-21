@@ -90,7 +90,7 @@ function dqClaim(i) {
     s: "일일 퀘스트 완료! +" + r.g + "G · " + ITEMS[r.it[0]].n + " ×" + r.it[1],
     c: "#ffe066",
   });
-  if (typeof sfx === "function") sfx("lvup");
+  pfx("lvup", P.x, P.y + 12, { follow: 1 });
   saveNow(true);
 }
 
@@ -190,7 +190,7 @@ function attClaim() {
   a.d = dqDay();
   a.n = (a.n + 1) % 7;
   fx.push({ x: P.x, y: P.y - 34, t: 1.8, s: "접속 보상: " + txt, c: "#ffe066" });
-  if (typeof sfx === "function") sfx("lvup");
+  pfx("lvup", P.x, P.y + 12, { follow: 1 });
   saveNow(true);
 }
 

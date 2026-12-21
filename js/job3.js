@@ -103,7 +103,7 @@ function skill3() {
     return;
   }
   P.mp -= cost;
-  P.sk3 = J3_CD;
+  P.sk3 = skCdMax(3);
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
     a = Math.atan2(P.face.y / fl, P.face.x / fl);
   j3Cast(P.job, P.x, P.y, a, false);
@@ -437,14 +437,14 @@ function j3Hud() {
   if (!j3Ok()) return;
   b.classList.toggle("nomp", P.mp < j3Cost());
   b.classList.toggle("ready", !(P.sk3 > 0));
-  var key = P.job + "|" + (P.sk3 > 0 ? Math.ceil(P.sk3) : "R");
+  var key = P.job + "|" + (P.sk3 > 0 ? Math.ceil(P.sk3) : kbL("sk3"));
   if (b._k !== key) {
     b._k = key;
     b.innerHTML =
       '<img src="' +
       SPR["j3_ic_" + P.job] +
       '" alt=""><span>' +
-      (P.sk3 > 0 ? Math.ceil(P.sk3) : "R") +
+      (P.sk3 > 0 ? Math.ceil(P.sk3) : kbL("sk3")) +
       "</span>";
   }
   var deg = P.sk3 > 0 ? Math.round((P.sk3 / skCdMax(3)) * 360) : 0;
@@ -476,12 +476,14 @@ function j3Hud() {
       SPR["j3_ic_" + P.job] +
       '" alt=""><div><b>3차 전직 궁극기: ' +
       I[0] +
-      " (R)</b><small>" +
+      " (" +
+      kbL("sk3") +
+      ")</b><small>" +
       I[1] +
       " · 쿨타임 " +
       skCdMax(3) +
       "초</small>";
-    if (P.j3) h += '<small class="j2ok">✔ 배웠어요 · R 키로 사용</small>';
+    if (P.j3) h += '<small class="j2ok">✔ 배웠어요 · ' + kbL("sk3") + " 키로 사용</small>";
     else if (P.lv < J3_LV)
       h += '<small class="j2no">Lv.' + J3_LV + "부터 배울 수 있어요 (지금 Lv." + P.lv + ")</small>";
     else if (!P.j2) h += '<small class="j2no">2차 전직 스킬을 먼저 배워야 해요</small>';

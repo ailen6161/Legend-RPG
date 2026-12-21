@@ -74,12 +74,6 @@ body {
   display: block;
   height: 100%;
 }
-#hp i {
-  background: #c4493c;
-}
-#xp i {
-  background: #d9a432;
-}
 #zone {
   margin-left: auto;
   font-weight: 700;
@@ -112,17 +106,6 @@ canvas {
 }
 #atk:focus-visible {
   outline: 3px solid #d9a432;
-}
-#help {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  font-size: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 6px 10px;
-  border-radius: 6px;
-  max-width: 60%;
 }
 #shopbtn,
 #npcbtn,
@@ -324,7 +307,6 @@ canvas {
 }
 .bt:focus-visible,
 .ent:focus-visible,
-.qbt:focus-visible,
 .lore:focus-visible,
 #sclose:focus-visible,
 #tclose:focus-visible,
@@ -388,15 +370,6 @@ canvas {
 .dng {
   color: #b3261e;
 }
-.qbt {
-  width: 88px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  background: url(../img/ui_qbt.png) center/contain no-repeat;
-  cursor: pointer;
-  flex: none;
-}
 .lore {
   width: 54px;
   height: 49px;
@@ -448,12 +421,6 @@ canvas {
 }
 #iclose {
   background-image: url(../img/ui_jclose.png);
-}
-.eqr {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 4px 0;
 }
 .eqs,
 .it2 {
@@ -598,13 +565,6 @@ canvas {
   image-rendering: pixelated;
   margin: 0 2px;
 }
-#help {
-  left: 12px;
-  top: 12px;
-  bottom: auto;
-  max-width: 56%;
-  pointer-events: none; /* 안내 글이 가운데 위 버튼(전직·대장간·여관)을 덮어 눌리지 않던 문제 */
-}
 #shopbtn,
 #npcbtn,
 #trbtn,
@@ -615,7 +575,7 @@ canvas {
 #smbtn,
 #jobbtn,
 #innbtn {
-  z-index: 4; /* 안내 글(#help)보다 위에 */
+  z-index: 4;
 }
 #hud2 {
   position: absolute;
@@ -1303,11 +1263,6 @@ canvas {
     right: 100px;
   }
 }
-@media (max-width: 640px) {
-  #help {
-    display: none;
-  }
-}
 
 /* 촌장 퀘스트창 (업로드 디자인) */
 #quest {
@@ -1477,11 +1432,6 @@ canvas {
 }
 .e-gol {
   background-image: url(../img/ui_e_gol.png);
-}
-.qbt.gq {
-  width: 92px;
-  height: 58px;
-  background: url(../img/ui_qbt_gq.png) center/contain no-repeat;
 }
 #hurtfx {
   position: absolute;
@@ -4127,14 +4077,6 @@ canvas {
   content: "✓";
   color: #ffd27a;
   font-size: 16px;
-}
-#ntclose {
-  width: 120px;
-  aspect-ratio: 234 / 82;
-  border: 0;
-  background: url(../img/nt_close.webp) center / 100% 100% no-repeat;
-  image-rendering: pixelated;
-  cursor: pointer;
 }
 /* ===== 빠칭코 (js/pachinko.js) ===== */
 #pach {

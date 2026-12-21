@@ -248,15 +248,6 @@ var SD_P = {
   claw: { cd: 2.2, w: 0.46, A: 0.8 }, beam: { cd: 7, w: 0.8, A: 1.7 }, seal: { cd: 8, w: 1.05, A: 1.3 },
   spike: { cd: 5.5, w: 0.55, A: 0.9 }, pill: { cd: 10, w: 0.9, A: 1.2 }, dive: { cd: 7, w: 0.75, A: 0.5 }, judg: { cd: 26, w: 2.6, A: 0.8 },
 };
-var SD_NAME = {
-  claw: "초승달 날개 베기",
-  beam: "빛의 숨결",
-  seal: "별의 봉인",
-  spike: "수정 가시",
-  pill: "빛기둥 비",
-  dive: "회전 돌진",
-  judg: "천상의 심판",
-};
 function sdInit(m) {
   m.x = SDX;
   m.y = SDY;

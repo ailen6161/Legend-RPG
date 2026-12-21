@@ -46,56 +46,6 @@ var NT_ZN = {
   gn: "푸른 균열 골렘 유적 (Lv.221~240)",
   l: "용암 드래곤 (보스 Lv.400)",
 };
-function ntGear() {
-  return Object.keys(ZI)
-    .map(function (mob) {
-      var z = ZI[mob],
-        s = SETS[z.set[0]],
-        h = "<h4 class='ntzh'>" + NT_ZN[z.zn] + " · " + GN[z.r] + "</h4><div class='ntdl'>";
-      function row(id, txt) {
-        var it = ITEMS[id];
-        return (
-          '<div class="ntd"><span class="ntic">' +
-          iconHtml(it) +
-          '</span><b style="color:' +
-          rcol(it.r) +
-          '">' +
-          it.n +
-          "</b><small>" +
-          txt +
-          "</small></div>"
-        );
-      }
-      Object.keys(z.w).forEach(function (c) {
-        var id = z.w[c][0];
-        h += row(id, clsName(c) + " · 공격력 " + ITEMS[id].b);
-      });
-      s.p.forEach(function (id) {
-        h += row(id, SLOTN[ITEMS[id].slot] + " · 방어 " + ITEMS[id].df);
-      });
-      z.x.forEach(function (x) {
-        var it = ITEMS[x[0]];
-        h += row(
-          x[0],
-          (it.ak ? "공격력 +" + it.ak + "%" : "피회복 +" + it.hl + "%") + " · 마나 재생 +" + it.mr + "%",
-        );
-      });
-      z.m.forEach(function (m) {
-        h += row(m[0], "재료");
-      });
-      return (
-        h +
-        "</div><p class='ntnote'><b>" +
-        s.n +
-        "</b> — 2개: " +
-        setBonTxt(s.b2) +
-        " · 3개: " +
-        setBonTxt(s.b3) +
-        "</p>"
-      );
-    })
-    .join("");
-}
 function ntList() {
   var L = [
     [
@@ -104,9 +54,9 @@ function ntList() {
       "2026.12.21",
       "<ul><li><b>네크로맨서</b>: 보랏빛 스켈레톤을 불러 대신 싸우게 하는 직업. 전직 교관에서 고를 수 있어요. 전용 무기 <b>낫</b>만 쓸 수 있어요(사냥터마다 하나, 그 사냥터 무기 대신 나와요 · 상점에도 있어요)</li>" +
         "<li><b>기본 공격(J)</b> = 낫으로 앞쪽 반원 베기. <b>내가 때린 적만</b> 소환수가 공격해요(소환해도 바로 공격 안 함, 발밑 붉은 해골 원)</li>" +
-        "<li><b>Z = 공격 방식</b>: 다중(때린 적들에게 나눠서) ↔ 단일(세 마리 모두 한 놈만). 스킬 버튼 위 '다중/단일' 버튼도 같아요</li>" +
-        "<li><b>Q 스켈레톤 소환</b>: 스켈레톤 3마리 8초(쿨 10초) · 적을 따라다니며 공격, 적이 없으면 나를 따라와요. 스켈레톤 피해는 내 무기 공격력 기준</li>" +
-        "<li><b>E 스켈레톤 강화</b>(2차): 10초 동안 스켈레톤 피해 ×1.5 · 공격 속도 ×1.3(쿨 15초) · <b>R 거대 해골 소환</b>(3차): 18초(쿨 25초) 동안 땅을 찍어 둘레 모든 적에게 큰 피해</li></ul>",
+        "<li><b>Z = 공격 방식</b>: 다중(때린 적들에게 나눠서) ↔ 단일(모두 한 놈만). 스킬 버튼 위 '다중/단일' 버튼도 같아요</li>" +
+        "<li><b>Q 스켈레톤 소환</b>: 스켈레톤 5마리 8초(쿨 10초) · 적을 따라다니며 공격, 적이 없으면 나를 따라와요. 스켈레톤 피해는 내 무기 공격력 기준</li>" +
+        "<li><b>E 스켈레톤 강화</b>(2차): 10초 동안 스켈레톤 피해 ×1.5 · 공격 속도 ×1.3(쿨 15초) · <b>R 거대 해골 소환</b>(3차): 거대 해골 2마리가 18초(쿨 25초) 동안 땅을 찍어 둘레 모든 적에게 큰 피해</li></ul>",
       1,
     ],
     [

@@ -62,10 +62,7 @@ spawn = function (type) {
       /* 고원에 엘리트가 모자라면 이 몬스터를 고원 엘리트로, 아니면 바닥으로 */
       var up = eliteUpCount(q, m) < ELITE_UP,
         p = eliteSpot(q, m.z, up, m.r);
-      if (!p && up) {
-        up = false;
-        p = eliteSpot(q, m.z, false, m.r);
-      }
+      if (!p && up) p = eliteSpot(q, m.z, false, m.r);
       if (p) {
         m.x = p[0];
         m.y = p[1];

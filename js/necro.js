@@ -1,22 +1,19 @@
 "use strict";
-/* ===== 새 직업: 네크로맨서 (유저 2026.12.21, 그림 assets-src/char-nec-src.webp) =====
-   "기본 스킬은 스켈레톤 3마리를 소환해서 공격 · 기본 공격은 스킬이 공격할 대상 지정(누를 때마다 바뀜) ·
-    2차는 필드에 있는 스켈레톤 강화 · 3차는 거대 해골 소환(땅 찍어서 범위 공격) · 해골들 색깔 조금 바꿔"
-   - J(기본 공격) = 낫으로 앞쪽 반원 베기(core attack, CLS.nec, 유저 수정 "기본 공격 반원 모양으로 공격하고 맞춘 대상을 해골이 따라가게")
-     → 처음 맞힌 적이 스켈레톤 대상(necMark, 발밑 붉은 해골 원). 대상이 없으면 스켈레톤이 나와 가장 가까운 적을 알아서 노림.
-   - Q = necSummon: 스켈레톤(Lv.121 스켈레톤 그림을 보랏빛으로) NEC.n마리, NEC.life초. 다시 쓰면 새로 3마리.
-     적을 따라다니며 근접 공격(baseDmg × NEC.dm). 적이 없으면 나를 따라옴.
-   - E = 강화(P.ne2): NEC_E.t초 동안 피해 ×dm · 공격 속도 ×as · 조금 크게 + 발밑 푸른 원, 스켈레톤이 없으면 안 써짐.
-   - R = 거대 해골(Lv.161 거대 스켈레톤 그림을 보랏빛으로) NEC_R.t초: 대상 쪽으로 걸어가 땅을 찍어 반경 NEC_R.r 안 모두에게 baseDmg × NEC_R.dm.
-   - 무기는 전용 그림이 오기 전까지 마법사 지팡이(core wJob). 피해는 모두 내 피해(hitMob) → 보상·퀘스트 그대로.
-   - 멀티: 내 소환수 자리·상태를 pos 묶음 nm에 실음(net.js) → 다른 사람 화면은 따라 그리기만(necOthers). 스킬 그림은 netFx J/K(J3_JOBS 번호). */
-/* 쿨타임·유지 시간 (유저 2026.12.21 "쿨타임 2초 전에 사라지게 → 무한으로 못 쓰게": Q 쿨 10 · 해골 8초 / E 쿨 15 · 10초 / R 쿨 25 · 거대 해골 18초) */
+/* ===== 네크로맨서 (유저 2026.12.21, 그림 assets-src/char-nec-src.webp) =====
+   - J: 낫으로 앞쪽 반원 베기(core attack, CLS.nec). 맞힌 적이 소환수의 대상이 됨(necHit) → 때리기 전에는 소환수가 공격하지 않고 나를 따라옴.
+   - Z: 공격 방식(necMode) 0 다중 = 때린 적들에게 나눠서 · 1 단일 = 모두 한 놈만.
+   - Q: 스켈레톤(Lv.121 그림을 보랏빛으로) NEC.n마리, NEC.life초. 한 대 baseDmg × NEC.dm.
+   - E: 강화(P.ne2) NEC_E.t초 동안 피해 ×dm · 공격 속도 ×as · 조금 크게. 소환수가 없으면 안 써짐, 소환 시간은 그대로.
+   - R: 거대 해골(Lv.161 그림) NEC_R.n마리, NEC_R.t초. 대상에게 걸어가 땅을 찍어 반경 NEC_R.r 안 모두에게 baseDmg × NEC_R.dm.
+   - 무기는 전용 낫만(core wJob). 피해는 모두 내 피해(hitMob)라 보상·퀘스트가 그대로 붙음.
+   - 소환수는 유령이라 벽·장식을 지나다님.
+   - 멀티: 소환수 자리·상태를 pos 묶음 nm에 실음(necNet) → 다른 사람 화면은 따라 그리기만(others[id].nmD). 스킬 그림은 netFx J/K. */
+/* 쿨타임은 유지 시간보다 길게 (유저 "쿨타임 2초 전에 사라지게 → 무한으로 못 쓰게"): Q 10 · 8초 / E 15 · 10초 / R 25 · 18초 */
 var NEC_CD = { 1: 10, 2: 15, 3: 25 };
-var NEC = { n: 3, life: 8, sp: 190, dm: 1.1, atkT: 0.8, wind: 0.3, find: 360, auto: 320, leash: 560 },
+var NEC = { n: 5, life: 8, sp: 190, dm: 1.1, atkT: 0.8, wind: 0.3, leash: 560 },
   NEC_E = { t: 10, dm: 1.5, as: 1.3, sc: 1.2 },
-  NEC_R = { t: 18, r: 150, dm: 4.5, gap: 1.4, sp: 120, wind: 0.55 },
-  NEC_TINT =
-    "sepia(1) hue-rotate(220deg) saturate(2.6) brightness(0.92)"; /* 보랏빛 해골 (유저 "해골들 조금 색깔 바꿔") */
+  NEC_R = { n: 2, t: 18, r: 150, dm: 4.5, gap: 1.4, sp: 120, wind: 0.55 },
+  NEC_TINT = "sepia(1) hue-rotate(220deg) saturate(2.6) brightness(0.92)"; /* 보랏빛 해골 */
 
 JOBS.nec = {
   n: "네크로맨서",
@@ -28,7 +25,18 @@ JOBS.nec = {
     NEC.life +
     "초 동안 불러내요. 스켈레톤이 적을 따라다니며 대신 싸워요",
   ic: "nec_ic_q",
-  p: "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 내가 때린 적만 소환수가 공격해요 · Z = 다중(나눠서)/단일(한 놈만) · 무기는 전용 낫 · 스켈레톤 8초(쿨 10초) · 거대 해골 18초(쿨 25초)",
+  p:
+    "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 내가 때린 적만 소환수가 공격해요 · Z = 다중(나눠서)/단일(한 놈만) · 무기는 전용 낫 · 스켈레톤 " +
+    NEC.life +
+    "초(쿨 " +
+    NEC_CD[1] +
+    "초) · 거대 해골 " +
+    NEC_R.n +
+    "마리 " +
+    NEC_R.t +
+    "초(쿨 " +
+    NEC_CD[3] +
+    "초)",
 };
 CLS.nec = {
   dm: 0.3 /* 유저 "기본 공격 낮추고 스켈레톤 쌔게" 0.6 → 0.3 */,
@@ -49,7 +57,12 @@ J2_INFO.nec = [
 ];
 J3_INFO.nec = [
   "거대 해골 소환",
-  NEC_R.t + "초 동안 거대 해골이 대상 쪽으로 걸어가 땅을 찍어 둘레 모든 적에게 피해(×" + NEC_R.dm + ")",
+  NEC_R.t +
+    "초 동안 거대 해골 " +
+    NEC_R.n +
+    "마리가 대상 쪽으로 걸어가 땅을 찍어 둘레 모든 적에게 피해(×" +
+    NEC_R.dm +
+    ")",
 ];
 J3_JOBS.push("nec");
 (function () {
@@ -58,11 +71,12 @@ J3_JOBS.push("nec");
     j2_ic_nec: "img/nec_ic_e.webp",
     j3_ic_nec: "img/nec_ic_r.webp",
   };
-  ["mark", "buff", "pillar", "puddle", "seal", "slam", "giant", "burst"].forEach(function (k) {
+  ["mark", "buff", "pillar", "puddle", "seal", "slam", "giant"].forEach(function (k) {
     A["nec_" + k] = "img/nec_" + k + ".webp";
   });
   CH_FR.forEach(function (k) {
-    A["ch_nec_" + k] = "img/ch_nec_" + k + ".png?v=2"; /* 옆모습 방향 고쳐 다시 자름 (문워크) */
+    A["ch_nec_" + k] =
+      "img/ch_nec_" + k + ".png?v=3"; /* 그림을 다시 자르면 숫자를 올림 (v3 = 걸을 때 작아지던 것) */
   });
   Object.keys(A).forEach(function (k) {
     SPR[k] = A[k];
@@ -72,37 +86,34 @@ J3_JOBS.push("nec");
   });
 })();
 
-var necS = [] /* 내 스켈레톤 {x, y, t 남은 시간, cd, atk(휘두르는 중), face, mv, tg} */,
-  necG = null /* 내 거대 해골 */,
-  necTgt = null /* J로 지정한 대상 */,
+var necS =
+    [] /* 내 스켈레톤 {x, y, t 남은 시간, cd, atk(휘두르는 중), face, mv, sl 번호, aim 노리는 적, tg 때리는 중인 적} */,
+  necGs = [] /* 내 거대 해골 (같은 모양) */,
+  necMarks = [] /* 내가 때린 적 (최근 순, 최대 8) */,
+  necTgt = null /* 단일 공격 대상 */,
+  necMode = +(ls("legendrpg_necmode_v1") || 0) === 1 ? 1 : 0,
   necFx = []; /* 그림만 {k, x, y, t, T, sc} */
 
-function necCan(m) {
-  return (
-    m &&
-    !m.dead &&
-    !m.hide &&
-    mobs.indexOf(m) >= 0 &&
-    !aimOff(m) &&
-    (!m.pvp || (typeof duelOn === "function" && duelOn())) &&
-    !(typeof LDM !== "undefined" && LDM[m.type] && m.wind > 0 && m.type === "ldegg" && false)
-  );
+function necAny() {
+  return necS.length + necGs.length > 0;
 }
-/* J: 낫으로 앞쪽 반원 베기(core attack, CLS.nec) → 맞힌 적만 소환수가 공격 (유저 "소환하면 바로 공격 X, 캐릭터가 때리면 ㄱㄱ")
-   necMarks = 내가 때린 적(최근 순), necTgt = 가장 최근에 처음 맞힌 적.
-   Z = 공격 방식(necMode): 0 다중 = 때린 적들에게 나눠서 · 1 단일 = 세 마리 모두 한 놈(necTgt) */
-var necMarks = [],
-  necMode = +(ls("legendrpg_necmode_v1") || 0) === 1 ? 1 : 0;
-function necMark(m, first) {
-  if (!necCan(m)) return;
-  var i = necMarks.indexOf(m);
-  if (i >= 0) necMarks.splice(i, 1);
-  necMarks.unshift(m);
-  if (necMarks.length > 8) necMarks.length = 8;
-  if (first) {
-    if (necTgt !== m) necFx.push({ k: "pick", x: m.x, y: m.y, t: 0.35, T: 0.35, m: m });
-    necTgt = m;
-  }
+function necCan(m) {
+  return !!m && !m.dead && !m.hide && mobs.indexOf(m) >= 0 && !aimOff(m) && (!m.pvp || duelOn());
+}
+/* J로 맞힌 적들(가까운 순): 지금 대상이 그 안에 있으면 그대로, 없으면 가장 가까운 적으로 */
+function necHit(hits) {
+  hits = hits.filter(necCan);
+  if (!hits.length) return;
+  necMarks = hits
+    .concat(
+      necMarks.filter(function (m) {
+        return hits.indexOf(m) < 0;
+      }),
+    )
+    .slice(0, 8);
+  if (hits.indexOf(necTgt) >= 0) return;
+  necTgt = hits[0];
+  necFx.push({ k: "pick", t: 0.35, T: 0.35, m: necTgt });
 }
 function necToggle() {
   if (P.job !== "nec") return;
@@ -110,15 +121,38 @@ function necToggle() {
   ls("legendrpg_necmode_v1", String(necMode));
   fx.push({
     x: P.x, y: P.y - 40, t: 1.2, c: "#d6a8ff",
-    s: necMode ? "💀 단일 공격: 세 마리가 한 놈만" : "💀 다중 공격: 때린 적들에게 나눠서",
+    s: necMode ? "💀 단일 공격: 모두 한 놈만" : "💀 다중 공격: 때린 적들에게 나눠서",
   }); // prettier-ignore
 }
-/* 스켈레톤 하나가 노릴 적 */
-function necTgtOf(s) {
-  if (necMode || !necMarks.length) return necTgt;
-  return necMarks[s.sl % necMarks.length];
+/* 소환수들이 노릴 적(s.aim) 정하기. 다중이면 때린 적들에게 고르게 나누되, 이미 노리던 적은 되도록 그대로 둠 */
+function necAim(list) {
+  if (necMode || necMarks.length < 2) {
+    list.forEach(function (s) {
+      s.aim = necTgt;
+    });
+    return;
+  }
+  var cnt = necMarks.map(function () {
+    return 0;
+  });
+  list.forEach(function (s) {
+    var i = necMarks.indexOf(s.aim);
+    if (i >= 0) cnt[i]++;
+  });
+  list.forEach(function (s) {
+    var i = necMarks.indexOf(s.aim),
+      lo = cnt.indexOf(Math.min.apply(null, cnt));
+    if (i >= 0 && cnt[i] <= cnt[lo] + 1) return;
+    if (i >= 0) cnt[i]--;
+    cnt[lo]++;
+    s.aim = necMarks[lo];
+  });
 }
-/* Q: 스켈레톤 소환 */
+/* 가운데가 0이 되는 자리 번호 (다섯 마리면 -2 ~ 2) */
+function necOff(s, n) {
+  return s.sl - (n - 1) / 2;
+}
+/* Q: 스켈레톤 소환 (남아 있던 것은 사라지고 새로) */
 function necSummon() {
   necS.forEach(function (s) {
     pfx("poof", s.x, s.y, { sc: 0.6 });
@@ -126,18 +160,16 @@ function necSummon() {
   necS = [];
   var a0 = Math.atan2(P.face.y, P.face.x);
   for (var i = 0; i < NEC.n; i++) {
-    var a = a0 + ((i - 1) * Math.PI) / 3,
-      x = P.x + Math.cos(a) * 46,
-      y = P.y + Math.sin(a) * 30 + 6;
-    necS.push({ x: x, y: y, t: NEC.life, cd: 0.3 + i * 0.15, atk: 0, face: 1, mv: 0, sl: i });
-    necFx.push({ k: "pillar", x: x, y: y, t: 0.7, T: 0.7, sc: 0.8 });
+    var s = { t: NEC.life, cd: 0.3 + i * 0.1, atk: 0, face: 1, mv: 0, sl: i },
+      a = a0 + necOff(s, NEC.n) * 0.75;
+    s.x = P.x + Math.cos(a) * 50;
+    s.y = P.y + Math.sin(a) * 34 + 6;
+    necS.push(s);
+    necFx.push({ k: "pillar", x: s.x, y: s.y, t: 0.7, T: 0.7, sc: 0.8 });
   }
   P.aim = 0.4;
   P.aa = a0;
   rings.push({ x: P.x, y: P.y + 8, r: 70, t: 0.4, T: 0.4, c: "190,120,255" });
-  netFx(["N", P.x, P.y, a0, 0]);
-  P.sk = NEC_CD[1];
-  return true;
 }
 /* E · R: j2Cast · j3Cast 감싸기 */
 (function () {
@@ -145,7 +177,7 @@ function necSummon() {
     c2 = j2Cast,
     c3 = j3Cast;
   skill2 = function () {
-    if (P.job === "nec" && P.j2 && !(P.sk2 > 0) && !necS.length && !necG) {
+    if (P.job === "nec" && P.j2 && !(P.sk2 > 0) && !necAny()) {
       fx.push({ x: P.x, y: P.y - 30, t: 1, s: "소환된 스켈레톤이 없어요", c: "#d6a8ff" });
       return;
     }
@@ -156,30 +188,29 @@ function necSummon() {
     if (!rm) {
       P.ne2 = NEC_E.t;
       fx.push({ x: x, y: y - 36, t: 1.2, s: "스켈레톤 강화!", c: "#8fd0ff", big: 1 });
-      P.sk2 = NEC_CD[2];
       necS.forEach(function (s) {
         necFx.push({ k: "buffup", x: s.x, y: s.y, t: 0.6, T: 0.6 });
         pfx("lvup", s.x, s.y, { sc: 0.55 });
       });
-      if (necG) {
-        pfx("lvup", necG.x, necG.y, { sc: 1 });
-      }
+      necGs.forEach(function (G) {
+        pfx("lvup", G.x, G.y, { sc: 1 });
+      });
     }
     rings.push({ x: x, y: y + 8, r: 90, t: 0.45, T: 0.45, c: "120,200,255" });
   };
   j3Cast = function (job, x, y, a, rm, o) {
     if (job !== "nec") return c3(job, x, y, a, rm, o);
     if (!rm) j3Shout(job, x, y);
-    var gx = x + Math.cos(a) * 60,
-      gy = y + Math.sin(a) * 40;
-    necFx.push({ k: "giant", x: gx, y: gy, t: 1.1, T: 1.1, sc: 1 });
-    if (rm) return;
-    if (typeof dfZoneAt === "function" && dfZoneAt(gx, gy) && blocked(gx, gy, 14)) {
-      gx = P.x;
-      gy = P.y;
+    if (!rm) necGs = [];
+    /* 앞쪽 좌우로 나란히 */
+    for (var i = 0; i < NEC_R.n; i++) {
+      var G = { t: NEC_R.t, cd: 0.9 + i * 0.7, atk: 0, face: Math.cos(a) < 0 ? -1 : 1, mv: 0, sl: i },
+        ga = a + necOff(G, NEC_R.n) * 1.3;
+      G.x = x + Math.cos(ga) * 76;
+      G.y = y + Math.sin(ga) * 54;
+      necFx.push({ k: "giant", x: G.x, y: G.y, t: 1.1, T: 1.1, sc: 1 });
+      if (!rm) necGs.push(G);
     }
-    P.sk3 = NEC_CD[3];
-    necG = { x: gx, y: gy, t: NEC_R.t, cd: 0.9, atk: 0, face: Math.cos(a) < 0 ? -1 : 1, mv: 0, hit: 0 };
   };
 })();
 
@@ -198,119 +229,122 @@ function necStep(s, tx, ty, sp, dt) {
   s.mv = 1;
   if (Math.abs(dx) > 2) s.face = dx < 0 ? -1 : 1;
 }
+function necFace(s, m) {
+  s.face = m.x < s.x ? -1 : 1;
+}
+/* 대상이 없으면 내 뒤에 부채꼴로 */
+function necFollow(s, off, r, sp, dt) {
+  var a = Math.atan2(P.face.y, P.face.x) + Math.PI + off;
+  necStep(s, P.x + Math.cos(a) * r, P.y + Math.sin(a) * r * 0.65, sp, dt);
+}
 function necTick(dt) {
-  if (P.ne2 > 0) P.ne2 = Math.max(0, P.ne2 - dt);
   for (var i = necFx.length - 1; i >= 0; i--) if ((necFx[i].t -= dt) <= 0) necFx.splice(i, 1);
   if (P.job !== "nec" || P.dead) {
     necS = [];
-    necG = null;
-    necTgt = null;
+    necGs = [];
     necMarks = [];
+    necTgt = null;
+    P.ne2 = 0;
     return;
   }
+  P.ne2 = Math.max(0, (P.ne2 || 0) - dt);
   necMarks = necMarks.filter(function (m) {
     return necCan(m) && Math.hypot(m.x - P.x, m.y - P.y) < NEC.leash;
   });
   if (necMarks.indexOf(necTgt) < 0) necTgt = necMarks[0] || null; /* 대상이 죽으면 다음에 때린 적 */
-  var gtg = necTgt,
-    emp = P.ne2 > 0,
-    sp = NEC.sp * (emp ? 1.15 : 1);
-  for (i = necS.length - 1; i >= 0; i--) {
-    var s = necS[i];
-    s.t -= dt;
-    if (s.t <= 0) {
-      pfx("poof", s.x, s.y, { sc: 0.6 });
-      necS.splice(i, 1);
-      continue;
-    }
-    if (Math.hypot(s.x - P.x, s.y - P.y) > NEC.leash + 200) {
-      s.x = P.x + (s.sl - 1) * 30;
-      s.y = P.y + 20;
-      necFx.push({ k: "pillar", x: s.x, y: s.y, t: 0.5, T: 0.5, sc: 0.6 });
-    }
-    s.cd -= dt;
-    if (s.atk > 0) {
-      s.atk -= dt;
-      s.mv = 0;
-      if (s.atk <= 0 && s.tg && necCan(s.tg)) {
-        var d0 = baseDmg();
-        hitMob(s.tg, Math.round(d0 * NEC.dm * (emp ? NEC_E.dm : 1)), 0);
-      }
-      continue;
-    }
-    var tg = necTgtOf(s);
-    if (tg) {
-      /* 대상 둘레에 자리를 나눠 섬 (세 마리가 겹치지 않게) */
-      var ra = mobBR(tg) + 16,
-        sa =
-          Math.atan2(s.y - tg.y, s.x - tg.x) * 0.3 +
-          ((s.sl - 1) * Math.PI) / 2.2 +
-          (s.x < tg.x ? Math.PI : 0),
-        ax = tg.x + Math.cos(sa) * ra,
-        ay = tg.y + Math.sin(sa) * ra * 0.6;
-      var dd = Math.hypot(tg.x - s.x, mobCY(tg) + 10 - s.y - 4);
-      if (dd < ra + 14) {
-        s.mv = 0;
-        s.face = tg.x < s.x ? -1 : 1;
-        if (s.cd <= 0) {
-          s.tg = tg;
-          s.atk = NEC.wind;
-          s.cd = NEC.atkT / (emp ? NEC_E.as : 1);
-        }
-      } else necStep(s, ax, ay, sp, dt);
-    } else {
-      /* 대상이 없으면 내 뒤를 따라옴 */
-      var fa = Math.atan2(P.face.y, P.face.x) + Math.PI + (s.sl - 1) * 0.8;
-      necStep(s, P.x + Math.cos(fa) * 40, P.y + Math.sin(fa) * 26, sp * 1.1, dt);
-    }
-  }
-  if (necG) necGiant(dt, gtg, emp);
+  var emp = P.ne2 > 0;
+  necS = necS.filter(function (s) {
+    return necAlive(s, dt, 0.6, NEC.leash + 200);
+  });
+  necGs = necGs.filter(function (G) {
+    return necAlive(G, dt, 1.4, NEC.leash + 260);
+  });
+  necAim(necS);
+  necAim(necGs);
+  necS.forEach(function (s) {
+    necSkel(s, dt, emp);
+  });
+  necGs.forEach(function (G) {
+    necGiant(G, dt, emp);
+  });
 }
-function necGiant(dt, tg, emp) {
-  var G = necG;
-  G.t -= dt;
-  if (G.t <= 0) {
-    pfx("poof", G.x, G.y, { sc: 1.4 });
-    necG = null;
+/* 남은 시간 줄이기(다 되면 false) · 너무 멀어지면(차원문 등) 내 옆으로 */
+function necAlive(s, dt, sc, far) {
+  s.t -= dt;
+  s.cd -= dt;
+  if (s.t <= 0) {
+    pfx("poof", s.x, s.y, { sc: sc });
+    return false;
+  }
+  if (Math.hypot(s.x - P.x, s.y - P.y) > far) {
+    s.x = P.x + (s.sl - 1) * 26;
+    s.y = P.y + 20;
+    necFx.push({ k: "pillar", x: s.x, y: s.y, t: 0.5, T: 0.5, sc: 0.6 });
+  }
+  return true;
+}
+function necSkel(s, dt, emp) {
+  if (s.atk > 0) {
+    s.atk -= dt;
+    s.mv = 0;
+    if (s.atk <= 0 && necCan(s.tg)) hitMob(s.tg, Math.round(baseDmg() * NEC.dm * (emp ? NEC_E.dm : 1)), 0);
     return;
   }
-  if (Math.hypot(G.x - P.x, G.y - P.y) > NEC.leash + 260) {
-    G.x = P.x;
-    G.y = P.y + 30;
+  var off = necOff(s, NEC.n),
+    sp = NEC.sp * (emp ? 1.15 : 1),
+    m = s.aim;
+  if (!m) return necFollow(s, off * 0.55, 44, sp * 1.1, dt);
+  /* 대상 둘레에서 내 쪽을 바라보는 부채꼴로 자리를 나눠 섬 → 닿으면 바로 때리고, 쉬는 동안 자기 자리로 */
+  var r = mobBR(m) + 16,
+    a = Math.atan2(P.y - m.y, P.x - m.x) + off * 0.62,
+    ax = m.x + Math.cos(a) * r,
+    ay = m.y + Math.sin(a) * r * 0.6;
+  if (s.cd <= 0 && necReach(s, m, 30)) {
+    necFace(s, m);
+    s.tg = m;
+    s.atk = NEC.wind;
+    s.cd = NEC.atkT / (emp ? NEC_E.as : 1);
+    return;
   }
-  G.cd -= dt;
+  if (Math.hypot(ax - s.x, ay - s.y) > 7) necStep(s, ax, ay, sp, dt);
+  else {
+    s.mv = 0;
+    necFace(s, m);
+  }
+}
+/* 몸에 닿나: 큰 보스는 몸통 타원(BHB), 나머지는 발밑 둘레 */
+function necReach(s, m, pad) {
+  if (BHB[m.type] && bHit(m, s.x, s.y - 8, pad)) return true;
+  var r = mobBR(m) + pad;
+  return inEll(s.x, s.y, m.x, m.y, r, r * 0.75);
+}
+function necGiant(G, dt, emp) {
   if (G.atk > 0) {
-    var a0 = G.atk;
+    var a0 = G.atk,
+      hitT = NEC_R.wind * 0.4;
     G.atk -= dt;
     G.mv = 0;
-    if (a0 > NEC_R.wind * 0.4 && G.atk <= NEC_R.wind * 0.4) necSlam(G, emp);
+    if (a0 > hitT && G.atk <= hitT) necSlam(G, emp);
     return;
   }
-  /* 내가 때린 적이 없으면 나를 따라오기만 (바로 공격 X) */
-  if (!tg) {
-    if (Math.hypot(P.x - G.x, P.y - G.y) > 90) necStep(G, P.x, P.y, NEC_R.sp * 1.3, dt);
-    else G.mv = 0;
-    return;
+  var side = necOff(G, NEC_R.n) * 2,
+    m = G.aim;
+  if (!m) return necFollow(G, side * 0.7, 84, NEC_R.sp * 1.3, dt);
+  /* 대상의 양옆으로 걸어가서, 대상이 찍는 범위 안에 들어오면 찍음 */
+  var ax = m.x + side * (mobBR(m) + 34);
+  if (necReach(G, m, NEC_R.r * 0.6)) {
+    if (G.cd <= 0) {
+      necFace(G, m);
+      G.atk = NEC_R.wind;
+      G.cd = NEC_R.gap / (emp ? NEC_E.as : 1);
+      return;
+    }
+    if (Math.hypot(ax - G.x, m.y - G.y) < 26) {
+      G.mv = 0;
+      return;
+    }
   }
-  /* 범위 안에 적이 있으면 바로 찍음, 아니면 대상 쪽으로 */
-  var near = false;
-  for (var i = 0; i < mobs.length && !near; i++) {
-    var m = mobs[i];
-    if (
-      necCan(m) &&
-      inEll(m.x, m.y, G.x, G.y + 10, NEC_R.r * 0.75 + mobBR(m), (NEC_R.r * 0.75 + mobBR(m)) * 0.6)
-    )
-      near = true;
-  }
-  if (near && G.cd <= 0) {
-    G.atk = NEC_R.wind;
-    G.cd = NEC_R.gap / (emp ? NEC_E.as : 1);
-    if (tg) G.face = tg.x < G.x ? -1 : 1;
-  } else if (!near && tg) necStep(G, tg.x, tg.y, NEC_R.sp * (emp ? 1.15 : 1), dt);
-  else if (!near) {
-    if (Math.hypot(P.x - G.x, P.y - G.y) > 90) necStep(G, P.x, P.y, NEC_R.sp * 1.3, dt);
-    else G.mv = 0;
-  }
+  necStep(G, ax, m.y, NEC_R.sp * (emp ? 1.15 : 1), dt);
 }
 function necSlam(G, emp) {
   var cx = G.x + G.face * 24,
@@ -318,13 +352,12 @@ function necSlam(G, emp) {
     dm = NEC_R.dm * (emp ? NEC_E.dm : 1);
   necFx.push({ k: "slam", x: cx, y: cy, t: 0.6, T: 0.6, sc: 1.5 });
   rings.push({ x: cx, y: cy, r: NEC_R.r, t: 0.4, T: 0.4, c: "190,110,255" });
-  if (typeof shk !== "undefined") shk = Math.max(shk, 3);
+  shk = Math.max(shk, 3);
   mobs.slice().forEach(function (m) {
     if (!necCan(m)) return;
-    var ok = BHB[m.type]
-      ? bHit(m, cx, cy - 8, NEC_R.r * 0.6)
-      : inEll(m.x, m.y, cx, cy, NEC_R.r + mobBR(m), (NEC_R.r + mobBR(m)) * 0.6);
-    if (ok) hitMob(m, Math.round(baseDmg() * dm), 0);
+    var r = NEC_R.r + mobBR(m);
+    if (BHB[m.type] ? bHit(m, cx, cy - 8, NEC_R.r * 0.6) : inEll(m.x, m.y, cx, cy, r, r * 0.6))
+      hitMob(m, Math.round(baseDmg() * dm), 0);
   });
 }
 (function () {
@@ -336,24 +369,25 @@ function necSlam(G, emp) {
   };
 })();
 
-/* ---------- 멀티: 내 소환수를 pos 묶음에 [x, y, 상태] 셋씩 (상태 비트 1 공격 · 2 왼쪽 · 4 강화 · 8 거대 · 16 걷기) ---------- */
+/* ---------- 멀티: 내 소환수를 pos 묶음에 [x, y, 상태] 셋씩 ----------
+   상태 비트: 1 공격 · 2 왼쪽 · 4 강화 · 8 거대 · 16 걷기 · 32부터 번호(sl) */
 function necNet() {
-  if (!necS.length && !necG) return 0;
+  if (!necAny()) return 0;
   var r = [],
     e = P.ne2 > 0 ? 4 : 0;
-  necS.forEach(function (s) {
+  function put(s, big) {
     r.push(
       Math.round(s.x),
       Math.round(s.y),
-      (s.atk > 0 ? 1 : 0) | (s.face < 0 ? 2 : 0) | e | (s.mv ? 16 : 0),
+      (s.atk > 0 ? 1 : 0) | (s.face < 0 ? 2 : 0) | e | big | (s.mv ? 16 : 0) | (s.sl << 5),
     );
+  }
+  necS.forEach(function (s) {
+    put(s, 0);
   });
-  if (necG)
-    r.push(
-      Math.round(necG.x),
-      Math.round(necG.y),
-      (necG.atk > 0 ? 1 : 0) | (necG.face < 0 ? 2 : 0) | e | 8 | (necG.mv ? 16 : 0),
-    );
+  necGs.forEach(function (G) {
+    put(G, 8);
+  });
   return r;
 }
 (function () {
@@ -362,17 +396,24 @@ function necNet() {
     p0(f, n, d);
     var o = others[f];
     if (!o) return;
-    var L = Array.isArray(d.nm) ? d.nm.slice(0, 15) : [],
-      cur = o.nmD || [];
-    var nx = [];
+    var L = Array.isArray(d.nm) ? d.nm.slice(0, (NEC.n + NEC_R.n) * 3) : [],
+      cur = o.nmD || [],
+      nx = [];
     for (var i = 0; i + 2 < L.length; i += 3) {
       var x = +L[i] || 0,
         y = +L[i + 1] || 0,
         st = L[i + 2] | 0,
-        old = cur[i / 3];
-      nx.push({ x: old ? old.x : x, y: old ? old.y : y, tx: x, ty: y, st: st, a: old ? old.a : 0 });
-      if (!old)
+        id = (st & 8) | (st & ~31) /* 거대 + 번호: 하나가 사라져도 다른 소환수와 안 섞이게 */,
+        s = null;
+      for (var j = 0; j < cur.length && !s; j++) if (cur[j].id === id && nx.indexOf(cur[j]) < 0) s = cur[j];
+      if (!s) {
+        s = { id: id, x: x, y: y, a: 0 };
         necFx.push({ k: st & 8 ? "giant" : "pillar", x: x, y: y, t: 0.6, T: 0.6, sc: st & 8 ? 1 : 0.7 });
+      }
+      s.tx = x;
+      s.ty = y;
+      s.st = st;
+      nx.push(s);
     }
     o.nmD = nx;
   };
@@ -458,7 +499,7 @@ function necFxImg(k, x, y, w, al) {
 function necDrawLow() {
   var t = performance.now() / 1000;
   /* 단일 = 대상 하나 · 다중 = 때린 적 모두(대상은 진하게) */
-  if (P.job === "nec" && (necS.length || necG)) {
+  if (P.job === "nec" && necAny()) {
     var im = IMG.nec_mark;
     (necMode ? (necTgt ? [necTgt] : []) : necMarks).forEach(function (m) {
       if (!necCan(m) || !im || !im.complete || !im.naturalWidth) return;
@@ -488,7 +529,9 @@ function necDrawLow() {
     necS.forEach(function (s) {
       buff(s.x, s.y, 40);
     });
-    if (necG) buff(necG.x, necG.y, 90);
+    necGs.forEach(function (G) {
+      buff(G.x, G.y, 90);
+    });
   }
   Object.keys(others).forEach(function (id) {
     var o = others[id];
@@ -522,16 +565,17 @@ function necDrawBodies() {
   necS.forEach(function (s) {
     necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1);
   });
-  if (necG)
+  necGs.forEach(function (G) {
     necDrawGiant(
-      necG.x,
-      necG.y,
-      necG.atk > 0 ? 1 - necG.atk / NEC_R.wind : -1,
-      necG.face < 0,
+      G.x,
+      G.y,
+      G.atk > 0 ? 1 - G.atk / NEC_R.wind : -1,
+      G.face < 0,
       P.ne2 > 0,
-      necG.mv,
-      necG.t < 1 ? Math.max(0.2, necG.t) : 1,
+      G.mv,
+      G.t < 1 ? Math.max(0.2, G.t) : 1,
     );
+  });
   Object.keys(others).forEach(function (id) {
     var o = others[id];
     (o.nmD || []).forEach(function (s) {
@@ -575,9 +619,9 @@ function necDrawBodies() {
     var t = bt();
     if (P.job === "nec") {
       if (necS.length) t += "💀 스켈레톤 " + necS.length + " · " + Math.ceil(necS[0].t) + "초  ";
-      if (necG) t += "☠ 거대 해골 " + Math.ceil(necG.t) + "초  ";
+      if (necGs.length) t += "☠ 거대 해골 " + necGs.length + " · " + Math.ceil(necGs[0].t) + "초  ";
       if (P.ne2 > 0) t += "⬆ 강화 " + Math.ceil(P.ne2) + "초  ";
-      if (necS.length || necG) t += necMode ? "🎯 단일 공격(Z)  " : "🔀 다중 공격(Z)  ";
+      if (necAny()) t += necMode ? "🎯 단일 공격(Z)  " : "🔀 다중 공격(Z)  ";
     }
     return t;
   };
@@ -608,6 +652,12 @@ Object.keys(NEC_WN).forEach(function (mob) {
   }; // prettier-ignore
   ziImg("wp_" + id, "wp_" + id);
   ziImg("ic_" + id, "ic_" + id);
+  var sw = ITEMS[z.w.war[0]];
+  if (sw.brn) {
+    /* 드래곤 낫도 용염 각인 (다른 직업 드래곤 무기와 같게) */
+    ITEMS[id].brn = sw.brn;
+    ITEMS[id].d += sw.d.slice(sw.d.indexOf(" [용염"));
+  }
   z.w.nec = [id, n, ITEMS[id].d];
   NEC_W[mob] = id;
 });
@@ -637,20 +687,7 @@ Object.keys(NEC_WN).forEach(function (mob) {
   if (m.pr) ITEMS[id].pr = m.pr;
   ITEMS[id].v = m.v;
 });
-if (typeof pcMake === "function") pcMake("w_nec5", PC_ST.w5);
-(function () {
-  var a0 = applySave;
-  applySave = function () {
-    var r = a0.apply(this, arguments);
-    if (P.job === "nec" && P.eqW && ITEMS[P.eqW] && !canUse(ITEMS[P.eqW])) {
-      addItem(P.eqW, 1); /* 예전에 낀 지팡이는 가방으로 */
-      P.eqW = null;
-      if (typeof recalc === "function") recalc();
-    }
-    return r;
-  };
-})();
-
+pcMake("w_nec5", PC_ST.w5);
 /* Z 키 · #necmode 버튼(네크로맨서일 때만): 소환수 공격 방식 바꾸기 (유저 2026.12.21 "다중 공격 · 단일 공격, Z키로") */
 window.addEventListener("keydown", function (e) {
   if (e.repeat || (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA"))) return;

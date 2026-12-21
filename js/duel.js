@@ -211,7 +211,6 @@ function duelBegin(id, name, side) {
   var s = AR_SPOT[side];
   P.x = s.x;
   P.y = s.y;
-  P.tx = null;
   P.face = { x: side ? -1 : 1, y: 0 };
   P.hp = P.max;
   P.mp = P.mm;
@@ -590,7 +589,6 @@ function duelSpecToggle() {
   DSPEC.px = P.x;
   DSPEC.py = P.y;
   DSPEC.t = 0;
-  P.tx = null;
 }
 function duelSpecStop() {
   DSPEC.on = 0;
@@ -603,7 +601,6 @@ function duelSpecEnd(f, n, d) {
 }
 function duelSpecTick(dt) {
   if (!DSPEC.on) return;
-  P.tx = null;
   if (DUEL.st !== 0 || P.dead || !dwIn(P.x, P.y) || Math.hypot(P.x - DSPEC.px, P.y - DSPEC.py) > 3)
     return duelSpecStop(); /* 결투를 받았거나 · 움직였거나 · 대기실을 나감 */
   var now = performance.now(),

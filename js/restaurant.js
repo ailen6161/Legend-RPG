@@ -38,7 +38,6 @@ function rsSit(s) {
   P.sit = { x: s[0], y: s[1], d: s[2], rx: P.x, ry: P.y };
   P.x = s[0];
   P.y = s[1];
-  P.tx = null;
   P.face = s[2] === "back" ? { x: 0, y: -1 } : { x: 0, y: 1 };
 }
 function rsStand() {

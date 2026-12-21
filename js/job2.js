@@ -15,10 +15,9 @@ var J2_INFO = {
   arc: ["거대 화살", "하늘빛 큰 화살이 꿰뚫고 날아가 맞은 적을 4초 둔화(이동 -50%)"],
   ass: [
     "그림자 이동",
-    "바라보는 쪽으로 순간이동하며 지나간 길의 적을 베고(×2.5), 4초 안의 다음 기본 공격 피해 ×2",
+    "바라보는 쪽으로 순간이동하며 지나간 길의 적을 베고(×" + ASS_E_DM + "), 4초 안의 다음 기본 공격 피해 ×2",
   ],
 };
-var J2_ST_N = { f: "동결", b: "실명", s: "둔화", n: "기절" };
 [
   "j2_ic_war",
   "j2_ic_mag",
@@ -175,7 +174,7 @@ function skill2() {
     return;
   }
   P.mp -= cost;
-  P.sk2 = J2_CD;
+  P.sk2 = skCdMax(2);
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
     fxv = P.face.x / fl,
     fyv = P.face.y / fl,
@@ -385,14 +384,14 @@ function j2Hud() {
   setDisp(b, j2Ok() ? "flex" : "none");
   if (!j2Ok()) return;
   b.classList.toggle("nomp", P.mp < j2Cost());
-  var key = P.job + "|" + (P.sk2 > 0 ? Math.ceil(P.sk2) : "E");
+  var key = P.job + "|" + (P.sk2 > 0 ? Math.ceil(P.sk2) : kbL("sk2"));
   if (b._k !== key) {
     b._k = key;
     b.innerHTML =
       '<img src="' +
       SPR["j2_ic_" + P.job] +
       '" alt=""><span>' +
-      (P.sk2 > 0 ? Math.ceil(P.sk2) : "E") +
+      (P.sk2 > 0 ? Math.ceil(P.sk2) : kbL("sk2")) +
       "</span>";
   }
   var deg = P.sk2 > 0 ? Math.round((P.sk2 / skCdMax(2)) * 360) : 0;
@@ -416,10 +415,12 @@ function j2JobHtml() {
       SPR["j2_ic_" + P.job] +
       '" alt=""><div><b>2차 전직 스킬: ' +
       I[0] +
-      " (E)</b><small>" +
+      " (" +
+      kbL("sk2") +
+      ")</b><small>" +
       I[1] +
       "</small>";
-  if (P.j2) h += '<small class="j2ok">✔ 배웠어요 · E 키로 사용</small>';
+  if (P.j2) h += '<small class="j2ok">✔ 배웠어요 · ' + kbL("sk2") + " 키로 사용</small>";
   else if (P.lv < J2_LV)
     h += '<small class="j2no">Lv.' + J2_LV + "부터 배울 수 있어요 (지금 Lv." + P.lv + ")</small>";
   else

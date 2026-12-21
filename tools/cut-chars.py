@@ -22,6 +22,9 @@ F = {
     "ass": dict(front=0, front2=2, back=0, back2=2, left=22, left_w1=23, left_w2=25),
     "nec": dict(front=0, front2=1, back=2, back2=3, right=4, right_w1=10, right_w2=12),  # 네크로맨서 (유저 그림 2026.12.21, 옆모습은 오른쪽을 봄 — 처음 left로 잡아 문워크)
 }
+# 시트에서 다른 줄보다 작게 그려진 프레임을 맞출 키(px): 네크로맨서 옆걸음이 선 자세(44)보다 5~6px 작아 걸을 때 몸이 줄었음 (유저 2026.12.21)
+# 힐러 뒷걸음(42)도 선 뒷모습(39)보다 커서 맞춤
+HT = {"nec": dict(right_w1=44, right_w2=44), "hea": dict(back2=39)}
 OPP = {"right": "left", "left": "right"}
 
 
@@ -36,12 +39,12 @@ def blobs(j):
     return im, a, lab, bs
 
 
-def cut(im, a, lab, b):
+def cut(im, a, lab, b, ht=0):
     li, (x, y, w, h) = b
     sub = a[y : y + h, x : x + w].copy()
     k = cv2.dilate((lab[y : y + h, x : x + w] == li).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     sub[~k] = 0
-    s = K * 1125 / im.size[0]
+    s = ht / h if ht else K * 1125 / im.size[0]
     W, H = max(1, round(w * s)), max(1, round(h * s))
     f = sub.astype(np.float32)
     pre = np.dstack([f[:, :, :3] * f[:, :, 3:] / 255, f[:, :, 3]]).astype(np.uint8)
@@ -57,7 +60,7 @@ def main():
         im, a, lab, bs = blobs(j)
         out = {}
         for k, i in F[j].items():
-            out[k] = cut(im, a, lab, bs[i])
+            out[k] = cut(im, a, lab, bs[i], HT.get(j, {}).get(k, 0))
         for k in list(out):
             side = k.split("_")[0]
             if side in OPP:

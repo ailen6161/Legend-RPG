@@ -216,7 +216,6 @@ function statAdd(k, n) {
   saveNow(true); /* 찍자마자 저장 (5초 안에 새로고침해도 남게) */
 }
 function statVal(k) {
-  var v = P.st[k];
   if (k === "hp") return "최대 체력 <b>" + P.max + "</b> · 포인트당 +15";
   if (k === "mp")
     return (
@@ -240,7 +239,6 @@ function renderStat() {
   STATK.forEach(function (k) {
     var S = STAT[k],
       v = P.st[k],
-      full = S.cap && v >= S.cap,
       room = S.cap ? S.cap - v : 1e9; /* 한계까지 남은 칸 */
     h +=
       '<div class="str"><img src="' +

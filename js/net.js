@@ -591,20 +591,6 @@ function netAreaHurt(cx, cy, rx, ry, dmg, slow) {
       netHurt(o, dmg, slow, { ax: cx, ay: cy, rx: rx, ry: ry });
   });
 }
-/* 화살이 원격 플레이어에게 맞았나 (호스트) */
-function netShotHit(s) {
-  return false; /* 화살은 맞는 사람 화면에서 판정 (shot 메시지에 피해를 실어 보냄) */
-  if (!NET.online || s.v) return false;
-  for (var id in others) {
-    var o = others[id];
-    if (!o.dead && !o.safe && Math.hypot(o.x - s.x, o.y - s.y) < 12) {
-      netHurt(o, s.dmg);
-      return true;
-    }
-  }
-  return false;
-}
-
 /* ---------- 공격: 호스트가 아니면 호스트에게 보낸다 ---------- */
 /* hitMob에서 lootCanHit 다음에 부름. true면 여기서 끝 */
 function netRemoteHit(m, dmg) {
@@ -721,54 +707,38 @@ var NETH = {
     var seen = {};
     (d.l || []).forEach(function (e) {
       var nid = e[0],
-        type = e[1],
-        boss = MT[type] && MT[type].boss;
+        type = e[1];
       seen[nid] = 1;
-      if (boss) return; /* 보스는 피해 합계로 맞춘다 */
+      if (MT[type].boss) return; /* 보스는 피해 합계로 맞춘다 */
       var m = netById(nid);
       if (!m) {
-        if (boss) {
-          if (e[4] <= 0) return;
-          mobs = mobs.filter(function (q) {
-            return !(q.type === type && q.dead);
-          });
-          netSpawn0(type);
-          m = mobs[mobs.length - 1];
-          if (!m || m.type !== type) return;
-          m.nid = nid;
-        } else {
-          var k = mobs.length;
-          netSpawn0(type);
-          m = mobs[k];
-          if (!m) return;
-          m.nid = nid;
-          m.x = e[2];
-          m.y = e[3];
-        }
+        var k = mobs.length;
+        netSpawn0(type);
+        m = mobs[k];
+        if (!m) return;
+        m.nid = nid;
+        m.x = e[2];
+        m.y = e[3];
       }
       m.hp = Math.min(m.max, e[4]);
       m.snapT = performance.now();
       m.own = e[5] || null;
       m.ownT = 0;
-      if (!boss) {
-        m.tx = e[2];
-        m.ty = e[3];
-        m.vx = e[6];
-        m.vy = e[7];
-        m.atk = e[8];
-        m.wind = e[9];
-        lvApply(m, e); /* 용암 몬스터 특기 상태 */
-        if (Math.abs(m.x - m.tx) + Math.abs(m.y - m.ty) > 200) {
-          m.x = m.tx;
-          m.y = m.ty;
-        }
+      m.tx = e[2];
+      m.ty = e[3];
+      m.vx = e[6];
+      m.vy = e[7];
+      m.atk = e[8];
+      m.wind = e[9];
+      lvApply(m, e); /* 용암 몬스터 특기 상태 */
+      if (Math.abs(m.x - m.tx) + Math.abs(m.y - m.ty) > 200) {
+        m.x = m.tx;
+        m.y = m.ty;
       }
     });
     /* 호스트에 없는 몬스터는 지운다 (이미 죽었거나 다른 데서 다시 생김) */
     mobs = mobs.filter(function (m) {
-      if (!netSynced(m) || MT[m.type].boss || netGroup(m) !== gk || seen[m.nid]) return true;
-      if (MT[m.type].boss && !m.dead) netBossGone(m);
-      return false;
+      return !netSynced(m) || MT[m.type].boss || netGroup(m) !== gk || seen[m.nid];
     });
   },
   /* 원격 플레이어의 공격 (내가 호스트일 때) */
@@ -964,7 +934,7 @@ function netTick(dt) {
       si: P.sit ? 1 : 0,
       pk: partyKey(),
       du: duelTag() /* 결투 상대 id (duel.js) */,
-      nm: typeof necNet === "function" ? necNet() : 0 /* 네크로맨서 소환수 (necro.js) */,
+      nm: necNet() /* 네크로맨서 소환수 (necro.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {

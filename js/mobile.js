@@ -201,7 +201,6 @@ function mjFullscreen(on) {
       JOY.on = m > MJ_DEAD ? 1 : 0;
       JOY.x = dx / MJ_R;
       JOY.y = dy / MJ_R;
-      if (JOY.on) P.tx = null;
       e.preventDefault();
     },
     { passive: false },

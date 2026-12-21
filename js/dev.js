@@ -417,18 +417,12 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
       P.job = jk;
       P.mp = P.mm;
       P.sk = 0;
-      if (P.eqW && !canUse(ITEMS[P.eqW])) {
-        addItem(P.eqW, 1);
-        P.eqW = null;
-      }
+      wpnFix();
       fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: JOBS[jk].n + " 변경!", c: "#ffe066" });
     } else if (a === "nojob") {
       P.job = "";
       P.sk = 0;
-      if (P.eqW && !canUse(ITEMS[P.eqW])) {
-        addItem(P.eqW, 1);
-        P.eqW = null;
-      }
+      wpnFix();
     } else if (/^t\d+$/.test(a)) {
       var ti = +a.slice(1),
         tt = null;

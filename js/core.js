@@ -547,7 +547,6 @@ function applyStun(s) {
   if (P.dead || (typeof DEV !== "undefined" && DEV.god)) return;
   if (!(P.stun > 0)) fx.push({ x: P.x, y: P.y - 44, t: 1.1, s: "기절!", c: "#ffe066" });
   P.stun = Math.max(P.stun || 0, s);
-  P.tx = null;
 }
 function applySlow(s) {
   var was = P.slow > 0;
@@ -654,7 +653,7 @@ var nearShop = false,
   nearTravel = false,
   nearPortal = false;
 // prettier-ignore
-var NEWSPR={"w_arc1": "img/w_arc1.png", "w_arc2": "img/w_arc2.png", "w_arc3": "img/w_arc3.png", "w_arc4": "img/w_arc4.png", "w_arc5": "img/w_arc5.png", "w_hea1": "img/w_hea1.png", "w_hea2": "img/w_hea2.png", "w_hea3": "img/w_hea3.png", "w_hea4": "img/w_hea4.png", "w_hea5": "img/w_hea5.png", "w_war1": "img/w_war1.png", "w_war2": "img/w_war2.png", "w_war3": "img/w_war3.png", "w_war4": "img/w_war4.png", "w_war5": "img/w_war5.png", "w_ass1": "img/w_ass1.png", "w_ass2": "img/w_ass2.png", "w_ass3": "img/w_war3.png", "w_ass4": "img/w_war4.png", "w_ass5": "img/w_war5.png", "i_head1": "img/i_head1.png", "i_head2": "img/i_head2.png", "i_head3": "img/i_head3.png", "i_head4": "img/i_head4.png", "i_head5": "img/i_head5.png", "i_body1": "img/i_body1.png", "i_body2": "img/i_body2.png", "i_body3": "img/i_body3.png", "i_body4": "img/i_body4.png", "i_body5": "img/i_body5.png", "i_feet1": "img/i_feet1.png", "i_feet2": "img/i_feet2.png", "i_feet3": "img/i_feet3.png", "i_feet4": "img/i_feet4.png", "i_feet5": "img/i_feet5.png", "i_ring1": "img/i_ring1.png", "i_ring2": "img/i_ring2.png", "i_ring3": "img/i_ring3.png", "i_ring4": "img/i_ring4.png", "i_ring5": "img/i_ring5.png", "i_neck1": "img/i_neck1.png", "i_neck2": "img/i_neck2.png", "i_neck3": "img/i_neck3.png", "i_neck4": "img/i_neck4.png", "i_neck5": "img/i_neck5.png", "smithy": "img/smithy.png", "p_hp1": "img/p_hp1.png", "p_hp2": "img/p_hp2.png", "p_hp3": "img/p_hp3.png", "p_at1": "img/p_at1.png", "p_at2": "img/p_at2.png", "p_at3": "img/p_at3.png", "p_sp1": "img/p_sp1.png", "p_sp2": "img/p_sp2.png", "p_sp3": "img/p_sp3.png", "anvil": "img/anvil.png", "btn_up": "img/btn_up.png", "btn_resp": "img/asset4.png", "fire": "img/fire.png", "master": "img/master.png", "fx_spin": "img/fx_spin.png", "fx_fan": "img/fx_fan.png", "fx_heal": "img/fx_heal.png", "fx_shadow": "img/fx_shadow.png", "fx_dbl": "img/fx_dbl.png", "c_war_front": "img/c_war_front.png", "c_war_front2": "img/c_war_front2.png", "c_war_right": "img/c_war_right.png", "c_war_right_w1": "img/c_war_right.png", "c_war_right_w2": "img/c_war_right_w2.png", "c_war_left": "img/c_war_left.png", "c_war_left_w1": "img/c_war_left.png", "c_war_left_w2": "img/c_war_left_w2.png", "c_war_back": "img/c_war_back.png", "c_war_back2": "img/c_war_back2.png", "c_arc_front": "img/c_arc_front.png", "c_arc_front2": "img/c_arc_front2.png", "c_arc_right": "img/c_arc_right.png", "c_arc_right_w1": "img/c_arc_right.png", "c_arc_right_w2": "img/c_arc_right_w2.png", "c_arc_left": "img/c_arc_left.png", "c_arc_left_w1": "img/c_arc_left.png", "c_arc_left_w2": "img/c_arc_left_w2.png", "c_arc_back": "img/c_arc_back.png", "c_arc_back2": "img/c_arc_back2.png", "c_hea_front": "img/c_hea_front.png", "c_hea_front2": "img/c_hea_front2.png", "c_hea_right": "img/c_hea_right.png", "c_hea_right_w1": "img/c_hea_right.png", "c_hea_right_w2": "img/c_hea_right_w2.png", "c_hea_left": "img/c_hea_left.png", "c_hea_left_w1": "img/c_hea_left.png", "c_hea_left_w2": "img/c_hea_left_w2.png", "c_hea_back": "img/c_hea_back.png", "c_hea_back2": "img/c_hea_back2.png", "c_ass_front": "img/c_ass_front.png", "c_ass_front2": "img/c_ass_front2.png", "c_ass_right": "img/c_ass_right.png", "c_ass_right_w1": "img/c_ass_right.png", "c_ass_right_w2": "img/c_ass_right_w2.png", "c_ass_left": "img/c_ass_left.png", "c_ass_left_w1": "img/c_ass_left.png", "c_ass_left_w2": "img/c_ass_left_w2.png", "c_ass_back": "img/c_ass_back.png", "c_ass_back2": "img/c_ass_back2.png"}; // prettier-ignore
+var NEWSPR={"w_arc1": "img/w_arc1.png", "w_arc2": "img/w_arc2.png", "w_arc3": "img/w_arc3.png", "w_arc4": "img/w_arc4.png", "w_arc5": "img/w_arc5.png", "w_hea1": "img/w_hea1.png", "w_hea2": "img/w_hea2.png", "w_hea3": "img/w_hea3.png", "w_hea4": "img/w_hea4.png", "w_hea5": "img/w_hea5.png", "w_war1": "img/w_war1.png", "w_war2": "img/w_war2.png", "w_war3": "img/w_war3.png", "w_war4": "img/w_war4.png", "w_war5": "img/w_war5.png", "w_ass1": "img/w_ass1.png", "w_ass2": "img/w_ass2.png", "w_ass3": "img/w_war3.png", "w_ass4": "img/w_war4.png", "w_ass5": "img/w_war5.png", "i_head1": "img/i_head1.png", "i_head2": "img/i_head2.png", "i_head3": "img/i_head3.png", "i_head4": "img/i_head4.png", "i_head5": "img/i_head5.png", "i_body1": "img/i_body1.png", "i_body2": "img/i_body2.png", "i_body3": "img/i_body3.png", "i_body4": "img/i_body4.png", "i_body5": "img/i_body5.png", "i_feet1": "img/i_feet1.png", "i_feet2": "img/i_feet2.png", "i_feet3": "img/i_feet3.png", "i_feet4": "img/i_feet4.png", "i_feet5": "img/i_feet5.png", "i_ring1": "img/i_ring1.png", "i_ring2": "img/i_ring2.png", "i_ring3": "img/i_ring3.png", "i_ring4": "img/i_ring4.png", "i_ring5": "img/i_ring5.png", "i_neck1": "img/i_neck1.png", "i_neck2": "img/i_neck2.png", "i_neck3": "img/i_neck3.png", "i_neck4": "img/i_neck4.png", "i_neck5": "img/i_neck5.png", "smithy": "img/smithy.png", "p_hp1": "img/p_hp1.png", "p_hp2": "img/p_hp2.png", "p_hp3": "img/p_hp3.png", "p_at1": "img/p_at1.png", "p_at2": "img/p_at2.png", "p_at3": "img/p_at3.png", "p_sp1": "img/p_sp1.png", "p_sp2": "img/p_sp2.png", "p_sp3": "img/p_sp3.png", "anvil": "img/anvil.png", "btn_up": "img/btn_up.png", "btn_resp": "img/asset4.png", "fire": "img/fire.png", "master": "img/master.png", "fx_spin": "img/fx_spin.png", "fx_fan": "img/fx_fan.png", "fx_heal": "img/fx_heal.png", "fx_shadow": "img/fx_shadow.png", "fx_dbl": "img/fx_dbl.png", }; // prettier-ignore
 var SPR = {
   leo_front: "img/leo_front.png",
   leo_back: "img/leo_back.png",
@@ -895,25 +894,6 @@ SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
 SPR.fx_mag_b = "img/fx_mag_b.png";
 SPR.fx_mag = "img/fx_mag.png";
-/* 마법사: 앞·오른쪽 = 정면 3/4 그림(assets-src 시트에서 자름), 왼쪽 = 그 좌우 반전, 뒤 = 예전 뒷모습 */
-SPR.c_mag_front = "img/c_mag_front.png";
-SPR.c_mag_back = "img/c_mag_back.png";
-SPR.c_mag_right = "img/c_mag_right.png";
-SPR.c_mag_left = "img/c_mag_left.png";
-SPR.c_mag_front2 = "img/c_mag_front2.png";
-SPR.c_mag_back2 = "img/c_mag_back2.png";
-SPR.c_mag_right_w1 = "img/c_mag_right_w1.png";
-SPR.c_mag_right_w2 = "img/c_mag_right_w2.png";
-SPR.c_mag_left_w1 = "img/c_mag_left_w1.png";
-SPR.c_mag_left_w2 = "img/c_mag_left_w2.png";
-SPR.c_mag_atk1 = "img/c_mag_atk1.png";
-SPR.c_mag_atk2 = "img/c_mag_atk2.png";
-SPR.c_mag_atk3 = "img/c_mag_atk3.png";
-SPR.c_mag_atk4 = "img/c_mag_atk4.png";
-SPR.c_mag_cast1 = "img/c_mag_cast1.png";
-SPR.c_mag_cast2 = "img/c_mag_cast2.png";
-var MAGA = 49,
-  MAGH = 42;
 SPR.fx_slash = "img/fx_slash.png";
 SPR.sk_atlas = "img/sk_atlas.webp";
 SPR.sk_floor = "img/sk_floor.webp";
@@ -977,16 +957,6 @@ SPR.ic_gb_helm = "img/ic_gb_helm.png";
   SPR[k] = "img/" + k + ".png";
 });
 for (var _i = 1; _i <= 5; _i++) SPR["w_mag" + _i] = SPR["w_hea" + _i];
-/* 그림에 붙은 무기를 지운 캐릭터 그림 (_ns). 무기를 장착하면 이걸 쓰고 장착한 무기를 따로 그린다.
-   마법사: tools/cut-mage-staff.py, 궁수·힐러: tools/cut-held-weapon.py */
-["mag", "arc", "hea"].forEach(function (j) {
-  ["front", "front2", "right", "right_w1", "right_w2", "left", "left_w1", "left_w2", "back", "back2"].forEach(
-    function (k) {
-      SPR["c_" + j + "_" + k + "_ns"] =
-        "img/c_" + j + "_" + (j === "mag" ? k : k.replace("_w1", "")) + "_ns.png";
-    },
-  );
-});
 /* 새 캐릭터 그림 (유저 2026.12.20, tools/cut-chars.py → img/ch_<직업>_<프레임>.png). 무기는 그림에 없어서 drawWeapon이 손에 그림 */
 var CH_FR = [
   "front",
@@ -1002,13 +972,9 @@ var CH_FR = [
 ];
 ["war", "arc", "hea", "mag", "ass"].forEach(function (j) {
   CH_FR.forEach(function (k) {
-    SPR["ch_" + j + "_" + k] = "img/ch_" + j + "_" + k + ".png";
+    SPR["ch_" + j + "_" + k] = "img/ch_" + j + "_" + k + ".png?v=2";
   });
 });
-/* 마법사 그림 속 지팡이 자리 [아래 x, 아래 y, 위 x, 위 y] (그림 92×55 기준, cut-mage-staff.py가 출력) */
-// prettier-ignore
-var MAG_ST = {"front": [56.9, 47, 57.8, 11], "front2": [58.2, 45, 59.3, 11], "right": [56.9, 47, 57.8, 11], "right_w1": [58.2, 45, 59.3, 11], "right_w2": [56.5, 46, 61.4, 10], "left": [34.1, 47, 33.2, 11], "left_w1": [32.8, 45, 31.7, 11], "left_w2": [34.5, 46, 29.6, 10], "back": [56.3, 47, 55.6, 10], "back2": [56.0, 46, 56.0, 10]},
-  magHold = null; /* 이번 프레임에 마법사 지팡이를 그릴 자리 (drawPlayer → drawWeapon) */
 Object.keys(SPR).forEach(function (k) {
   var im = new Image();
   im.src = SPR[k];
@@ -1609,7 +1575,7 @@ Object.keys(ZI).forEach(function (mob) {
   Object.keys(z.w).forEach(function (cls) {
     var w = z.w[cls],
       it = ITEMS[w[0]] || (ITEMS[w[0]] = { t: "w", s: "wp_" + w[0], n: w[1], d: w[2] });
-    if (w[1]) ziImg("wp_" + w[0], "wp_" + w[0]);
+    if (w[1] && cls !== "hea") ziImg("wp_" + w[0], "wp_" + w[0]); /* 홀은 없어짐 (main.js HEA2MAG) */
     it.cls = cls;
     it.r = z.r;
     it.b = Math.round(z.at * WF[cls]);
@@ -1927,10 +1893,7 @@ function loadInv(sv) {
   });
   P.smp = sv.smp && typeof sv.smp === "object" ? sv.smp : {};
   P.job = JOBS[sv.job] ? sv.job : "";
-  if (P.eqW && !canUse(ITEMS[P.eqW])) {
-    addItem(P.eqW, 1);
-    P.eqW = null;
-  }
+  wpnFix();
   if (sv.wp > 0 && !sv.mig) addItem("w_war" + [0, 1, 1, 2, 3][Math.min(sv.wp | 0, 4)], 1);
 }
 /* 가방 속 같은 장비 여러 개의 강화 단계: P.enb[id] = [k번째 칸 단계, ...] (뒤쪽 빈 칸은 +0). 장착 중인 것은 P.enh[id]
@@ -2061,7 +2024,6 @@ function bossLegCh(type) {
 }
 function rollDropsOnce(m, cnt) {
   var list = (DROPS[m.type] || []).slice(),
-    n = 0,
     gr = ZG[m.type] || [1, 2];
   if (m.type === "boss") {
     [4].forEach(function (g) {
@@ -2147,6 +2109,15 @@ ITEMS.club_jelly.cls = "war";
 ITEMS.sword_bone.cls = "war";
 ITEMS.dagger_goblin.cls = "ass";
 ITEMS.blade_spirit.cls = "ass";
+/* 지금 직업이 못 쓰는 무기는 가방으로 (강화 단계도 같이) */
+function wpnFix() {
+  var id = P.eqW;
+  if (!id || canUse(ITEMS[id])) return;
+  addItem(id, 1);
+  enbPut(id, P.enh[id] | 0);
+  delete P.enh[id];
+  P.eqW = null;
+}
 function equip(id, k) {
   var it = ITEMS[id];
   if (!it || !P.inv[id]) return;
@@ -2886,13 +2857,13 @@ function safeNo() {
   }
   return true;
 }
-/* 공격 방식 직업: 전직했으면 그 직업, 전직 전이면 장착한 무기 종류 (유저 2026.12.20 "10렙 전에 활을 장착하면 활로 때리지 말고 쏘게, 지팡이면 마법사 공격")
-   패시브(검사 피해 감소·암살자 회피 등)·스킬은 그대로 전직해야 생김 */
 /* 스킬 쿨타임 길이(쿨 원 그리기): 네크로맨서는 따로 (necro.js NEC_CD) */
 function skCdMax(k) {
-  if (P.job === "nec" && typeof NEC_CD !== "undefined") return NEC_CD[k];
+  if (P.job === "nec") return NEC_CD[k];
   return k === 1 ? 5 : k === 2 ? J2_CD : J3_CD;
 }
+/* 공격 방식 직업: 전직했으면 그 직업, 전직 전이면 장착한 무기 종류 (유저 2026.12.20 "10렙 전에 활을 장착하면 활로 때리지 말고 쏘게, 지팡이면 마법사 공격")
+   패시브(검사 피해 감소·암살자 회피 등)·스킬은 그대로 전직해야 생김 */
 function atkJob() {
   if (P.job) return P.job;
   var w = P.eqW && ITEMS[P.eqW];
@@ -2909,7 +2880,7 @@ function attack() {
     (P.bz > 0 ? 1.5 : 1) /
     (P.hb3 > 0 ? J3_HEA_AS : 1); /* 힐러 궁극기 버프 (job3.js) */
   var R = C.R,
-    hitN = 0;
+    hits = [];
   if (J === "hea") {
     heaPulse();
     return;
@@ -2947,18 +2918,18 @@ function attack() {
       dy = mobCY(m) - pcy,
       d = Math.hypot(dx, dy);
     if (
-      hitN < C.n &&
+      hits.length < C.n &&
       !m.dead &&
       !m.hide &&
       (BHB[m.type] ? bHit(m, pcx, pcy, R - 30) : d < R + mobBR(m) - 16) &&
       (dx * P.face.x + dy * P.face.y) / (d || 1) > C.cone
     ) {
-      hitN++;
-      if (J === "nec") necMark(m, hitN === 1); /* 네크로맨서: 맞힌 적만 소환수가 공격 (necro.js) */
+      hits.push(m);
       hitMob(m, baseDmg() * (P.as2 > 0 ? 2 : 1), 14); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
     }
   });
-  if (hitN && P.as2 > 0) P.as2 = 0;
+  if (hits.length && P.as2 > 0) P.as2 = 0;
+  if (J === "nec") necHit(hits); /* 네크로맨서: 맞힌 적만 소환수가 공격 (necro.js) */
   mobs = mobs.filter(function (m) {
     return !m.dead;
   });
@@ -3041,7 +3012,7 @@ function skill() {
     return;
   }
   P.mp -= cost;
-  P.sk = 5;
+  P.sk = skCdMax(1);
   var j = P.job,
     fl = Math.hypot(P.face.x, P.face.y) || 1,
     fxv = P.face.x / fl,
@@ -3089,11 +3060,7 @@ function skill() {
   } else if (j === "hea") {
     healAura();
   } else if (j === "nec") {
-    if (!necSummon()) {
-      P.mp += cost;
-      P.sk = 0;
-      return;
-    }
+    necSummon();
   } else {
     /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
     var dd = Math.round(baseDmg() * 1.5),
@@ -3378,7 +3345,6 @@ function drawSfx() {
   });
 }
 function drawTownNpcs() {
-  var t = performance.now();
   g.fillStyle = "rgba(0,0,0,.2)";
   g.beginPath();
   g.ellipse(JOBX, JOBY + 12, 13, 5, 0, 0, 6.28);
@@ -3417,48 +3383,20 @@ function drawPlayer(pd) {
     ty = P.y - 20 - bob;
   if (P.dead) g.globalAlpha = 0.4;
   else if (P.hid3 > 0) g.globalAlpha = 0.3; /* 암살자 궁극기 은신 (job3.js) */
-  if (P.job) {
-    if (P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2) fk = pd + "2";
-    var chi = IMG["ch_" + P.job + "_" + fk];
-    if (chi && chi.complete && chi.width) {
-      /* 새 캐릭터 그림: 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
-      magHold = null;
-      g.drawImage(chi, Math.round(P.x - chi.width / 2 + sh), Math.round(P.y + 12 - chi.height - bob));
-      ty = P.y + 12 - chi.height - bob;
-    } else if (P.job === "mag") {
-      var mk = fk,
-        fl = 0;
-      if (P.aim > 0) {
-        mk = P.aim > 0.3 ? "cast" + ((Math.floor(t / 90) % 2) + 1) : "atk" + ((Math.floor(t / 110) % 4) + 1);
-        fl = P.face.x < 0;
-      }
-      var im = IMG["c_mag_" + mk];
-      magHold = null;
-      if (P.eqW && MAG_ST[mk] && IMG["c_mag_" + mk + "_ns"] && IMG["c_mag_" + mk + "_ns"].complete) {
-        /* 장착한 지팡이를 그리려고 그림 속 지팡이를 지운 그림을 씀 */
-        im = IMG["c_mag_" + mk + "_ns"];
-        var ox = P.x - im.width / 2 + sh,
-          oy = P.y + 12 - MAGA - bob,
-          st = MAG_ST[mk];
-        magHold = [ox + st[0], oy + st[1], ox + st[2], oy + st[3]];
-      }
-      g.save();
-      if (fl) {
-        g.translate(Math.round(P.x + sh), 0);
-        g.scale(-1, 1);
-        g.drawImage(im, Math.round(-im.width / 2), Math.round(P.y + 12 - MAGA - bob));
-      } else g.drawImage(im, Math.round(P.x - im.width / 2 + sh), Math.round(P.y + 12 - MAGA - bob));
-      g.restore();
-      ty = P.y + 12 - MAGH - bob;
-    } else {
-      var im = IMG["c_" + P.job + "_" + fk],
-        ns = P.eqW && IMG["c_" + P.job + "_" + fk + "_ns"];
-      if (ns && ns.complete && ns.width)
-        im = ns; /* 무기를 장착하면 그림 속 활·지팡이를 지운 그림 (장착 무기는 drawWeapon) */
-      g.drawImage(im, Math.round(P.x - im.width / 2 + sh), Math.round(P.y + 12 - im.height - bob));
-      ty = P.y + 12 - im.height - bob;
-    }
-  } else g.drawImage(IMG["leo_" + fk], Math.round(P.x - 16 + sh), Math.round(P.y - 20 - bob), 32, 32);
+  if (P.job && P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2) fk = pd + "2";
+  var ch = P.job && IMG["ch_" + P.job + "_" + fk];
+  if (ch && ch.complete && ch.width) {
+    /* 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
+    ty = P.y + 12 - ch.height - bob;
+    g.drawImage(ch, Math.round(P.x - ch.width / 2 + sh), Math.round(ty));
+  } else
+    g.drawImage(
+      IMG["leo_" + (P.job ? pd : fk)],
+      Math.round(P.x - 16 + sh),
+      Math.round(P.y - 20 - bob),
+      32,
+      32,
+    );
   g.globalAlpha = 1;
   nameTag(myName, P.x, ty - 4);
 }
@@ -3537,7 +3475,11 @@ function hudUpdate() {
   if (P.job) {
     setH(
       "skl",
-      '<img src="' + SPR[JOBS[P.job].ic] + '" alt=""><span>' + (P.sk > 0 ? Math.ceil(P.sk) : "Q") + "</span>",
+      '<img src="' +
+        SPR[JOBS[P.job].ic] +
+        '" alt=""><span>' +
+        (P.sk > 0 ? Math.ceil(P.sk) : kbL("sk1")) +
+        "</span>",
     );
     /* 쿨타임 원: 1도 단위로만 바꿔 쓴다 */
     var deg = P.sk > 0 ? Math.round((P.sk / skCdMax(1)) * 360) : 0;
@@ -3592,7 +3534,6 @@ function die() {
   parr = [];
   P.dead = true;
   P.dt = 10;
-  P.tx = null;
   P.crit = 0;
   P.hp = 0;
   P.slow = 0;
@@ -3608,7 +3549,6 @@ function respawn() {
   P.nd = 0;
   P.x = 900;
   P.y = 2300;
-  P.tx = null;
   $("dead").style.display = "none";
   fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "광장에서 부활", c: "#fff" });
 }
@@ -3643,25 +3583,12 @@ function update(dt) {
   }
   /* 의자에 앉아 있으면 움직이지 않음 — 이동키를 누르거나 화면을 탭하면 일어남 */
   if (P.sit) {
-    if (ix || iy || P.tx !== null) rsStand();
+    if (ix || iy) rsStand();
     ix = iy = 0;
-    P.tx = null;
   }
   if (P.dead || P.stun > 0) {
     ix = 0;
     iy = 0;
-    P.tx = null;
-  }
-  if (ix || iy) P.tx = null;
-  else if (P.tx !== null) {
-    var ddx = P.tx - P.x,
-      ddy = P.ty - P.y,
-      dd = Math.hypot(ddx, ddy);
-    if (dd < 6) P.tx = null;
-    else {
-      ix = ddx / dd;
-      iy = ddy / dd;
-    }
   }
   var l = Math.hypot(ix, iy);
   P.mv = l > 0;
@@ -3669,11 +3596,8 @@ function update(dt) {
     ix /= l;
     iy /= l;
     P.face = { x: ix, y: iy };
-    var ox = P.x,
-      oy = P.y,
-      sm = P.slow > 0 ? 0.5 : 1;
+    var sm = P.slow > 0 ? 0.5 : 1;
     move(P, ix * 150 * sm * spdMul() * DEV.spd * dt, iy * 150 * sm * spdMul() * DEV.spd * dt);
-    if (P.tx !== null && Math.abs(P.x - ox) + Math.abs(P.y - oy) < 0.05) P.tx = null;
   }
   P.safe = inCampXY(P.x, P.y);
   if (P.safe && !P.ws) fx.push({ x: P.x, y: P.y - 30, t: 1.3, s: "안전지대 (어그로 해제)", c: "#9fe3a0" });
@@ -3866,8 +3790,7 @@ function update(dt) {
       s.t = 0;
       if (s.k) lvShotHit(s); /* 용암 몬스터 투사체: 피해 + 화상 */
       else if (s.dmg) hurt(s.dmg); /* s.v = 다른 사람 화면에서 날아온 화살: 내 화면에서 맞았는지로 판정 */
-    } else if (s.net && netShotHit(s)) s.t = 0;
-    else if (blocked(s.x, s.y, 1)) s.t = 0;
+    } else if (blocked(s.x, s.y, 1)) s.t = 0;
   });
   shots = shots.filter(function (s) {
     return s.t > 0;
@@ -4345,7 +4268,7 @@ window.addEventListener("blur", function () {
   for (var k in keys) keys[k] = false;
   atkHold = false;
 });
-/* 화면 클릭 이동은 없앰 (유저 2026.12.19 "클릭해서 이동하는 거 그냥 없애"). P.tx는 다른 곳에서 null로만 남음 */
+/* 화면 클릭 이동은 없앰 (유저 2026.12.19 "클릭해서 이동하는 거 그냥 없애"). */
 /* 공격 버튼: 누르고 있으면 계속 공격 */
 var atkHold = false;
 (function () {
@@ -4371,79 +4294,8 @@ function pdir() {
       ? "back"
       : "front";
 }
-/* 무기 아이콘 속 자루의 방향: 불투명 픽셀의 주축(각도 a), 손잡이 끝(x0,y0), 길이. 한 번 재고 저장 */
-var IMG_AX = {};
-function imgAxis(k, im) {
-  if (IMG_AX[k]) return IMG_AX[k];
-  var r = { a: 0, x0: 0, y0: im.height / 2, len: im.width };
-  try {
-    var c = document.createElement("canvas");
-    c.width = im.width;
-    c.height = im.height;
-    var cx = c.getContext("2d");
-    cx.drawImage(im, 0, 0);
-    var d = cx.getImageData(0, 0, c.width, c.height).data,
-      n = 0,
-      mx = 0,
-      my = 0,
-      sxx = 0,
-      syy = 0,
-      sxy = 0,
-      pts = [];
-    for (var y = 0; y < c.height; y++)
-      for (var x = 0; x < c.width; x++)
-        if (d[(y * c.width + x) * 4 + 3] > 100) {
-          pts.push(x, y);
-          n++;
-          mx += x;
-          my += y;
-        }
-    if (n > 4) {
-      mx /= n;
-      my /= n;
-      for (var i = 0; i < pts.length; i += 2) {
-        var ex = pts[i] - mx,
-          ey = pts[i + 1] - my;
-        sxx += ex * ex;
-        syy += ey * ey;
-        sxy += ex * ey;
-      }
-      var a = 0.5 * Math.atan2(2 * sxy, sxx - syy),
-        ux = Math.cos(a),
-        uy = Math.sin(a),
-        lo = 1e9,
-        hi = -1e9;
-      for (i = 0; i < pts.length; i += 2) {
-        var t = (pts[i] - mx) * ux + (pts[i + 1] - my) * uy;
-        lo = Math.min(lo, t);
-        hi = Math.max(hi, t);
-      }
-      /* 손잡이 = 왼쪽 끝 (그림은 손잡이 왼쪽, 끝 오른쪽) */
-      r = { a: a, x0: mx + ux * lo, y0: my + uy * lo, len: Math.max(8, hi - lo) };
-    }
-  } catch (e) {}
-  if (im.complete && im.width) IMG_AX[k] = r;
-  return r;
-}
 function drawWeapon(pass) {
   var w = curW();
-  if (P.job === "mag" && magHold) {
-    /* (예전 그림) 마법사: 그림 속 지팡이 자리(magHold)에 장착한 지팡이를 세워서 그림. 공격·시전 동작 중에는 그림 속 지팡이 그대로 */
-    if (pass !== 1 || !magHold || !w.s || !IMG[w.s]) return;
-    var mi = IMG[w.s],
-      ax = imgAxis(w.s, mi),
-      len = Math.hypot(magHold[2] - magHold[0], magHold[3] - magHold[1]) + 8,
-      mq = len / ax.len;
-    g.save();
-    g.translate(Math.round(magHold[0]), Math.round(magHold[1]) + 3);
-    /* 아이콘 속 지팡이가 기울어 있으면 그만큼 되돌려서 그림 속 지팡이 선에 맞춘다 */
-    g.rotate(Math.atan2(magHold[3] - magHold[1], magHold[2] - magHold[0]) - ax.a);
-    g.scale(mq, mq);
-    g.drawImage(mi, -ax.x0, -ax.y0);
-    g.restore();
-    magHold = null;
-    return;
-  }
   if (!w.s) return;
   var im = IMG[w.s],
     sw = P.swing > 0,
@@ -5627,7 +5479,6 @@ function usePortal(p) {
 function teleport(x, y, n) {
   P.x = x;
   P.y = y;
-  P.tx = null;
   fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: n + "(으)로 이동", c: "#9fd8ff" });
 }
 document.getElementById("trbtn").addEventListener("click", toggleTravel);
@@ -6436,10 +6287,7 @@ function jobPick(k) {
   P.job = k;
   P.mp = P.mm;
   P.sk = 0;
-  if (P.eqW && !canUse(ITEMS[P.eqW])) {
-    addItem(P.eqW, 1);
-    P.eqW = null;
-  }
+  wpnFix();
   fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: JOBS[k].n + " 전직!", c: "#ffe066" });
   renderJob();
   saveNow(true); /* 전직은 바로 저장 */
@@ -6449,10 +6297,6 @@ $("resp").addEventListener("click", respawn);
 var started = false,
   myName = "",
   others = {},
-  online = false,
-  lastSent = 0,
-  lastKey = "",
-  meRef = null,
   lastSaved = "",
   busy = false,
   SK = "legendrpg_save_v1",
@@ -6737,21 +6581,6 @@ async function begin() {
   busy = false;
 }
 $("tstart").addEventListener("click", begin);
-function sync(t) {
-  if (!online || t - lastSent < 100) return;
-  var key = Math.round(P.x) + "," + Math.round(P.y) + "," + P.lv + "," + P.wp;
-  if (key === lastKey && t - lastSent < 5000) return;
-  lastKey = key;
-  lastSent = t;
-  set(meRef, {
-    x: Math.round(P.x),
-    y: Math.round(P.y),
-    lv: P.lv,
-    wp: P.wp,
-    name: myName,
-    t: Date.now(),
-  }).catch(function () {});
-}
 function loop(t) {
   var dt = Math.min(0.05, (t - t0) / 1000 || 0);
   t0 = t;
@@ -6759,7 +6588,6 @@ function loop(t) {
     musTick(dt);
     if (started) update(dt);
     draw();
-    if (started) sync(t);
   } catch (e) {
     console.error(e);
   }

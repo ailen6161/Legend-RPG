@@ -20,7 +20,6 @@ function chatLeft(list, now) {
   return CHAT_PER_MIN - list.length;
 }
 function chatAdd(id, name, msg, me) {
-  var now = Date.now();
   var row = document.createElement("div");
   row.className = "chrow" + (me ? " me" : "");
   var b = document.createElement("b");

@@ -358,10 +358,7 @@ function lzStep(dt) {
   var d = lzD,
     A = d.atk,
     t = (A.t += dt),
-    k = A.k,
-    dist,
-    dx,
-    dy;
+    k = A.k;
   if (k === "stomp") {
     if (!A.hit && t >= A.wu) {
       A.hit = true;
