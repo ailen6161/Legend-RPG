@@ -1,0 +1,267 @@
+"use strict";
+/* ===== 엘리트 몬스터 · 산 고원 높이 표시 (유저 2026.12.21) =====
+   "위로 올라갈수록 공간이 좁아져 잡기가 빡셈 → 위(고원)에는 엘리트 1~2마리만(일반 몹 X), 경험치 2배인데 1.5배 셈.
+    높이 차이 없는 사냥터는 10마리 중 한 마리 꼴로" + "바닥 높이가 다른데 구별이 잘 안 됨"
+   - 엘리트: 체력·공격력 ×ELITE_POW, 경험치 ×ELITE_XP, 글자 없이 색으로만(붉은 몸 + 발밑 붉은 기운, 유저 "텍스트로 표시하지 말고 색깔을 달리"), 조금 크게.
+   - 높이 칸이 있는 산 사냥터(DF_HGT): 고원(높이 1·2)에는 엘리트만 ELITE_UP마리, 나머지는 바닥(높이 0).
+     몬스터는 처음 자리의 높이를 벗어나지 않음(계단으로 내려오지 않게).
+   - 다른 사냥터: 새로 생길 때 ELITE_CH(10%) 확률.
+   - 멀티: 호스트가 정하고 몬스터 묶음의 el(엘리트 nid 목록)·처치 메시지 e로 알림(net.js). */
+var ELITE_POW = 1.5,
+  ELITE_XP = 2,
+  ELITE_CH = 0.1,
+  ELITE_UP = 2,
+  ELITE_SC = 1.18; // 그림 크기
+
+function eliteOK(type) {
+  var t = MT[type];
+  return !!(t && !t.boss && !t.nor && type !== "duelp" && !(typeof LDM !== "undefined" && LDM[type]));
+}
+function eliteSet(m, on) {
+  if (!m || !!m.elite === !!on) return;
+  var k = on ? ELITE_POW : 1 / ELITE_POW;
+  m.elite = on ? 1 : 0;
+  m.max = Math.round((m.max || mobHpOf(m.type)) * k);
+  if (m.hp !== undefined) m.hp = Math.min(m.max, Math.round(m.hp * k));
+  if (m.dmg) m.dmg = Math.round(m.dmg * k);
+  m.xp = (m.xp || 0) * (on ? ELITE_XP : 1 / ELITE_XP);
+  var t = MT[m.type] || {};
+  if (t.th) m.th = on ? Math.round(t.th * ELITE_SC) : t.th;
+}
+
+/* ---------- 산 고원: 자리 고르기 ---------- */
+function eliteHq(m) {
+  return typeof dfZoneAt === "function" ? dfZoneAt(m.x, m.y) : null;
+}
+function eliteSpot(q, z, want, r) {
+  for (var i = 0; i < 400; i++) {
+    var x = rnd(Math.max(z.x, q.o.x) + 40, Math.min(z.x + z.w, q.o.x + DF_W) - 40),
+      y = rnd(z.y + 40, z.y + z.h - 40),
+      h = dfHgt(q, x, y);
+    if ((want ? h === 1 || h === 2 : h === 0) && !mobBlocked(x, y, r + 4) && !inMex(x, y, r)) return [x, y];
+  }
+  return null;
+}
+function eliteUpCount(q, self) {
+  var n = 0;
+  for (var i = 0; i < mobs.length; i++) {
+    var m = mobs[i];
+    if (m !== self && !m.dead && m.eq === q && m.hz > 0) n++;
+  }
+  return n;
+}
+var eliteSpawn0 = spawn;
+spawn = function (type) {
+  var n0 = mobs.length;
+  eliteSpawn0(type);
+  for (var i = n0; i < mobs.length; i++) {
+    var m = mobs[i];
+    if (!eliteOK(m.type)) continue;
+    var q = eliteHq(m);
+    if (q && DF_HGT[q.k]) {
+      /* 고원에 엘리트가 모자라면 이 몬스터를 고원 엘리트로, 아니면 바닥으로 */
+      var up = eliteUpCount(q, m) < ELITE_UP,
+        p = eliteSpot(q, m.z, up, m.r);
+      if (!p && up) {
+        up = false;
+        p = eliteSpot(q, m.z, false, m.r);
+      }
+      if (p) {
+        m.x = p[0];
+        m.y = p[1];
+      }
+      m.eq = q;
+      m.hz = dfHgt(q, m.x, m.y);
+      if (m.hz === 3) m.hz = 0;
+      if (m.hz > 0) eliteSet(m, true);
+    } else if (Math.random() < ELITE_CH) eliteSet(m, true);
+  }
+};
+/* 몬스터는 처음 높이를 벗어나지 않음 (호스트 화면에서 움직인 뒤 되돌림) */
+var eliteUpd0 = update;
+update = function (dt) {
+  eliteUpd0(dt);
+  for (var i = 0; i < mobs.length; i++) {
+    var m = mobs[i];
+    if (!m.eq || m.dead) continue;
+    if (m.px !== undefined && dfHgt(m.eq, m.x, m.y) !== m.hz && !netMirror(m)) {
+      m.x = m.px;
+      m.y = m.py;
+    }
+    m.px = m.x;
+    m.py = m.y;
+  }
+};
+
+/* ---------- 받은 몬스터 묶음: 엘리트 표시 ---------- */
+var eliteMob0 = NETH.mob;
+NETH.mob = function (f, n, d) {
+  eliteMob0(f, n, d);
+  if (!d || !d.l) return;
+  var el = {};
+  (d.el || []).forEach(function (id) {
+    el[id] = 1;
+  });
+  d.l.forEach(function (e) {
+    var m = netById(e[0]);
+    if (!m || MT[m.type].boss) return;
+    var on = !!el[e[0]];
+    if (!!m.elite !== on) {
+      eliteSet(m, on);
+      m.hp = Math.min(m.max, e[4]);
+    }
+  });
+};
+
+/* ---------- 그리기: 붉게 물든 몸(조금 크게) + 발밑 붉은 기운, 글자 없음 ---------- */
+/* 몸만 물들이려고 화면 크기 캔버스(ELC)에 같은 변환으로 그린 뒤 source-atop으로 색을 덮어 옮김 */
+var ELC = null,
+  ELX = null,
+  ELITE_TINT = "rgba(225,25,70,0.42)";
+var eliteDraw0 = drawMob;
+drawMob = function (m) {
+  if (!m.elite) return eliteDraw0(m);
+  var t = performance.now() / 1000,
+    a = 0.3 + 0.14 * Math.sin(t * 4 + m.x * 0.01),
+    rr = (m.r || 14) + 14;
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  var gr = g.createRadialGradient(m.x, m.y + 10, 2, m.x, m.y + 10, rr);
+  gr.addColorStop(0, "rgba(255,40,80," + a + ")");
+  gr.addColorStop(1, "rgba(160,0,60,0)");
+  g.fillStyle = gr;
+  g.beginPath();
+  g.ellipse(m.x, m.y + 10, rr, rr * 0.45, 0, 0, 6.283);
+  g.fill();
+  g.restore();
+  if (!ELC) {
+    ELC = document.createElement("canvas");
+    ELX = ELC.getContext("2d");
+  }
+  if (ELC.width !== cv.width || ELC.height !== cv.height) {
+    ELC.width = cv.width;
+    ELC.height = cv.height;
+  }
+  var T = g.getTransform(),
+    th = (m.th || 40) * 1.4 + 50,
+    hw = Math.max(70, (m.r || 14) * 4),
+    sx = Math.floor(T.a * (m.x - hw) + T.e),
+    sy = Math.floor(T.d * (m.y - th) + T.f),
+    sw = Math.ceil(T.a * hw * 2) + 2,
+    sh = Math.ceil(T.d * (th + 50)) + 2;
+  sx = Math.max(0, sx);
+  sy = Math.max(0, sy);
+  sw = Math.min(cv.width - sx, sw);
+  sh = Math.min(cv.height - sy, sh);
+  if (sw <= 0 || sh <= 0) return;
+  ELX.setTransform(1, 0, 0, 1, 0, 0);
+  ELX.clearRect(sx, sy, sw, sh);
+  ELX.setTransform(T);
+  ELX.imageSmoothingEnabled = g.imageSmoothingEnabled;
+  ELX.translate(m.x, m.y + 10);
+  ELX.scale(ELITE_SC, ELITE_SC);
+  ELX.translate(-m.x, -(m.y + 10));
+  var g0 = g;
+  g = ELX;
+  try {
+    eliteDraw0(m);
+  } finally {
+    g = g0;
+  }
+  ELX.setTransform(1, 0, 0, 1, 0, 0);
+  ELX.globalAlpha = 1;
+  ELX.globalCompositeOperation = "source-atop";
+  ELX.fillStyle = ELITE_TINT;
+  ELX.fillRect(sx, sy, sw, sh);
+  ELX.globalCompositeOperation = "source-over";
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.drawImage(ELC, sx, sy, sw, sh, sx, sy, sw, sh);
+  g.restore();
+};
+
+/* ---------- 산 고원 높이 표시 ---------- */
+/* 높이 칸(8px)을 작은 캔버스에 칠해 두고 부드럽게 늘려 그림: 바닥은 살짝 어둡게, 고원은 밝게, 위 고원은 더 밝게,
+   고원 가장자리(아래와 맞닿은 곳)는 금빛 테두리, 절벽 아래는 그림자 */
+var DFH_OV = {};
+function dfHgtOverlay(q) {
+  if (DFH_OV[q.k]) return DFH_OV[q.k];
+  var W = DF_MW,
+    H = DF_MH,
+    c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  var x2 = c.getContext("2d"),
+    im = x2.createImageData(W, H),
+    d = im.data,
+    hs = new Uint8Array(W * H);
+  for (var y = 0; y < H; y++)
+    for (var x = 0; x < W; x++) hs[y * W + x] = dfHgt(q, q.o.x + x * 8 + 4, q.o.y + y * 8 + 4);
+  function at(x, y) {
+    return x < 0 || y < 0 || x >= W || y >= H ? -1 : hs[y * W + x];
+  }
+  for (y = 0; y < H; y++)
+    for (x = 0; x < W; x++) {
+      var h = hs[y * W + x],
+        o = (y * W + x) * 4,
+        rim = false,
+        foot = false;
+      if (h !== 3)
+        for (var dy = -2; dy <= 2 && !(rim && foot); dy++)
+          for (var dx = -2; dx <= 2; dx++) {
+            var n = at(x + dx, y + dy);
+            if (n < 0 || n === 3) continue;
+            if (h > 0 && n < h && Math.abs(dx) + Math.abs(dy) <= 2) rim = true;
+            if (n > h && dy < 0) foot = true; /* 바로 위쪽이 더 높음 = 절벽 아래 */
+          }
+      var r = 0,
+        gg = 0,
+        b = 0,
+        al = 0;
+      if (rim) {
+        r = 255;
+        gg = 226;
+        b = 150;
+        al = 120;
+      } else if (h === 2) {
+        r = 255;
+        gg = 248;
+        b = 225;
+        al = 46;
+      } else if (h === 1) {
+        r = 255;
+        gg = 248;
+        b = 225;
+        al = 24;
+      } else if (h === 0) {
+        r = 8;
+        gg = 14;
+        b = 30;
+        al = foot ? 95 : 40;
+      }
+      d[o] = r;
+      d[o + 1] = gg;
+      d[o + 2] = b;
+      d[o + 3] = al;
+    }
+  x2.putImageData(im, 0, 0);
+  return (DFH_OV[q.k] = c);
+}
+var eliteGround0 = drawGround;
+drawGround = function (cx, cy, vw, vh) {
+  eliteGround0(cx, cy, vw, vh);
+  if (typeof DSPEC !== "undefined" && DSPEC.on) return;
+  var q = dfZoneAt(P.x, P.y);
+  if (!q || !DF_HGT[q.k]) return;
+  var ov = dfHgtOverlay(q),
+    x0 = Math.max(q.o.x, Math.floor(cx / 8) * 8),
+    y0 = Math.max(q.o.y, Math.floor(cy / 8) * 8),
+    x1 = Math.min(q.o.x + DF_W, Math.ceil((cx + vw) / 8) * 8 + 8),
+    y1 = Math.min(q.o.y + DF_H, Math.ceil((cy + vh) / 8) * 8 + 8);
+  if (x1 <= x0 || y1 <= y0) return;
+  var sm = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = true;
+  g.drawImage(ov, (x0 - q.o.x) / 8, (y0 - q.o.y) / 8, (x1 - x0) / 8, (y1 - y0) / 8, x0, y0, x1 - x0, y1 - y0);
+  g.imageSmoothingEnabled = sm;
+};

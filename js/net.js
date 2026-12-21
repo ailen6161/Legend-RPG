@@ -631,6 +631,7 @@ function netKillSend(m, newLoot) {
     x: Math.round(m.x),
     y: Math.round(m.y),
     own: m.own,
+    e: m.elite ? 1 : 0,
     by: m.dmgBy || {},
     loot: newLoot.map(function (l) {
       return { k: l.k, id: l.id, x: Math.round(l.x), y: Math.round(l.y), d: l.d, own: l.own };
@@ -802,6 +803,7 @@ var NETH = {
       var t = MT[d.t];
       if (!t) return;
       m = { type: d.t, nid: d.n, x: d.x, y: d.y, xp: t.xp, g: t.g, max: mobHpOf(d.t), ghost: 1 };
+      if (d.e && typeof eliteSet === "function") eliteSet(m, true);
     }
     m.dmgBy = d.by;
     m.own = d.own;
@@ -1003,6 +1005,13 @@ function netTick(dt) {
         if (LVM[m.type]) lvSnap(m, r);
         return r;
       }),
+      el: (groups[gk] || [])
+        .filter(function (m) {
+          return m.elite;
+        })
+        .map(function (m) {
+          return m.nid;
+        }) /* 엘리트 몬스터 (elite.js) */,
     });
   });
   mobs.forEach(function (m) {
