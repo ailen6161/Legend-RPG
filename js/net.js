@@ -964,6 +964,7 @@ function netTick(dt) {
       si: P.sit ? 1 : 0,
       pk: partyKey(),
       du: duelTag() /* 결투 상대 id (duel.js) */,
+      nm: typeof necNet === "function" ? necNet() : 0 /* 네크로맨서 소환수 (necro.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {
@@ -1095,11 +1096,11 @@ function netFxPlay(f, e) {
     }
   }
   if (k === "K") {
-    j3Cast(["war", "mag", "hea", "arc", "ass"][ex] || "", x, y, a, true, o); /* 3차 궁극기 그림 (job3.js) */
+    j3Cast(J3_JOBS[ex] || "", x, y, a, true, o); /* 3차 궁극기 그림 (job3.js) */
     return;
   }
   if (k === "J") {
-    j2Cast(["war", "mag", "hea", "arc", "ass"][ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
+    j2Cast(J3_JOBS[ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
     return;
   }
   if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex, oy: 40, sp: 1.3 });

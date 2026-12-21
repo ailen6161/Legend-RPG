@@ -183,7 +183,7 @@ function skill2() {
   j2Cast(P.job, P.x, P.y, a, false);
   var sx = P.job === "hea" ? j2Tgt.x : P.x,
     sy = P.job === "hea" ? j2Tgt.y : P.y;
-  netFx(["J", sx, sy, a, ["war", "mag", "hea", "arc", "ass"].indexOf(P.job)]);
+  netFx(["J", sx, sy, a, J3_JOBS.indexOf(P.job)]); /* 직업 번호 = J3_JOBS 순서 (job3.js, 네크로맨서 포함) */
 }
 /* rm = 다른 사람이 쓴 것(그림만) */
 function j2Cast(job, x, y, a, rm) {

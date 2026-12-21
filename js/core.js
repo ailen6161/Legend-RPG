@@ -2131,10 +2131,12 @@ function devBossHp(m, frac) {
    힐러 무기(cls hea)는 main.js가 같은 몬스터·같은 등급 마법사 지팡이로 바꿔 지움(HEA2MAG). 힐러가 쓰는 무기 종류 = 마법사 지팡이 */
 var HEA2MAG = {};
 function wJob(j) {
-  return j === "hea" ? "mag" : j;
+  return j === "hea" || j === "nec"
+    ? "mag"
+    : j; /* 네크로맨서도 지팡이 (전용 무기 그림이 오기 전까지, necro.js) */
 }
 function clsName(c) {
-  return c === "mag" ? "마법사·힐러" : JOBS[c] ? JOBS[c].n : "";
+  return c === "mag" ? "마법사·힐러·네크로맨서" : JOBS[c] ? JOBS[c].n : "";
 }
 /* 힐러가 지팡이를 들면 공격력 = 지팡이 × 힐러 계수/마법사 계수 (예전 홀 공격력과 같게, 0.7/0.85) */
 function heaWMul() {
@@ -2905,6 +2907,10 @@ function attack() {
     (P.hb3 > 0 ? J3_HEA_AS : 1); /* 힐러 궁극기 버프 (job3.js) */
   var R = C.R,
     hitN = 0;
+  if (J === "nec") {
+    necPick(); /* 네크로맨서: 기본 공격 = 스켈레톤이 공격할 대상 지정 (necro.js) */
+    return;
+  }
   if (J === "hea") {
     heaPulse();
     return;
@@ -3082,6 +3088,12 @@ function skill() {
     }
   } else if (j === "hea") {
     healAura();
+  } else if (j === "nec") {
+    if (!necSummon()) {
+      P.mp += cost;
+      P.sk = 0;
+      return;
+    }
   } else {
     /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
     var dd = Math.round(baseDmg() * 1.5),
@@ -6382,7 +6394,7 @@ function renderJob() {
       "</p>";
   else {
     h = "<p>전직할 직업을 골라보게. 한 번 고르면 바꿀 수 없다네.</p>";
-    ["war", "arc", "hea", "ass", "mag"].forEach(function (k) {
+    Object.keys(JOBS).forEach(function (k) {
       h +=
         '<button class="jb" data-j="' +
         k +

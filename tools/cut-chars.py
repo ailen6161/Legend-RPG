@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets-src", "char-%s-src.webp")
 OUT = os.path.join(ROOT, "img")
-XMAX = {"war": 800, "arc": 600, "hea": 600, "mag": 600, "ass": 780}  # 프레임 영역 오른쪽 끝(1125/1536 시트 기준)
+XMAX = {"war": 800, "arc": 600, "hea": 600, "mag": 600, "ass": 780, "nec": 690}  # 프레임 영역 오른쪽 끝(1125/1536 시트 기준)
 K = 0.44  # 게임 픽셀 / 1125 시트 픽셀 → 키 약 40~45px
 # 프레임: 덩어리 번호, 음수면 좌우 반전 (side = 오른쪽을 보는 그림이면 right, 왼쪽이면 left)
 F = {
@@ -20,6 +20,7 @@ F = {
     "hea": dict(front=0, front2=2, back=5, back2=11, right=12, right_w1=13, right_w2=15),
     "mag": dict(front=0, front2=2, back=0, back2=2, right=7, right_w1=13, right_w2=15),
     "ass": dict(front=0, front2=2, back=0, back2=2, left=22, left_w1=23, left_w2=25),
+    "nec": dict(front=0, front2=1, back=2, back2=3, left=4, left_w1=10, left_w2=12),  # 네크로맨서 (유저 그림 2026.12.21)
 }
 OPP = {"right": "left", "left": "right"}
 

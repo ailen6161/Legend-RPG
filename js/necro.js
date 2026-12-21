@@ -1,0 +1,571 @@
+"use strict";
+/* ===== 새 직업: 네크로맨서 (유저 2026.12.21, 그림 assets-src/char-nec-src.webp) =====
+   "기본 스킬은 스켈레톤 3마리를 소환해서 공격 · 기본 공격은 스킬이 공격할 대상 지정(누를 때마다 바뀜) ·
+    2차는 필드에 있는 스켈레톤 강화 · 3차는 거대 해골 소환(땅 찍어서 범위 공격) · 해골들 색깔 조금 바꿔"
+   - J(기본 공격) = necPick: 가까운 적부터 차례로 공격 대상 지정(누를 때마다 다음 적), 발밑에 붉은 해골 원.
+     지정한 대상이 없으면 스켈레톤이 나와 가장 가까운 적을 알아서 노림.
+   - Q = necSummon: 스켈레톤(Lv.121 스켈레톤 그림을 보랏빛으로) NEC.n마리, NEC.life초. 다시 쓰면 새로 3마리.
+     적을 따라다니며 근접 공격(baseDmg × NEC.dm). 적이 없으면 나를 따라옴.
+   - E = 강화(P.ne2): NEC_E.t초 동안 피해 ×dm · 공격 속도 ×as · 조금 크게 + 발밑 푸른 원, 남은 시간도 늘림. 스켈레톤이 없으면 안 써짐.
+   - R = 거대 해골(Lv.161 거대 스켈레톤 그림을 보랏빛으로) NEC_R.t초: 대상 쪽으로 걸어가 땅을 찍어 반경 NEC_R.r 안 모두에게 baseDmg × NEC_R.dm.
+   - 무기는 전용 그림이 오기 전까지 마법사 지팡이(core wJob). 피해는 모두 내 피해(hitMob) → 보상·퀘스트 그대로.
+   - 멀티: 내 소환수 자리·상태를 pos 묶음 nm에 실음(net.js) → 다른 사람 화면은 따라 그리기만(necOthers). 스킬 그림은 netFx J/K(J3_JOBS 번호). */
+var NEC = { n: 3, life: 30, sp: 190, dm: 0.85, atkT: 0.8, wind: 0.3, find: 360, auto: 320, leash: 560 },
+  NEC_E = { t: 8, dm: 1.5, as: 1.3, sc: 1.2 },
+  NEC_R = { t: 15, r: 150, dm: 4.5, gap: 1.4, sp: 120, wind: 0.55 },
+  NEC_TINT =
+    "sepia(1) hue-rotate(220deg) saturate(2.6) brightness(0.92)"; /* 보랏빛 해골 (유저 "해골들 조금 색깔 바꿔") */
+
+JOBS.nec = {
+  n: "네크로맨서",
+  s: "스켈레톤 소환",
+  d:
+    "보랏빛 스켈레톤 " +
+    NEC.n +
+    "마리를 " +
+    NEC.life +
+    "초 동안 불러내요. 스켈레톤이 적을 따라다니며 대신 싸워요",
+  ic: "nec_ic_q",
+  p: "💀 기본 공격(J)은 스켈레톤이 공격할 대상 지정 · 누를 때마다 다음 적으로 바뀌어요(지정 안 하면 가까운 적을 알아서) · 무기는 지팡이 · 대신 혼자서는 약하고 소환이 끝나면 다시 불러야 해요",
+};
+CLS.nec = { dm: 1, cd: 0.3, R: 66, n: 1, cone: -0.2 };
+J2_INFO.nec = [
+  "스켈레톤 강화",
+  "필드의 스켈레톤(거대 해골 포함)을 " +
+    NEC_E.t +
+    "초 동안 강화: 피해 ×" +
+    NEC_E.dm +
+    " · 공격 속도 ×" +
+    NEC_E.as +
+    " · 남은 소환 시간도 늘어남",
+];
+J3_INFO.nec = [
+  "거대 해골 소환",
+  NEC_R.t + "초 동안 거대 해골이 대상 쪽으로 걸어가 땅을 찍어 둘레 모든 적에게 피해(×" + NEC_R.dm + ")",
+];
+J3_JOBS.push("nec");
+(function () {
+  var A = {
+    nec_ic_q: "img/nec_ic_q.webp",
+    j2_ic_nec: "img/nec_ic_e.webp",
+    j3_ic_nec: "img/nec_ic_r.webp",
+  };
+  ["mark", "buff", "pillar", "puddle", "seal", "slam", "giant", "burst"].forEach(function (k) {
+    A["nec_" + k] = "img/nec_" + k + ".webp";
+  });
+  CH_FR.forEach(function (k) {
+    A["ch_nec_" + k] = "img/ch_nec_" + k + ".png";
+  });
+  Object.keys(A).forEach(function (k) {
+    SPR[k] = A[k];
+    var im = new Image();
+    im.src = A[k];
+    IMG[k] = im;
+  });
+})();
+
+var necS = [] /* 내 스켈레톤 {x, y, t 남은 시간, cd, atk(휘두르는 중), face, mv, tg} */,
+  necG = null /* 내 거대 해골 */,
+  necTgt = null /* J로 지정한 대상 */,
+  necFx = []; /* 그림만 {k, x, y, t, T, sc} */
+
+function necCan(m) {
+  return (
+    m &&
+    !m.dead &&
+    !m.hide &&
+    mobs.indexOf(m) >= 0 &&
+    !aimOff(m) &&
+    (!m.pvp || (typeof duelOn === "function" && duelOn())) &&
+    !(typeof LDM !== "undefined" && LDM[m.type] && m.wind > 0 && m.type === "ldegg" && false)
+  );
+}
+/* J: 공격 대상 지정 — 가까운 순서로, 누를 때마다 다음 적 */
+function necPick() {
+  var L = mobs
+    .filter(function (m) {
+      return necCan(m) && Math.hypot(m.x - P.x, m.y - P.y) < NEC.find + mobBR(m);
+    })
+    .sort(function (a, b) {
+      return Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y);
+    });
+  if (!L.length) {
+    necTgt = null;
+    if (!necPick.t || performance.now() - necPick.t > 900) {
+      necPick.t = performance.now();
+      fx.push({ x: P.x, y: P.y - 34, t: 0.9, s: "대상이 없어요", c: "#d6a8ff" });
+    }
+    return;
+  }
+  var i = L.indexOf(necTgt);
+  necTgt = L[(i + 1) % L.length];
+  var a = Math.atan2(necTgt.y - P.y, necTgt.x - P.x);
+  P.face = { x: Math.cos(a), y: Math.sin(a) };
+  P.aim = 0.15;
+  P.aa = a;
+  necFx.push({ k: "pick", x: necTgt.x, y: necTgt.y, t: 0.35, T: 0.35, m: necTgt });
+}
+/* Q: 스켈레톤 소환 */
+function necSummon() {
+  necS.forEach(function (s) {
+    pfx("poof", s.x, s.y, { sc: 0.6 });
+  });
+  necS = [];
+  var a0 = Math.atan2(P.face.y, P.face.x);
+  for (var i = 0; i < NEC.n; i++) {
+    var a = a0 + ((i - 1) * Math.PI) / 3,
+      x = P.x + Math.cos(a) * 46,
+      y = P.y + Math.sin(a) * 30 + 6;
+    necS.push({ x: x, y: y, t: NEC.life, cd: 0.3 + i * 0.15, atk: 0, face: 1, mv: 0, sl: i });
+    necFx.push({ k: "pillar", x: x, y: y, t: 0.7, T: 0.7, sc: 0.8 });
+  }
+  P.aim = 0.4;
+  P.aa = a0;
+  rings.push({ x: P.x, y: P.y + 8, r: 70, t: 0.4, T: 0.4, c: "190,120,255" });
+  netFx(["N", P.x, P.y, a0, 0]);
+  return true;
+}
+/* E · R: j2Cast · j3Cast 감싸기 */
+(function () {
+  var s2 = skill2,
+    c2 = j2Cast,
+    c3 = j3Cast;
+  skill2 = function () {
+    if (P.job === "nec" && P.j2 && !(P.sk2 > 0) && !necS.length && !necG) {
+      fx.push({ x: P.x, y: P.y - 30, t: 1, s: "소환된 스켈레톤이 없어요", c: "#d6a8ff" });
+      return;
+    }
+    return s2();
+  };
+  j2Cast = function (job, x, y, a, rm) {
+    if (job !== "nec") return c2(job, x, y, a, rm);
+    if (!rm) {
+      P.ne2 = NEC_E.t;
+      fx.push({ x: x, y: y - 36, t: 1.2, s: "스켈레톤 강화!", c: "#8fd0ff", big: 1 });
+      necS.forEach(function (s) {
+        s.t = Math.max(s.t, NEC_E.t + 2);
+        necFx.push({ k: "buffup", x: s.x, y: s.y, t: 0.6, T: 0.6 });
+        pfx("lvup", s.x, s.y, { sc: 0.55 });
+      });
+      if (necG) {
+        necG.t = Math.max(necG.t, NEC_E.t + 2);
+        pfx("lvup", necG.x, necG.y, { sc: 1 });
+      }
+    }
+    rings.push({ x: x, y: y + 8, r: 90, t: 0.45, T: 0.45, c: "120,200,255" });
+  };
+  j3Cast = function (job, x, y, a, rm, o) {
+    if (job !== "nec") return c3(job, x, y, a, rm, o);
+    if (!rm) j3Shout(job, x, y);
+    var gx = x + Math.cos(a) * 60,
+      gy = y + Math.sin(a) * 40;
+    necFx.push({ k: "giant", x: gx, y: gy, t: 1.1, T: 1.1, sc: 1 });
+    if (rm) return;
+    if (typeof dfZoneAt === "function" && dfZoneAt(gx, gy) && blocked(gx, gy, 14)) {
+      gx = P.x;
+      gy = P.y;
+    }
+    necG = { x: gx, y: gy, t: NEC_R.t, cd: 0.9, atk: 0, face: Math.cos(a) < 0 ? -1 : 1, mv: 0, hit: 0 };
+  };
+})();
+
+/* ---------- 움직임 · 공격 ---------- */
+function necAuto() {
+  var best = null,
+    bd = NEC.auto;
+  for (var i = 0; i < mobs.length; i++) {
+    var m = mobs[i];
+    if (!necCan(m)) continue;
+    var d = Math.hypot(m.x - P.x, m.y - P.y);
+    if (d < bd) {
+      bd = d;
+      best = m;
+    }
+  }
+  return best;
+}
+function necStep(s, tx, ty, sp, dt) {
+  var dx = tx - s.x,
+    dy = ty - s.y,
+    d = Math.hypot(dx, dy);
+  if (d < 3) {
+    s.mv = 0;
+    return;
+  }
+  var k = Math.min(d, sp * dt) / d;
+  s.x += dx * k;
+  s.y += dy * k;
+  s.mv = 1;
+  if (Math.abs(dx) > 2) s.face = dx < 0 ? -1 : 1;
+}
+function necTick(dt) {
+  if (P.ne2 > 0) P.ne2 = Math.max(0, P.ne2 - dt);
+  for (var i = necFx.length - 1; i >= 0; i--) if ((necFx[i].t -= dt) <= 0) necFx.splice(i, 1);
+  if (P.job !== "nec" || P.dead) {
+    necS = [];
+    necG = null;
+    necTgt = null;
+    return;
+  }
+  if (necTgt && (!necCan(necTgt) || Math.hypot(necTgt.x - P.x, necTgt.y - P.y) > NEC.leash)) necTgt = null;
+  var auto = necTgt ? null : necAuto(),
+    tg = necTgt || auto,
+    emp = P.ne2 > 0,
+    sp = NEC.sp * (emp ? 1.15 : 1);
+  for (i = necS.length - 1; i >= 0; i--) {
+    var s = necS[i];
+    s.t -= dt;
+    if (s.t <= 0) {
+      pfx("poof", s.x, s.y, { sc: 0.6 });
+      necS.splice(i, 1);
+      continue;
+    }
+    if (Math.hypot(s.x - P.x, s.y - P.y) > NEC.leash + 200) {
+      s.x = P.x + (s.sl - 1) * 30;
+      s.y = P.y + 20;
+      necFx.push({ k: "pillar", x: s.x, y: s.y, t: 0.5, T: 0.5, sc: 0.6 });
+    }
+    s.cd -= dt;
+    if (s.atk > 0) {
+      s.atk -= dt;
+      s.mv = 0;
+      if (s.atk <= 0 && s.tg && necCan(s.tg)) {
+        var d0 = baseDmg();
+        hitMob(s.tg, Math.round(d0 * NEC.dm * (emp ? NEC_E.dm : 1)), 0);
+      }
+      continue;
+    }
+    if (tg) {
+      /* 대상 둘레에 자리를 나눠 섬 (세 마리가 겹치지 않게) */
+      var ra = mobBR(tg) + 16,
+        sa =
+          Math.atan2(s.y - tg.y, s.x - tg.x) * 0.3 +
+          ((s.sl - 1) * Math.PI) / 2.2 +
+          (s.x < tg.x ? Math.PI : 0),
+        ax = tg.x + Math.cos(sa) * ra,
+        ay = tg.y + Math.sin(sa) * ra * 0.6;
+      var dd = Math.hypot(tg.x - s.x, mobCY(tg) + 10 - s.y - 4);
+      if (dd < ra + 14) {
+        s.mv = 0;
+        s.face = tg.x < s.x ? -1 : 1;
+        if (s.cd <= 0) {
+          s.tg = tg;
+          s.atk = NEC.wind;
+          s.cd = NEC.atkT / (emp ? NEC_E.as : 1);
+        }
+      } else necStep(s, ax, ay, sp, dt);
+    } else {
+      /* 대상이 없으면 내 뒤를 따라옴 */
+      var fa = Math.atan2(P.face.y, P.face.x) + Math.PI + (s.sl - 1) * 0.8;
+      necStep(s, P.x + Math.cos(fa) * 40, P.y + Math.sin(fa) * 26, sp * 1.1, dt);
+    }
+  }
+  if (necG) necGiant(dt, tg, emp);
+}
+function necGiant(dt, tg, emp) {
+  var G = necG;
+  G.t -= dt;
+  if (G.t <= 0) {
+    pfx("poof", G.x, G.y, { sc: 1.4 });
+    necG = null;
+    return;
+  }
+  if (Math.hypot(G.x - P.x, G.y - P.y) > NEC.leash + 260) {
+    G.x = P.x;
+    G.y = P.y + 30;
+  }
+  G.cd -= dt;
+  if (G.atk > 0) {
+    var a0 = G.atk;
+    G.atk -= dt;
+    G.mv = 0;
+    if (a0 > NEC_R.wind * 0.4 && G.atk <= NEC_R.wind * 0.4) necSlam(G, emp);
+    return;
+  }
+  /* 범위 안에 적이 있으면 바로 찍음, 아니면 대상(없으면 나) 쪽으로 */
+  var near = false;
+  for (var i = 0; i < mobs.length && !near; i++) {
+    var m = mobs[i];
+    if (
+      necCan(m) &&
+      inEll(m.x, m.y, G.x, G.y + 10, NEC_R.r * 0.75 + mobBR(m), (NEC_R.r * 0.75 + mobBR(m)) * 0.6)
+    )
+      near = true;
+  }
+  if (near && G.cd <= 0) {
+    G.atk = NEC_R.wind;
+    G.cd = NEC_R.gap / (emp ? NEC_E.as : 1);
+    if (tg) G.face = tg.x < G.x ? -1 : 1;
+  } else if (!near && tg) necStep(G, tg.x, tg.y, NEC_R.sp * (emp ? 1.15 : 1), dt);
+  else if (!near) {
+    if (Math.hypot(P.x - G.x, P.y - G.y) > 90) necStep(G, P.x, P.y, NEC_R.sp * 1.3, dt);
+    else G.mv = 0;
+  }
+}
+function necSlam(G, emp) {
+  var cx = G.x + G.face * 24,
+    cy = G.y + 10,
+    dm = NEC_R.dm * (emp ? NEC_E.dm : 1);
+  necFx.push({ k: "slam", x: cx, y: cy, t: 0.6, T: 0.6, sc: 1.5 });
+  rings.push({ x: cx, y: cy, r: NEC_R.r, t: 0.4, T: 0.4, c: "190,110,255" });
+  if (typeof shk !== "undefined") shk = Math.max(shk, 3);
+  mobs.slice().forEach(function (m) {
+    if (!necCan(m)) return;
+    var ok = BHB[m.type]
+      ? bHit(m, cx, cy - 8, NEC_R.r * 0.6)
+      : inEll(m.x, m.y, cx, cy, NEC_R.r + mobBR(m), (NEC_R.r + mobBR(m)) * 0.6);
+    if (ok) hitMob(m, Math.round(baseDmg() * dm), 0);
+  });
+}
+(function () {
+  var u0 = update;
+  update = function (dt) {
+    u0(dt);
+    necTick(Math.min(dt, 0.1));
+    necOthersStep(Math.min(dt, 0.1));
+  };
+})();
+
+/* ---------- 멀티: 내 소환수를 pos 묶음에 [x, y, 상태] 셋씩 (상태 비트 1 공격 · 2 왼쪽 · 4 강화 · 8 거대 · 16 걷기) ---------- */
+function necNet() {
+  if (!necS.length && !necG) return 0;
+  var r = [],
+    e = P.ne2 > 0 ? 4 : 0;
+  necS.forEach(function (s) {
+    r.push(
+      Math.round(s.x),
+      Math.round(s.y),
+      (s.atk > 0 ? 1 : 0) | (s.face < 0 ? 2 : 0) | e | (s.mv ? 16 : 0),
+    );
+  });
+  if (necG)
+    r.push(
+      Math.round(necG.x),
+      Math.round(necG.y),
+      (necG.atk > 0 ? 1 : 0) | (necG.face < 0 ? 2 : 0) | e | 8 | (necG.mv ? 16 : 0),
+    );
+  return r;
+}
+(function () {
+  var p0 = NETH.pos;
+  NETH.pos = function (f, n, d) {
+    p0(f, n, d);
+    var o = others[f];
+    if (!o) return;
+    var L = Array.isArray(d.nm) ? d.nm.slice(0, 15) : [],
+      cur = o.nmD || [];
+    var nx = [];
+    for (var i = 0; i + 2 < L.length; i += 3) {
+      var x = +L[i] || 0,
+        y = +L[i + 1] || 0,
+        st = L[i + 2] | 0,
+        old = cur[i / 3];
+      nx.push({ x: old ? old.x : x, y: old ? old.y : y, tx: x, ty: y, st: st, a: old ? old.a : 0 });
+      if (!old)
+        necFx.push({ k: st & 8 ? "giant" : "pillar", x: x, y: y, t: 0.6, T: 0.6, sc: st & 8 ? 1 : 0.7 });
+    }
+    o.nmD = nx;
+  };
+})();
+function necOthersStep(dt) {
+  var now = performance.now();
+  Object.keys(others).forEach(function (id) {
+    var o = others[id];
+    if (!o.nmD) return;
+    if (now - (o.last || 0) > 4000 || o.job !== "nec") {
+      o.nmD = null;
+      return;
+    }
+    o.nmD.forEach(function (s) {
+      var k = Math.min(1, dt * 7);
+      s.x += (s.tx - s.x) * k;
+      s.y += (s.ty - s.y) * k;
+      s.a = s.st & 1 ? s.a + dt : 0;
+    });
+  });
+}
+
+/* ---------- 그리기 ---------- */
+function necImg(k) {
+  return tintImg(IMG[k], NEC_TINT);
+}
+function necDrawSkel(x, y, atk, left, emp, mv, al) {
+  var t = performance.now(),
+    f = Math.floor(t / 150 + x / 20) & 3,
+    im,
+    flip;
+  if (atk) {
+    im = necImg("ssa");
+    flip = left;
+  } else {
+    im = necImg(mv ? (f & 1 ? "ss3" : "ss2") : f >> 1 ? "ss1" : "ss0");
+    flip = !left;
+  }
+  if (!im || !im.width) return;
+  var sc = emp ? NEC_E.sc : 1;
+  g.fillStyle = "rgba(0,0,0,.2)";
+  g.beginPath();
+  g.ellipse(x, y + 11, 11 * sc, 4.5 * sc, 0, 0, 6.28);
+  g.fill();
+  g.save();
+  g.globalAlpha = al;
+  g.translate(Math.round(x), Math.round(y + 12));
+  g.scale(flip ? -sc : sc, sc);
+  g.drawImage(im, -Math.round(im.width / 2), -im.height);
+  g.restore();
+}
+function necDrawGiant(x, y, atkP, left, emp, mv, al) {
+  var t = performance.now(),
+    im,
+    k;
+  if (atkP >= 0) k = "sg_2_" + Math.min(7, Math.floor(atkP * 8));
+  else if (mv) k = "sg_1_" + (Math.floor(t / 100 + x / 31) % 8);
+  else k = "sg_0_" + (Math.floor(t / 170 + x / 29) % 7);
+  im = necImg(k);
+  if (!im || !im.width) return;
+  var sc = emp ? 1.12 : 1;
+  g.fillStyle = "rgba(0,0,0,.25)";
+  g.beginPath();
+  g.ellipse(x, y + 11, 30 * sc, 10 * sc, 0, 0, 6.28);
+  g.fill();
+  g.save();
+  g.globalAlpha = al;
+  g.translate(Math.round(x), Math.round(y + 12));
+  g.scale(left ? -sc : sc, sc);
+  g.drawImage(im, -Math.round(im.width / 2), -im.height);
+  g.restore();
+}
+function necFxImg(k, x, y, w, al) {
+  var im = IMG["nec_" + k];
+  if (!im || !im.complete || !im.naturalWidth) return;
+  var h = (w * im.naturalHeight) / im.naturalWidth;
+  g.save();
+  g.globalAlpha = al;
+  g.drawImage(im, x - w / 2, y - h, w, h);
+  g.restore();
+}
+/* 바닥: 대상 표시 · 강화 원 · 소환 웅덩이 · 내려찍기 */
+function necDrawLow() {
+  var t = performance.now() / 1000;
+  if (P.job === "nec" && necTgt && necCan(necTgt)) {
+    var im = IMG.nec_mark,
+      w = Math.max(44, mobBR(necTgt) * 2.6);
+    if (im && im.complete && im.naturalWidth) {
+      g.save();
+      g.translate(necTgt.x, necTgt.y + 10);
+      g.scale(1, 0.5);
+      g.rotate(t * 1.2);
+      g.globalAlpha = 0.85;
+      g.drawImage(im, -w / 2, -w / 2, w, w);
+      g.restore();
+    }
+  }
+  var emp = P.ne2 > 0;
+  function buff(x, y, w) {
+    var im = IMG.nec_buff;
+    if (!im || !im.complete || !im.naturalWidth) return;
+    g.save();
+    g.translate(x, y + 11);
+    g.scale(1, 0.45);
+    g.rotate(-t * 1.6);
+    g.globalAlpha = 0.75;
+    g.drawImage(im, -w / 2, -w / 2, w, w);
+    g.restore();
+  }
+  if (emp) {
+    necS.forEach(function (s) {
+      buff(s.x, s.y, 40);
+    });
+    if (necG) buff(necG.x, necG.y, 90);
+  }
+  Object.keys(others).forEach(function (id) {
+    var o = others[id];
+    (o.nmD || []).forEach(function (s) {
+      if (s.st & 4) buff(s.x, s.y, s.st & 8 ? 90 : 40);
+    });
+  });
+  necFx.forEach(function (e) {
+    var p = 1 - e.t / e.T;
+    if (e.k === "pillar") {
+      var im = IMG.nec_puddle;
+      if (im && im.complete && im.naturalWidth) {
+        g.save();
+        g.globalAlpha = Math.min(1, (e.t / e.T) * 2);
+        g.drawImage(im, e.x - 28, e.y - 4, 56, 24);
+        g.restore();
+      }
+    } else if (e.k === "slam") {
+      necFxImg("slam", e.x, e.y + 26, 120 * (e.sc || 1) * (0.7 + p * 0.4), Math.min(1, (e.t / e.T) * 2));
+    } else if (e.k === "pick" && e.m) {
+      g.strokeStyle = "rgba(255,80,110," + (1 - p) + ")";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(e.m.x, e.m.y + 10, 20 + p * 30, (20 + p * 30) * 0.5, 0, 0, 6.28);
+      g.stroke();
+    }
+  });
+}
+/* 몸: 스켈레톤 · 거대 해골 (몬스터 다음, 다른 사람 앞에) */
+function necDrawBodies() {
+  necS.forEach(function (s) {
+    necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1);
+  });
+  if (necG)
+    necDrawGiant(
+      necG.x,
+      necG.y,
+      necG.atk > 0 ? 1 - necG.atk / NEC_R.wind : -1,
+      necG.face < 0,
+      P.ne2 > 0,
+      necG.mv,
+      necG.t < 1 ? Math.max(0.2, necG.t) : 1,
+    );
+  Object.keys(others).forEach(function (id) {
+    var o = others[id];
+    (o.nmD || []).forEach(function (s) {
+      if (Math.abs(s.x - CCX) > 640 || Math.abs(s.y - CCY) > 440) return;
+      var mv = !!(s.st & 16) || Math.hypot(s.tx - s.x, s.ty - s.y) > 3;
+      if (s.st & 8)
+        necDrawGiant(
+          s.x,
+          s.y,
+          s.st & 1 ? Math.min(0.99, s.a / NEC_R.wind) : -1,
+          !!(s.st & 2),
+          !!(s.st & 4),
+          mv,
+          1,
+        );
+      else necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1);
+    });
+  });
+  /* 소환 기둥 · 거대 해골 분출 (몸 위) */
+  necFx.forEach(function (e) {
+    var p = 1 - e.t / e.T,
+      al = Math.min(1, (e.t / e.T) * 2.2);
+    if (e.k === "pillar") necFxImg("pillar", e.x, e.y + 14, 64 * (e.sc || 1), al);
+    else if (e.k === "giant") necFxImg("giant", e.x, e.y + 22, 150 * (0.8 + p * 0.3), al);
+    else if (e.k === "buffup") necFxImg("seal", e.x, e.y + 16, 50, al);
+  });
+}
+(function () {
+  var e0 = drawExtras,
+    l0 = lvDrawFx;
+  drawExtras = function () {
+    e0.apply(this, arguments);
+    necDrawLow();
+  };
+  lvDrawFx = function () {
+    l0.apply(this, arguments);
+    necDrawBodies();
+  };
+  var bt = j2BuffTxt;
+  j2BuffTxt = function () {
+    var t = bt();
+    if (P.job === "nec") {
+      if (necS.length) t += "💀 스켈레톤 " + necS.length + " · " + Math.ceil(necS[0].t) + "초  ";
+      if (necG) t += "☠ 거대 해골 " + Math.ceil(necG.t) + "초  ";
+      if (P.ne2 > 0) t += "⬆ 강화 " + Math.ceil(P.ne2) + "초  ";
+    }
+    return t;
+  };
+})();

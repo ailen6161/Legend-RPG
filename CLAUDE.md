@@ -47,6 +47,7 @@ js/pfx.js           pixelfx 이펙트 재생: pfx(이름, x, y, {a, fy, sc, sp, 
 js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼, 배경 img/ui_qscroll.png) · 탭(사냥터 · 일일 퀘스트 · 접속 보상)
 js/daily.js         일일 퀘스트 · 접속 보상 · 강화 축복 주문서 (df-hub.js 다음, mobile.js 앞)
 js/job3.js          3차 전직 궁극기 (R, daily.js 다음, mobile.js 앞)
+js/necro.js         새 직업 네크로맨서: 스켈레톤 소환·대상 지정·강화·거대 해골 (job3.js 다음, mobile.js 앞)
 js/restaurant.js    음식점: 주인 NPC(바 위로 상체만), 위쪽 간판, 의자·벤치·스툴에 앉기(E)
 js/party-loot.js    파티·몬스터 찜(소유권)·피해 비율 보상·바닥 드랍(F 줍기). 멀티 서버 자리(NET)
 js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거절(오른쪽 위 #pinv)
@@ -954,3 +955,17 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 ## 계단 폭 (tools/build-dim-fields.py, 유저 2026.12.21 "계단으로 보이는 곳도 못 올라감")
 - 예전엔 계단 걸을 곳이 가운데 ±24px뿐이라 그림 계단(폭 ±34~60)의 양쪽으로는 못 올라감. → 계단 칸마다 그 칸 그림 폭(hw) + 12px(몸 반폭)을 걸을 곳으로(`_stwide`), 높이 3(계단) 칸도 같은 폭으로.
   장식 자리 계산이 안 바뀌게 걸을 곳에는 build 끝(내보낼 때)에만 더함 → 산 6곳 다시 돌려도 바닥 그림·장식 자리(df-data.js `o`)는 그대로.
+
+## 네크로맨서 (js/necro.js, 유저 2026.12.21 그림 `assets-src/char-nec-src.webp`)
+- 유저: "기본 스킬은 스켈레톤 3마리 소환(121렙 스켈레톤 그림) · 기본 공격은 스킬이 공격할 대상 지정, 누를 때마다 바뀜 · 2차는 필드 스켈레톤 강화 · 3차는 거대 해골 소환(161렙 거대 스켈레톤 그림), 땅 찍어서 범위 공격 · 해골들 색깔 조금 바꿔".
+- 그림: `tools/cut-chars.py`(F["nec"], 옆모습은 왼쪽 그림 → 오른쪽 반전) → `img/ch_nec_*.png` · `tools/cut-necro-fx.py`(상자 표 BOX) → `img/nec_{ic_q,ic_e,ic_r,mark,buff,pillar,puddle,seal,slam,giant,burst}.webp`.
+  소환수 = 스켈레톤 그림 ss0~3·ssa · 거대 스켈레톤 sg_0/1/2_* 을 `tintImg(…, NEC_TINT)`로 보랏빛.
+- J = `necPick`(core attack에서 nec면 이것만): 360px 안 적을 거리 순으로 돌아가며 `necTgt`, 발밑 nec_mark. 없으면 스켈레톤이 320 안 가장 가까운 적(`necAuto`).
+- Q = `necSummon`(core skill): `necS` 3마리 30초(`NEC`), 다시 쓰면 새로. 공격 = 0.3초 휘두른 뒤 `hitMob(baseDmg × 0.85)`, 0.8초마다. 적이 없으면 내 뒤를 따라옴, 760px 넘게 떨어지면 옆으로 순간 이동.
+- E(`j2Cast` 감싸기) = `P.ne2` 8초: 피해 ×1.5 · 공격 속도 ×1.3 · 크기 ×1.2 · 남은 시간 최소 10초. 소환수가 없으면 skill2 감싸기가 막음(마나·쿨 안 씀).
+- R(`j3Cast` 감싸기) = `necG` 15초: 범위(반경 150 × 0.75) 안에 적이 있으면 1.4초마다 내려찍기 baseDmg × 4.5(반경 150 타원, 큰 보스는 bHit), 없으면 대상 쪽으로 걸어감.
+- 무기 = 마법사 지팡이(core `wJob` nec → mag, `clsName` "마법사·힐러·네크로맨서"). 전용 무기 그림 요청 정리 = `docs/necro-weapon-brief.md`(사냥터 테마 41개, 추천 = 낫).
+- 직업 번호: netFx J/K의 덧값은 `J3_JOBS` 순서(job3.js, necro.js가 "nec"를 push) — 예전 숫자 표를 쓰던 net.js·job2.js를 이걸로 바꿈.
+- 멀티: pos 묶음 `nm` = `necNet()` [x, y, 상태]×(최대 5) (상태 비트 1 공격 · 2 왼쪽 · 4 강화 · 8 거대 · 16 걷기) → NETH.pos 감싸기가 `others[id].nmD`, `necOthersStep`이 보간, 4초 안 오면 지움. 피해는 쓴 사람 화면에서만.
+- 그리기: drawExtras 감싸기(바닥: 대상 표시·강화 원·소환 웅덩이·내려찍기) · lvDrawFx 감싸기(몸: 몬스터 다음). 버프 줄(j2BuffTxt) "💀 스켈레톤 3 · N초".
+- 확인(스크래치 hub/nec.js · nec2.js 테스트 채널 두 화면): 소환 3 · J 대상 돌림 · 오크 공격 · E/R · 소환수 없으면 E 막힘 · 다른 화면에서 소환수 4개 보임 · 페이지 오류 없음.
