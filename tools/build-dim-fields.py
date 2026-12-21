@@ -399,7 +399,14 @@ def terrace(Z, rs, can, walk):
         walk[max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = True
         Z["_ringn"][max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = False
         face[max(0, y0 - 34):min(ZH, y1 + 16), sx - 24:sx + 25] = False
-        Z["_strect"].append((max(0, y0 - 40), min(ZH, y1 + 24), sx - 40, sx + 41))
+        # 보이는 계단 폭 그대로 걸을 수 있게 (유저 2026.12.21 "계단으로 보이는 곳도 못 올라감"): 예전엔 가운데 ±24만.
+        # 장식 자리가 안 바뀌게 걸을 곳에는 내보낼 때(build 끝) 더함
+        wd = [(max(0, y0 - 34), int(y0), 30)]
+        wd += [(int(y0 + i * h), int(y0 + (i + 1) * h) + 1, 30 + i * 3) for i in range(n)]
+        wd.append((int(y1), min(ZH, int(y1) + 16), 30 + (n - 1) * 3))
+        Z["_stwide"] += [(a, b, sx - w - 12, sx + w + 13) for a, b, w in wd]  # 몸 반폭만큼 더(발 가운데가 끝까지 가게)
+        hwm = 34 + (n - 1) * 3 + 14
+        Z["_strect"].append((max(0, y0 - 40), min(ZH, y1 + 24), sx - max(40, hwm), sx + max(41, hwm + 1)))
         Z["_st"].append((sx, (y0 + y1) // 2))
     return masks, face
 
@@ -441,6 +448,7 @@ def build(Z):
     walk[:, :l] = walk[:, ZW - r:] = False
     Z["_st"] = []
     Z["_strect"] = []
+    Z["_stwide"] = []
     Z["_ringfix"] = np.zeros((ZH, ZW), bool)
     Z["_ringn"] = np.zeros((ZH, ZW), bool)
     objm = np.zeros((ZH, ZW), bool)
@@ -567,6 +575,12 @@ def build(Z):
     # 걸을 칸: 예전엔 8px 칸이 99% 비어야 걸을 수 있어 벽이 최대 8px 더 두꺼웠음 → 60%로.
     # 장식 발밑·고원 둘레 얇은 띠가 20% 넘게 걸친 칸은 그대로 막음(틈으로 빠지지 않게)
     F0 = face if face is not None else np.zeros_like(walk)
+    for a, b, x0, x1 in Z["_stwide"]:
+        x0 = max(0, x0)
+        walk[a:b, x0:x1] = True
+        Z["_ringn"][a:b, x0:x1] = False
+        F0[a:b, x0:x1] = False
+        objm[a:b, x0:x1] = False
     cm = lambda A: A.reshape(ZH // CELL, CELL, ZW // CELL, CELL).mean((1, 3))
 
     def reach():
