@@ -110,18 +110,18 @@ function netBossMerge(bd, be) {
 }
 /* 개발자 모드: 재등장 시간과 상관없이 내 화면에 보스를 만든다 */
 /* 예전엔 내 화면에만 생기고, 다른 사람은 처치 기록(재등장 대기) 때문에 안 생겨서 "나만 보임"(유저 제보 2026.12.19).
-   → 판 번호를 올리고(새 판) 2초마다 묶음 bd에 개발자 표시(넷째 칸 1)를 실어 보냄 → 받은 화면도 같은 판의 보스를 만들고 m.dev(재등장 시간 무시) */
+   → 판 번호를 올리고(새 판) 2초마다 묶음 bd에 개발자 표시(넷째 칸 = 소환한 사람 id)를 실어 보냄 → 받은 화면도 같은 판의 보스를 만들고 m.dev(재등장 시간 무시) */
 function netBossForce(type) {
   bossEpochUp(type);
   netSpawn0(type);
   var m = mobs[mobs.length - 1];
   if (m && m.type === type) {
     m.nid = "B" + type;
-    m.dev = 1;
+    m.dev = MY_ID; /* 소환한 사람 → 방에 있으면 그 사람 화면이 보스를 움직임(bossHostId) */
     m.dmgBy = {};
     if (NET.online) {
       var bd = {};
-      bd[type] = [BEP[type], 0, m.max, 1];
+      bd[type] = [BEP[type], 0, m.max, m.dev];
       NET.send("t", { bd: bd });
       netBdT[type] = { v: 0, t: performance.now() };
     }
@@ -227,7 +227,6 @@ function netBossDmg(f, type, ep, tot, mx, dv) {
       if (!m || m.type !== type) return;
       m.nid = "B" + type;
     }
-    if (dv) m.dev = 1;
   } else if (dv && !m) {
     /* 개발자가 소환한 보스: 나는 처치 기록 때문에 없음 → 만들어서 같이 봄 */
     netSpawn0(type);
@@ -235,10 +234,9 @@ function netBossDmg(f, type, ep, tot, mx, dv) {
     if (!m || m.type !== type) return;
     m.nid = "B" + type;
     m.dmgBy = {};
-    m.dev = 1;
   }
   if (!m) return;
-  if (dv) m.dev = 1;
+  if (dv) m.dev = typeof dv === "string" ? dv.slice(0, 40) : m.dev || 1;
   if (!m.dmgBy) m.dmgBy = {};
   mx = +mx || 0;
   if (mx > 1000 && mx < m.max) {
@@ -995,7 +993,7 @@ function netTick(dt) {
       lb = netBdT[m.type];
     if (lb && lb.v === tot && now - lb.t < 2000) return;
     netBdT[m.type] = { v: tot, t: now };
-    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot, m.max].concat(dv ? [1] : []);
+    (b.bd = b.bd || {})[m.type] = [BEP[m.type] || 0, tot, m.max].concat(dv ? [m.dev] : []);
   });
   bossPack(b);
   if (Object.keys(netQ.h).length) b.h = netQ.h;
@@ -1214,14 +1212,18 @@ function bossInRoom(m, x, y) {
   var z = m.z;
   return x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h;
 }
-/* 이 보스를 움직일 사람: 방 안 플레이어 중 id가 가장 작은 사람 (아무도 없으면 나) */
+/* 이 보스를 움직일 사람: 방 안 플레이어 중 id가 가장 작은 사람 (아무도 없으면 나).
+   개발자가 소환한 보스는 소환한 사람이 방에 있으면 그 사람 (2026.12.21: 다른 사람이 움직이면 드래곤이 옛날 패턴으로 돌고
+   개발자 창 패턴 버튼도 안 먹던 문제) */
 function bossHostId(m) {
   if (!NET.online) return MY_ID;
   var best = !P.dead && bossInRoom(m, P.x, P.y) ? MY_ID : null,
     now = performance.now();
+  if (best && m.dev === MY_ID) return MY_ID;
   for (var id in others) {
     var o = others[id];
     if (o.dead || now - o.last > 4000 || !bossInRoom(m, netPX(o), netPY(o))) continue;
+    if (id === m.dev) return id;
     if (!best || id < best) best = id;
   }
   return best || MY_ID;

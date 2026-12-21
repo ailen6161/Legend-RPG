@@ -102,7 +102,24 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
       },
       {
         t: "boss",
-        p: [["w", "대지 가르기"]],
+        p: [
+          ["w1", "내려찍기"],
+          ["w2", "큰 내려찍기"],
+          ["w3", "지진"],
+          ["w4", "대지 가르기"],
+        ],
+        f: function (c, m) {
+          /* bossAI(core.js): w1·w4는 바로 그 동작, w2·w3은 쿨타임을 비움(w3은 시작할 때 지진 자리를 만듦) */
+          m.st = "idle";
+          if (c === "w2") m.cd2 = 0;
+          else if (c === "w3") {
+            m.cd2 = Math.max(m.cd2, 2);
+            m.cd3 = 0;
+          } else {
+            m.st = c;
+            m.tT = m.tm = 1.1;
+          }
+        },
         clr: function () {
           quakes.length = 0;
         },
@@ -131,6 +148,7 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
           if (lzD && !lzD.dead) {
             lzD.want = c;
             lzD.cd = 0;
+            lzD.sure = 1;
           }
         },
         clr: function () {
@@ -456,11 +474,8 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
           });
         }
       } else if (bm) {
-        if (bt === "boss") {
-          bm.cd4 = 0;
-          bm.st = "idle";
-        } else if (BB.f) {
-          BB.f(bp[2]);
+        if (BB.f) {
+          BB.f(bp[2], bm);
           if (bm.st === "idle") bm.gcd = 0;
         }
       }

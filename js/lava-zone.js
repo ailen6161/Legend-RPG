@@ -329,8 +329,10 @@ function lzChoose() {
     dist = Math.hypot(P.x - d.x, P.y - d.y),
     r = Math.random(),
     k,
-    forced = d.want;
+    forced = d.want,
+    sure = d.sure; /* 개발자 창 버튼: 붙어 있어도 브레스를 화염 폭발로 바꾸지 않음 */
   d.want = null;
+  d.sure = 0;
   if (dist < 250)
     k = r < 0.28 ? "stomp" : r < 0.48 ? "tail" : r < 0.63 ? "breath" : r < 0.78 ? "blast" : "burrow";
   else k = r < 0.35 ? "breath" : r < 0.65 ? "blast" : "burrow";
@@ -340,7 +342,7 @@ function lzChoose() {
   if (lzV2() && d.last !== "fly" && Math.random() < (d.en ? 0.2 : 0.13)) k = "fly";
   d.face = P.x >= d.x ? 1 : -1;
   if (forced) k = forced;
-  if (k === "breath") {
+  if (k === "breath" && !sure) {
     var mm = lzMouth();
     if (Math.abs(Math.atan2(P.y - mm[1], (P.x - mm[0]) * d.face)) > 1.0) {
       if (!forced) {
@@ -1054,7 +1056,7 @@ document.getElementById("lzbtn").addEventListener("click", function () {
 
 /* =====================================================================
    드래곤 밸런스 패치 (2026.12.19 유저 "알을 주기적으로 낳고 30초 안에 못 부수면 새끼 드래곤 · 패턴이 단순 · 평타가 없어 힐러가 맞으면서 잡으면 끝 · 화상 딜")
-   - 새 버전(v2)은 LZ_V2_OPEN이 켜지기 전까지 개발자(DEV_OK)가 보스 호스트일 때만 돈다 (유저 "드래곤만 내가 테스트할 수 있게").
+   - 새 버전(v2)은 LZ_V2_OPEN이 켜지기 전까지 개발자(DEV_OK)가 보스 호스트이거나 개발자가 소환한 드래곤(m.dev)일 때만 돈다 (유저 "드래곤만 내가 테스트할 수 있게").
    - 평타 물기(가까우면 쿨 1.4초, 분노 1.0) · 모든 공격에 화상 · 짧아진 경고 · 휩쓰는 브레스 · 화염 유성우 · 폭발 자리에 불바다 · 밟기 → 꼬리 연타.
    - 알(ldegg): 25초(분노 18)마다 낳음. 30초(LD_EGG_T) 안에 못 부수면 부화 → 새끼 드래곤(ldbaby, 불뿜기 + 화상).
      둘 다 보스 졸개(nor:1, sync:1)라 보스 호스트가 돌리고 일반 몬스터처럼 맞춤(net.js NET_BROOM.ld).
@@ -1062,7 +1064,9 @@ document.getElementById("lzbtn").addEventListener("click", function () {
    ===================================================================== */
 var LZ_V2_OPEN = false;
 function lzV2() {
-  return LZ_V2_OPEN || DEV_OK;
+  if (LZ_V2_OPEN || DEV_OK) return true;
+  var m = ldOf();
+  return !!(m && m.dev);
 }
 /* 화상: 1초마다 최대 체력 × (값 × LV_BURN_MUL 0.6) × 5초. 0.02 → 1.2%/초, 최대 6% */
 var LZ_BN = { stomp: 0.02, tail: 0.02, blast: 0.02, breath: 0.015, burrow: 0.02, bite: 0.02, pool: 0.015 };

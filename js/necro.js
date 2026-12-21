@@ -11,6 +11,8 @@
 /* 쿨타임은 유지 시간보다 길게 (유저 "쿨타임 2초 전에 사라지게 → 무한으로 못 쓰게"): Q 10 · 8초 / E 15 · 10초 / R 25 · 18초 */
 var NEC_CD = { 1: 10, 2: 15, 3: 25 };
 var NEC = { n: 5, life: 8, sp: 190, dm: 1.1, atkT: 0.8, wind: 0.3, leash: 560 },
+  /* 대상이 보스일 때: 달려가는 속도(스켈레톤 · 거대 해골) + 거리 × far, 놓치는 거리 */
+  NEC_B = { sp: 320, gsp: 230, far: 1.5, leash: 900 },
   NEC_E = { t: 10, dm: 1.5, as: 1.3, sc: 1.2 },
   NEC_R = { n: 2, t: 18, r: 150, dm: 4.5, gap: 1.4, sp: 120, wind: 0.55 },
   NEC_TINT = "sepia(1) hue-rotate(220deg) saturate(2.6) brightness(0.92)"; /* 보랏빛 해골 */
@@ -100,6 +102,18 @@ function necAny() {
 }
 function necCan(m) {
   return !!m && !m.dead && !m.hide && mobs.indexOf(m) >= 0 && !aimOff(m) && (!m.pvp || duelOn());
+}
+/* 보스는 땅속에 숨거나 뛰어올라 안 보이는 동안에도 대상으로 남음 (예전엔 풀려서 다시 때릴 때까지 안 쫓아감) */
+function necBoss(m) {
+  return !!(m && MT[m.type] && MT[m.type].boss);
+}
+function necKeep(m) {
+  if (Math.hypot(m.x - P.x, m.y - P.y) > (necBoss(m) ? NEC_B.leash : NEC.leash)) return false;
+  return necCan(m) || (necBoss(m) && m.hide && !m.dead && mobs.indexOf(m) >= 0);
+}
+/* 대상에게 달려가는 속도: 보스면 훨씬 빠르게, 멀수록 더 (유저 2026.12.21 "해골들이 보스를 못 따라 잡음") */
+function necSp(s, m, sp, bsp) {
+  return necBoss(m) ? Math.max(sp, bsp + Math.hypot(m.x - s.x, m.y - s.y) * NEC_B.far) : sp;
 }
 /* J로 맞힌 적들(가까운 순): 지금 대상이 그 안에 있으면 그대로, 없으면 가장 가까운 적으로 */
 function necHit(hits) {
@@ -249,16 +263,14 @@ function necTick(dt) {
     return;
   }
   P.ne2 = Math.max(0, (P.ne2 || 0) - dt);
-  necMarks = necMarks.filter(function (m) {
-    return necCan(m) && Math.hypot(m.x - P.x, m.y - P.y) < NEC.leash;
-  });
+  necMarks = necMarks.filter(necKeep);
   if (necMarks.indexOf(necTgt) < 0) necTgt = necMarks[0] || null; /* 대상이 죽으면 다음에 때린 적 */
   var emp = P.ne2 > 0;
   necS = necS.filter(function (s) {
-    return necAlive(s, dt, 0.6, NEC.leash + 200);
+    return necAlive(s, dt, 0.6, (necBoss(s.aim) ? NEC_B.leash : NEC.leash) + 200);
   });
   necGs = necGs.filter(function (G) {
-    return necAlive(G, dt, 1.4, NEC.leash + 260);
+    return necAlive(G, dt, 1.4, (necBoss(G.aim) ? NEC_B.leash : NEC.leash) + 260);
   });
   necAim(necS);
   necAim(necGs);
@@ -300,14 +312,14 @@ function necSkel(s, dt, emp) {
     a = Math.atan2(P.y - m.y, P.x - m.x) + off * 0.62,
     ax = m.x + Math.cos(a) * r,
     ay = m.y + Math.sin(a) * r * 0.6;
-  if (s.cd <= 0 && necReach(s, m, 30)) {
+  if (s.cd <= 0 && !m.hide && necReach(s, m, 30)) {
     necFace(s, m);
     s.tg = m;
     s.atk = NEC.wind;
     s.cd = NEC.atkT / (emp ? NEC_E.as : 1);
     return;
   }
-  if (Math.hypot(ax - s.x, ay - s.y) > 7) necStep(s, ax, ay, sp, dt);
+  if (Math.hypot(ax - s.x, ay - s.y) > 7) necStep(s, ax, ay, necSp(s, m, sp, NEC_B.sp), dt);
   else {
     s.mv = 0;
     necFace(s, m);
@@ -334,7 +346,7 @@ function necGiant(G, dt, emp) {
   /* 대상의 양옆으로 걸어가서, 대상이 찍는 범위 안에 들어오면 찍음 */
   var ax = m.x + side * (mobBR(m) + 34);
   if (necReach(G, m, NEC_R.r * 0.6)) {
-    if (G.cd <= 0) {
+    if (G.cd <= 0 && !m.hide) {
       necFace(G, m);
       G.atk = NEC_R.wind;
       G.cd = NEC_R.gap / (emp ? NEC_E.as : 1);
@@ -345,7 +357,7 @@ function necGiant(G, dt, emp) {
       return;
     }
   }
-  necStep(G, ax, m.y, NEC_R.sp * (emp ? 1.15 : 1), dt);
+  necStep(G, ax, m.y, necSp(G, m, NEC_R.sp * (emp ? 1.15 : 1), NEC_B.gsp), dt);
 }
 function necSlam(G, emp) {
   var cx = G.x + G.face * 24,
