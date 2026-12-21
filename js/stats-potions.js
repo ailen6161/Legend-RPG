@@ -1,5 +1,6 @@
 "use strict";
 /* 물약: 종류별(체력/공격력/공속/마나/이동 속도)로 소·중·대 중 하나만 장착 → 1~5번 칸 */
+var POT_HEA_MUL = 0.5; /* 힐러는 체력 물약 회복량 절반 (유저 2026.12.21) */
 var potCD = { hp: 0, at: 0, sp: 0, mp: 0, mv: 0 },
   PCD = { hp: 10000, at: 800, sp: 800, mp: 10000, mv: 800 },
   PK = ["hp", "at", "sp", "mp", "mv"],
@@ -20,7 +21,7 @@ function usePotion(id) {
       pmsg("체력이 가득해요");
       return false;
     }
-    var h = Math.round(P.max * it.val * healMul());
+    var h = Math.round(P.max * it.val * healMul() * (P.job === "hea" ? POT_HEA_MUL : 1));
     P.hp = Math.min(P.max, P.hp + h);
     fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
   } else if (it.k === "mp") {

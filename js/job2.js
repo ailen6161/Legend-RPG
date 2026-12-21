@@ -218,7 +218,7 @@ function j2Cast(job, x, y, a, rm) {
       vy: cy * 560,
       a: a,
       t: 0.8,
-      d: rm ? 0 : Math.round(baseDmg() * 4.2) /* 3.5 → 4.2 (2026.12.19 "궁수 버프") */,
+      d: rm ? 0 : Math.round(sklDmg() * 4.2) /* 3.5 → 4.2 (2026.12.19 "궁수 버프") */,
       cr: critTake(),
       hs: [],
       rm: rm,

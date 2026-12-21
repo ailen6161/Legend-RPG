@@ -14,7 +14,7 @@ var DFA_W = 1800,
   DFA_X = DFX + 2200 * DF_N0 /* 원래 산·바다 9곳 뒤 (새 산 사냥터는 DFX2에 따로) */,
   DFA_MW = DFA_W / 8,
   DFA_MH = DFA_H / 8,
-  DFB_NEED = 10;
+  DFB_NEED = 2; /* 10 → 2 (유저 2026.12.21) */
 // prettier-ignore
 var DFA = [
   { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "mf", p: "ig", o: { x: DFA_X, y: 0 }, fill: "#1a202c", rgb: "170,225,255",
@@ -194,7 +194,7 @@ function dfbGate(A) {
     x: P.x,
     y: P.y - 58,
     t: 2.4,
-    s: "재료 " + A.need.length + "종을 10개씩 바쳤다 · " + A.n + "이 열렸다",
+    s: "재료 " + A.need.length + "종을 " + DFB_NEED + "개씩 바쳤다 · " + A.n + "이 열렸다",
     c: "#ffe9a8",
   });
   if (typeof renderInv === "function") renderInv();

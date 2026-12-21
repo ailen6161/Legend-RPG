@@ -193,18 +193,20 @@ function j3Cast(job, x, y, a, rm, o) {
     } else if (o) o.hid3T = performance.now() + J3_ASS.t * 1000;
   }
 }
+/* 화살이 몸에서 이만큼 떨어진 곳에서 시작 (유저 2026.12.21 "몬스터에 붙어서 쏘면 한 방에 다 들어감" → 16 → 80) */
+var J3_ARC_R0 = 80;
 function j3Arrow(x, y, an, rm) {
   j3p.push({
     k: "arw",
-    x: x + Math.cos(an) * 16,
-    y: y - 10 + Math.sin(an) * 16,
+    x: x + Math.cos(an) * J3_ARC_R0,
+    y: y - 10 + Math.sin(an) * J3_ARC_R0,
     vx: Math.cos(an) * J3_ARC.sp,
     vy: Math.sin(an) * J3_ARC.sp,
     a: an,
     t: J3_ARC.life,
     hs: [],
     rm: rm,
-    d: rm ? 0 : Math.round(baseDmg() * J3_ARC.dm),
+    d: rm ? 0 : Math.round(sklDmg() * J3_ARC.dm),
     cr: critTake(),
   });
 }
@@ -544,6 +546,10 @@ function newbieXp() {
     ap(sv);
     if (!sv) return;
     P.born = typeof sv.born === "number" ? sv.born : fresh(sv.lv, sv.xp);
+    /* 모아 둔 경험치가 이미 다음 레벨을 넘으면(예전 Lv.500 상한 때 쌓인 것) 시작하자마자 레벨 업 */
+    setTimeout(function () {
+      if (started && P.lv < LV_MAX && P.xp >= xpNeed(P.lv)) gainXp(0);
+    }, 1500);
   };
   snapSave = function () {
     if (typeof P.born !== "number") P.born = fresh(P.lv, P.xp);
