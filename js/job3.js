@@ -520,3 +520,106 @@ function j3LearnGo() {
     if (e.target.closest("[data-j3]")) j3Learn();
   });
 })();
+
+/* ----- 신규 유저 경험치 2배 (유저 2026.12.21 "처음 시작하는 유저는 24시간 동안 경험치 2배") -----
+   P.born = 처음 시작한 시각(저장 칸 born). 예전 기록(born 없음)은 Lv.1·경험치 0이면 지금부터, 아니면 0(이벤트 없음).
+   기록 없이 처음 시작하면 begin()의 lastSaved = snapSave()에서 정해짐. xpMul(party-loot.js)에 곱함 */
+var NEW_XP_MUL = 2,
+  NEW_XP_MS = 24 * 3600 * 1000;
+function newbieLeft() {
+  return P.born > 0 ? P.born + NEW_XP_MS - Date.now() : 0;
+}
+function newbieXp() {
+  return newbieLeft() > 0 ? NEW_XP_MUL : 1;
+}
+(function () {
+  var sp = snapSave,
+    ap = applySave,
+    xm = xpMul,
+    bt = j2BuffTxt;
+  function fresh(lv, xp) {
+    return (lv | 0) <= 1 && !(xp > 0) ? Date.now() : 0;
+  }
+  applySave = function (sv) {
+    ap(sv);
+    if (!sv) return;
+    P.born = typeof sv.born === "number" ? sv.born : fresh(sv.lv, sv.xp);
+  };
+  snapSave = function () {
+    if (typeof P.born !== "number") P.born = fresh(P.lv, P.xp);
+    var o = JSON.parse(sp());
+    o.born = P.born;
+    return JSON.stringify(o);
+  };
+  xpMul = function () {
+    return xm() * newbieXp();
+  };
+  j2BuffTxt = function () {
+    var t = bt(),
+      l = newbieLeft();
+    if (l > 0) {
+      var m = Math.ceil(l / 60000);
+      t +=
+        "🎉 신규 유저 경험치 ×" +
+        NEW_XP_MUL +
+        " " +
+        (m >= 60 ? Math.floor(m / 60) + "시간 " : "") +
+        (m % 60) +
+        "분  ";
+    }
+    return t;
+  };
+})();
+
+/* ----- 직업 바꾸기 (유저 2026.12.21 "전직 교관 탭에 100만 골드 내고 직업 바꿀 수 있게") -----
+   2차 스킬·궁극기를 배운 것(P.j2·P.j3)은 그대로 → 새 직업의 스킬로 바뀜. 못 쓰는 무기는 가방으로 */
+var JOB_CHG_COST = 1000000;
+(function () {
+  var jh = j2JobHtml;
+  j2JobHtml = function () {
+    var h = jh();
+    if (!P.job) return h;
+    h +=
+      '<div class="j2box jcbox"><div><b>직업 바꾸기</b><small>' +
+      JOB_CHG_COST.toLocaleString() +
+      'G · 배운 2차 스킬 · 궁극기는 새 직업 것으로 바뀌어요</small><div class="jcrow">';
+    Object.keys(JOBS).forEach(function (k) {
+      if (k === P.job) return;
+      h +=
+        '<button class="j2learn" data-jc="' +
+        k +
+        '"' +
+        (P.gold < JOB_CHG_COST ? " disabled" : "") +
+        ">" +
+        JOBS[k].n +
+        "</button>";
+    });
+    return h + "</div></div></div>";
+  };
+})();
+function jobChange(k) {
+  if (!P.job || !JOBS[k] || k === P.job) return;
+  if (P.gold < JOB_CHG_COST) {
+    fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "골드가 모자라요", c: "#ff8a8a" });
+    return;
+  }
+  askYes(
+    JOB_CHG_COST.toLocaleString() +
+      "골드를 내고 " +
+      JOBS[P.job].n +
+      " → " +
+      JOBS[k].n +
+      "(으)로 직업을 바꿀까요?",
+    "바꾸기",
+  ).then(function (ok) {
+    if (!ok || !P.job || k === P.job || P.gold < JOB_CHG_COST) return;
+    P.gold -= JOB_CHG_COST;
+    P.sk = P.sk2 = P.sk3 = 0;
+    P.bz = P.as2 = P.hb3 = P.hid3 = 0;
+    jobPick(k);
+  });
+}
+$("jbody").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-jc]");
+  if (b && !b.disabled) jobChange(b.getAttribute("data-jc"));
+});

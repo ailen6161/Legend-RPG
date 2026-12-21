@@ -6338,7 +6338,7 @@ function renderJob() {
       JOBS[P.job].d +
       "</p><p>" +
       JOBS[P.job].p +
-      '</p><p class="mt">전직은 한 번만 할 수 있어요.</p>';
+      '</p><p class="mt">직업은 아래에서 1,000,000G로 바꿀 수 있어요.</p>';
   else if (P.lv < 10)
     h =
       '<p>나는 이 마을의 전직 교관이라네. <b>10레벨</b>이 되면 다시 찾아오게.</p><p class="mt">현재 Lv.' +
@@ -6378,7 +6378,7 @@ $("jbody").addEventListener("click", function (e) {
   var b = e.target.closest("button");
   var k = b && b.getAttribute("data-j");
   if (!k || P.job || P.lv < 10) return;
-  askYes(JOBS[k].n + "(으)로 전직할까요? 한 번 고르면 바꿀 수 없어요.", "전직하기").then(function (ok) {
+  askYes(JOBS[k].n + "(으)로 전직할까요? 나중에 바꾸려면 1,000,000G가 들어요.", "전직하기").then(function (ok) {
     if (ok && !P.job) jobPick(k);
   });
 });

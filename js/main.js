@@ -21,6 +21,9 @@
 /* 보스 체력·공격력 1.1배 (유저 2026.12.19 "보스들 전체적으로 체력, 공격력 10% 높여줘"): MT 숫자는 그대로 두고 여기서 곱함.
    보스(boss:1)만, 졸개(nor: 드래곤 알·새끼, 해골·고블린 졸개)는 그대로. 보스 패턴 피해는 m.dmg 기준이라 같이 오르고, 경험치는 레벨로 계산이라 그대로 */
 var BOSS_UP = 1.1;
+/* 궁극기 나온 뒤 보스 체력 (유저 2026.12.21 "궁극기 땜에 dps가 말 안 되게 쌔짐"): 궁극기를 배울 수 있는 Lv.300 이상 보스만 체력 ×BOSS_ULT_HP (공격력은 그대로) */
+var BOSS_ULT_LV = 300,
+  BOSS_ULT_HP = 1.5;
 Object.keys(MT).forEach(function (k) {
   var t = MT[k];
   if (!t.boss) return;
@@ -28,7 +31,7 @@ Object.keys(MT).forEach(function (k) {
      MT의 임시 숫자(6만)가 그대로 남아 Lv.446이 수호룡을 잡아도 1레벨도 안 올랐음 (유저 2026.12.20) */
   var L = t.lv;
   t.xp = Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
-  t.hp = Math.round(t.hp * BOSS_UP);
+  t.hp = Math.round(t.hp * BOSS_UP * (L >= BOSS_ULT_LV ? BOSS_ULT_HP : 1));
   t.dmg = Math.round(t.dmg * BOSS_UP);
 });
 /* 홀 없앰 (유저 2026.12.20): 힐러 무기(cls hea) → 같은 몬스터·같은 등급 마법사 지팡이. 모든 아이템이 만들어진 뒤라 여기서.

@@ -4992,3 +4992,13 @@ body.touch #innbtn {
 .askb button:hover {
   filter: brightness(1.12);
 }
+/* 직업 바꾸기 (job3.js) */
+.jcrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.jcrow .j2learn {
+  margin: 0;
+}
