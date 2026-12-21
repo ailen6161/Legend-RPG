@@ -395,7 +395,7 @@ function j2Hud() {
       (P.sk2 > 0 ? Math.ceil(P.sk2) : "E") +
       "</span>";
   }
-  var deg = P.sk2 > 0 ? Math.round((P.sk2 / J2_CD) * 360) : 0;
+  var deg = P.sk2 > 0 ? Math.round((P.sk2 / skCdMax(2)) * 360) : 0;
   if (b._deg !== deg) {
     b._deg = deg;
     b.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";

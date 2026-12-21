@@ -6,13 +6,15 @@
      → 처음 맞힌 적이 스켈레톤 대상(necMark, 발밑 붉은 해골 원). 대상이 없으면 스켈레톤이 나와 가장 가까운 적을 알아서 노림.
    - Q = necSummon: 스켈레톤(Lv.121 스켈레톤 그림을 보랏빛으로) NEC.n마리, NEC.life초. 다시 쓰면 새로 3마리.
      적을 따라다니며 근접 공격(baseDmg × NEC.dm). 적이 없으면 나를 따라옴.
-   - E = 강화(P.ne2): NEC_E.t초 동안 피해 ×dm · 공격 속도 ×as · 조금 크게 + 발밑 푸른 원, 남은 시간도 늘림. 스켈레톤이 없으면 안 써짐.
+   - E = 강화(P.ne2): NEC_E.t초 동안 피해 ×dm · 공격 속도 ×as · 조금 크게 + 발밑 푸른 원, 스켈레톤이 없으면 안 써짐.
    - R = 거대 해골(Lv.161 거대 스켈레톤 그림을 보랏빛으로) NEC_R.t초: 대상 쪽으로 걸어가 땅을 찍어 반경 NEC_R.r 안 모두에게 baseDmg × NEC_R.dm.
    - 무기는 전용 그림이 오기 전까지 마법사 지팡이(core wJob). 피해는 모두 내 피해(hitMob) → 보상·퀘스트 그대로.
    - 멀티: 내 소환수 자리·상태를 pos 묶음 nm에 실음(net.js) → 다른 사람 화면은 따라 그리기만(necOthers). 스킬 그림은 netFx J/K(J3_JOBS 번호). */
-var NEC = { n: 3, life: 30, sp: 190, dm: 0.65, atkT: 0.8, wind: 0.3, find: 360, auto: 320, leash: 560 },
-  NEC_E = { t: 8, dm: 1.5, as: 1.3, sc: 1.2 },
-  NEC_R = { t: 15, r: 150, dm: 4.5, gap: 1.4, sp: 120, wind: 0.55 },
+/* 쿨타임·유지 시간 (유저 2026.12.21 "쿨타임 2초 전에 사라지게 → 무한으로 못 쓰게": Q 쿨 10 · 해골 8초 / E 쿨 15 · 10초 / R 쿨 25 · 거대 해골 18초) */
+var NEC_CD = { 1: 10, 2: 15, 3: 25 };
+var NEC = { n: 3, life: 8, sp: 190, dm: 1.1, atkT: 0.8, wind: 0.3, find: 360, auto: 320, leash: 560 },
+  NEC_E = { t: 10, dm: 1.5, as: 1.3, sc: 1.2 },
+  NEC_R = { t: 18, r: 150, dm: 4.5, gap: 1.4, sp: 120, wind: 0.55 },
   NEC_TINT =
     "sepia(1) hue-rotate(220deg) saturate(2.6) brightness(0.92)"; /* 보랏빛 해골 (유저 "해골들 조금 색깔 바꿔") */
 
@@ -26,10 +28,10 @@ JOBS.nec = {
     NEC.life +
     "초 동안 불러내요. 스켈레톤이 적을 따라다니며 대신 싸워요",
   ic: "nec_ic_q",
-  p: "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 맞힌 적을 스켈레톤이 따라가 공격해요(안 맞히면 가까운 적을 알아서) · 무기는 전용 낫(지팡이도 됨) · 대신 소환이 끝나면 다시 불러야 해요",
+  p: "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 맞힌 적을 스켈레톤이 따라가 공격해요(안 맞히면 가까운 적을 알아서) · 무기는 전용 낫 · 스켈레톤 8초(쿨 10초) · 거대 해골 18초(쿨 25초)",
 };
 CLS.nec = {
-  dm: 0.6,
+  dm: 0.3 /* 유저 "기본 공격 낮추고 스켈레톤 쌔게" 0.6 → 0.3 */,
   cd: 0.55,
   R: 80,
   n: 5,
@@ -43,7 +45,7 @@ J2_INFO.nec = [
     NEC_E.dm +
     " · 공격 속도 ×" +
     NEC_E.as +
-    " · 남은 소환 시간도 늘어남",
+    " (소환 시간은 그대로)",
 ];
 J3_INFO.nec = [
   "거대 해골 소환",
@@ -60,7 +62,7 @@ J3_JOBS.push("nec");
     A["nec_" + k] = "img/nec_" + k + ".webp";
   });
   CH_FR.forEach(function (k) {
-    A["ch_nec_" + k] = "img/ch_nec_" + k + ".png";
+    A["ch_nec_" + k] = "img/ch_nec_" + k + ".png?v=2"; /* 옆모습 방향 고쳐 다시 자름 (문워크) */
   });
   Object.keys(A).forEach(function (k) {
     SPR[k] = A[k];
@@ -110,6 +112,7 @@ function necSummon() {
   P.aa = a0;
   rings.push({ x: P.x, y: P.y + 8, r: 70, t: 0.4, T: 0.4, c: "190,120,255" });
   netFx(["N", P.x, P.y, a0, 0]);
+  P.sk = NEC_CD[1];
   return true;
 }
 /* E · R: j2Cast · j3Cast 감싸기 */
@@ -129,13 +132,12 @@ function necSummon() {
     if (!rm) {
       P.ne2 = NEC_E.t;
       fx.push({ x: x, y: y - 36, t: 1.2, s: "스켈레톤 강화!", c: "#8fd0ff", big: 1 });
+      P.sk2 = NEC_CD[2];
       necS.forEach(function (s) {
-        s.t = Math.max(s.t, NEC_E.t + 2);
         necFx.push({ k: "buffup", x: s.x, y: s.y, t: 0.6, T: 0.6 });
         pfx("lvup", s.x, s.y, { sc: 0.55 });
       });
       if (necG) {
-        necG.t = Math.max(necG.t, NEC_E.t + 2);
         pfx("lvup", necG.x, necG.y, { sc: 1 });
       }
     }
@@ -152,6 +154,7 @@ function necSummon() {
       gx = P.x;
       gy = P.y;
     }
+    P.sk3 = NEC_CD[3];
     necG = { x: gx, y: gy, t: NEC_R.t, cd: 0.9, atk: 0, face: Math.cos(a) < 0 ? -1 : 1, mv: 0, hit: 0 };
   };
 })();
@@ -559,8 +562,8 @@ function necDrawBodies() {
 
 /* ---------- 네크로맨서 낫 (유저 그림 2026.12.21 items-z27-nec-scythes-src → tools/cut-nec-scythes.py) ----------
    사냥터(ZI)마다 낫 하나 `nc_<몬스터>`, 공격 = 그 사냥터 검사 기준 × WF.nec(마법사 지팡이와 같음).
-   드랍 확률은 그대로: DROPS에 넣지 않고, 네크로맨서가 주울 무기(fitWeapon → 지팡이)를 그 사냥터 낫으로 바꿈.
-   네크로맨서는 지팡이도 계속 쓸 수 있음(wJob nec → mag). 마법사·다른 직업은 낫을 못 씀. */
+   드랍 확률은 그대로: DROPS에 넣지 않고, 네크로맨서가 주울 무기(fitWeapon → 일반 낫 w_nec)를 그 사냥터 낫으로 바꿈.
+   네크로맨서는 낫만 씀(wJob nec = nec). 마법사·다른 직업은 낫을 못 씀. */
 var NEC_W = {},
   NEC_WN = {
     slime: "초록 젤리", bslime: "푸른 슬라임", rslime: "빨간 슬라임", goblin: "고블린 약탈자", gknife: "칼잡이",
@@ -591,7 +594,36 @@ Object.keys(NEC_WN).forEach(function (mob) {
     var r = f0(id, job, type),
       w = ITEMS[r],
       s = ITEMS[NEC_W[type]];
-    if (job === "nec" && s && w && w.t === "w" && w.cls === "mag" && w.r === s.r) return NEC_W[type];
+    if (job === "nec" && s && w && w.t === "w" && (w.cls === "nec" || w.cls === "mag") && w.r === s.r)
+      return NEC_W[type];
+    return r;
+  };
+})();
+
+/* ---------- 네크로맨서는 낫만 (유저 2026.12.21 "네크로맨서가 지팡이 못 쓰게") ----------
+   일반 낫 w_nec1~5 = 일반 지팡이(w_mag) 숫자·값 그대로, 그림은 등급마다 사냥터 낫. 상점(1~3등급)·빠칭코 전설에도 나옴. */
+["slime", "bslime", "rslime", "orc", "sgiant"].forEach(function (mob, i) {
+  var g = i + 1,
+    m = ITEMS["w_mag" + g],
+    id = "w_nec" + g;
+  ITEMS[id] = {
+    n: ["낡은 낫", "강철 낫", "은빛 낫", "영웅의 낫", "전설의 낫"][i], t: "w", r: g,
+    b: Math.round(BA[g] * WF.nec), s: "wp_nc_" + mob, ws: 1, cls: "nec", from: m.from,
+    d: "네크로맨서용 무기예요. 대장간에서 강화할 수 있어요.",
+  }; // prettier-ignore
+  if (m.pr) ITEMS[id].pr = m.pr;
+  ITEMS[id].v = m.v;
+});
+if (typeof pcMake === "function") pcMake("w_nec5", PC_ST.w5);
+(function () {
+  var a0 = applySave;
+  applySave = function () {
+    var r = a0.apply(this, arguments);
+    if (P.job === "nec" && P.eqW && ITEMS[P.eqW] && !canUse(ITEMS[P.eqW])) {
+      addItem(P.eqW, 1); /* 예전에 낀 지팡이는 가방으로 */
+      P.eqW = null;
+      if (typeof recalc === "function") recalc();
+    }
     return r;
   };
 })();

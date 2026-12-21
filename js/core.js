@@ -2131,12 +2131,10 @@ function devBossHp(m, frac) {
    힐러 무기(cls hea)는 main.js가 같은 몬스터·같은 등급 마법사 지팡이로 바꿔 지움(HEA2MAG). 힐러가 쓰는 무기 종류 = 마법사 지팡이 */
 var HEA2MAG = {};
 function wJob(j) {
-  return j === "hea" || j === "nec"
-    ? "mag"
-    : j; /* 네크로맨서도 지팡이 (전용 무기 그림이 오기 전까지, necro.js) */
+  return j === "hea" ? "mag" : j; /* 네크로맨서는 전용 낫만 (necro.js) */
 }
 function clsName(c) {
-  return c === "mag" ? "마법사·힐러·네크로맨서" : JOBS[c] ? JOBS[c].n : "";
+  return c === "mag" ? "마법사·힐러" : JOBS[c] ? JOBS[c].n : "";
 }
 /* 힐러가 지팡이를 들면 공격력 = 지팡이 × 힐러 계수/마법사 계수 (예전 홀 공격력과 같게, 0.7/0.85) */
 function heaWMul() {
@@ -2890,6 +2888,11 @@ function safeNo() {
 }
 /* 공격 방식 직업: 전직했으면 그 직업, 전직 전이면 장착한 무기 종류 (유저 2026.12.20 "10렙 전에 활을 장착하면 활로 때리지 말고 쏘게, 지팡이면 마법사 공격")
    패시브(검사 피해 감소·암살자 회피 등)·스킬은 그대로 전직해야 생김 */
+/* 스킬 쿨타임 길이(쿨 원 그리기): 네크로맨서는 따로 (necro.js NEC_CD) */
+function skCdMax(k) {
+  if (P.job === "nec" && typeof NEC_CD !== "undefined") return NEC_CD[k];
+  return k === 1 ? 5 : k === 2 ? J2_CD : J3_CD;
+}
 function atkJob() {
   if (P.job) return P.job;
   var w = P.eqW && ITEMS[P.eqW];
@@ -3537,7 +3540,7 @@ function hudUpdate() {
       '<img src="' + SPR[JOBS[P.job].ic] + '" alt=""><span>' + (P.sk > 0 ? Math.ceil(P.sk) : "Q") + "</span>",
     );
     /* 쿨타임 원: 1도 단위로만 바꿔 쓴다 */
-    var deg = P.sk > 0 ? Math.round((P.sk / 5) * 360) : 0;
+    var deg = P.sk > 0 ? Math.round((P.sk / skCdMax(1)) * 360) : 0;
     if (sk._deg !== deg) {
       sk._deg = deg;
       sk.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";

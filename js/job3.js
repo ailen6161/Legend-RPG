@@ -447,7 +447,7 @@ function j3Hud() {
       (P.sk3 > 0 ? Math.ceil(P.sk3) : "R") +
       "</span>";
   }
-  var deg = P.sk3 > 0 ? Math.round((P.sk3 / J3_CD) * 360) : 0;
+  var deg = P.sk3 > 0 ? Math.round((P.sk3 / skCdMax(3)) * 360) : 0;
   if (b._deg !== deg) {
     b._deg = deg;
     b.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";
@@ -479,7 +479,7 @@ function j3Hud() {
       " (R)</b><small>" +
       I[1] +
       " · 쿨타임 " +
-      J3_CD +
+      skCdMax(3) +
       "초</small>";
     if (P.j3) h += '<small class="j2ok">✔ 배웠어요 · R 키로 사용</small>';
     else if (P.lv < J3_LV)

@@ -20,7 +20,7 @@ F = {
     "hea": dict(front=0, front2=2, back=5, back2=11, right=12, right_w1=13, right_w2=15),
     "mag": dict(front=0, front2=2, back=0, back2=2, right=7, right_w1=13, right_w2=15),
     "ass": dict(front=0, front2=2, back=0, back2=2, left=22, left_w1=23, left_w2=25),
-    "nec": dict(front=0, front2=1, back=2, back2=3, left=4, left_w1=10, left_w2=12),  # 네크로맨서 (유저 그림 2026.12.21)
+    "nec": dict(front=0, front2=1, back=2, back2=3, right=4, right_w1=10, right_w2=12),  # 네크로맨서 (유저 그림 2026.12.21, 옆모습은 오른쪽을 봄 — 처음 left로 잡아 문워크)
 }
 OPP = {"right": "left", "left": "right"}
 
