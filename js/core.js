@@ -2898,8 +2898,8 @@ function attack() {
     var sa = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
     /* pixelfx 칼 베기 (예전 fx_slash) */
-    pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sp: 1.3 });
-    netFx(["w", P.x, P.y, sa, P.wc ? 1 : 0]);
+    pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sc: J === "nec" ? NEC_SLASH : 1, sp: 1.3 });
+    netFx(["w", P.x, P.y, sa, (P.wc ? 1 : 0) | (J === "nec" ? 2 : 0)]); /* 2 = 네크로맨서 큰 베기 */
   }
   if (J === "ass") {
     var sa2 = Math.atan2(P.face.y, P.face.x);
@@ -2996,8 +2996,8 @@ function magCast() {
     T: 0.2 /* 0.2초 동안 마법진이 커지다 폭발 (유저 요청. 처음 0.8초 → 즉발 → 0.2초) */,
     R: 95,
     d: Math.round(
-      baseDmg() * 6,
-    ) /* 2.4 → 4.8 (유저 "마법사 스킬 딜 2배") → 6 (2026.12.19 "마법사 스킬 딜 좀 높여줘") */,
+      baseDmg() * 7.5,
+    ) /* 2.4 → 4.8 (유저 "마법사 스킬 딜 2배") → 6 (2026.12.19 "마법사 스킬 딜 좀 높여줘") → 7.5 (2026.12.21 "마법사 좀 더 버프") */,
     cr: critTake(),
     done: false,
   });

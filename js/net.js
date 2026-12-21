@@ -1073,7 +1073,7 @@ function netFxPlay(f, e) {
     j2Cast(J3_JOBS[ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
     return;
   }
-  if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex, oy: 40, sp: 1.3 });
+  if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex & 1, oy: 40, sc: ex & 2 ? NEC_SLASH : 1, sp: 1.3 });
   else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.8, sp: 1.6 });
   else if (k === "h") {
     var R = CLS.hea.R;
