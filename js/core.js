@@ -1292,7 +1292,7 @@ var AN = {
   ring: ["구리 반지", "청옥 반지", "금 진주 반지", "백금 반지", "왕관 반지"],
   neck: ["뼈 목걸이", "청옥 목걸이", "녹옥 금목걸이", "푸른 수정 목걸이", "태양의 목걸이"],
 };
-var WF = { war: 1, arc: 0.95, hea: 0.7, ass: 0.9, mag: 0.85 },
+var WF = { war: 1, arc: 0.95, hea: 0.7, ass: 0.9, mag: 0.85, nec: 0.85 },
   BA = [0, 5, 10, 18, 30, 50],
   BD = [0, 1, 2, 4, 7, 11],
   PV = [0, 40, 200, 700],
@@ -2893,7 +2893,7 @@ function safeNo() {
 function atkJob() {
   if (P.job) return P.job;
   var w = P.eqW && ITEMS[P.eqW];
-  return (w && w.cls) || "";
+  return w && w.cls === "nec" ? "mag" : (w && w.cls) || ""; /* 전직 전 낫 = 마법사 공격 (소환수가 없어서) */
 }
 function attack() {
   if (P.dead || P.cd > 0 || P.stun > 0 || safeNo()) return;
@@ -2907,10 +2907,6 @@ function attack() {
     (P.hb3 > 0 ? J3_HEA_AS : 1); /* 힐러 궁극기 버프 (job3.js) */
   var R = C.R,
     hitN = 0;
-  if (J === "nec") {
-    necPick(); /* 네크로맨서: 기본 공격 = 스켈레톤이 공격할 대상 지정 (necro.js) */
-    return;
-  }
   if (J === "hea") {
     heaPulse();
     return;
@@ -2924,7 +2920,7 @@ function attack() {
     return;
   }
   P.swing = 0.25;
-  if (J === "war") {
+  if (J === "war" || J === "nec") {
     var sa = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
     /* pixelfx 칼 베기 (예전 fx_slash) */
@@ -2955,6 +2951,7 @@ function attack() {
       (dx * P.face.x + dy * P.face.y) / (d || 1) > C.cone
     ) {
       hitN++;
+      if (J === "nec" && hitN === 1) necMark(m); /* 네크로맨서: 처음 맞힌 적을 스켈레톤이 따라감 (necro.js) */
       hitMob(m, baseDmg() * (P.as2 > 0 ? 2 : 1), 14); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
     }
   });
