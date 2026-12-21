@@ -28,7 +28,7 @@ JOBS.nec = {
     NEC.life +
     "초 동안 불러내요. 스켈레톤이 적을 따라다니며 대신 싸워요",
   ic: "nec_ic_q",
-  p: "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 맞힌 적을 스켈레톤이 따라가 공격해요(안 맞히면 가까운 적을 알아서) · 무기는 전용 낫 · 스켈레톤 8초(쿨 10초) · 거대 해골 18초(쿨 25초)",
+  p: "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 내가 때린 적만 소환수가 공격해요 · Z = 다중(나눠서)/단일(한 놈만) · 무기는 전용 낫 · 스켈레톤 8초(쿨 10초) · 거대 해골 18초(쿨 25초)",
 };
 CLS.nec = {
   dm: 0.3 /* 유저 "기본 공격 낮추고 스켈레톤 쌔게" 0.6 → 0.3 */,
@@ -88,11 +88,35 @@ function necCan(m) {
     !(typeof LDM !== "undefined" && LDM[m.type] && m.wind > 0 && m.type === "ldegg" && false)
   );
 }
-/* J: 낫으로 앞쪽 반원 베기(core attack, CLS.nec) → 처음 맞힌 적을 스켈레톤 대상으로 */
-function necMark(m) {
+/* J: 낫으로 앞쪽 반원 베기(core attack, CLS.nec) → 맞힌 적만 소환수가 공격 (유저 "소환하면 바로 공격 X, 캐릭터가 때리면 ㄱㄱ")
+   necMarks = 내가 때린 적(최근 순), necTgt = 가장 최근에 처음 맞힌 적.
+   Z = 공격 방식(necMode): 0 다중 = 때린 적들에게 나눠서 · 1 단일 = 세 마리 모두 한 놈(necTgt) */
+var necMarks = [],
+  necMode = +(ls("legendrpg_necmode_v1") || 0) === 1 ? 1 : 0;
+function necMark(m, first) {
   if (!necCan(m)) return;
-  if (necTgt !== m) necFx.push({ k: "pick", x: m.x, y: m.y, t: 0.35, T: 0.35, m: m });
-  necTgt = m;
+  var i = necMarks.indexOf(m);
+  if (i >= 0) necMarks.splice(i, 1);
+  necMarks.unshift(m);
+  if (necMarks.length > 8) necMarks.length = 8;
+  if (first) {
+    if (necTgt !== m) necFx.push({ k: "pick", x: m.x, y: m.y, t: 0.35, T: 0.35, m: m });
+    necTgt = m;
+  }
+}
+function necToggle() {
+  if (P.job !== "nec") return;
+  necMode = necMode ? 0 : 1;
+  ls("legendrpg_necmode_v1", String(necMode));
+  fx.push({
+    x: P.x, y: P.y - 40, t: 1.2, c: "#d6a8ff",
+    s: necMode ? "💀 단일 공격: 세 마리가 한 놈만" : "💀 다중 공격: 때린 적들에게 나눠서",
+  }); // prettier-ignore
+}
+/* 스켈레톤 하나가 노릴 적 */
+function necTgtOf(s) {
+  if (necMode || !necMarks.length) return necTgt;
+  return necMarks[s.sl % necMarks.length];
 }
 /* Q: 스켈레톤 소환 */
 function necSummon() {
@@ -160,20 +184,6 @@ function necSummon() {
 })();
 
 /* ---------- 움직임 · 공격 ---------- */
-function necAuto() {
-  var best = null,
-    bd = NEC.auto;
-  for (var i = 0; i < mobs.length; i++) {
-    var m = mobs[i];
-    if (!necCan(m)) continue;
-    var d = Math.hypot(m.x - P.x, m.y - P.y);
-    if (d < bd) {
-      bd = d;
-      best = m;
-    }
-  }
-  return best;
-}
 function necStep(s, tx, ty, sp, dt) {
   var dx = tx - s.x,
     dy = ty - s.y,
@@ -195,11 +205,14 @@ function necTick(dt) {
     necS = [];
     necG = null;
     necTgt = null;
+    necMarks = [];
     return;
   }
-  if (necTgt && (!necCan(necTgt) || Math.hypot(necTgt.x - P.x, necTgt.y - P.y) > NEC.leash)) necTgt = null;
-  var auto = necTgt ? null : necAuto(),
-    tg = necTgt || auto,
+  necMarks = necMarks.filter(function (m) {
+    return necCan(m) && Math.hypot(m.x - P.x, m.y - P.y) < NEC.leash;
+  });
+  if (necMarks.indexOf(necTgt) < 0) necTgt = necMarks[0] || null; /* 대상이 죽으면 다음에 때린 적 */
+  var gtg = necTgt,
     emp = P.ne2 > 0,
     sp = NEC.sp * (emp ? 1.15 : 1);
   for (i = necS.length - 1; i >= 0; i--) {
@@ -225,6 +238,7 @@ function necTick(dt) {
       }
       continue;
     }
+    var tg = necTgtOf(s);
     if (tg) {
       /* 대상 둘레에 자리를 나눠 섬 (세 마리가 겹치지 않게) */
       var ra = mobBR(tg) + 16,
@@ -250,7 +264,7 @@ function necTick(dt) {
       necStep(s, P.x + Math.cos(fa) * 40, P.y + Math.sin(fa) * 26, sp * 1.1, dt);
     }
   }
-  if (necG) necGiant(dt, tg, emp);
+  if (necG) necGiant(dt, gtg, emp);
 }
 function necGiant(dt, tg, emp) {
   var G = necG;
@@ -272,7 +286,13 @@ function necGiant(dt, tg, emp) {
     if (a0 > NEC_R.wind * 0.4 && G.atk <= NEC_R.wind * 0.4) necSlam(G, emp);
     return;
   }
-  /* 범위 안에 적이 있으면 바로 찍음, 아니면 대상(없으면 나) 쪽으로 */
+  /* 내가 때린 적이 없으면 나를 따라오기만 (바로 공격 X) */
+  if (!tg) {
+    if (Math.hypot(P.x - G.x, P.y - G.y) > 90) necStep(G, P.x, P.y, NEC_R.sp * 1.3, dt);
+    else G.mv = 0;
+    return;
+  }
+  /* 범위 안에 적이 있으면 바로 찍음, 아니면 대상 쪽으로 */
   var near = false;
   for (var i = 0; i < mobs.length && !near; i++) {
     var m = mobs[i];
@@ -437,18 +457,20 @@ function necFxImg(k, x, y, w, al) {
 /* 바닥: 대상 표시 · 강화 원 · 소환 웅덩이 · 내려찍기 */
 function necDrawLow() {
   var t = performance.now() / 1000;
-  if (P.job === "nec" && necTgt && necCan(necTgt)) {
-    var im = IMG.nec_mark,
-      w = Math.max(44, mobBR(necTgt) * 2.6);
-    if (im && im.complete && im.naturalWidth) {
+  /* 단일 = 대상 하나 · 다중 = 때린 적 모두(대상은 진하게) */
+  if (P.job === "nec" && (necS.length || necG)) {
+    var im = IMG.nec_mark;
+    (necMode ? (necTgt ? [necTgt] : []) : necMarks).forEach(function (m) {
+      if (!necCan(m) || !im || !im.complete || !im.naturalWidth) return;
+      var w = Math.max(44, mobBR(m) * 2.6);
       g.save();
-      g.translate(necTgt.x, necTgt.y + 10);
+      g.translate(m.x, m.y + 10);
       g.scale(1, 0.5);
       g.rotate(t * 1.2);
-      g.globalAlpha = 0.85;
+      g.globalAlpha = m === necTgt ? 0.85 : 0.5;
       g.drawImage(im, -w / 2, -w / 2, w, w);
       g.restore();
-    }
+    });
   }
   var emp = P.ne2 > 0;
   function buff(x, y, w) {
@@ -555,6 +577,7 @@ function necDrawBodies() {
       if (necS.length) t += "💀 스켈레톤 " + necS.length + " · " + Math.ceil(necS[0].t) + "초  ";
       if (necG) t += "☠ 거대 해골 " + Math.ceil(necG.t) + "초  ";
       if (P.ne2 > 0) t += "⬆ 강화 " + Math.ceil(P.ne2) + "초  ";
+      if (necS.length || necG) t += necMode ? "🎯 단일 공격(Z)  " : "🔀 다중 공격(Z)  ";
     }
     return t;
   };
@@ -626,4 +649,31 @@ if (typeof pcMake === "function") pcMake("w_nec5", PC_ST.w5);
     }
     return r;
   };
+})();
+
+/* Z 키 · #necmode 버튼(네크로맨서일 때만): 소환수 공격 방식 바꾸기 (유저 2026.12.21 "다중 공격 · 단일 공격, Z키로") */
+window.addEventListener("keydown", function (e) {
+  if (e.repeat || (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA"))) return;
+  if (e.code === "KeyZ" && P.job === "nec" && !P.dead) necToggle();
+});
+(function () {
+  var b = document.createElement("button");
+  b.id = "necmode";
+  b.setAttribute("aria-label", "소환수 공격 방식");
+  b.addEventListener("click", function (e) {
+    e.stopPropagation();
+    necToggle();
+  });
+  var sk = $("skl");
+  (sk ? sk.parentNode : document.body).appendChild(b);
+  var last = "";
+  setInterval(function () {
+    var on = P.job === "nec",
+      k = on ? necMode + "|" + kbL("necm") : "";
+    b.style.display = on ? "flex" : "none";
+    if (k !== last) {
+      last = k;
+      b.innerHTML = on ? "<b>" + (necMode ? "단일" : "다중") + "</b><small>" + kbL("necm") + "</small>" : "";
+    }
+  }, 250);
 })();

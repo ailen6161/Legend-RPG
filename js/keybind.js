@@ -24,6 +24,7 @@ var KB_ACTS = [
   ["party", "파티", "KeyU"],
   ["notice", "공지사항", "KeyN"],
   ["spec", "결투 관전", "KeyV"],
+  ["necm", "소환수 공격 방식 (네크로맨서)", "KeyZ"],
 ];
 var KB_DEF = {},
   KB_NAME = {},

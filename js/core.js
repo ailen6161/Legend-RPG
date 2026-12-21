@@ -2954,7 +2954,7 @@ function attack() {
       (dx * P.face.x + dy * P.face.y) / (d || 1) > C.cone
     ) {
       hitN++;
-      if (J === "nec" && hitN === 1) necMark(m); /* 네크로맨서: 처음 맞힌 적을 스켈레톤이 따라감 (necro.js) */
+      if (J === "nec") necMark(m, hitN === 1); /* 네크로맨서: 맞힌 적만 소환수가 공격 (necro.js) */
       hitMob(m, baseDmg() * (P.as2 > 0 ? 2 : 1), 14); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
     }
   });
