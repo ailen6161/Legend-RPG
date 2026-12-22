@@ -6,7 +6,7 @@
    - P.pet = {k: {몬스터: 처치 수(최대 PET_N)}, e: "몬스터:a|s" 장착}, 저장 칸 pet.
    - 공격형 a: 내가 마지막으로 때린 일반 몬스터를 1초마다 때림. 피해는 내 직업과 상관없이 그 펫 레벨의 "가장 센 직업" 실측 DPS(PET_REF) × 25%
      → 딜이 약한 힐러에게 가장 도움. 지원형 s: 4초마다 내 최대 체력의 7%(힐러 치유량의 약 25%) 회복 → 회복이 없는 검사에게 도움.
-   - 보스는 펫이 될 수 없고, 보스방·결투에서는 펫이 쉼. 펫은 맞지 않음.
+   - 보스는 펫이 될 수 없음. 보스·졸개와는 같이 싸움(유저 "펫도 보스랑 싸우게"). 결투에서는 쉼. 펫은 맞지 않음.
    - 다른 사람 화면: pos 묶음 pt = ["몬스터:a", x, y, 비트 1 공격 · 2 왼쪽]. 그림만. */
 var PET_N = 100,
   PET_A = { share: 0.25, gap: 1 },
@@ -69,7 +69,7 @@ function petTxt() {
   return e ? PET_K[e.k].n + " " + MT[e.t].name : "없음";
 }
 function petRest() {
-  return P.dead || duelOn() || defK() === DEF_K_BOSS;
+  return P.dead || duelOn();
 }
 var petQk0 = questKill;
 questKill = function (type) {
@@ -108,12 +108,11 @@ questKill = function (type) {
 var PET = null /* 내 펫 {t, k, x, y, face, mv, atk, cd, hop} */,
   petTg = null,
   petTgT = 0 /* 내가 때린 몬스터 · 그 시각 */,
-  petBusy = false,
-  petRestMsg = false;
+  petBusy = false;
 var petHit0 = hitMob;
 hitMob = function (m, dmg, kb) {
   petHit0(m, dmg, kb);
-  if (petBusy || !PET || PET.k !== "a" || m.dead || m.pvp || !PET_Z[m.type]) return;
+  if (petBusy || !PET || PET.k !== "a" || m.dead || m.pvp) return;
   /* 여럿을 한꺼번에 때려도 노리던 놈을 계속: 죽었거나 멀어졌거나 2초 넘게 안 때린 놈이면 바꿈 */
   if (petTg === m || !petAim() || performance.now() - petTgT > 2000) {
     petTg = m;
@@ -122,9 +121,16 @@ hitMob = function (m, dmg, kb) {
 };
 function petAim() {
   var m = petTg;
-  if (!m || m.dead || m.hide || m.hp <= 0 || mobs.indexOf(m) < 0 || performance.now() - petTgT > 12000)
+  if (
+    !m ||
+    m.dead ||
+    (m.hide && !MT[m.type].boss) ||
+    m.hp <= 0 ||
+    mobs.indexOf(m) < 0 ||
+    performance.now() - petTgT > 12000
+  )
     return (petTg = null);
-  if (P.safe || Math.hypot(m.x - P.x, m.y - P.y) > 520 || aimOff(m)) return null;
+  if (m.hide || P.safe || Math.hypot(m.x - P.x, m.y - P.y) > 520 || aimOff(m)) return null;
   var z = m.z;
   if (z && (P.x < z.x || P.x > z.x + z.w || P.y < z.y || P.y > z.y + z.h)) return null;
   return m;
@@ -150,13 +156,9 @@ function petGo(s, tx, ty, dt, sp) {
 function petTick(dt) {
   var e = petParse(P.pet.e);
   if (!e || petRest()) {
-    if (e && PET && defK() === DEF_K_BOSS && !petRestMsg)
-      fx.push({ x: P.x, y: P.y - 50, t: 2, s: "펫은 보스방에서 쉬어요", c: "#fff2c0" });
-    petRestMsg = !!e && defK() === DEF_K_BOSS;
     PET = petTg = null;
     return;
   }
-  petRestMsg = false;
   if (!PET || PET.t !== e.t || PET.k !== e.k) {
     PET = { t: e.t, k: e.k, x: P.x - 30, y: P.y + 6, face: 1, mv: 0, atk: 0, cd: 1, hop: 0 };
     pfx("poof", PET.x, PET.y + 12, { sc: 0.6, sp: 1.4 });
@@ -183,9 +185,10 @@ function petTick(dt) {
   var m = s.k === "a" ? petAim() : null;
   if (m) {
     var side = s.x < m.x ? -1 : 1,
-      left = petGo(s, m.x + side * (mobBR(m) + 12), m.y + 3, dt, 200);
+      big = BHB[m.type] /* 큰 보스는 몸통 옆에 붙고, 움직여도 따라잡게 */,
+      left = petGo(s, m.x + side * (big ? big[0] * 0.8 + 14 : mobBR(m) + 12), m.y + 3, dt, big ? 320 : 200);
     s.mv = left > 4;
-    if (left < 12 && s.cd <= 0) {
+    if (left < (big ? 30 : 12) && s.cd <= 0) {
       s.face = m.x < s.x ? -1 : 1;
       s.m = m;
       s.atk = 0.4;
@@ -569,7 +572,7 @@ function petRender() {
       '<p class="mt">아직 길들인 펫이 없어요. 사냥터 몬스터를 ' +
       PET_N +
       "마리 잡고 야영지의 펫 조련사에게 가 보세요.</p>";
-  h += '<p class="mt">같은 펫을 한 번 더 누르면 돌려보내요. 보스방과 결투에서는 펫이 쉬어요.</p>';
+  h += '<p class="mt">같은 펫을 한 번 더 누르면 돌려보내요. 결투에서는 펫이 쉬어요.</p>';
   $("petb").innerHTML = h.replace(/([가-힣])(가|를) /g, petJosa);
   [].forEach.call($("petb").querySelectorAll("[data-pet]"), function (b) {
     var e = petParse(b.getAttribute("data-pet"));
