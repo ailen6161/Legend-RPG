@@ -275,15 +275,87 @@ function sbClient() {
     });
   return sbOne;
 }
+/* ---------- 멀티 문지기 (tools/supabase-guard.sql, 유저 2026.12.22) ----------
+   서버 함수 net_gate()가 ok면 비공개 채널로 붙는다(서버가 로그인·승인·정지를 확인).
+   SQL을 아직 실행 안 한 서버면(함수 없음) 예전 공개 채널로 붙고, 1분마다 다시 물어 SQL이 실행되면 저절로 옮긴다. */
+var NG = { st: "", busy: false, at: 0, msg: 0 };
+NET.priv = false;
+function netCfg(c) {
+  if (NET.priv) c.private = true;
+  return { config: c };
+}
+function netGate() {
+  var now = Date.now();
+  if (NG.busy || now < NG.at) return;
+  NG.busy = true;
+  function done(st, wait) {
+    NG.busy = false;
+    NG.st = st;
+    NG.at = Date.now() + wait * 1000;
+    netLabel();
+  }
+  sbClient()
+    .rpc("net_gate")
+    .then(
+      function (r) {
+        var test = NET_CH.indexOf("legend-test-") === 0;
+        if (r.error) {
+          if (r.error.code !== "PGRST202") return done(NG.st, 5); /* 인터넷·서버 문제: 곧 다시 */
+          done("old", 60);
+          if (!netCh) netOpen(false);
+          return;
+        }
+        if (r.data === "ok" || test) {
+          done("ok", 300); /* 5분마다 다시 확인(정지되면 나감) */
+          if (netCh && !NET.priv) netClose();
+          if (!netCh) netOpen(true);
+          return;
+        }
+        if (netCh) netClose();
+        done(r.data, r.data === "wait" ? 20 : 60);
+        if (r.data === "wait" && !NG.msg++)
+          fx.push({
+            x: P.x,
+            y: P.y - 56,
+            t: 5,
+            s: "가입 승인을 기다리는 중 (혼자 플레이는 돼요)",
+            c: "#ffe066",
+          });
+      },
+      function () {
+        done(NG.st, 5);
+      },
+    );
+}
+function netClose() {
+  var ch = netCh;
+  netCh = null;
+  NET.online = false;
+  NET.players = {};
+  if (typeof duelChClose === "function") duelChClose();
+  try {
+    netSb.removeChannel(ch);
+  } catch (e) {}
+}
+/* 1초마다 net.js 틱에서 부름 */
 function netConnect() {
-  if (netCh || typeof supabase === "undefined" || !siteOK()) return; /* 링크가 아니면 서버에도 안 붙는다 */
+  if (typeof supabase === "undefined" || !siteOK()) return; /* 링크가 아니면 서버에도 안 붙는다 */
   try {
     netSb = sbClient(); /* 로그인(js/account.js)과 같은 연결을 쓴다 */
   } catch (e) {
     console.error(e);
     return;
   }
-  netCh = netSb.channel(NET_CH, { config: { presence: { key: MY_ID }, broadcast: { self: false } } });
+  netGate();
+}
+async function netOpen(priv) {
+  NET.priv = priv;
+  if (priv)
+    try {
+      await netSb.realtime.setAuth(); /* 비공개 채널은 로그인 열쇠를 먼저 보내야 함 */
+    } catch (e) {}
+  if (netCh) return;
+  var ch = (netCh = netSb.channel(NET_CH, netCfg({ presence: { key: MY_ID }, broadcast: { self: false } })));
   netCh.on("presence", { event: "sync" }, netPresence);
   [
     "t",
@@ -313,6 +385,7 @@ function netConnect() {
     });
   });
   netCh.subscribe(function (st) {
+    if (ch !== netCh) return; /* 채널을 바꾸면서 닫은 예전 것 */
     var was = NET.online;
     NET.online = st === "SUBSCRIBED";
     if (NET.online) {
@@ -335,7 +408,9 @@ function netLabel() {
   var e = $("net");
   if (!e) return;
   var n = Object.keys(NET.players).length;
-  e.textContent = myName + (NET.online ? " · 온라인 " + (n + 1) + "명" : " · 연결 중…");
+  e.textContent =
+    myName +
+    (NET.online ? " · 온라인 " + (n + 1) + "명" : NG.st === "wait" ? " · 가입 승인 대기" : " · 연결 중…");
 }
 /* Presence: 접속자 목록 */
 function netPresence() {
@@ -879,7 +954,7 @@ document.addEventListener("visibilitychange", function () {
   if (document.hidden) netDropClaims();
 });
 function netTick(dt) {
-  if (!netCh && started && myName) netConnect();
+  if (started && myName) netConnect();
   var now = performance.now();
   if (netLastTick && now - netLastTick > 1000) netDropClaims();
   netLastTick = now;

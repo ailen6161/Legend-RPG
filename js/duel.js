@@ -714,7 +714,7 @@ function duelChName() {
 }
 function duelChOpen() {
   if (DPC.ch || typeof netSb === "undefined" || !netSb || !NET.online) return;
-  var ch = netSb.channel(duelChName(), { config: { broadcast: { self: false } } });
+  var ch = netSb.channel(duelChName(), netCfg({ broadcast: { self: false } }));
   ch.on("broadcast", { event: "dp" }, function (m) {
     var p = m.payload;
     if (!p || p.f !== DUEL.op) return;

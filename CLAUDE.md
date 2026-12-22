@@ -1023,3 +1023,11 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - `#cinfo` = 능력치 창(#stat)과 같은 나무 틀. M(`KB_ACTS` info) · 능력치 창의 `#stinfo` 버튼(휴대폰). 둘은 같은 자리라 하나만 열림. 0.3초마다 갱신.
 - **공격·피격 식을 바꾸면 여기도**: `ciDmg`=baseDmg · `ciCrit` · `ciAps`=attack의 P.cd · `ciTake`=hurt. 7개 직업 모두 실제 값과 같은지 확인함(스크래치 ci.js).
 - **결투 중 물약 금지**(유저 2026.12.22): `usePotion`이 `duelOn()`이면 막음(카운트다운 포함), `duelBegin`에서 `P.buf = {}`로 미리 마신 물약도 없앰.
+
+## 멀티 문지기 · 가입 승인 (js/net.js `netGate`, js/dev-admin.js `dvp*`, tools/supabase-guard.sql, 유저 2026.12.22 "걍 다 만들어줘")
+- 멀티 채널(큰 채널 · 결투 · dev-cmds)은 `netCfg()`로 **비공개 채널**. 서버 규칙(realtime.messages RLS)이 `can_play()`(members에 있음 + bans에 없음)인 사람만 듣고 보내게 함. 새 채널을 만들 때도 꼭 `netCfg({...})`를 쓸 것.
+- `net_gate()` 답: ok → 비공개로 연결(5분마다 다시 확인) · wait → "가입 승인 대기"(20초마다 확인, 혼자 플레이는 됨) · no(정지) → 연결 안 함 · **함수 없음(PGRST202 = SQL 실행 전) → 예전 공개 채널**, 1분마다 다시 물어 SQL이 실행되면 저절로 옮김.
+- `members`는 계정(user_id) 기준: SQL을 처음 실행할 때 있던 계정은 모두 승인, 그 뒤 가입은 개발자 창 "가입 승인"에서 [승인]/[거절](계정 삭제, 예전에 승인된 학번이면 saves는 남김). 비밀번호를 잊어 계정을 지우고 다시 가입하면 다시 승인.
+- `legend-test-` 채널(`?ch=`)은 로그인 없이도 비공개로 됨(자동 테스트용).
+- 못 막는 것: 승인된 사람이 코드를 고쳐 보내는 가짜 피해·위치, 자기 기록 조작. 이미 열려 있는 연결은 로그인 열쇠가 끝날 때까지(기본 최대 1시간) 남을 수 있음.
+- 테스트: 스크래치 guardtest.sh(로컬 Postgres) · gate1.js(실제 서버 테스트 채널) · gate2.js(승인 화면, 가짜 rpc).

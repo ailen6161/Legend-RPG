@@ -71,9 +71,10 @@ setInterval(dvaPoll, 20000);
 /* 명령이 들어오면 바로 (Realtime, 안 되면 20초마다 위에서) */
 function dvaListen() {
   if (DVA.ch || !ACCT.user || !started) return;
+  if (!NET.online) return void setTimeout(dvaListen, 5000); /* 비공개 채널인지 정해진 뒤에 */
   try {
     DVA.ch = sbClient()
-      .channel("dev-cmds-" + MY_ID)
+      .channel("dev-cmds-" + MY_ID, netCfg({}))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "dev_cmds" }, function () {
         clearTimeout(DVA.tm);
         DVA.tm = setTimeout(dvaPoll, 300);
@@ -114,6 +115,7 @@ function dvaCheck() {
       DVA.why = "서버 설정 필요: tools/supabase-dev.sql 실행";
     } else {
       DVA.ok = !!r.data;
+      if (DVA.ok) dvpLoad(false);
       DVA.why = r.data ? "" : "devs 표에 " + ACCT.email.split("@")[0] + " 학번 넣기 필요";
     }
     dvaRender();
@@ -133,6 +135,7 @@ function dvaHtml() {
         ? "✅ 서버 권한 있음 (" + dvaSafe(ACCT.email.split("@")[0]) + ")"
         : '<span class="dvt">⚠ ' + dvaSafe(DVA.why) + "</span>") +
     "</div>" +
+    dvpHtml() +
     '<input id="dvaq" placeholder="학번 8자리" maxlength="8" inputmode="numeric" style="width:110px">' +
     '<button data-d="pa:find">대상 정하기</button>' +
     '<div id="dvares" class="dvrow">' +
@@ -243,8 +246,90 @@ function dvaBoost(on) {
     dvaSend("boost", on ? { xp: xp, h: h } : { xp: 1 });
   });
 }
+/* ---------- 가입 승인 (tools/supabase-guard.sql dev_pending · dev_approve · dev_reject) ----------
+   새로 가입한 학번은 여기서 승인해야 멀티가 된다. 거절 = 계정 삭제(진짜 주인이 다시 가입할 수 있게) */
+var DVP = { list: null, t: 0 };
+function dvpHtml() {
+  if (!DVA.ok || !DVP.list) return "";
+  return (
+    '<div class="dvsub">가입 승인 대기 <b>' +
+    DVP.list.length +
+    '명</b> <button data-d="pa:pload">새로고침</button></div>' +
+    DVP.list
+      .map(function (u, i) {
+        var d = new Date(u.at);
+        return (
+          '<div class="dvrow">' +
+          dvaSafe(u.email.split("@")[0]) +
+          " · " +
+          dvaSafe(u.nick || "(시작 전)") +
+          (u.lv ? " · Lv." + (u.lv | 0) : "") +
+          " · " +
+          (d.getMonth() + 1) +
+          "/" +
+          d.getDate() +
+          " " +
+          d.getHours() +
+          ":" +
+          ("0" + d.getMinutes()).slice(-2) +
+          ' <button data-d="pa:pok:' +
+          i +
+          '">승인</button><button data-d="pa:pno:' +
+          i +
+          '">거절</button></div>'
+        );
+      })
+      .join("")
+  );
+}
+function dvpLoad(tell) {
+  var c = ACCT.user && !ACCT.net && sbClient();
+  if (!c) return;
+  c.rpc("dev_pending").then(function (r) {
+    if (r.error) return; /* 아직 SQL을 실행 안 함 */
+    var n = DVP.list ? DVP.list.length : 0;
+    DVP.list = r.data || [];
+    if (tell && DVP.list.length > n)
+      fx.push({
+        x: P.x, y: P.y - 56, t: 4, s: "새 가입 " + DVP.list.length + "명이 승인을 기다려요 (개발자 창)", c: "#7fe8ff",
+      }); // prettier-ignore
+    dvaRender();
+  });
+}
+function dvpDo(i, ok) {
+  var u = DVP.list && DVP.list[i];
+  if (!u) return;
+  var id = u.email.split("@")[0];
+  (ok
+    ? Promise.resolve(true)
+    : askYes(
+        id + " 가입을 거절할까요?\n그 계정과 새로 만든 기록이 지워지고, 그 학번으로 다시 가입할 수 있어요.",
+        "거절",
+      )
+  ).then(function (y) {
+    if (!y) return;
+    sbClient()
+      .rpc(ok ? "dev_approve" : "dev_reject", { uid: u.user_id })
+      .then(function (r) {
+        if (r.error) return dvaMsg("바꾸지 못했어요: " + r.error.message, true);
+        DVP.list = DVP.list.filter(function (q) {
+          return q !== u;
+        });
+        dvaRender();
+        dvaMsg("✔ " + id + (ok ? " 승인 (20초 안에 멀티에 들어와요)" : " 거절"));
+      });
+  });
+}
+/* 개발자로 들어와 있으면 2분마다 새 가입 확인 */
+setInterval(function () {
+  if (started && DEV_OK) dvpLoad(true);
+}, 120000);
+
 /* dev.js 클릭에서 부름 (data-d가 pa:로 시작) */
 function dvaClick(a, b) {
+  if (a === "pa:pload") return dvpLoad(false);
+  if (a.indexOf("pa:pok:") === 0) return dvpDo(+a.slice(7), true);
+  if (a.indexOf("pa:pno:") === 0) return dvpDo(+a.slice(7), false);
   if (a === "pa:find") dvaFind($("dvaq").value);
   else if (a.indexOf("pa:pick:") === 0) {
     DVA.tg = DVA.res[+a.slice(8)] || null;
