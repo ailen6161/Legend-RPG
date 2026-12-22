@@ -1013,5 +1013,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 확인(두 화면): 남이 호스트인 몬스터 끌기·도발 유지 · 보스 도발 8/8 · 파티원만 성역 -30% · 결투.
 
 ## 계정 정지 (tools/supabase-ban.sql, 유저 2026.12.22)
-- Supabase SQL 편집기에서 `auth.users.banned_until`을 넣음 → 서버가 로그인을 거절(예전 한 파일 HTML도 막힘). **학번은 저장소에 적지 않는다.** 기록은 그대로 남고 풀 수 있음.
+- `select public.ban_user('학번');` / `unban_user` (대시보드에서만). 예전 버전을 켜 둔 사람에게도 듣게 서버만으로: `bans` 표에 원래 기록 보관 → saves를 lv -3794967296(`|0` = 5억)으로 바꿈
+  → 켜 둔 게임은 `acctNewer`에 걸려 저장 잠김(2026.12.19판부터), 다시 켜면 체력 50 · 피해 없음. 트리거 `ban_guard`가 정지된 사람의 saves 수정을 막음. 로컬 Postgres + 옛 버전 3개로 확인.
+- `auth.users.banned_until`도 넣음 → 서버가 로그인을 거절(예전 한 파일 HTML도 막힘). **학번은 저장소에 적지 않는다.** 기록은 그대로 남고 풀 수 있음.
 - account.js `acctLogin`: "banned" 오류면 일부러 평범한 서버 오류 문구("오류 503")를 보여 줌.
