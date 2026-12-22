@@ -12,6 +12,10 @@ function usePotion(id) {
   var it = ITEMS[id],
     now = performance.now();
   if (!it || !P.inv[id] || P.dead) return false;
+  if (duelOn()) {
+    pmsg("결투 중에는 물약을 쓸 수 없어요"); /* 유저 2026.12.22 */
+    return false;
+  }
   if (now < potCD[it.k]) {
     pmsg("다시 마시려면 " + Math.ceil((potCD[it.k] - now) / 1000) + "초");
     return false;

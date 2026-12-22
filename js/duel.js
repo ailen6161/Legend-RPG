@@ -217,6 +217,7 @@ function duelBegin(id, name, side) {
   P.mp = P.mm;
   P.burn = 0;
   P.slow = 0;
+  P.buf = {}; /* 미리 마신 공격력·속도 물약도 결투에서는 없앰 */
 }
 function duelFight() {
   DUEL.st = 3;
@@ -286,7 +287,7 @@ function duelBig(s, c) {
 
 /* ----- 상대 네크로맨서의 해골 (유저 2026.12.22 "결투장에서 스켈레톤은 피해량 상관없이 몇 번 때리면 죽는 거로") -----
    상대 해골(others[상대].nmD)마다 과녁 하나(m.sk = nmD 항목). 맞힐 때마다 1번(피해량 무관, 같은 해골은 DUEL_SKCD초에 한 번),
-   횟수를 duel sk 메시지로 주인에게 → 주인 화면이 세어 NEC_PVP번이면 사라짐(necPvpHit, necro.js) */
+   횟수를 duel sk 메시지로 주인에게 → 주인 화면이 세어 NEC_PVP(직업별)번이면 사라짐(necPvpHit, necro.js) */
 var DUEL_SKCD = 0.12;
 function duelSkTick(o, dt) {
   var L = (DUEL.st === 3 && o && o.nmD) || [];
@@ -323,7 +324,7 @@ function duelHitSk(m) {
   s.n = (s.n || 0) + 1;
   DUEL.sk[s.id] = (DUEL.sk[s.id] || 0) + 1;
   pfx("spark", m.x, m.y - 8, { a: Math.atan2(m.y - P.y, m.x - P.x), sc: 0.7, sp: 1.2 });
-  if (s.n >= necPvpN(s.id)) {
+  if (s.n >= necPvpN(s.id, P.job)) {
     s.kill = 1.5;
     m.hide = true; /* 다음 duelSkTick에서 빠짐 */
     pfx("poof", m.x, m.y, { sc: s.id & 8 ? 1.4 : 0.6 });
