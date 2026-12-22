@@ -395,6 +395,40 @@ function necSlam(G, emp) {
   };
 })();
 
+/* ---------- 결투: 해골은 피해량과 상관없이 몇 번 맞으면 쓰러짐 (duel.js duelHitSk ↔ necPvpHit) ---------- */
+var NEC_PVP = { sk: 3, big: 8 }; /* 스켈레톤 · 거대 해골이 버티는 횟수 */
+function necPvpN(id) {
+  return id & 8 ? NEC_PVP.big : NEC_PVP.sk;
+}
+/* 내 해골이 맞음: k = {번호(거대 8 | sl<<5): 횟수} */
+function necPvpHit(k) {
+  function keep(big) {
+    return function (s) {
+      var id = big | (s.sl << 5),
+        n = Math.max(0, Math.min(99, k[id] | 0));
+      if (!n) return true;
+      s.n = (s.n || 0) + n;
+      pfx("spark", s.x, s.y - 8, { sc: 0.7, sp: 1.2 });
+      if (s.n < necPvpN(id)) return true;
+      pfx("poof", s.x, s.y, { sc: big ? 1.4 : 0.6 });
+      return false;
+    };
+  }
+  necS = necS.filter(keep(0));
+  necGs = necGs.filter(keep(8));
+}
+/* 결투 중 머리 위 남은 횟수 (작은 네모) */
+function necPips(s, id, h) {
+  var N = necPvpN(id),
+    x0 = Math.round(s.x - (N * 5) / 2);
+  for (var i = 0; i < N; i++) {
+    g.fillStyle = "#1a1020";
+    g.fillRect(x0 + i * 5, Math.round(s.y - h), 5, 5);
+    g.fillStyle = i < N - (s.n || 0) ? "#d6a8ff" : "#4a3a55";
+    g.fillRect(x0 + i * 5 + 1, Math.round(s.y - h) + 1, 3, 3);
+  }
+}
+
 /* ---------- 멀티: 내 소환수를 pos 묶음에 [x, y, 상태] 셋씩 ----------
    상태 비트: 1 공격 · 2 왼쪽 · 4 강화 · 8 거대 · 16 걷기 · 32부터 번호(sl) */
 function necNet() {
@@ -590,8 +624,10 @@ function necDrawLow() {
 function necDrawBodies() {
   necS.forEach(function (s) {
     necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1);
+    if (DUEL.st === 3) necPips(s, s.sl << 5, 38);
   });
   necGs.forEach(function (G) {
+    if (DUEL.st === 3) necPips(G, 8 | (G.sl << 5), 74);
     necDrawGiant(
       G.x,
       G.y,
@@ -606,6 +642,8 @@ function necDrawBodies() {
     var o = others[id];
     (o.nmD || []).forEach(function (s) {
       if (Math.abs(s.x - CCX) > 640 || Math.abs(s.y - CCY) > 440) return;
+      if (s.kill > 0) return; /* 결투: 내가 쓰러뜨림 */
+      if (DUEL.st === 3 && id === DUEL.op) necPips(s, s.id, s.id & 8 ? 74 : 38);
       var mv = !!(s.st & 16) || Math.hypot(s.tx - s.x, s.ty - s.y) > 3;
       if (s.st & 8)
         necDrawGiant(

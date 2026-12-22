@@ -5,7 +5,7 @@
    - 끝나면 3.5초 뒤 대기실로 돌아감. 결투장 안 철문 포탈 = 기권하고 대기실로. 결투 중이 아닌데 결투장 안에 있으면 대기실로 보냄
    - 상대 캐릭터 자리에 보이지 않는 "과녁 몬스터"(m.pvp)를 두어 원래 공격·스킬이 그대로 맞는다. 맞힌 피해는 duel 메시지로 상대에게,
      상대 화면에서 hurt()로 방어력·회피를 계산. 체력이 0이 되면 죽지 않고 패배(체력 1) → 끝나면 둘 다 체력·마나 가득.
-   - 메시지 duel: req(신청) · ans(수락/거절) · hit(피해) · end(끝, w = 이긴 사람 id, 0이면 무승부). pos에 du(결투 상대 id)를 실어 구경꾼도 안다.
+   - 메시지 duel: req(신청) · ans(수락/거절) · hit(피해) · sk(해골 때린 횟수) · end(끝, w = 이긴 사람 id, 0이면 무승부). pos에 du(결투 상대 id)를 실어 구경꾼도 안다.
    이 파일은 lava-mobs.js 다음, main.js 앞에 로드한다 (최상위에서 ZONES·SZ·MT·PORTALS에 넣고 함수 몇 개를 감싼다) */
 
 var ARX = 13800,
@@ -121,6 +121,7 @@ var DUEL = {
   inv: null,
   res: "",
   gone: 0,
+  sk: {} /* 보낼 해골 타격 {해골 번호: 횟수} */,
 };
 /* st: 0 없음 · 1 신청하고 기다림 · 2 시작 전 3초 · 3 결투 중 · 4 결과 보여 줌 */
 
@@ -220,6 +221,7 @@ function duelBegin(id, name, side) {
 function duelFight() {
   DUEL.st = 3;
   DUEL.t = DUEL_TIME;
+  DUEL.sk = {};
   var o = others[DUEL.op] || { x: AR_SPOT[1 - DUEL.side].x, y: AR_SPOT[1 - DUEL.side].y };
   DUEL.dm = {
     type: "duelp",
@@ -282,8 +284,58 @@ function duelBig(s, c) {
   duelBigT = 1.2;
 }
 
+/* ----- 상대 네크로맨서의 해골 (유저 2026.12.22 "결투장에서 스켈레톤은 피해량 상관없이 몇 번 때리면 죽는 거로") -----
+   상대 해골(others[상대].nmD)마다 과녁 하나(m.sk = nmD 항목). 맞힐 때마다 1번(피해량 무관, 같은 해골은 DUEL_SKCD초에 한 번),
+   횟수를 duel sk 메시지로 주인에게 → 주인 화면이 세어 NEC_PVP번이면 사라짐(necPvpHit, necro.js) */
+var DUEL_SKCD = 0.12;
+function duelSkTick(o, dt) {
+  var L = (DUEL.st === 3 && o && o.nmD) || [];
+  mobs = mobs.filter(function (m) {
+    return !m.sk || (L.indexOf(m.sk) >= 0 && !(m.sk.kill > 0));
+  });
+  L.forEach(function (s) {
+    if (s.kill > 0) {
+      /* 내 화면에서는 이미 쓰러뜨림: 주인이 지우면 목록에서 빠짐. 메시지가 빠졌으면 1.5초 뒤 다시 */
+      s.kill -= dt;
+      if (s.kill <= 0) s.n = 0;
+      return;
+    }
+    var m = mobs.filter(function (q) {
+        return q.sk === s;
+      })[0],
+      big = s.id & 8;
+    if (!m) {
+      m = {
+        type: "duelp", pvp: DUEL.op, sk: s, nid: "K" + DUEL.op + "_" + s.id, name: "해골", hp: 1, max: 1,
+        r: big ? 26 : 16, th: big ? 66 : 40, z: SZ.du, cd: 0, flash: 0, wt: 0, atk: 0, dead: false, hc: 0,
+      }; // prettier-ignore
+      mobs.push(m);
+    }
+    m.x = s.x;
+    m.y = s.y;
+    m.hc -= dt;
+  });
+}
+function duelHitSk(m) {
+  if (m.hc > 0) return;
+  var s = m.sk;
+  m.hc = DUEL_SKCD;
+  s.n = (s.n || 0) + 1;
+  DUEL.sk[s.id] = (DUEL.sk[s.id] || 0) + 1;
+  pfx("spark", m.x, m.y - 8, { a: Math.atan2(m.y - P.y, m.x - P.x), sc: 0.7, sp: 1.2 });
+  if (s.n >= necPvpN(s.id)) {
+    s.kill = 1.5;
+    m.hide = true; /* 다음 duelSkTick에서 빠짐 */
+    pfx("poof", m.x, m.y, { sc: s.id & 8 ? 1.4 : 0.6 });
+  }
+}
 /* 과녁(상대 자리)을 맞힘 → 피해를 모아 상대에게 보냄 */
 function duelHitDummy(m, dmg) {
+  if (m.sk && DUEL.st === 3 && !m.hide && !m.dead) duelHitSk(m);
+  if (m.sk) {
+    pfxCrit = false;
+    return;
+  }
   if (DUEL.st !== 3 || m.hide || m.dead) return;
   var n = Math.max(1, Math.round(dmg * DUEL_MUL));
   DUEL.out += n;
@@ -337,6 +389,8 @@ NETH.duel = function (f, n, d) {
   } else if (d.op === "hit") {
     if (DUEL.st !== 3 || DUEL.op !== f) return;
     hurt(Math.max(1, Math.min(999999, d.d | 0)));
+  } else if (d.op === "sk") {
+    if (DUEL.st === 3 && DUEL.op === f && d.k) necPvpHit(d.k);
   } else if (d.op === "end") {
     if (!duelOn() || DUEL.op !== f) return;
     duelFinish(
@@ -401,10 +455,16 @@ function duelTick(dt) {
         DUEL.dm.y = o.dy != null ? o.dy : netPY(o);
         DUEL.dm.hide = !!o.dead;
         DUEL.dm.flash -= dt;
+        duelSkTick(o, dt);
       }
     }
     /* 모은 피해 보내기 (0.15초마다 한 번) */
     DUEL.outT -= dt;
+    if (DUEL.st === 3 && DUEL.outT <= 0 && Object.keys(DUEL.sk).length) {
+      NET.send("duel", { op: "sk", to: DUEL.op, k: DUEL.sk });
+      DUEL.sk = {};
+      if (!DUEL.out) DUEL.outT = 0.15;
+    }
     if (DUEL.st === 3 && DUEL.out > 0 && DUEL.outT <= 0) {
       NET.send("duel", { op: "hit", to: DUEL.op, d: DUEL.out });
       DUEL.out = 0;
