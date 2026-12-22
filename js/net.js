@@ -9,7 +9,7 @@
    - 보스: 패턴이 복잡해서 각자 화면에서 따로 움직이고(자기를 쫓아옴), 체력·찜·처치만 호스트 기준으로 맞춘다.
    - 보스 졸개(skmin·gbmin, sync:1)는 보스 호스트가 소환하고 일반 몬스터처럼 맞춘다. */
 var SB_URL = "https://skhkywvonaewrwyksjej.supabase.co",
-  SB_KEY = "sb_publishable_ie7gdMDoDLnv1Bhl0nzOmA_dA0r5YiW", // 공개용 키 (브라우저에 넣는 용도)
+  SB_KEY = "sb_publishable_UULeabNbIkMs7qHtee3PKQ_fB_BoFch", // 공개용 키 (브라우저에 넣는 용도)
   NET_CH = "legend-world-v1";
 var netSb = null,
   netCh = null,
