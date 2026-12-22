@@ -933,6 +933,7 @@ function netTick(dt) {
       pk: partyKey(),
       du: duelTag() /* 결투 상대 id (duel.js) */,
       nm: necNet() /* 네크로맨서 소환수 (necro.js) */,
+      gd: grdNet() /* 수호기사 막기 · 도발 · 성역 (guardian.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {
@@ -1062,6 +1063,11 @@ function netFxPlay(f, e) {
       o.aim = k === "M" ? 0.4 : 0.2;
       o.aa = a;
     }
+  }
+  if (k === "G") {
+    if (o && ex === 2) o.swing = 0.25;
+    grdFxPlay(ex, x, y, a); /* 수호기사 (guardian.js) */
+    return;
   }
   if (k === "K") {
     j3Cast(J3_JOBS[ex] || "", x, y, a, true, o); /* 3차 궁극기 그림 (job3.js) */
@@ -1278,6 +1284,14 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
     }
   var ids = Object.keys(cand);
   m.aggT = (m.aggT || 0) - dt;
+  var tau = grdBossTaunt(
+    cand,
+    m.aggId,
+  ); /* 수호기사 도발: 도발한 사람만 노림, 끝나면 바로 다시 고름 (guardian.js) */
+  if (tau) {
+    m.aggId = tau;
+    m.aggT = 0.1;
+  }
   if (!cand[m.aggId] || m.aggT <= 0) {
     var pick =
       ids.length > 1 && cand[m.aggId]

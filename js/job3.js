@@ -111,9 +111,15 @@ function skill3() {
 }
 /* 이름 크게 + 화면 흔들림 (나만) */
 function j3Shout(job, x, y) {
-  var c = { war: "#ff4a3a", mag: "#c89bff", arc: "#7dff8a", hea: "#ffe27a", ass: "#b98bff", nec: "#d07dff" }[
-    job
-  ];
+  var c = {
+    war: "#ff4a3a",
+    mag: "#c89bff",
+    arc: "#7dff8a",
+    hea: "#ffe27a",
+    ass: "#b98bff",
+    nec: "#d07dff",
+    grd: "#ffe27a",
+  }[job];
   fx.push({ x: x, y: y - 46, t: 1.6, s: J3_INFO[job][0] + "!", c: c, big: 1 });
   j3Flash = 0.35;
   if (typeof shk !== "undefined") shk = Math.max(shk, 7);

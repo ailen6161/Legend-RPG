@@ -168,7 +168,7 @@ function regenRate() {
    기본 마나 60으로 Lv.100까지 마나를 하나도 안 찍어도 됐다). 최대 마나 = 60 + 마나 스탯×8 → 한 번 쓰려면 스탯의 약 10%, 두 번 연속은 약 23% */
 function skCost() {
   return Math.round(
-    (20 + P.lv) * (P.job === "hea" ? 0.7 : P.job === "war" || P.job === "mag" ? 0.6 : 1),
+    (20 + P.lv) * (P.job === "hea" ? 0.7 : P.job === "war" || P.job === "mag" || P.job === "grd" ? 0.6 : 1),
   ); /* 힐러 30% · 검사 40% 적게 (2026.12.17 유저 "검사 마나 소모량 줄여") · 마법사 40% 적게 (2026.12.18, Q·E 모두: E는 skCost×1.5) */
 }
 function resetCost() {

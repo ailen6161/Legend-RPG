@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "assets-src", "char-%s-src.webp")
 OUT = os.path.join(ROOT, "img")
-XMAX = {"war": 800, "arc": 600, "hea": 600, "mag": 600, "ass": 780, "nec": 690}  # 프레임 영역 오른쪽 끝(1125/1536 시트 기준)
+XMAX = {"war": 800, "arc": 600, "hea": 600, "mag": 600, "ass": 780, "nec": 690, "grd": 9999}  # 프레임 영역 오른쪽 끝(1125/1536 시트 기준)
 K = 0.44  # 게임 픽셀 / 1125 시트 픽셀 → 키 약 40~45px
 # 프레임: 덩어리 번호, 음수면 좌우 반전 (side = 오른쪽을 보는 그림이면 right, 왼쪽이면 left)
 F = {
@@ -21,7 +21,10 @@ F = {
     "mag": dict(front=0, front2=2, back=0, back2=2, right=7, right_w1=13, right_w2=15),
     "ass": dict(front=0, front2=2, back=0, back2=2, left=22, left_w1=23, left_w2=25),
     "nec": dict(front=0, front2=1, back=2, back2=3, right=4, right_w1=10, right_w2=12),  # 네크로맨서 (유저 그림 2026.12.21, 옆모습은 오른쪽을 봄 — 처음 left로 잡아 문워크)
+    # 수호기사 (유저 그림 2026.12.22, 4칸×3줄): front3·back3 = 반대쪽 발
+    "grd": dict(front=0, front2=2, front3=3, back=4, back2=6, back3=7, right=8, right_w1=10, right_w2=11),
 }
+KJ = {"grd": 48 / 253 * 1536 / 1125}  # 시트에 크게 그려진 직업의 배율 (앞모습 253px → 48px, 묶은 머리 포함)
 # 시트에서 다른 줄보다 작게 그려진 프레임을 맞출 키(px): 네크로맨서 옆걸음이 선 자세(44)보다 5~6px 작아 걸을 때 몸이 줄었음 (유저 2026.12.21)
 # 힐러 뒷걸음(42)도 선 뒷모습(39)보다 커서 맞춤
 HT = {"nec": dict(right_w1=44, right_w2=44), "hea": dict(back2=39)}
@@ -39,12 +42,12 @@ def blobs(j):
     return im, a, lab, bs
 
 
-def cut(im, a, lab, b, ht=0):
+def cut(im, a, lab, b, ht=0, kk=K):
     li, (x, y, w, h) = b
     sub = a[y : y + h, x : x + w].copy()
     k = cv2.dilate((lab[y : y + h, x : x + w] == li).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     sub[~k] = 0
-    s = ht / h if ht else K * 1125 / im.size[0]
+    s = ht / h if ht else kk * 1125 / im.size[0]
     W, H = max(1, round(w * s)), max(1, round(h * s))
     f = sub.astype(np.float32)
     pre = np.dstack([f[:, :, :3] * f[:, :, 3:] / 255, f[:, :, 3]]).astype(np.uint8)
@@ -60,7 +63,7 @@ def main():
         im, a, lab, bs = blobs(j)
         out = {}
         for k, i in F[j].items():
-            out[k] = cut(im, a, lab, bs[i], HT.get(j, {}).get(k, 0))
+            out[k] = cut(im, a, lab, bs[i], HT.get(j, {}).get(k, 0), KJ.get(j, K))
         for k in list(out):
             side = k.split("_")[0]
             if side in OPP:

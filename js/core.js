@@ -1702,7 +1702,7 @@ function mkShop(id, pr, g) {
       ws: k === "ass" ? 0.75 : 1,
       cls: k,
       from: "몬스터 드랍" + (g <= 3 ? " · 상점" : ""),
-      d: JOBS[k].n + "용 무기예요. 대장간에서 강화할 수 있어요.",
+      d: clsName(k) + "용 무기예요. 대장간에서 강화할 수 있어요.",
     };
     mkShop(id, PV[g], g);
     GEN[g].push(id);
@@ -2093,10 +2093,14 @@ function devBossHp(m, frac) {
    힐러 무기(cls hea)는 main.js가 같은 몬스터·같은 등급 마법사 지팡이로 바꿔 지움(HEA2MAG). 힐러가 쓰는 무기 종류 = 마법사 지팡이 */
 var HEA2MAG = {};
 function wJob(j) {
-  return j === "hea" ? "mag" : j; /* 네크로맨서는 전용 낫만 (necro.js) */
+  return j === "hea"
+    ? "mag"
+    : j === "grd"
+      ? "war"
+      : j; /* 네크로맨서는 전용 낫만 (necro.js), 수호기사는 검사 무기 */
 }
 function clsName(c) {
-  return c === "mag" ? "마법사·힐러" : JOBS[c] ? JOBS[c].n : "";
+  return c === "mag" ? "마법사·힐러" : c === "war" ? "검사·수호기사" : JOBS[c] ? JOBS[c].n : "";
 }
 /* 힐러가 지팡이를 들면 공격력 = 지팡이 × 힐러 계수/마법사 계수 (예전 홀 공격력과 같게, 0.7/0.85) */
 function heaWMul() {
@@ -2605,7 +2609,7 @@ function treesVisible() {
 /* 나를 때린 사람(m.provId)이 아직 이 몬스터 활동 범위 안에 살아 있으면 그 사람 */
 function mobProvTg(m) {
   var z = m.z,
-    id = m.provId;
+    id = m.tauT > performance.now() ? m.tauId : m.provId; /* 수호기사 도발 중이면 그 사람 (guardian.js) */
   if (!id || id === MY_ID)
     return !P.safe && !P.dead && !(P.hid3 > 0) && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h
       ? P
@@ -2901,6 +2905,11 @@ function attack() {
     pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sc: J === "nec" ? NEC_SLASH : 1, sp: 1.3 });
     netFx(["w", P.x, P.y, sa, (P.wc ? 1 : 0) | (J === "nec" ? 2 : 0)]); /* 2 = 네크로맨서 큰 베기 */
   }
+  if (J === "grd") {
+    var sa3 = Math.atan2(P.face.y, P.face.x);
+    grdFxPlay(2, P.x, P.y, sa3);
+    netFx(["G", P.x, P.y, sa3, 2]);
+  }
   if (J === "ass") {
     var sa2 = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
@@ -2925,7 +2934,11 @@ function attack() {
       (dx * P.face.x + dy * P.face.y) / (d || 1) > C.cone
     ) {
       hits.push(m);
-      hitMob(m, baseDmg() * (P.as2 > 0 ? 2 : 1), 14); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
+      hitMob(
+        m,
+        baseDmg() * (P.as2 > 0 ? 2 : 1),
+        J === "grd" ? 0 : 14,
+      ); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
     }
   });
   if (hits.length && P.as2 > 0) P.as2 = 0;
@@ -3061,6 +3074,8 @@ function skill() {
     healAura();
   } else if (j === "nec") {
     necSummon();
+  } else if (j === "grd") {
+    grdTaunt();
   } else {
     /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
     var dd = Math.round(baseDmg() * 1.5),
@@ -3383,7 +3398,12 @@ function drawPlayer(pd) {
     ty = P.y - 20 - bob;
   if (P.dead) g.globalAlpha = 0.4;
   else if (P.hid3 > 0) g.globalAlpha = 0.3; /* 암살자 궁극기 은신 (job3.js) */
-  if (P.job && P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2) fk = pd + "2";
+  if (P.job && P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2)
+    fk =
+      pd +
+      (Math.floor(t / 360) % 2 && IMG["ch_" + P.job + "_" + pd + "3"]
+        ? "3"
+        : "2"); /* 반대쪽 발 그림이 있으면 번갈아 */
   var ch = P.job && IMG["ch_" + P.job + "_" + fk];
   if (ch && ch.complete && ch.width) {
     /* 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
@@ -4550,8 +4570,10 @@ function hurt(n) {
     return;
   }
   if (P.job === "war") n *= WAR_DR;
+  n *= grdDr(); /* 수호기사 패시브 · 방패 막기 · 성역 (guardian.js) */
   n *= 1 - setBon("dr"); /* 세트 효과: 받는 피해 감소 */
   n = Math.max(1, Math.round((n * 100) / (100 + defTot() * defK())));
+  grdTook(n);
   P.hp -= n;
   P.hit = 0.15;
   P.hfx = 1;

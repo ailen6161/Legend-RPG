@@ -48,6 +48,7 @@ js/quest-log.js     퀘스트 목록 창 (P 키 · 오른쪽 두루마리 버튼
 js/daily.js         일일 퀘스트 · 접속 보상 · 강화 축복 주문서 (df-hub.js 다음, mobile.js 앞)
 js/job3.js          3차 전직 궁극기 (R, daily.js 다음, mobile.js 앞)
 js/necro.js         새 직업 네크로맨서: 스켈레톤 소환·대상 지정·강화·거대 해골 (job3.js 다음, mobile.js 앞)
+js/guardian.js      새 직업 수호기사: 방패 치기·도발·방패 막기·수호의 성역 (necro.js 다음, mobile.js 앞)
 js/restaurant.js    음식점: 주인 NPC(바 위로 상체만), 위쪽 간판, 의자·벤치·스툴에 앉기(E)
 js/party-loot.js    파티·몬스터 찜(소유권)·피해 비율 보상·바닥 드랍(F 줍기). 멀티 서버 자리(NET)
 js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거절(오른쪽 위 #pinv)
@@ -998,3 +999,19 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 때리는 쪽(duel.js): `duelSkTick`이 others[상대].nmD마다 과녁(m.pvp + m.sk)을 mobs에 둠 → 원래 공격이 그대로 맞고 `duelHitSk`가 횟수를 세어 duel `sk` 메시지 {번호: 횟수}로 보냄. 다 때리면 내 화면에서 먼저 숨김(s.kill 1.5초, 메시지가 빠졌으면 다시 나타남).
 - 주인 쪽: `necPvpHit`이 세어 없앰. 머리 위 네모 `necPips` = 남은 횟수(두 사람 화면). 3차 궁극기(m.pvp 건너뜀)는 결투에서 상대도 해골도 안 맞음(예전부터), 거대 해골만 예외로 때림.
 - 확인(실제 두 화면): 해골을 다 치우는 데 검사 3번 휘두름 · 마법사 3~8 · 궁수 7 · 암살자 6.
+
+## 수호기사 (js/guardian.js, 유저 2026.12.22 그림 `assets-src/char-grd-src.webp` · `fx-grd-src.webp`)
+- 탱커. 무기는 검사 것(`wJob("grd")` = war, `clsName("war")` = "검사·수호기사"). 받는 피해 ×`GRD_DR` 0.7, 스킬 마나 ×0.6. 요청 글 `docs/guardian-brief.md`.
+- 그림: `tools/cut-chars.py grd`(배율 `KJ`, front3·back3 = 반대쪽 발 → drawPlayer가 번갈아) · `tools/cut-guardian-fx.py` → `img/grd_*.webp`.
+- J 방패 치기: `CLS.grd` 6마리, 밀어내지 않음(kb 0). 칼을 휘두르는 대신 몸이 앞으로 나감(`lunge`, drawPlayer·drawWeapon 감싸기).
+- Q `grdTaunt`: 반경 190 타원, ×4, 5초 도발. 몬스터 `m.tauT/tauId`(core `mobProvTg`가 provId보다 먼저 봄 → 다른 사람이 때려도 안 풀림), 끌기 `m.pull`(호스트만 움직임, 벽 못 지나감).
+  남이 호스트인 몬스터는 hit 묶음 `st.tu` = [초, x, y]. 보스는 `P.gt` → pos `gd` 비트 4 → `grdBossTaunt`(net.js bossRun). 보스는 안 끌림. 결투 상대는 피해만.
+- E 막기 `P.gb` 3.5초 받는 피해 ×0.3, 줄인 만큼 `P.gbA`에 모아 끝날 때 폭발 ×8 ~ ×15(최대 체력의 50%를 막으면 최대).
+- R 성역 `P.gs` 10초, 반경 230, 0.5초마다 ×2. 받는 피해 ×0.7은 **각자 자기 화면에서** 판정(`grdSafeZone`: 내 성역 또는 inMyParty의 `others[id].gs`).
+- 멀티: pos `gd` = [비트 1 막기 · 2 가득 · 4 보스 도발 · 8 성역, x, y], netFx "G" 0 도발 · 1 폭발 · 2 치기.
+- 실측(60초, 네크로맨서 버프 섹션과 같은 조건, 막기 폭발은 최소로만) 한 마리 / 5마리 — 수호 297/1539 · 565/2878 · 1704/9913, 검사 312/1719 · 829/3801 · 2181/10847, 힐러 278/1302 · 468/2361 · 1043/5823.
+- 확인(두 화면): 남이 호스트인 몬스터 끌기·도발 유지 · 보스 도발 8/8 · 파티원만 성역 -30% · 결투.
+
+## 계정 정지 (tools/supabase-ban.sql, 유저 2026.12.22)
+- Supabase SQL 편집기에서 `auth.users.banned_until`을 넣음 → 서버가 로그인을 거절(예전 한 파일 HTML도 막힘). **학번은 저장소에 적지 않는다.** 기록은 그대로 남고 풀 수 있음.
+- account.js `acctLogin`: "banned" 오류면 일부러 평범한 서버 오류 문구("오류 503")를 보여 줌.

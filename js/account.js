@@ -95,7 +95,10 @@ function acctLogin(isNew) {
     var e = r.error,
       msg = e ? (e.message || "") + " " + (e.code || "") : "";
     if (e) {
-      if (/already|registered|exists/i.test(msg))
+      if (/banned/i.test(msg))
+        /* 정지한 계정(tools/supabase-ban.sql): 일부러 평범한 서버 오류처럼 보이게 (유저 2026.12.22) */
+        tmsg("서버 오류로 접속하지 못했어요. 잠시 후 다시 시도해 주세요. (오류 503)", true);
+      else if (/already|registered|exists/i.test(msg))
         tmsg("이미 가입된 학번이에요. [로그인]을 눌러 주세요.", true);
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
         tmsg("학번이나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
