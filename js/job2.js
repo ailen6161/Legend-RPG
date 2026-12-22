@@ -158,7 +158,7 @@ function drawMobSt() {
 
 /* ---------- 스킬 ---------- */
 function j2Cost() {
-  return Math.round(skCost() * 1.5);
+  return mpCost(1); /* 마나표 MP_LV·MP_JOB (stats-potions.js) */
 }
 function skill2() {
   if (!P.job || P.dead || P.stun > 0) return;
@@ -238,7 +238,7 @@ function j2Cast(job, x, y, a, rm) {
         bd = J2_HEA_R;
       mobs.forEach(function (m) {
         if (m.dead || m.hide || m.pvp || aimOff(m)) return;
-        var dd = Math.hypot(m.x - x, m.y - y);
+        var dd = aimDist(m, x, y);
         if (dd < bd) {
           bd = dd;
           best = m;
@@ -300,7 +300,10 @@ function j2Tick(dt) {
         if (!p.rm)
           mobs.forEach(function (m) {
             if (m.dead || m.hide) return;
-            if (inEll(m.x, m.y, p.x, p.y, 95 + mobBR(m), (95 + mobBR(m)) * 0.6)) {
+            if (
+              inEll(m.x, m.y, p.x, p.y, 95 + mobBR(m), (95 + mobBR(m)) * 0.6) ||
+              (BHB[m.type] && bHit(m, p.x, p.y, 40))
+            ) {
               pfxCrit = !!p.cr;
               hitMob(m, p.d, 10);
               mobStatus(m, "b", 4);
@@ -316,7 +319,7 @@ function j2Tick(dt) {
     var hr = p.k === "ice" ? 55 : 26;
     mobs.forEach(function (m) {
       if (m.dead || m.hide || p.hs.indexOf(m) >= 0) return;
-      if (Math.hypot(m.x - p.x, mobCY(m) - p.y) < hr + mobBR(m)) {
+      if (BHB[m.type] ? bHit(m, p.x, p.y, hr) : Math.hypot(m.x - p.x, mobCY(m) - p.y) < hr + mobBR(m)) {
         p.hs.push(m);
         pfxCrit = !!p.cr;
         hitMob(m, p.d, 12);

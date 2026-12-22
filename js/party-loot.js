@@ -140,13 +140,20 @@ function lootPartyBonus(m) {
   for (var k in b) if (b[k] > 0 && inMyParty(k)) n++;
   return n > 1 ? PARTY_XP_PER * (n - 1) : 0;
 }
+/* 초록 슬라임(Lv.1~20): 경험치가 Lv.1 기준이라 Lv.6이면 29마리, Lv.20이면 180마리에 1레벨이었음(그 뒤 사냥터는 5~7마리).
+   내 레벨에 맞춰 Lv.1 4마리 → Lv.20 20마리에 1레벨이 되게 (유저 2026.12.22 "경험치 적당한지") */
+function lowLvXp(m) {
+  if (m.type !== "slime") return 1;
+  var l = Math.min(20, P.lv);
+  return Math.max(1, xpNeed(l) / ((4 + ((l - 1) * 16) / 19) * XP_GAIN) / MT.slime.xp);
+}
 function lootReward(m) {
   var sh = lootShare(m),
     mt = MT[m.type] || {};
   if (sh <= 0) return;
   if (typeof LDM !== "undefined" && LDM[m.type])
     return; /* 드래곤 알·새끼: 경험치·골드 없음 (유저 2026.12.19) */
-  var xp = m.xp * sh,
+  var xp = m.xp * lowLvXp(m) * sh,
     gd = m.g * sh,
     pb = mt.boss ? 0 : lootPartyBonus(m);
   xp *= 1 + pb; /* 파티 사냥 보너스: 같이 때린 파티원 1명당 +20% (유저 2026.12.19) */

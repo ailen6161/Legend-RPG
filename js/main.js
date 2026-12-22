@@ -68,12 +68,14 @@ Object.keys(MT).forEach(function (k) {
 function xpKills(lv) {
   return 4 + Math.pow(Math.min(1, Math.max(0, (lv - 1) / 340)), 0.7);
 }
+/* 용암 사신은 Lv.341~500, 160레벨을 혼자 맡아서 다른 곳보다 오래 걸림(레벨당 평균 7.6마리) → 20% 덜 잡게 (2026.12.22 전체 밸런스) */
+var XP_LONG = { lreaper: 0.8 };
 Object.keys(MT).forEach(function (k) {
   var t = MT[k];
   if (!t.boss && !t.nor && t.lv)
     t.xp = Math.max(
       1,
-      Math.ceil(xpNeed(t.lv) / (xpKills(t.lv) * XP_GAIN)),
+      Math.ceil(xpNeed(t.lv) / (xpKills(t.lv) * (XP_LONG[k] || 1) * XP_GAIN)),
     ); /* 올림: 반올림하면 한 마리 더 필요할 때가 있음 */
 });
 for (var i = 0; i < 17; i++) spawn("slime");

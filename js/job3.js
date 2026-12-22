@@ -1,13 +1,12 @@
 "use strict";
 /* 3차 전직 궁극기 (R 키 · #skl3) — 유저 요청 2026.12.20 "궁극기 느낌이 강했으면"
-   Lv.300(J3_LV)부터 전직 교관에게 50만 G(J3_COST)로 배움(P.j3). 쿨 30초, 마나 skCost×1.5(E와 같음).
+   Lv.300(J3_LV)부터 전직 교관에게 50만 G(J3_COST)로 배움(P.j3). 쿨 30초, 마나는 마나표(stats-potions.js mpCost).
    검사 대지 붕괴: 칼을 바닥에 꽂아 둘레 적을 띄우고 기절 · 마법사 메테오: 힐러 치유 범위보다 조금 넓은 곳의 적에게 운석 ·
    궁수 폭풍 화살: 사방으로 화살 3번 · 힐러 축복의 날개: 주변 아군 공격력·공격 속도·이동 속도 버프 · 암살자 그림자 은신: 5초 은신 + 피해 ×1.5
    그림 img/j3_* = tools/cut-job3-fx.py (유저 캐릭터 시트 오른쪽 이펙트 · 아래 아이콘). 다른 사람 화면은 netFx "K"로 그림만 */
 var J3_LV = 300,
   J3_COST = 500000,
   J3_CD = 30,
-  J3_MP = 1.5 /* 마나 = skCost × 1.5 (E와 같음, 유저 "마나가 빨리 닳으면 안 씀") */,
   J3_WAR = { r: 210, dm: 30, air: 0.9, stun: 3, delay: 0.35 } /* 반경 · 피해 배율 · 떠 있는 시간 · 기절 */,
   J3_MAG = {
     r: 250,
@@ -87,7 +86,7 @@ function j3Ok() {
   return !!(P.job && P.j3);
 }
 function j3Cost() {
-  return Math.round(skCost() * J3_MP);
+  return mpCost(2); /* 마나표 MP_LV·MP_JOB (stats-potions.js) */
 }
 function skill3() {
   if (!P.job || P.dead || P.stun > 0) return;
@@ -145,7 +144,11 @@ function j3Cast(job, x, y, a, rm, o) {
     var tg = [];
     mobs.forEach(function (m) {
       if (m.dead || m.hide || m.pvp || (!rm && aimOff(m))) return;
-      if (inEll(m.x, m.y, x, y, J3_MAG.r + mobBR(m), (J3_MAG.r + mobBR(m)) * 0.6)) tg.push(m);
+      if (
+        inEll(m.x, m.y, x, y, J3_MAG.r + mobBR(m), (J3_MAG.r + mobBR(m)) * 0.6) ||
+        (BHB[m.type] && bHit(m, x, y - 8, J3_MAG.r * 0.6))
+      )
+        tg.push(m);
     });
     tg.sort(function (p, q) {
       return Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y);

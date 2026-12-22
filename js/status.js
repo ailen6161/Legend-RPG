@@ -64,19 +64,20 @@ function ciHtml() {
   h += "<h4>방어</h4>";
   h += ciRow("체력", N(P.hp) + " / " + N(P.max));
   h += ciRow("방어력", N(defTot()));
-  h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K), 1), "사냥터");
-  h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K_BOSS), 1), "보스 · 결투");
+  h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K), 1), "사냥터 · 결투");
+  h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K_BOSS), 1), "보스");
   if (P.job === "ass") h += ciRow("회피", ciPct(ASS_EV));
   h += ciRow("체력 재생", "초당 " + ciPct(regenRate(), 1), "5초 뒤부터");
   if (setBon("bi")) h += ciRow("화상", "면역");
   h += "<h4>그 밖에</h4>";
   h += ciRow("마나", N(P.mp) + " / " + N(P.mm));
   if (P.job) {
-    h += ciRow("마나 회복", "초당 " + ((3 + P.mm * 0.015) * (1 + accSum("mr"))).toFixed(1));
+    h += ciRow("마나 회복", "초당 " + mpRegen().toFixed(1));
     h += ciRow(
       [kbL("sk1")].concat(P.j2 ? kbL("sk2") : [], P.j3 ? kbL("sk3") : []).join("·") + " 마나",
       skCost() + (P.j2 ? " · " + j2Cost() : "") + (P.j3 ? " · " + j3Cost() : ""),
     );
+    h += ciRow("스킬 유지", ciPct(mpKeep()), "쿨마다 1분");
   }
   h += ciRow("이동 속도", "×" + spdMul().toFixed(2));
   h += ciRow("회복 효과", "×" + healMul().toFixed(2));

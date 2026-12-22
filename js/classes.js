@@ -61,7 +61,10 @@ function heaPulse() {
   mobs.forEach(function (m) {
     if (m.dead || m.hide) return;
     var rr = R + m.r * 0.6;
-    if (inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) {
+    if (
+      inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55) ||
+      (BHB[m.type] && bHit(m, P.x, P.y - 8, R * 0.55))
+    ) {
       pfxCrit = cr;
       hitMob(m, dm, 8);
     }
@@ -75,9 +78,10 @@ function heaPulse() {
 var HEALR = 200,
   HEAL_DM = 2.4 /* 3 → 2.4 (2026.12.18 유저 "힐러 q 데미지 조금 낮춰") */,
   HEAL_P = 0.34 /* 회복량 최대 체력의 40% → 34% (2026.12.19 유저 "힐러 치유량 조금 감소") */,
-  HEAL_DUEL = 0.5; /* 결투 중 힐러 자기 회복 ×0.5 (최대 체력 40% → 20%, 2026.12.18 유저 "결투할 때 회복량 너프") */
+  HEAL_DUEL = 0.3; /* 결투 중 힐러 자기 회복 = 최대 체력 × HEAL_P × 0.3 = 약 10%, 장신구 피회복 보너스는 안 받음
+    (0.5인데 피회복 +676%까지 곱해져 높은 레벨 힐러는 5초마다 체력이 가득 차 못 이겼음, 2026.12.22 결투 밸런스) */
 function healAura() {
-  var h = Math.round(P.max * HEAL_P * healMul() * (duelOn() ? HEAL_DUEL : 1)),
+  var h = Math.round(P.max * HEAL_P * (duelOn() ? HEAL_DUEL : healMul())),
     n = 0;
   P.hp = Math.min(P.max, P.hp + h);
   fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
@@ -105,7 +109,11 @@ function healAura() {
   mobs.forEach(function (m) {
     if (m.dead || m.hide) return;
     var rr = HEALR + m.r * 0.6;
-    if (!inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55)) return;
+    if (
+      !inEll(m.x, m.y + 12, P.x, P.y + 10, rr, rr * 0.55) &&
+      !(BHB[m.type] && bHit(m, P.x, P.y - 8, HEALR * 0.55))
+    )
+      return;
     var hp0 = m.hp;
     pfxCrit = cr;
     hitMob(m, dm, 6);

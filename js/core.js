@@ -1243,7 +1243,7 @@ var HI = {
 /* 등급: 6 신화 = 용암 드래곤(Lv.400) 고유 장비용 종결 등급 (유저 요청 "신화 등급 만들기"). 칸 테두리는 무지개 빛(css .r6) */
 var GN = ["", "일반", "희귀", "초희귀", "영웅", "전설", "신화"];
 // prettier-ignore
-var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% · 스킬 마나 40% 적게 (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사, 화살마다 적 3마리까지 꿰뚫어요 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 화살이 적 3마리까지 꿰뚫어요 · 가만히 서서 쏘면 치명타 50% (패시브)'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 40% 회복 · 같은 범위 안 적에게는 2.4배 피해 (결투 중 자기 회복은 절반)',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 스킬 마나 30% 적게 · 경험치 1.2배 (패시브) · 체력 물약 회복량은 절반 · 파티 사냥 때 피해가 적어도 아이템을 따로 받아요 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져요. 단검마다 한 번은 꼭 튕기고, 40% 확률로 한 번 더 튕겨요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 가장 가까운 적을 노려요 · 스킬 마나 40% 적게 · 마법 구슬이 맞은 자리 주변 적에게도 70% 피해로 터져요 · 대신 한 방 피해가 낮아요'}};
+var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사, 화살마다 적 3마리까지 꿰뚫어요 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 화살이 적 3마리까지 꿰뚫어요 · 가만히 서서 쏘면 치명타 50% (패시브)'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 34% 회복 · 같은 범위 안 적에게는 2.4배 피해 (결투 중에는 10%만 회복)',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 경험치 1.2배 (패시브) · 체력 물약 회복량은 절반 · 파티 사냥 때 피해가 적어도 아이템을 따로 받아요 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져요. 단검마다 한 번은 꼭 튕기고, 40% 확률로 한 번 더 튕겨요 (1.5배 피해)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 가장 가까운 적을 노려요 · 마법 구슬이 맞은 자리 주변 적에게도 70% 피해로 터져요 · 대신 한 방 피해가 낮아요'}};
 var WN = {
   war: ["녹슨 검", "강철 검", "흑철 톱날검", "독사 송곳니 검", "심연의 불꽃검"],
   arc: ["사냥꾼의 활", "보강된 활", "은빛 수정 활", "푸른 날개 활", "황금 용의 활"],
@@ -2811,6 +2811,20 @@ function critTake() {
 function aimOff(m) {
   return typeof dfApart === "function" && !MT[m.type].boss && dfApart(P.x, P.y, m.x, m.y);
 }
+/* 자동 조준: 큰 보스(BHB)는 발밑이 아니라 몸통 가운데를 노리고, 거리도 몸통 가장자리까지로 잰다
+   (유저 2026.12.22 "자동으로 대상 지정하는 공격이 보스 히트박스에 안 맞음": 발밑을 노려 몸통 아래로 지나갔음) */
+function aimAng(m, sy) {
+  var b = BHB[m.type];
+  return b ? Math.atan2(m.y - b[2] - (P.y + sy), m.x - P.x) : Math.atan2(m.y - P.y, m.x - P.x);
+}
+function aimDist(m, x, y) {
+  var b = BHB[m.type];
+  if (!b) return Math.hypot(m.x - x, m.y - y);
+  var dx = x - m.x,
+    dy = y - 8 - (m.y - b[2]),
+    d = Math.hypot(dx, dy);
+  return d < 1 ? 0 : Math.max(0, d - d / Math.hypot(dx / b[0], dy / b[1]));
+}
 function arrowShot() {
   var fl = Math.hypot(P.face.x, P.face.y) || 1,
     fx0 = P.face.x / fl,
@@ -2819,15 +2833,14 @@ function arrowShot() {
     bd = 320;
   mobs.forEach(function (m) {
     if (m.dead || m.hide || aimOff(m)) return;
-    var dx = m.x - P.x,
-      dy = m.y - P.y,
-      d = Math.hypot(dx, dy);
-    if (d < bd && (dx * fx0 + dy * fy0) / (d || 1) > 0.35) {
+    var d = aimDist(m, P.x, P.y),
+      an = aimAng(m, -4);
+    if (d < bd && Math.cos(an) * fx0 + Math.sin(an) * fy0 > 0.35) {
       bd = d;
       best = m;
     }
   });
-  var a = best ? Math.atan2(best.y - P.y, best.x - P.x) : Math.atan2(fy0, fx0);
+  var a = best ? aimAng(best, -4) : Math.atan2(fy0, fx0);
   P.aim = 0.2;
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
@@ -2955,16 +2968,14 @@ function magBolt() {
     bd = 300;
   mobs.forEach(function (m) {
     if (m.dead || m.hide || aimOff(m)) return;
-    var dx = m.x - P.x,
-      dy = m.y - P.y,
-      d = Math.hypot(dx, dy);
+    var d = aimDist(m, P.x, P.y);
     if (d < bd) {
       /* 바라보는 방향 상관없이 가장 가까운 적 (2026.12.17 유저 "가는 방향 말고 가까이 있는 애한테") */
       bd = d;
       best = m;
     }
   });
-  var a = best ? Math.atan2(best.y - P.y, best.x - P.x) : Math.atan2(fy0, fx0);
+  var a = best ? aimAng(best, -8) : Math.atan2(fy0, fx0);
   P.aim = 0.2;
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
@@ -2974,7 +2985,7 @@ function magBolt() {
     y: P.y - 8 + Math.sin(a) * 10,
     vx: Math.cos(a) * 300,
     vy: Math.sin(a) * 300,
-    t: 0.9,
+    t: 1 /* 300 안을 노리므로 300까지 날아가게 (예전 0.9초 = 270) */,
     d: baseDmg(),
     cr: critTake(),
     orb: 1,
@@ -2986,7 +2997,7 @@ function magCast() {
     bd = 340;
   mobs.forEach(function (m) {
     if (m.dead || m.hide || aimOff(m)) return;
-    var d = Math.hypot(m.x - P.x, m.y - P.y);
+    var d = aimDist(m, P.x, P.y);
     if (d < bd) {
       bd = d;
       best = m;
@@ -2996,7 +3007,7 @@ function magCast() {
     fx.push({ x: P.x, y: P.y - 30, t: 1, s: "대상이 없어요", c: "#ffb27a" });
     return false;
   }
-  var a = Math.atan2(best.y - P.y, best.x - P.x);
+  var a = aimAng(best, -8);
   P.aim = 0.4; /* 시전 자세 잠깐 */
   P.aa = a;
   P.face = { x: Math.cos(a), y: Math.sin(a) };
@@ -3105,6 +3116,9 @@ function skill() {
   });
 }
 /* 암살자 스킬 단검 유도: 340 안 가장 가까운 적(아직 안 맞은, 방향 상관없음)으로 초당 11라디안까지 돌아감 */
+function dagCY(m) {
+  return BHB[m.type] ? m.y - BHB[m.type][2] : mobCY(m);
+}
 function dagHome(a, dt) {
   var best = null,
     bd = 340,
@@ -3113,7 +3127,7 @@ function dagHome(a, dt) {
     var m = mobs[i];
     if (m.dead || m.hide || m.pvp || aimOff(m) || (a.hs && a.hs.indexOf(m) >= 0)) continue;
     var dx = m.x - a.x,
-      dy = mobCY(m) - a.y,
+      dy = dagCY(m) - a.y,
       d = Math.hypot(dx, dy);
     if (d < bd) {
       bd = d;
@@ -3121,7 +3135,7 @@ function dagHome(a, dt) {
     }
   }
   if (!best) return;
-  var t = Math.atan2(mobCY(best) - a.y, best.x - a.x),
+  var t = Math.atan2(dagCY(best) - a.y, best.x - a.x),
     dd = Math.atan2(Math.sin(t - c), Math.cos(t - c)),
     sp = Math.hypot(a.vx, a.vy);
   c += Math.max(-11 * dt, Math.min(11 * dt, dd)); /* 초당 11라디안: 뒤로 간 단검도 0.3초면 돌아옴 */
@@ -3154,7 +3168,7 @@ function tickPlayer(dt) {
   }
   P.nd += dt;
   if (P.nd >= 5 && P.hp < P.max) P.hp = Math.min(P.max, P.hp + P.max * regenRate() * healMul() * dt);
-  if (P.job && P.mp < P.mm) P.mp = Math.min(P.mm, P.mp + (3 + P.mm * 0.015) * (1 + accSum("mr")) * dt);
+  if (P.job && P.mp < P.mm) P.mp = Math.min(P.mm, P.mp + mpRegen() * dt);
   P.sk -= dt;
   j2Tick(dt); /* 2차 전직 스킬 (job2.js) */
   Object.keys(P.buf).forEach(function (k) {
@@ -4541,7 +4555,7 @@ function camOf(cw, ch) {
 var DEF_K = 2,
   DEF_K_BOSS = 6;
 function defK() {
-  if (typeof duelOn === "function" && duelOn()) return DEF_K_BOSS;
+  if (typeof duelOn === "function" && duelOn()) return DEF_K; /* 결투 = 사냥터와 같게 (duel.js DUEL_JOB과 같이 맞춤) */
   if (typeof lzInRoom === "function" && lzInRoom(P.x, P.y)) return DEF_K_BOSS;
   for (var t in MT) {
     var z = MT[t].boss && SZ[MT[t].z];
@@ -5817,6 +5831,87 @@ var invTab = "w",
     ["x", "장신구", SPR.i_ring4],
     ["m", "아이템", HI.items],
   ];
+/* 가방 정리 (유저 2026.12.22 "종류별, 등급별, ㄱㄴㄷ순별, 높은 수치별"): 같은 버튼을 다시 누르면 거꾸로. 고른 순서는 이 기기에 기억 */
+var INV_SORT = [
+    ["k", "종류"],
+    ["r", "등급"],
+    ["n", "ㄱㄴㄷ"],
+    ["v", "수치"],
+  ],
+  INV_SK = "legendrpg_invsort_v1",
+  invOrd = (function () {
+    var m = /^([krnv])(-?)$/.exec(ls(INV_SK) || "");
+    return m ? { k: m[1], d: m[2] ? -1 : 1 } : { k: "r", d: 1 };
+  })(),
+  INV_WC = ["war", "arc", "mag", "hea", "ass", "nec"],
+  INV_SL = ["head", "body", "feet", "ring", "neck"];
+/* 종류 번호: 무기 = 내가 쓸 수 있는 것 먼저 → 직업별, 방어구·장신구 = 부위별, 아이템 = 물약(칸 순서) → 재료 */
+function invKind(it) {
+  if (it.t === "w") return (canUse(it) ? 0 : 10) + INV_WC.indexOf(it.cls);
+  if (it.t === "p") return PK.indexOf(it.k);
+  return it.slot ? INV_SL.indexOf(it.slot) : 20;
+}
+/* 수치: 무기 공격력 · 방어력 · 장신구 능력치 합 (강화한 값), 물약은 효과, 재료는 개수 */
+function invVal(id, k) {
+  var it = ITEMS[id],
+    l = invOne(it) ? enbLv(id, k) : 0;
+  if (it.t === "w") return enhStat(id, "b", l);
+  if (it.t === "a") return enhStat(id, "df", l);
+  if (it.t === "x")
+    return ["ak", "hl", "mr"].reduce(function (s, f) {
+      return s + (it[f] ? enhStat(id, f, l) : 0);
+    }, 0);
+  return it.t === "p" ? it.val || 0 : P.inv[id];
+}
+/* 칸 목록 [{id, k}] 을 고른 순서로 */
+function invSorted(L) {
+  var by = {
+      k: function (a, b) {
+        return invKind(a.it) - invKind(b.it);
+      },
+      r: function (a, b) {
+        return b.it.r - a.it.r;
+      },
+      n: function (a, b) {
+        return a.it.n.localeCompare(b.it.n, "ko");
+      },
+      v: function (a, b) {
+        return b.v - a.v;
+      },
+    },
+    then = { k: "krvn", r: "rkvn", n: "nvkr", v: "vrkn" }[invOrd.k];
+  return L.sort(function (a, b) {
+    for (var i = 0; i < 4; i++) {
+      var c = by[then[i]](a, b);
+      if (c) return i ? c : c * invOrd.d; /* 거꾸로는 고른 기준만 */
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : a.k - b.k;
+  });
+}
+function invSortHtml() {
+  return (
+    "<span>정리</span>" +
+    INV_SORT.map(function (s) {
+      var on = invOrd.k === s[0];
+      return (
+        '<button data-so="' +
+        s[0] +
+        '" class="' +
+        (on ? "on" : "") +
+        '" aria-label="' +
+        s[1] +
+        ' 순서로 정리">' +
+        s[1] +
+        (on ? (invOrd.d > 0 ? " ▼" : " ▲") : "") +
+        "</button>"
+      );
+    }).join("")
+  );
+}
+function invSortSet(k) {
+  invOrd = { k: k, d: invOrd.k === k ? -invOrd.d : 1 };
+  ls(INV_SK, invOrd.k + (invOrd.d < 0 ? "-" : ""));
+}
 function tabOf(it) {
   return it.t === "p" ? "m" : it.t;
 }
@@ -5887,22 +5982,19 @@ function renderInv() {
       "</button>"
     );
   }).join("");
-  ids = ids
-    .filter(function (id) {
-      return tabOf(ITEMS[id]) === invTab;
-    })
-    .sort(function (a, b) {
-      var A = ITEMS[a],
-        B = ITEMS[b];
-      return B.r - A.r || (A.n < B.n ? -1 : 1);
-    });
-  var bag = "";
+  $("isort").innerHTML = invSortHtml();
+  var cells = [];
   ids.forEach(function (id) {
-    var it = ITEMS[id],
-      one = invOne(it),
-      n = one ? P.inv[id] : 1;
-    for (var k = 0; k < n; k++) bag += bagBtn(id, it, one ? 1 : P.inv[id], k);
+    var it = ITEMS[id];
+    if (tabOf(it) !== invTab) return;
+    for (var k = 0; k < (invOne(it) ? P.inv[id] : 1); k++)
+      cells.push({ id: id, it: it, k: k, v: invVal(id, k) });
   });
+  var bag = invSorted(cells)
+    .map(function (c) {
+      return bagBtn(c.id, c.it, invOne(c.it) ? 1 : P.inv[c.id], c.k);
+    })
+    .join("");
   function bagBtn(id, it, c, k) {
     return (
       '<button class="it2 r' +
@@ -6065,6 +6157,8 @@ invEl.addEventListener("click", function (e) {
     invTab = b.getAttribute("data-tab");
     invSel = null;
     invEqSel = null;
+  } else if (b.getAttribute("data-so")) {
+    invSortSet(b.getAttribute("data-so"));
   } else if (b.getAttribute("data-id") && invMulti) {
     var pkey = b.getAttribute("data-id") + "|" + (b.getAttribute("data-k") | 0);
     if (invPick[pkey]) delete invPick[pkey];
@@ -6265,6 +6359,7 @@ function renderJob() {
       JOBS[P.job].d +
       "</p><p>" +
       JOBS[P.job].p +
+      jobMpTxt(P.job) +
       '</p><p class="mt">직업은 아래에서 1,000,000G로 바꿀 수 있어요.</p>';
   else if (P.lv < 10)
     h =
@@ -6287,6 +6382,7 @@ function renderJob() {
         JOBS[k].d +
         '</small><small style="color:#7a4a00;font-weight:700">' +
         JOBS[k].p +
+        jobMpTxt(k) +
         "</small></span></button>";
     });
   }

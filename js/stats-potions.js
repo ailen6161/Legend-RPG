@@ -168,12 +168,68 @@ function spdMul() {
 function regenRate() {
   return 0.02 + 0.0003 * P.st.reg;
 }
-/* 스킬 마나 = 20 + 레벨 (유저 요청 "레벨 오를 때마다 스킬 마나도 올려서 마나 스탯 찍게": 예전 20 + 레벨×0.4는
-   기본 마나 60으로 Lv.100까지 마나를 하나도 안 찍어도 됐다). 최대 마나 = 60 + 마나 스탯×8 → 한 번 쓰려면 스탯의 약 10%, 두 번 연속은 약 23% */
+/* 스킬 마나표 (유저 2026.12.22 "레벨 별로 q,e,r 스킬에 드는 마나량을 정하자 / 마나가 많이 필요한 직업·안 필요한 직업에 따라 스탯을 달리하게"):
+   한 번 쓰는 마나 = MP_LV(레벨별 기준, 사이는 이어서) × MP_JOB[직업][Q, E, R].
+   기준은 그 레벨 사냥터 세트 +5(마나 재생)로 스킬을 쿨마다 60초 동안 다 쓰는 데 필요한 마나 스탯 비율:
+   많이(마법사·힐러·네크로) 약 40% · 보통(궁수) 약 20% · 적게(검사·암살자·수호기사) 약 10%. 네크로는 쿨이 길어(10·15·25초) 한 번 값이 큼.
+   예전: (20 + 레벨) × 직업 0.6~1, E·R은 ×1.5 → Lv.100~500은 전부 찍어도 모자라고 궁수·암살자가 가장 많이 들었음 */
+var MP_LV = [
+    [1, 15],
+    [10, 20],
+    [50, 40],
+    [100, 55],
+    [200, 90],
+    [300, 140],
+    [500, 240],
+    [750, 420],
+    [1000, 640],
+    [1250, 960],
+  ],
+  MP_JOB = {
+    mag: [1, 1.3, 2.2],
+    hea: [0.95, 1.25, 2],
+    nec: [1.6, 1.6, 2.6],
+    arc: [0.55, 0.75, 1.2],
+    grd: [0.3, 0.5, 0.7],
+    ass: [0.3, 0.4, 0.6],
+    war: [0.25, 0.4, 0.6],
+  },
+  /* 직업별 마나 쓰는 정도: 전직 창·능력치 창에 보임 [글자, 추천 비율] */
+  MP_TIER = {
+    mag: ["많이", 40],
+    hea: ["많이", 40],
+    nec: ["많이", 40],
+    arc: ["보통", 20],
+    grd: ["적게", 10],
+    ass: ["적게", 10],
+    war: ["적게", 10],
+  };
+function jobMpTxt(j) {
+  return " · 💧 마나 " + MP_TIER[j][0] + " 씀 (능력치 포인트의 약 " + MP_TIER[j][1] + "%를 마나에 추천)";
+}
+function mpLv(lv) {
+  for (var i = 1; i < MP_LV.length; i++) {
+    var a = MP_LV[i - 1],
+      b = MP_LV[i];
+    if (lv <= b[0]) return a[1] + ((b[1] - a[1]) * (lv - a[0])) / (b[0] - a[0]);
+  }
+  return MP_LV[MP_LV.length - 1][1];
+}
+/* k = 0 Q · 1 E · 2 R */
+function mpCost(k) {
+  return Math.round(mpLv(P.lv) * (MP_JOB[P.job] || MP_JOB.war)[k]);
+}
 function skCost() {
-  return Math.round(
-    (20 + P.lv) * (P.job === "hea" ? 0.7 : P.job === "war" || P.job === "mag" || P.job === "grd" ? 0.6 : 1),
-  ); /* 힐러 30% · 검사 40% 적게 (2026.12.17 유저 "검사 마나 소모량 줄여") · 마법사 40% 적게 (2026.12.18, Q·E 모두: E는 skCost×1.5) */
+  return mpCost(0);
+}
+function mpRegen() {
+  return (3 + P.mm * 0.015) * (1 + accSum("mr"));
+}
+/* 배운 스킬을 쿨마다 60초 동안 쓸 때 마나로 버티는 정도 (0~1) */
+function mpKeep() {
+  var use =
+    mpCost(0) / skCdMax(1) + (P.j2 ? mpCost(1) / skCdMax(2) : 0) + (P.j3 ? mpCost(2) / skCdMax(3) : 0);
+  return Math.min(1, (mpRegen() + P.mm / 60) / use);
 }
 function resetCost() {
   return P.lv * 30;
@@ -221,10 +277,28 @@ function statAdd(k, n) {
 }
 function statVal(k) {
   if (k === "hp") return "최대 체력 <b>" + P.max + "</b> · 포인트당 +15";
-  if (k === "mp")
+  if (k === "mp") {
+    var tx = "최대 마나 <b>" + P.mm + "</b> · 초당 회복 " + mpRegen().toFixed(1);
+    if (!P.job) return tx;
     return (
-      "최대 마나 <b>" + P.mm + "</b> · 초당 회복 " + (3 + P.mm * 0.015).toFixed(1) + " · 스킬 1회 " + skCost()
+      tx +
+      "<br>스킬 마나 " +
+      kbL("sk1") +
+      " " +
+      mpCost(0) +
+      (P.j2 ? " · " + kbL("sk2") + " " + mpCost(1) : "") +
+      (P.j3 ? " · " + kbL("sk3") + " " + mpCost(2) : "") +
+      " · 스킬 유지 <b>" +
+      Math.floor(mpKeep() * 100) +
+      "%</b><br>" +
+      JOBS[P.job].n +
+      ": 마나를 " +
+      MP_TIER[P.job][0] +
+      " 써요 (추천: 포인트의 약 " +
+      MP_TIER[P.job][1] +
+      "%)"
     );
+  }
   if (k === "spd") return "이동속도 <b>×" + spdMul().toFixed(2) + "</b> (최대 ×1.30)";
   return "초당 체력 회복 <b>" + (regenRate() * 100).toFixed(1) + "%</b> (최대 5%) · 피해 없이 5초 뒤부터";
 }

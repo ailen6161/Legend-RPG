@@ -1103,6 +1103,32 @@ canvas {
 .it2 img {
   object-fit: contain;
 }
+.isort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 5px;
+  font-size: 11px;
+  color: #3b2314;
+}
+.isort button {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 2px;
+  border: 2px solid #3b2314;
+  border-radius: 5px;
+  background: rgba(255, 248, 225, 0.5);
+  color: #3b2314;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.isort button.on {
+  background: #d9a432;
+}
 .bag {
   max-height: 200px;
 }
@@ -5031,7 +5057,11 @@ body.touch #kbbox {
 }
 /* ===== 내 정보 창 (status.js, M) ===== */
 #cinfo {
-  width: min(500px, 98%);
+  width: min(540px, 98%);
+}
+#cibody {
+  padding: 2px 14px 12px; /* 나무 틀 안쪽 그림자까지 띄움 (유저 "글자가 옆으로 삐져나옴") */
+  scrollbar-width: thin;
 }
 .cih {
   display: flex;
@@ -5067,8 +5097,8 @@ body.touch #kbbox {
 }
 .cig {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 18px;
 }
 .cig h4,
 .cis h4 {
@@ -5084,12 +5114,28 @@ body.touch #kbbox {
   align-items: baseline;
   flex-wrap: wrap;
   column-gap: 5px;
+  min-width: 0;
   font-size: 12px;
 }
 .cig > div b {
   margin-left: auto;
   font-size: 13px;
+  font-weight: normal;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cig > div small {
   order: 3;
+  width: 100%;
+  margin-top: -1px;
+}
+.cis li {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 430px) {
+  .cig {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .cis ul {
   margin: 3px 0 0;
