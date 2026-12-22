@@ -10,7 +10,7 @@
    - 멀티: 소환수 자리·상태를 pos 묶음 nm에 실음(necNet) → 다른 사람 화면은 따라 그리기만(others[id].nmD). 스킬 그림은 netFx J/K. */
 /* 쿨타임은 유지 시간보다 길게 (유저 "쿨타임 2초 전에 사라지게 → 무한으로 못 쓰게"): Q 10 · 8초 / E 15 · 10초 / R 25 · 18초 */
 var NEC_CD = { 1: 10, 2: 15, 3: 25 };
-var NEC = { n: 5, life: 8, sp: 190, dm: 1.1, atkT: 0.8, wind: 0.3, leash: 560 },
+var NEC = { n: 5, life: 8, sp: 190, dm: 2.2, atkT: 0.8, wind: 0.3, leash: 560, spl: [60, 0.6] },
   /* 대상이 보스일 때: 달려가는 속도(스켈레톤 · 거대 해골) + 거리 × far, 놓치는 거리 */
   NEC_B = { sp: 320, gsp: 230, far: 1.5, leash: 900 },
   NEC_E = { t: 10, dm: 1.5, as: 1.3, sc: 1.2 },
@@ -300,7 +300,7 @@ function necSkel(s, dt, emp) {
   if (s.atk > 0) {
     s.atk -= dt;
     s.mv = 0;
-    if (s.atk <= 0 && necCan(s.tg)) hitMob(s.tg, Math.round(baseDmg() * NEC.dm * (emp ? NEC_E.dm : 1)), 0);
+    if (s.atk <= 0 && necCan(s.tg)) necSlash(s.tg, NEC.dm * (emp ? NEC_E.dm : 1));
     return;
   }
   var off = necOff(s, NEC.n),
@@ -324,6 +324,19 @@ function necSkel(s, dt, emp) {
     s.mv = 0;
     necFace(s, m);
   }
+}
+/* 스켈레톤 베기: 노린 적 + (다중 공격일 때) 바로 옆의 "내가 때린 적"들에게 60%.
+   유저 2026.12.22 "네크로맨서 딜이 너무 약하다": 한 놈씩만 때려 몰이 사냥이 검사의 1/3이었음. 단일 공격은 한 놈만 그대로 */
+function necSlash(m, k) {
+  var L = necMode
+    ? []
+    : necMarks.filter(function (q) {
+        return q !== m && necCan(q) && Math.hypot(q.x - m.x, q.y - m.y) < NEC.spl[0] + mobBR(q);
+      });
+  hitMob(m, Math.round(baseDmg() * k), 0);
+  L.forEach(function (q) {
+    if (!q.dead) hitMob(q, Math.round(baseDmg() * k * NEC.spl[1]), 0);
+  });
 }
 /* 몸에 닿나: 큰 보스는 몸통 타원(BHB), 나머지는 발밑 둘레 */
 function necReach(s, m, pad) {
