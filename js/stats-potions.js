@@ -129,44 +129,66 @@ function updPQ() {
     }
   });
 }
-/* 능력치: 레벨업마다 1포인트 (만렙 LV_MAX) */
-var STAT = {
-    hp: { n: "체력", ic: "i_hp", cap: 0 },
-    mp: { n: "마나", ic: "i_mp", cap: 0 },
-    spd: { n: "이동속도", ic: "i_spd", cap: 100 },
-    reg: { n: "재생력", ic: "i_reg", cap: 100 },
+/* 능력치 5가지 (유저 2026.12.22 "1렙이어도 하나 찍을 수 있게 · 1렙당 2개 · 추가 공격력 스탯 · 이속 증가량 좀 더 · 재생력 버프"):
+   모두 레벨 × ST_PER 포인트. 포인트가 두 배가 돼서 체력·마나는 한 칸을 절반으로(15 → 8 · 8 → 4), 이동 속도·재생력은 한도 100칸 그대로.
+   v = 한 칸에 오르는 양. 공격력은 무기 공격력에 더함(baseDmg) */
+var ST_PER = 2,
+  STAT = {
+    hp: { n: "체력", ic: "i_hp", cap: 0, v: 8 },
+    atk: { n: "공격력", ic: "i_atk", cap: 0, v: 0.3 },
+    mp: { n: "마나", ic: "i_mp", cap: 0, v: 4 },
+    spd: { n: "이동속도", ic: "i_spd", cap: 100, v: 0.004 },
+    reg: { n: "재생력", ic: "i_reg", cap: 100, v: 0.0006 },
   },
-  STATK = ["hp", "mp", "spd", "reg"];
+  STATK = ["hp", "atk", "mp", "spd", "reg"];
 var UIC = {
+  i_atk: "img/weap.png",
   i_hp: "img/i_hp.png",
   i_mp: "img/i_mp.png",
   i_spd: "img/i_spd.png",
   i_reg: "img/i_reg.png",
   reset: "img/reset.png",
 };
+function statNew() {
+  return { hp: 0, atk: 0, mp: 0, spd: 0, reg: 0 };
+}
+function statMax(lv) {
+  return ST_PER * (lv || P.lv);
+}
 function statUsed() {
-  return P.st.hp + P.st.mp + P.st.spd + P.st.reg;
+  return STATK.reduce(function (a, k) {
+    return a + (P.st[k] | 0);
+  }, 0);
 }
 function statAvail() {
-  return Math.max(0, P.lv - 1 - statUsed());
+  return Math.max(0, statMax() - statUsed());
+}
+/* 능력치로 오른 공격력 (무기 공격력·레벨 공격력과 같이 더함) */
+function stAtk() {
+  return STAT.atk.v * (P.st.atk | 0);
 }
 function recalc() {
-  P.max = 50 + 15 * P.st.hp + setBon("hp"); /* 세트 효과 체력 (core.js setBon) */
-  P.mm = 60 + 8 * P.st.mp;
+  P.max = 50 + STAT.hp.v * P.st.hp + setBon("hp"); /* 세트 효과 체력 (core.js setBon) */
+  P.mm = 60 + STAT.mp.v * P.st.mp;
   if (P.hp > P.max) P.hp = P.max;
   if (P.mp > P.mm) P.mp = P.mm;
 }
 var ASS_SPD = 1.15; /* 암살자 패시브: 이동 속도 +15% */
 function spdMul() {
   return (
-    (1 + 0.003 * P.st.spd) *
+    (1 + STAT.spd.v * P.st.spd) *
     (P.job === "ass" ? ASS_SPD : 1) *
     (1 + setBon("sp")) *
     (P.buf && P.buf.mv ? P.buf.mv.m : 1) /* 이동 속도 물약 */
   );
 }
+/* 초당 체력 회복 비율과, 맞은 뒤 몇 초부터 회복되는지 (재생력이 높으면 더 빨리 시작: 5초 → 3초).
+   결투는 예전 값 그대로 (2% + 한 칸 0.03%, 5초) */
 function regenRate() {
-  return 0.02 + 0.0003 * P.st.reg;
+  return 0.02 + (typeof duelOn === "function" && duelOn() ? 0.0003 : STAT.reg.v) * P.st.reg;
+}
+function regenWait() {
+  return typeof duelOn === "function" && duelOn() ? 5 : 5 - 0.02 * P.st.reg;
 }
 /* 스킬 마나표 (유저 2026.12.22 "레벨 별로 q,e,r 스킬에 드는 마나량을 정하자 / 마나가 많이 필요한 직업·안 필요한 직업에 따라 스탯을 달리하게"):
    한 번 쓰는 마나 = MP_LV(레벨별 기준, 사이는 이어서) × MP_JOB[직업][Q, E, R].
@@ -234,16 +256,29 @@ function mpKeep() {
 function resetCost() {
   return P.lv * 30;
 }
-function loadStats(sv) {
+/* 저장 칸: s2 = 지금 능력치. st = 예전 판(4가지 · 레벨-1 포인트)이 읽어도 되게 절반으로 줄인 값
+   (서버 저장 검사 save_check도 예전 규칙으로 st를 봄). s2가 없으면 예전 기록 → 두 배로 옮기고 남는 포인트는 돌려줌 */
+function statOld() {
   var o = { hp: 0, mp: 0, spd: 0, reg: 0 },
-    s2 = sv.st;
+    left = P.lv - 1;
+  ["mp", "spd", "reg", "hp"].forEach(function (k) {
+    o[k] = Math.max(0, Math.min(left, Math.floor((P.st[k] | 0) / 2)));
+    left -= o[k];
+  });
+  return o;
+}
+function loadStats(sv) {
+  var o = statNew(),
+    nw = sv.s2 && typeof sv.s2 === "object" ? sv.s2 : null,
+    s2 = nw || sv.st;
   if (s2 && typeof s2 === "object")
     STATK.forEach(function (k) {
-      o[k] = Math.max(0, s2[k] | 0);
+      o[k] = Math.max(0, s2[k] | 0) * (nw ? 1 : 2);
       if (STAT[k].cap) o[k] = Math.min(STAT[k].cap, o[k]);
     });
   P.st = o;
-  if (statUsed() > P.lv - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+  if (statUsed() > statMax()) P.st = statNew();
+  loadStats.moved = !nw && P.lv > 1; /* 처음 새 판으로 연 기록: 시작하고 알려 줌 (아래 statHello) */
   var pe = { hp: null, at: null, sp: null, mp: null, mv: null };
   if (sv.peq)
     PK.forEach(function (k) {
@@ -268,15 +303,17 @@ function statAdd(k, n) {
     mr2 = P.mp / P.mm;
   P.st[k] += n;
   recalc();
-  if (k === "hp") P.hp = Math.round(P.max * hr + 15 * n);
-  if (k === "mp") P.mp = Math.round(P.mm * mr2 + 8 * n);
+  if (k === "hp") P.hp = Math.round(P.max * hr + STAT.hp.v * n);
+  if (k === "mp") P.mp = Math.round(P.mm * mr2 + STAT.mp.v * n);
   P.hp = Math.min(P.hp, P.max);
   P.mp = Math.min(P.mp, P.mm);
   renderStat();
   saveNow(true); /* 찍자마자 저장 (5초 안에 새로고침해도 남게) */
 }
 function statVal(k) {
-  if (k === "hp") return "최대 체력 <b>" + P.max + "</b> · 포인트당 +15";
+  if (k === "hp") return "최대 체력 <b>" + P.max + "</b> · 포인트당 +" + STAT.hp.v;
+  if (k === "atk")
+    return "공격력 <b>+" + stAtk() + "</b> · 포인트당 +" + STAT.atk.v + " (무기 공격력에 더해요)";
   if (k === "mp") {
     var tx = "최대 마나 <b>" + P.mm + "</b> · 초당 회복 " + mpRegen().toFixed(1);
     if (!P.job) return tx;
@@ -299,18 +336,22 @@ function statVal(k) {
       "%)"
     );
   }
-  if (k === "spd") return "이동속도 <b>×" + spdMul().toFixed(2) + "</b> (최대 ×1.30)";
-  return "초당 체력 회복 <b>" + (regenRate() * 100).toFixed(1) + "%</b> (최대 5%) · 피해 없이 5초 뒤부터";
+  if (k === "spd")
+    return "이동속도 <b>×" + spdMul().toFixed(2) + "</b> · 포인트당 +" + STAT.spd.v * 100 + "%";
+  return (
+    "초당 회복 <b>" + (regenRate() * 100).toFixed(1) + "%</b> · 맞은 뒤 " + regenWait().toFixed(1) + "초부터"
+  );
 }
 function renderStat() {
   var a = statAvail(),
+    ns = a >= 200 ? [10, 100] : [1, 10] /* 포인트가 많이 남았으면 큰 단위로 */,
     h =
       '<div class="stp"><span>Lv.' +
       P.lv +
       " · 사용 " +
       statUsed() +
       "/" +
-      (P.lv - 1) +
+      statMax() +
       "</span><span>남은 포인트 <b>" +
       a +
       "</b></span></div>";
@@ -331,19 +372,29 @@ function renderStat() {
       "</div>" +
       (S.cap ? '<div class="sbar"><i style="width:' + (v / S.cap) * 100 + '%"></i></div>' : "") +
       "</div>" +
-      '<div class="sbs"><button class="sb" data-s="' +
-      k +
-      '" data-n="1"' +
-      (a >= 1 && room >= 1 ? "" : " disabled") +
-      '>+1</button><button class="sb" data-s="' +
-      k +
-      '" data-n="10"' +
-      (a >= 10 && room >= 10 ? "" : " disabled") +
-      ">+10</button></div></div>";
+      '<div class="sbs">' +
+      ns
+        .map(function (n) {
+          return (
+            '<button class="sb" data-s="' +
+            k +
+            '" data-n="' +
+            n +
+            '"' +
+            (a >= 1 && room >= 1 && (n === 1 || a >= n) ? "" : " disabled") +
+            ">+" +
+            n +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div></div>";
   });
   var rc = resetCost();
   h +=
-    '<div class="stf"><span>레벨이 오를 때마다 포인트 1개 · 만렙 ' +
+    '<div class="stf"><span>레벨마다 포인트 ' +
+    ST_PER +
+    "개 · 만렙 " +
     LV_MAX +
     '</span><button id="streset"' +
     (statUsed() && P.gold >= rc ? "" : " disabled") +
@@ -377,7 +428,7 @@ $("stbody").addEventListener("click", function (e) {
     askYes(rc + "G를 내고 능력치를 모두 초기화할까요?", "초기화").then(function (ok) {
       if (!ok || P.gold < rc) return;
       P.gold -= rc;
-      P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+      P.st = statNew();
       recalc();
       renderStat();
       saveNow(true);
@@ -387,3 +438,15 @@ $("stbody").addEventListener("click", function (e) {
   var k = b.getAttribute("data-s");
   if (k) statAdd(k, +b.getAttribute("data-n"));
 });
+/* 예전 기록을 새 능력치로 옮긴 뒤 처음 시작할 때 한 번 알려 줌 (다음 저장부터는 s2가 있어서 안 뜸) */
+function statHello() {
+  if (!loadStats.moved || !statAvail()) return;
+  loadStats.moved = false;
+  fx.push({
+    x: P.x,
+    y: P.y - 48,
+    t: 5,
+    s: "능력치가 새로워졌어요! 남은 포인트 " + statAvail() + " (" + kbL("stat") + ")",
+    c: "#ffd84d",
+  });
+}

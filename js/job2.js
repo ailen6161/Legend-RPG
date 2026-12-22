@@ -380,7 +380,7 @@ function drawJ2() {
   j2fx.forEach(function (f) {
     var q = f.t / f.T;
     if (f.k === "imp") j2Img(IMG.j2_fx_impact, f.x, f.y - 20, 200, 0, q);
-    else if (f.k === "dash") j2Img(IMG.j2_fx_dash, f.x, f.y, 170, f.a, q);
+    else if (f.k === "dash") j2Img(IMG.j2_fx_dash, f.x, f.y, 210, f.a, q); /* 길이 160 + 양 끝 몸 둘레 */
     else if (f.k === "war") j2Img(IMG.j2_fx_war, f.x, f.y - 14, 90 + (1 - q) * 40, 0, q);
   });
 }

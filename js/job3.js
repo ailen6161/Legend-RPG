@@ -140,6 +140,15 @@ function j3Cast(job, x, y, a, rm, o) {
     });
   } else if (job === "mag") {
     j3fx.push({ k: "circle", x: x, y: y, t: 1.4, T: 1.4 });
+    rings.push({
+      x: x,
+      y: y,
+      r: J3_MAG.r,
+      q: 0.6,
+      t: 1.2,
+      T: 1.2,
+      c: "200,155,255",
+    }); /* 운석이 떨어지는 범위 */
     /* 범위 안 적에게 차례로(가까운 순, 운석이 남으면 다시 처음부터). 적이 없으면 범위 안 아무 데나 */
     var tg = [];
     mobs.forEach(function (m) {
@@ -411,7 +420,7 @@ function drawJ3() {
       j3Img(IMG.j3_war_rock, f.x, f.y - 10 - p * 20, 2 * J3_WAR.r * (0.8 + p * 0.3), 0, q);
     else if (f.k === "burst") j3Img(IMG.j3_war_burst, f.x, f.y, 200 + p * 120, 0, q);
     else if (f.k === "circle") j3Img(IMG.j3_mag_circle, f.x, f.y - 50, 150, 0, Math.min(1, q * 2));
-    else if (f.k === "boom") j3Img(IMG.j3_mag_boom, f.x, f.y - 30, 120 + p * 60, 0, q);
+    else if (f.k === "boom") j3Img(IMG.j3_mag_boom, f.x, f.y - 30, 2 * J3_MAG.hr * (0.7 + p * 0.35), 0, q);
     else if (f.k === "aring") j3Img(IMG.j3_arc_ring, f.x, f.y - 20, 190, 0, Math.min(1, q * 2));
     else if (f.k === "hcircle")
       j3Img(IMG.j3_hea_circle, f.x, f.y - 20, 2 * J3_HEA.r * (0.7 + p * 0.3), 0, Math.min(1, q * 2));
@@ -422,7 +431,7 @@ function drawJ3() {
       /* 떨어질 자리 + 비스듬히 떨어지는 운석 (마지막 T초) */
       if (p.t <= p.T) {
         var q = 1 - p.t / p.T;
-        j3Img(IMG.j3_mag_ring, p.x, p.y, 2 * J3_MAG.hr * 0.9, 0, 0.4 + 0.5 * q);
+        j3Img(IMG.j3_mag_ring, p.x, p.y, 2 * J3_MAG.hr, 0, 0.4 + 0.5 * q);
         var h = (1 - q) * 300,
           an = Math.atan2(1, 0.45);
         j3Img(IMG.j3_mag_comet, p.x - h * 0.45, p.y - 20 - h, 90, an, 1);

@@ -8,7 +8,7 @@ function ciPct(v, d) {
 /* 기본 공격 한 대 (치명타 빼고) [최소, 최대] = core baseDmg와 같은 식 */
 function ciDmg() {
   var m = atkMul() * clsOf().dm * (P.hid3 > 0 && P.job === "ass" ? J3_ASS.dm : 1),
-    b = atkB() + lvAtk();
+    b = atkB() + lvAtk() + stAtk();
   return [Math.round((7 + b) * m), Math.round((10 + b) * m)];
 }
 function ciCrit() {
@@ -60,6 +60,7 @@ function ciHtml() {
   h += ciRow("공격 속도", "초당 " + aps.toFixed(2) + "번");
   h += ciRow("무기 공격력", N(atkB()));
   h += ciRow("레벨 공격력", "+" + N(lvAtk()));
+  h += ciRow("능력치 공격력", "+" + stAtk());
   h += ciRow("장비 공격 보너스", "+" + ciPct(ak, 1));
   h += "<h4>방어</h4>";
   h += ciRow("체력", N(P.hp) + " / " + N(P.max));
@@ -67,7 +68,7 @@ function ciHtml() {
   h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K), 1), "사냥터 · 결투");
   h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K_BOSS), 1), "보스");
   if (P.job === "ass") h += ciRow("회피", ciPct(ASS_EV));
-  h += ciRow("체력 재생", "초당 " + ciPct(regenRate(), 1), "5초 뒤부터");
+  h += ciRow("체력 재생", "초당 " + ciPct(regenRate(), 1), regenWait().toFixed(1) + "초 뒤부터");
   if (setBon("bi")) h += ciRow("화상", "면역");
   h += "<h4>그 밖에</h4>";
   h += ciRow("마나", N(P.mp) + " / " + N(P.mm));
@@ -79,6 +80,7 @@ function ciHtml() {
     );
     h += ciRow("스킬 유지", ciPct(mpKeep()), "쿨마다 1분");
   }
+  h += ciRow("펫", petTxt());
   h += ciRow("이동 속도", "×" + spdMul().toFixed(2));
   h += ciRow("회복 효과", "×" + healMul().toFixed(2));
   h += ciRow("경험치", "×" + Math.round(xpMul() * 100) / 100);

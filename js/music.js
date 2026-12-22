@@ -17,21 +17,17 @@ Object.keys(MUS).forEach(function (k) {
   MUS[k].preload = k === "title" ? "auto" : "none";
   MUS[k].volume = 0;
 });
+/* 전용 곡이 있는 곳: 슬라임 초원 3곳(slime) · 킹 슬라임 둥지(sking) · 용암 드래곤 둥지(lava).
+   나머지는 사냥터·보스방까지 모두 광장 음악 (유저 2026.12.22 "원래 브금 있던 사냥터 말고는 다 광장 브금으로 통일") */
 function wantTrack() {
   if (!started) return "title";
   if (P.y >= 900 || P.x >= 6000) {
     var wz = zoneOf(P.x, P.y).id;
     if (wz === "l" && lzInRoom(P.x, P.y)) return "lava";
-    if (wz === "sb" || wz === "na") return "slime";
-    if (wz === "sr") return "slime";
-    if (/^(b|c|gk|go|sa|sg|nb|nc|nd|ga|gn)$/.test(wz) || LVZ[wz] || wz === "l")
-      /* 음악 없는 사냥터·용암 지대도 야영지(귀환 포탈)·제단(차원문)에서는 광장 음악 (2026.12.17 유저 "포탈 있는 곳까지") */
-      return inCampXY(P.x, P.y) || wz === "l" ? "plaza" : null;
-    return "plaza";
+    return wz === "sb" || wz === "na" || wz === "sr" ? "slime" : "plaza";
   }
   if (P.x >= 940 && P.x < 1740) return "sking";
-  if (P.x < 1792) return "slime";
-  return null;
+  return P.x < 1792 ? "slime" : "plaza";
 }
 function tryPlay(a) {
   if (a._pl || musBlocked) return;

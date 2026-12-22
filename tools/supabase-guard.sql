@@ -108,15 +108,23 @@ revoke all on public.lv_log from anon, authenticated;
 
 create or replace function public.save_check() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare d_lv numeric; used numeric;
+declare d_lv numeric; used numeric; used2 numeric := 0; v text; n numeric;
 begin
   if auth.uid() is null or exists (select 1 from public.bans where email = new.email) then return new; end if;
   begin
     d_lv := (new.data ->> 'lv')::numeric;
     used := coalesce((new.data #>> '{st,hp}')::numeric, 0) + coalesce((new.data #>> '{st,mp}')::numeric, 0)
           + coalesce((new.data #>> '{st,spd}')::numeric, 0) + coalesce((new.data #>> '{st,reg}')::numeric, 0);
+    -- 2026.12.23부터: 진짜 능력치는 s2 (레벨마다 2포인트, 5가지). st는 예전 게임이 읽을 수 있게 절반으로 줄여 적은 값
+    if jsonb_typeof(new.data -> 's2') = 'object' then
+      for v in select value from jsonb_each_text(new.data -> 's2') loop
+        n := v::numeric;
+        if n is null or n < 0 then raise exception 'bad save'; end if;
+        used2 := used2 + n;
+      end loop;
+    end if;
   exception when others then raise exception 'bad save'; end;
-  if d_lv is null or new.lv not between 1 and 1250 or d_lv <> new.lv or used > new.lv - 1 or octet_length(new.data::text) > 200000 then
+  if d_lv is null or new.lv not between 1 and 1250 or d_lv <> new.lv or used > new.lv - 1 or used2 > new.lv * 2 or octet_length(new.data::text) > 200000 then
     raise exception 'bad save';
   end if;
   return new;

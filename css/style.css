@@ -109,6 +109,7 @@ canvas {
 }
 #shopbtn,
 #npcbtn,
+#ptmbtn,
 #trbtn,
 #ptbtn,
 #sitbtn,
@@ -185,6 +186,7 @@ canvas {
 #travel,
 #inv,
 #smith,
+#petw,
 #job {
   display: none;
   position: absolute;
@@ -206,6 +208,7 @@ canvas {
 #travel h2,
 #inv h2,
 #smith h2,
+#petw h2,
 #job h2 {
   margin: 0 0 6px;
   min-height: 46px;
@@ -567,6 +570,7 @@ canvas {
 }
 #shopbtn,
 #npcbtn,
+#ptmbtn,
 #trbtn,
 #ptbtn,
 #sitbtn,
@@ -1183,6 +1187,7 @@ canvas {
 #inv,
 #shop,
 #smith,
+#petw,
 #job,
 #travel,
 #quest {
@@ -4749,6 +4754,7 @@ body.touch #atk {
 /* 상호작용 버튼(대화·포탈·상점 F)은 엄지가 닿는 아래 가운데로 */
 body.touch #shopbtn,
 body.touch #npcbtn,
+body.touch #ptmbtn,
 body.touch #trbtn,
 body.touch #ptbtn,
 body.touch #sitbtn,
@@ -4777,6 +4783,7 @@ body.touch #innbtn {
   }
   body.touch #shopbtn,
   body.touch #npcbtn,
+  body.touch #ptmbtn,
   body.touch #trbtn,
   body.touch #ptbtn,
   body.touch #sitbtn,
@@ -4823,6 +4830,7 @@ body.touch #innbtn {
 #travel > .wx,
 #inv > .wx,
 #smith > .wx,
+#petw > .wx,
 #job > .wx,
 #shop > .wx {
   position: sticky;
@@ -4903,6 +4911,7 @@ body.touch #innbtn {
 #travel > h2,
 #inv > h2,
 #smith > h2,
+#petw > h2,
 #job > h2 {
   margin-right: 40px;
 }
@@ -5171,4 +5180,420 @@ body.touch #kbbox {
   color: #f3e6c8;
   text-shadow: 0 1px 2px #000;
   pointer-events: none;
+}
+
+/* 퀘스트 받기 대화창 (js/quest-talk.js, 유저 그림: 넓은 상자 뒤 오른쪽 위에 NPC 상체 · 아래 오른쪽 수락/거절) */
+#qtalk {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  width: min(620px, 94%);
+  z-index: 10;
+}
+#qtpor {
+  position: absolute;
+  right: 26px;
+  bottom: calc(100% - 14px);
+  width: 192px;
+  height: 152px;
+  image-rendering: pixelated;
+  z-index: -1;
+  filter: drop-shadow(0 0 0 #140a08) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.3));
+}
+.qtbox {
+  box-sizing: border-box;
+  min-height: 132px;
+  padding: 16px 20px 14px;
+  background: #261a1a;
+  border: 4px solid #140a08;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 3px #7a5642,
+    inset 0 0 0 5px #3b2420,
+    inset 0 0 0 7px #8a6a4a,
+    0 6px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.qtbox b {
+  color: #f0c860;
+  font-size: 14px;
+}
+.qtbox p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.qtbox em {
+  font-style: normal;
+  color: #f0b84a;
+}
+.qtbox small {
+  font-size: 12px;
+  opacity: 0.75;
+}
+#qtrew {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 14px;
+}
+.qtbtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+.qtbtns button {
+  width: 148px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: url(../img/ui_qdone.png) center/100% 100% no-repeat;
+  image-rendering: pixelated;
+  color: #fff;
+  font:
+    17px "DungGeunMo",
+    sans-serif;
+  text-shadow:
+    1px 1px 0 #000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000;
+  cursor: pointer;
+}
+#qtno {
+  background-image: url(../img/ui_qclose.png);
+}
+.qtbtns button:hover {
+  filter: brightness(1.15);
+}
+#qgive {
+  display: block;
+  margin: 8px auto 0;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  color: #b99a86;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.qlh {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  color: #8a4a1a;
+}
+.qlgive {
+  padding: 3px 10px;
+  border: 2px solid #8a5a30;
+  border-radius: 6px;
+  background: rgba(255, 246, 220, 0.7);
+  color: #6a3514;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  cursor: pointer;
+}
+@media (max-height: 460px) {
+  #qtalk {
+    bottom: 8px;
+    width: min(560px, 80%);
+  }
+  .qtbox {
+    min-height: 104px;
+    padding: 12px 16px 10px;
+    font-size: 14px;
+  }
+  #qtpor {
+    width: 144px;
+    height: 114px;
+  }
+  .qtbtns {
+    margin-top: 10px;
+  }
+  .qtbtns button {
+    width: 124px;
+    height: 38px;
+  }
+}
+
+/* 물약 상점: 효과마다 카드 하나, 안에 소·중·대 (유저 그림 2026.12.22) */
+#shop.potw {
+  width: min(600px, 96%);
+}
+#shop.potw .itabs {
+  display: none;
+}
+.pots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  padding: 4px 0 6px;
+}
+.pot > b {
+  display: block;
+  margin: 0 0 3px 4px;
+  font-size: 15px;
+}
+.pot > small {
+  display: block;
+  margin: 3px 0 0 4px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.potb {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border: 3px solid #5a3a20;
+  border-radius: 8px;
+  background: rgba(255, 244, 214, 0.55);
+}
+.potp {
+  display: grid;
+  place-items: center;
+}
+.potp img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.pots3 {
+  display: grid;
+  gap: 5px;
+}
+.pots3 button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border: 2px solid #5a3208;
+  border-radius: 6px;
+  background: linear-gradient(#f3c652, #d99a26);
+  color: #3b1f08;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.pots3 button > b {
+  font-size: 17px;
+}
+.pots3 .coin {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.pots3 em {
+  position: absolute;
+  right: -7px;
+  top: -8px;
+  min-width: 18px;
+  padding: 1px 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #3b2314;
+  color: #ffe9b8;
+  font-size: 11px;
+  font-style: normal;
+  text-align: center;
+}
+.pots3 button:hover {
+  filter: brightness(1.08);
+}
+.pots3 button:active {
+  transform: translateY(1px);
+}
+.pots3 button:disabled {
+  background: #b9a88c;
+  color: #6b5a44;
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  .pots {
+    grid-template-columns: 1fr;
+  }
+}
+/* 가로 휴대폰: 진행 창이 화면(360px 안팎)보다 길어 완료하기가 잘리던 것 */
+@media (max-height: 460px) {
+  #quest {
+    padding: 30px 14px 8px;
+    font-size: 13px;
+  }
+  #quest .qrow {
+    padding: 4px 8px;
+    margin: 0 0 6px;
+  }
+  .qsc {
+    width: 34px;
+  }
+  .qp,
+  .qrw {
+    margin: 6px 0 4px;
+  }
+  #qdone {
+    height: 42px;
+    aspect-ratio: auto;
+    margin-top: 4px;
+  }
+  #qgive {
+    margin-top: 3px;
+  }
+}
+
+/* 펫 조련사 창 (js/pets.js) */
+#petw {
+  width: min(520px, 96%);
+}
+.ptop {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.ptop img {
+  width: 96px;
+  image-rendering: pixelated;
+  display: block;
+}
+.ptop p {
+  position: relative;
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border: 3px solid #5a3a20;
+  border-radius: 8px;
+  background: #fff6dc;
+  line-height: 1.5;
+}
+.ptop p::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  bottom: 14px;
+  border: 5px solid transparent;
+  border-right-color: #5a3a20;
+}
+.petc {
+  padding: 8px 10px;
+  margin: 0 0 7px;
+  border: 3px solid #5a3a20;
+  border-radius: 8px;
+  background: rgba(255, 244, 214, 0.55);
+}
+.petc > .pth {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.petc small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.petbar {
+  position: relative;
+  height: 16px;
+  margin: 5px 0 2px;
+  border: 2px solid #5a3a20;
+  border-radius: 4px;
+  background: #d8c39a;
+  overflow: hidden;
+}
+.petbar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#f3c652, #d99a26);
+}
+.petbar span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 13px;
+  color: #3b1f08;
+}
+.pet2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.pet2 button {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  border: 2px solid #8a6a44;
+  border-radius: 8px;
+  background: #fff6dc;
+  color: #3b2314;
+  font:
+    13px/1.35 "DungGeunMo",
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.pet2 button canvas {
+  width: 52px;
+  height: 52px;
+}
+.pet2 button,
+.ptop p {
+  word-break: keep-all;
+}
+.pet2 button b {
+  display: block;
+}
+.pet2 .a b {
+  color: #c4501a;
+}
+.pet2 .s b {
+  color: #1f8a5e;
+}
+.pet2 button.on {
+  border-color: #d99a26;
+  background: #ffe7a6;
+  box-shadow: 0 0 0 2px #d99a26;
+}
+.pet2 button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.pdev {
+  margin: 4px 0 0;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+}
+#invpet {
+  margin: 0 auto 0 12px;
+  padding: 3px 12px;
+  border: 2px solid #e0b35a;
+  border-radius: 7px;
+  background: #fff6dc;
+  color: #3b2314;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+  cursor: pointer;
+}
+@media (max-width: 460px) {
+  .pet2 {
+    grid-template-columns: 1fr;
+  }
 }

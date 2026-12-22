@@ -23,7 +23,8 @@
 var BOSS_UP = 1.1;
 /* 궁극기 나온 뒤 보스 체력 (유저 2026.12.21 "궁극기 땜에 dps가 말 안 되게 쌔짐"): 궁극기를 배울 수 있는 Lv.300 이상 보스만 체력 ×BOSS_ULT_HP (공격력은 그대로) */
 var BOSS_ULT_LV = 300,
-  BOSS_ULT_HP = 1.5;
+  BOSS_ULT_HP = 1.5,
+  BOSS_STAT_HP = 1.15; /* 공격력 능력치가 생겨 딜이 오른 만큼 모든 보스 체력 (유저 2026.12.22 "이에 맞게 수치 밸런스 조정하자") */
 Object.keys(MT).forEach(function (k) {
   var t = MT[k];
   if (!t.boss) return;
@@ -31,7 +32,7 @@ Object.keys(MT).forEach(function (k) {
      MT의 임시 숫자(6만)가 그대로 남아 Lv.446이 수호룡을 잡아도 1레벨도 안 올랐음 (유저 2026.12.20) */
   var L = t.lv;
   t.xp = Math.round((5 * (xpNeed(L) + xpNeed(L + 1) + xpNeed(L + 2) + 0.5 * xpNeed(L + 3))) / 100) * 100;
-  t.hp = Math.round(t.hp * BOSS_UP * (L >= BOSS_ULT_LV ? BOSS_ULT_HP : 1));
+  t.hp = Math.round(t.hp * BOSS_UP * BOSS_STAT_HP * (L >= BOSS_ULT_LV ? BOSS_ULT_HP : 1));
   t.dmg = Math.round(t.dmg * BOSS_UP);
 });
 /* 홀 없앰 (유저 2026.12.20): 힐러 무기(cls hea) → 같은 몬스터·같은 등급 마법사 지팡이. 모든 아이템이 만들어진 뒤라 여기서.

@@ -51,8 +51,12 @@ ZONES.push({
   }),
 });
 /* Lv.241(용암 세트: 방어·세트 체력이 크게 오름) 앞은 체력이 모자라서 덜 아프게: Lv.210까지 ×0.45 → Lv.320부터 ×1 */
+/* 공격력 능력치(2026.12.22)로 딜 +30% · 체력은 줄어 한 판이 절반으로 짧아져서 모두 똑같이 낮춤 (Lv.110·320·620 실측) */
+var DUEL_STAT = 0.55;
 function duelMul() {
-  return (DUEL_JOB[P.job] || 0.5) * Math.max(0.45, Math.min(1, 0.45 + (0.55 * (P.lv - 210)) / 110));
+  return (
+    (DUEL_JOB[P.job] || 0.5) * DUEL_STAT * Math.max(0.45, Math.min(1, 0.45 + (0.55 * (P.lv - 210)) / 110))
+  );
 }
 var DU_ZONE = ZONES[ZONES.length - 1];
 SZ.du = { x: ARX + 300, y: ARY + 288, w: 940, h: 440 };

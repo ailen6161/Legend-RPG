@@ -1009,6 +1009,7 @@ function netTick(dt) {
       du: duelTag() /* 결투 상대 id (duel.js) */,
       nm: necNet() /* 네크로맨서 소환수 (necro.js) */,
       gd: grdNet() /* 수호기사 막기 · 도발 · 성역 (guardian.js) */,
+      pt: petNet() /* 펫 (pets.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {
@@ -1152,6 +1153,8 @@ function netFxPlay(f, e) {
     j2Cast(J3_JOBS[ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
     return;
   }
+  if (k === "w" || k === "s")
+    atkArc(k === "s" ? "ass" : ex & 2 ? "nec" : "war", x, y, a, !(ex & 1)); /* 실제 닿는 부채꼴 (core.js) */
   if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex & 1, oy: 40, sc: ex & 2 ? NEC_SLASH : 1, sp: 1.3 });
   else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.8, sp: 1.6 });
   else if (k === "h") {
@@ -1166,7 +1169,7 @@ function netFxPlay(f, e) {
       y: y - 8 + sa * 10,
       vx: ca * 300,
       vy: sa * 300,
-      t: 0.9,
+      t: 1,
       d: 0,
       orb: 1,
       rm: 1,
@@ -1176,7 +1179,7 @@ function netFxPlay(f, e) {
   else if (k === "A") {
     for (i = -3; i <= 3; i++) {
       var aa = a + i * 0.17;
-      parr.push({ x: x, y: y - 4, vx: Math.cos(aa) * 320, vy: Math.sin(aa) * 320, t: 0.7, d: 0, rm: 1 });
+      parr.push({ x: x, y: y - 4, vx: Math.cos(aa) * 380, vy: Math.sin(aa) * 380, t: 1.05, d: 0, rm: 1 });
     }
     sfx.push({ k: "fx_fan", x: x + ca * 40, y: y + sa * 40, t: 0.35, T: 0.35, a: a, sc: 1 });
   } else if (k === "D") {
@@ -1187,7 +1190,7 @@ function netFxPlay(f, e) {
         y: y - 6,
         vx: Math.cos(da) * 400,
         vy: Math.sin(da) * 400,
-        t: 0.55,
+        t: 1.1,
         d: 0,
         dg: 1,
         rm: 1,
@@ -1348,6 +1351,9 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
      여럿이면 목표가 계속 바뀌어 움직임이 너무 복잡했다). 그 사람이 나가거나 죽으면 바로 다시 고름 */
   var now = performance.now(),
     cand = {};
+  /* 은신한 암살자는 노리지 않음 (유저 2026.12.22 "은신해도 날 막 때림": 다른 사람 화면·드래곤은 은신을 안 봤음).
+     방에 은신한 사람뿐이면 마지막으로 본 자리(m.seenX/Y)를 계속 공격 */
+  var hidden = P.hid3 > 0 && !P.dead && bossInRoom(m, P.x, P.y);
   if (pin) cand[MY_ID] = P;
   if (NET.online)
     for (var id in others) {
@@ -1355,7 +1361,9 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
       if (o.dead || o.safe || now - o.last > 3000) continue;
       var ox = netPX(o),
         oy = netPY(o);
-      if (bossInRoom(m, ox, oy)) cand[id] = { x: ox, y: oy };
+      if (!bossInRoom(m, ox, oy)) continue;
+      if (o.hid3T > now) hidden = true;
+      else cand[id] = { x: ox, y: oy };
     }
   var ids = Object.keys(cand);
   m.aggT = (m.aggT || 0) - dt;
@@ -1376,6 +1384,8 @@ function bossRun(m, dt, pin, d, dx, dy, ai) {
     m.aggT = BOSS_AGGRO_T;
   }
   var T = m.aggId ? cand[m.aggId] : null;
+  if (T) m.seenP = [T.x, T.y];
+  else if (hidden && m.seenP) T = { x: m.seenP[0], y: m.seenP[1] };
   var real = { x: P.x, y: P.y, dead: P.dead, safe: P.safe };
   BOSSCTX = { real: real, pend: [] };
   var swap = T && T !== P;

@@ -397,7 +397,7 @@ var P = {
   r: 14,
   gold: 0,
   mm: 60,
-  st: { hp: 0, mp: 0, spd: 0, reg: 0 },
+  st: { hp: 0, atk: 0, mp: 0, spd: 0, reg: 0 } /* 능력치 5가지 (stats-potions.js) */,
   peq: { hp: null, at: null, sp: null, mp: null, mv: null },
   wp: 0,
   qi: 0,
@@ -408,6 +408,7 @@ var P = {
   ck: 0,
   di: 0,
   dk: 0,
+  qon: "" /* 지금 맡은 퀘스트 (quest-talk.js) */,
   slow: 0,
   hfx: 0,
   inv: {},
@@ -549,6 +550,7 @@ function applyStun(s) {
   P.stun = Math.max(P.stun || 0, s);
 }
 function applySlow(s) {
+  if (hidMiss()) return;
   var was = P.slow > 0;
   P.slow = Math.max(P.slow, s);
   if (!was) fx.push({ x: P.x, y: P.y - 34, t: 1.1, s: "둔화! 이동속도 50%", c: "#8fd8ff" });
@@ -2297,12 +2299,11 @@ function qKills(k) {
   return P[QPK[k][1]] | 0;
 }
 function questKill(type) {
-  Object.keys(QD).forEach(function (k) {
-    var d = QD[k];
-    if (d.mon.indexOf(type) < 0) return;
-    var p = QPK[k];
-    if (P[p[1]] < d.list[P[p[0]]].n) P[p[1]]++;
-  });
+  /* 맡은 퀘스트 하나만 셈 (P.qon, quest-talk.js) */
+  var d = QD[P.qon],
+    p = QPK[P.qon];
+  if (!d || d.mon.indexOf(type) < 0) return;
+  if (P[p[1]] < d.list[P[p[0]]].n) P[p[1]]++;
 }
 function inCampXY(x, y) {
   for (var k in CAMPS) {
@@ -2435,12 +2436,13 @@ function drawCampNpcs() {
       32,
       32,
     );
-    var q = QD[n.k].list[qIdx(n.k)],
-      done = qKills(n.k) >= q.n;
+    /* ! 받을 수 있음(다른 퀘스트 중이면 흐리게) · … 진행 중 · ? 완료 */
+    var on = P.qon === n.k,
+      done = on && qKills(n.k) >= QD[n.k].list[qIdx(n.k)].n;
     g.textAlign = "center";
     g.font = "18px DungGeunMo, sans-serif";
-    g.fillStyle = done ? "#7fe08a" : "#ffd84d";
-    g.fillText(done ? "?" : "!", n.x, n.y - 26);
+    g.fillStyle = done ? "#7fe08a" : on ? "#d8d8d8" : P.qon ? "rgba(255,216,77,.55)" : "#ffd84d";
+    g.fillText(done ? "?" : on ? "…" : "!", n.x, n.y - 26);
     g.font = "11px DungGeunMo, sans-serif";
     g.fillStyle = "#fff";
     g.fillText(n.name, n.x, n.y + 26);
@@ -2459,6 +2461,7 @@ function applySave(sv) {
     P[p[0]] = Math.min(sv[p[0]] | 0, QD[k].list.length - 1);
     P[p[1]] = sv[p[1]] | 0;
   });
+  qOnLoad(sv); /* 지금 맡은 퀘스트 (quest-talk.js) */
   P.j2 = sv.j2 ? 1 : 0;
   P.j3 = sv.j3 ? 1 : 0; /* 3차 전직 궁극기 (job3.js) */
   loadInv(sv);
@@ -2483,8 +2486,10 @@ function snapSave() {
     j2: P.j2 ? 1 : 0,
     j3: P.j3 ? 1 : 0,
     mig: 1,
-    st: P.st,
+    st: statOld(),
+    s2: P.st,
     peq: P.peq,
+    qon: P.qon || "",
   };
   Object.keys(QPK).forEach(function (k) {
     o[QPK[k][0]] = P[QPK[k][0]] | 0;
@@ -2652,7 +2657,13 @@ function hitMob(m, dmg, kb) {
   }
   m.flash = 0.12;
   if (hitMob.dot) {
-    fx.push({ x: m.x + 8, y: m.y - 20, t: 0.7, s: "-" + dmg, c: "#ff9a3c" }); /* 용염 각인 틱 */
+    fx.push({
+      x: m.x + 8,
+      y: m.y - 20,
+      t: 0.7,
+      s: "-" + dmg,
+      c: hitMob.dot === 2 ? "#ffb0a0" : "#ff9a3c",
+    }); /* 용염 각인 틱 · 2 = 펫 */
     if (m.hp <= 0 && !m.dead) mobDie(m);
     return;
   }
@@ -2786,7 +2797,7 @@ function sklDmg() {
   return d;
 }
 function baseDmg() {
-  var d = (rnd(7, 10) + atkB() + lvAtk()) * atkMul() * clsOf().dm;
+  var d = (rnd(7, 10) + atkB() + lvAtk() + stAtk()) * atkMul() * clsOf().dm;
   pfxCrit = false;
   if (P.crit > 0) {
     d *= CRIT_MUL;
@@ -2874,6 +2885,58 @@ function safeNo() {
   }
   return true;
 }
+/* 근접 기본 공격이 실제로 닿는 부채꼴 (유저 2026.12.22 "범위는 늘어났는데 이펙트는 그대로라 헷갈림, 다른 직업들도 범위 맞춰서"):
+   CLS의 사거리 R·폭 cone을 그대로 써서, 숫자를 바꾸면 그림도 같이 바뀜. 칼 그림 아래 바닥에 휩쓸고 지나가는 띠 */
+var ATK_ARC = {
+    war: "255,232,170",
+    ass: "200,150,255",
+    nec: "196,110,255",
+    grd: "150,200,255",
+    "": "255,255,255",
+  },
+  atkArcs = [];
+function atkArc(job, x, y, a, up) {
+  var C = CLS[job] || CLS[""];
+  atkArcs.push({
+    x: x,
+    y: y - 8,
+    a: a,
+    R: C.R - 10,
+    h: Math.acos(C.cone),
+    c: ATK_ARC[job] || ATK_ARC[""],
+    s: up ? 1 : -1,
+    t0: performance.now(),
+  });
+}
+function drawAtkArc() {
+  if (!atkArcs.length) return;
+  var now = performance.now();
+  atkArcs = atkArcs.filter(function (e) {
+    return now - e.t0 < 240;
+  });
+  atkArcs.forEach(function (e) {
+    var p = (now - e.t0) / 240,
+      sw = Math.min(1, p / 0.45),
+      al = p < 0.45 ? 1 : (1 - p) / 0.55,
+      a0 = e.a - e.h * e.s,
+      a1 = a0 + 2 * e.h * e.s * sw,
+      gr = g.createRadialGradient(e.x, e.y, e.R * 0.35, e.x, e.y, e.R);
+    gr.addColorStop(0, "rgba(" + e.c + ",0)");
+    gr.addColorStop(0.7, "rgba(" + e.c + "," + 0.2 * al + ")");
+    gr.addColorStop(1, "rgba(" + e.c + "," + 0.5 * al + ")");
+    g.fillStyle = gr;
+    g.beginPath();
+    g.moveTo(e.x, e.y);
+    g.arc(e.x, e.y, e.R, a0, a1, e.s < 0);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = "rgba(" + e.c + "," + 0.85 * al + ")";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(e.x, e.y, e.R, a0, a1, e.s < 0);
+    g.stroke();
+  });
+}
 /* 스킬 쿨타임 길이(쿨 원 그리기): 네크로맨서는 따로 (necro.js NEC_CD) */
 function skCdMax(k) {
   if (P.job === "nec") return NEC_CD[k];
@@ -2911,6 +2974,7 @@ function attack() {
     return;
   }
   P.swing = 0.25;
+  atkArc(J, P.x, P.y, Math.atan2(P.face.y, P.face.x), !P.wc);
   if (J === "war" || J === "nec") {
     var sa = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
@@ -3167,7 +3231,8 @@ function tickPlayer(dt) {
     return;
   }
   P.nd += dt;
-  if (P.nd >= 5 && P.hp < P.max) P.hp = Math.min(P.max, P.hp + P.max * regenRate() * healMul() * dt);
+  if (P.nd >= regenWait() && P.hp < P.max)
+    P.hp = Math.min(P.max, P.hp + P.max * regenRate() * healMul() * dt);
   if (P.job && P.mp < P.mm) P.mp = Math.min(P.mm, P.mp + mpRegen() * dt);
   P.sk -= dt;
   j2Tick(dt); /* 2차 전직 스킬 (job2.js) */
@@ -3220,7 +3285,7 @@ function tickPlayer(dt) {
           /* 마법사 구슬: 맞은 자리 주변 적에게도 50% */
           var ox = a.x,
             oy = a.y;
-          rings.push({ x: ox, y: oy + 6, r: MAG_SPL[0], t: 0.25, T: 0.25, c: "255,150,60" });
+          rings.push({ x: ox, y: oy, r: MAG_SPL[0], q: 1, t: 0.3, T: 0.3, c: "255,150,60" });
           for (var j = 0; j < mobs.length; j++) {
             var q = mobs[j];
             if (
@@ -3254,6 +3319,7 @@ function tickPlayer(dt) {
       c.T = 0.5;
       sfx.push({ k: "fx_mag_b", x: c.x, y: c.y, t: 0.55, T: 0.55, g: 1 });
       pfx("blast", c.x, c.y + 14, { sc: 0.8, sp: 1.2 });
+      rings.push({ x: c.x, y: c.y, r: c.R, q: 1, t: 0.45, T: 0.45, c: "255,150,60" }); /* 실제 폭발 범위 */
       if (c.rm) return; /* 다른 사람 스킬: 그림만 */
       mobs.forEach(function (m) {
         if (m.dead) return;
@@ -3292,7 +3358,7 @@ function rmShotStep(a) {
     if (BHB[m.type] ? bHit(m, a.x, a.y, 4) : Math.hypot(m.x - a.x, m.y - a.y) < m.r + 6) hit = true;
   }
   if (!hit) return;
-  if (a.orb) rings.push({ x: a.x, y: a.y + 6, r: MAG_SPL[0], t: 0.25, T: 0.25, c: "255,150,60" });
+  if (a.orb) rings.push({ x: a.x, y: a.y, r: MAG_SPL[0], q: 1, t: 0.3, T: 0.3, c: "255,150,60" });
   a.t = 0;
 }
 function drawSfx() {
@@ -3476,7 +3542,7 @@ function hudUpdate() {
       w.n +
       l +
       " · 공격 " +
-      (atkB() + lvAtk()) +
+      Math.floor(atkB() + lvAtk() + stAtk()) +
       ' <img class="hi" src="' +
       HI.sh +
       '" alt="">' +
@@ -3550,7 +3616,7 @@ function gainXp(n) {
     P.hp = P.max;
     P.mp = P.mm;
     need = xpNeed(P.lv);
-    fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: "레벨 업! 능력치 +1 (O)", c: "#7fd67f" });
+    fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: "레벨 업! 능력치 +" + ST_PER + " (O)", c: "#7fd67f" });
     if (
       !pfxList.some(function (e) {
         return e.k === "pfx_lvup";
@@ -3899,30 +3965,11 @@ function update(dt) {
       setDisp("bosstimer", btx ? "block" : "none");
     }
   })();
-  var zid = zoneOf(P.x, P.y).id;
-  if (ZONE_OFF[zid] && !DEV_OK) {
-    teleport(900, 2300, "마을 광장");
-    zid = "h";
-  }
-  var zk = /^(sb|sr|gk|go|sa|sg|ga|gn|ls|lh|lr|lm|lw|lp)$/.test(zid)
-      ? zid
-      : /^n[abcd]$/.test(zid)
-        ? zid.charAt(1)
-        : P.y >= 900 && zid === "l"
-          ? "d"
-          : P.y >= 900 && zid !== "c"
-            ? "a"
-            : P.y >= 900
-              ? "c"
-              : P.x >= 3776
-                ? "d"
-                : P.x >= 2784
-                  ? "c"
-                  : P.x >= 1792
-                    ? "b"
-                    : "a",
-    zq = QD[zk].list[qIdx(zk)];
-  document.getElementById("qt").textContent = "퀘스트 " + Math.min(qKills(zk), zq.n) + "/" + zq.n;
+  if (ZONE_OFF[zoneOf(P.x, P.y).id] && !DEV_OK) teleport(900, 2300, "마을 광장");
+  var zq = qOnQ();
+  document.getElementById("qt").textContent = zq
+    ? "퀘스트 " + Math.min(qKills(P.qon), zq.n) + "/" + zq.n
+    : "퀘스트 없음";
   nearNpc = false;
   NPCS.forEach(function (n) {
     if (Math.hypot(P.x - n.x, P.y - n.y) < 80) {
@@ -3930,9 +3977,11 @@ function update(dt) {
       if (qctx !== n.k) {
         qctx = n.k;
         quest.style.display = "none";
+        qtShow(false);
       }
     }
   });
+  petNearTick(); /* 펫 조련사가 더 가까우면 그쪽 (pets.js, nearNpc를 끔) */
   if (nearNpc) {
     var nl = NPCS.filter(function (n) {
       return n.k === qctx;
@@ -3943,7 +3992,10 @@ function update(dt) {
     }
   }
   setDisp("npcbtn", nearNpc ? "block" : "none");
-  if (!nearNpc) setDisp("quest", "none");
+  if (!nearNpc) {
+    setDisp("quest", "none");
+    qtShow(false);
+  }
   nearTravel = Math.hypot(P.x - 900, P.y - 2198) < 80;
   setDisp("trbtn", nearTravel ? "block" : "none");
   if (!nearTravel) setDisp(travel, "none");
@@ -4201,6 +4253,10 @@ window.addEventListener("keydown", function (e) {
   }
   if (e.code === "KeyF" && nearShop) {
     toggleShop();
+    return;
+  }
+  if (e.code === "KeyF" && petNear) {
+    petToggle();
     return;
   }
   if (e.code === "KeyF" && nearNpc) {
@@ -4582,8 +4638,14 @@ function lvDiffMul() {
   var d = lv - P.lv - LVD_FREE;
   return d > 0 ? Math.min(LVD_MAX, 1 + d * LVD_PER) : 1;
 }
+/* 은신 중(암살자 궁극기)에는 사냥터 몬스터 공격이 모두 빗나감 (유저 2026.12.22 "때리고 은신하면 은신해도 날 막 때림":
+   은신 전에 시작한 공격·날아오던 투사체·다른 사람 화면에서 보낸 피해가 그대로 들어왔음).
+   보스방·결투는 그대로 맞음 (보스는 은신한 사람을 안 노리고 마지막에 본 자리를 때림, net.js bossRun) */
+function hidMiss() {
+  return P.hid3 > 0 && !(typeof duelOn === "function" && duelOn()) && defK() !== DEF_K_BOSS;
+}
 function hurt(n) {
-  if (P.dead || DEV.god) return;
+  if (P.dead || DEV.god || hidMiss()) return;
   P.nd = 0;
   n *= lvDiffMul();
   if (P.job === "ass" && Math.random() < ASS_EV) {
@@ -5221,16 +5283,19 @@ function drawExtras() {
   drawLKFx(t);
   drawGBFx(t);
   drawSDFx();
+  /* 원이 다 커진 뒤에도 잠깐 남아서 실제 범위(r)가 보임 (예전엔 다 커지는 순간 사라져 범위보다 작아 보였음). q = 세로 비율 */
   rings.forEach(function (r) {
-    var p = 1 - r.t / r.T;
-    g.strokeStyle = "rgba(" + r.c + "," + (1 - p) * 0.9 + ")";
+    var p = 1 - r.t / r.T,
+      k = r.r * (0.3 + 0.7 * Math.min(1, p / 0.55));
+    g.strokeStyle = "rgba(" + r.c + "," + Math.min(1, (1 - p) * 1.3) * 0.9 + ")";
     g.lineWidth = 4 * (1 - p) + 1;
     g.beginPath();
-    g.ellipse(r.x, r.y, r.r * (0.3 + 0.7 * p), r.r * (0.3 + 0.7 * p) * 0.55, 0, 0, 6.28);
+    g.ellipse(r.x, r.y, k, k * (r.q || 0.55), 0, 0, 6.28);
     g.stroke();
     g.fillStyle = "rgba(" + r.c + "," + (1 - p) * 0.18 + ")";
     g.fill();
   });
+  drawAtkArc();
   lvDrawTele(); /* 용암 몬스터 바닥 경고 */
   PORTALS.forEach(function (p) {
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
@@ -5550,7 +5615,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
     var k = ZQ[+q] || "a",
       qq = QD[k].list[qIdx(k)];
     dd.textContent =
-      "진행 중: " +
+      (P.qon === k ? "진행 중: " : "퀘스트: ") +
       qq.t +
       " (" +
       Math.min(qKills(k), qq.n) +
@@ -5558,7 +5623,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
       qq.n +
       ") · 야영지의 " +
       qNpcName(k) +
-      "에게 받아요.";
+      (P.qon === k ? "에게 가면 보상을 받아요." : "에게 받아요.");
     dd.classList.toggle("on");
     return;
   }
@@ -5630,18 +5695,29 @@ function renderQuest() {
     XS.q_star +
     '" alt=""></p><button id="qdone"' +
     (ok ? "" : " disabled") +
-    ">완료하기</button>";
+    '>완료하기</button><button id="qgive">퀘스트 포기하기</button>';
 }
+/* 맡은 퀘스트의 NPC면 진행 창, 아니면 수락/거절 대화창 (quest-talk.js) */
 function toggleQuest() {
-  quest.style.display = quest.style.display === "block" ? "none" : "block";
-  renderQuest();
+  var open = quest.style.display === "block" || qtEl.style.display === "block";
+  quest.style.display = "none";
+  qtShow(false);
+  if (open) return;
+  if (P.qon === qctx) {
+    renderQuest();
+    quest.style.display = "block";
+  } else qtShow(true);
 }
 document.getElementById("npcbtn").addEventListener("click", toggleQuest);
 document.getElementById("qclose").addEventListener("click", function () {
   quest.style.display = "none";
 });
 document.getElementById("qbody").addEventListener("click", function (e) {
-  if (e.target.id !== "qdone") return;
+  if (e.target.id === "qgive") {
+    qGiveUp();
+    return;
+  }
+  if (e.target.id !== "qdone" || P.qon !== qctx) return;
   var d = QD[qctx],
     ix = QPK[qctx],
     q = d.list[P[ix[0]]];
@@ -5651,7 +5727,9 @@ document.getElementById("qbody").addEventListener("click", function (e) {
   fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "퀘스트 완료! +" + q.g + "G", c: "#ffd84d" });
   if (P[ix[0]] < d.list.length - 1) P[ix[0]]++;
   P[ix[1]] = 0;
-  renderQuest();
+  qOnSet("");
+  quest.style.display = "none";
+  qtShow(true); /* 이어서 다음 퀘스트를 받을지 물음 */
 });
 ["shopbtn", "npcbtn", "atk", "sclose", "qclose", "trbtn", "ptbtn", "tclose", "invbtn", "iclose"].forEach(
   function (id) {
@@ -5956,7 +6034,7 @@ function renderInv() {
   $("ist").textContent =
     "공격 +" +
     atkB() +
-    (lvAtk() ? " (레벨 +" + lvAtk() + ")" : "") +
+    (lvAtk() || stAtk() ? " (레벨 +" + lvAtk() + (stAtk() ? " · 능력치 +" + stAtk() : "") + ")" : "") +
     " · 방어 +" +
     defTot() +
     (ex.length ? " · " + ex.join(" · ") : "");
@@ -6257,6 +6335,56 @@ function shopList() {
   });
   return L;
 }
+/* 물약 상점 (유저 2026.12.22 그림 "물약 효과 별로 나누고 그 안에 소중대"): 두 줄 카드, 왼쪽 큰 물약 그림 + 오른쪽 소·중·대 */
+var POT_KIND = [
+  ["hp", "체력 물약", "최대 체력을 회복 · 10초마다"],
+  ["mp", "마나 물약", "최대 마나를 회복 · 10초마다"],
+  ["at", "공격력 물약", "1분 동안 공격력 증가"],
+  ["sp", "공격 속도 물약", "1분 동안 공격 속도 증가"],
+  ["mv", "이동 속도 물약", "1분 동안 이동 속도 증가"],
+];
+function potShop() {
+  return (
+    '<div class="pots">' +
+    POT_KIND.map(function (k) {
+      return (
+        '<div class="pot"><b>' +
+        k[1] +
+        '</b><div class="potb"><div class="potp"><img src="' +
+        SPR["p_" + k[0] + "3"] +
+        '" alt=""></div><div class="pots3">' +
+        ["소", "중", "대"]
+          .map(function (z, i) {
+            var id = "p_" + k[0] + (i + 1),
+              it = ITEMS[id],
+              have = P.inv[id] | 0;
+            return (
+              '<button data-id="' +
+              id +
+              '"' +
+              (P.gold < it.pr ? " disabled" : "") +
+              ' aria-label="' +
+              it.n +
+              ' 구매"><b>' +
+              z +
+              "</b><span>+" +
+              Math.round(it.val * 100) +
+              '%</span><span class="pr"><i class="coin"></i>' +
+              it.pr +
+              "</span>" +
+              (have ? "<em>" + have + "</em>" : "") +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div></div><small>" +
+        k[2] +
+        "</small></div>"
+      );
+    }).join("") +
+    "</div>"
+  );
+}
 function renderShop() {
   var h =
     '<div class="itabs">' +
@@ -6281,33 +6409,36 @@ function renderShop() {
         ? JOBS[P.job].n + " 전용 무기만 판매해요. 다른 직업 무기는 몬스터가 떨어뜨려요."
         : "10레벨 전직 전에는 검만 판매해요. 다른 무기는 몬스터가 떨어뜨려요.") +
       "</p>";
-  shopList().forEach(function (id) {
-    var it = ITEMS[id],
-      off = P.gold < it.pr;
-    h +=
-      '<div class="si"><div class="ic">' +
-      iconHtml(it) +
-      '</div><div class="sn"><b style="color:' +
-      rcol(it.r) +
-      '">[' +
-      GN[it.r] +
-      "] " +
-      it.n +
-      "</b><span>" +
-      stTxt(it) +
-      '</span><span class="pr"><i class="coin"></i>' +
-      it.pr +
-      '</span></div><button class="bt ' +
-      (off ? "off" : "buy") +
-      '" data-id="' +
-      id +
-      '"' +
-      (off ? " disabled" : "") +
-      ' aria-label="' +
-      it.n +
-      ' 구매"></button></div>';
-  });
+  if (shopTab === "p") h += potShop();
+  else
+    shopList().forEach(function (id) {
+      var it = ITEMS[id],
+        off = P.gold < it.pr;
+      h +=
+        '<div class="si"><div class="ic">' +
+        iconHtml(it) +
+        '</div><div class="sn"><b style="color:' +
+        rcol(it.r) +
+        '">[' +
+        GN[it.r] +
+        "] " +
+        it.n +
+        "</b><span>" +
+        stTxt(it) +
+        '</span><span class="pr"><i class="coin"></i>' +
+        it.pr +
+        '</span></div><button class="bt ' +
+        (off ? "off" : "buy") +
+        '" data-id="' +
+        id +
+        '"' +
+        (off ? " disabled" : "") +
+        ' aria-label="' +
+        it.n +
+        ' 구매"></button></div>';
+    });
   $("items").innerHTML = h;
+  shop.classList.toggle("potw", shopTab === "p");
   $("sg").innerHTML = '<i class="coin"></i>' + P.gold;
   document.querySelector("#shop h2 span").textContent =
     shopKind === "w" ? (P.job ? JOBS[P.job].n + " " : "") + "상점" : SHOPK[shopKind].title;
@@ -6728,6 +6859,7 @@ async function begin() {
     tmsg("");
     $("net").textContent = myName + " · 싱글";
     saveNow(true);
+    setTimeout(statHello, 2500); /* 예전 능력치를 옮겼으면 알려 줌 (stats-potions.js) */
   } catch (e) {
     console.error(e);
     tmsg("시작하지 못했어요. 새로고침 후 다시 눌러 주세요.", 1);

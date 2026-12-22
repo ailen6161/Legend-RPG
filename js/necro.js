@@ -88,7 +88,7 @@ J3_JOBS.push("nec");
   });
 })();
 
-var NEC_SLASH = 1.5; /* 베기 그림 크기 (범위 120에 맞춤) */
+var NEC_SLASH = 2.3; /* 베기 그림 크기 (범위 120에 맞춤, 실제 닿는 부채꼴은 core atkArc) */
 var necS =
     [] /* 내 스켈레톤 {x, y, t 남은 시간, cd, atk(휘두르는 중), face, mv, sl 번호, aim 노리는 적, tg 때리는 중인 적} */,
   necGs = [] /* 내 거대 해골 (같은 모양) */,
@@ -376,8 +376,8 @@ function necSlam(G, emp) {
   var cx = G.x + G.face * 24,
     cy = G.y + 10,
     dm = NEC_R.dm * (emp ? NEC_E.dm : 1);
-  necFx.push({ k: "slam", x: cx, y: cy, t: 0.6, T: 0.6, sc: 1.5 });
-  rings.push({ x: cx, y: cy, r: NEC_R.r, t: 0.4, T: 0.4, c: "190,110,255" });
+  necFx.push({ k: "slam", x: cx, y: cy, t: 0.6, T: 0.6 });
+  rings.push({ x: cx, y: cy, r: NEC_R.r, q: 0.6, t: 0.5, T: 0.5, c: "190,110,255" });
   shk = Math.max(shk, 3);
   mobs.slice().forEach(function (m) {
     if (!necCan(m)) return;
@@ -626,7 +626,13 @@ function necDrawLow() {
         g.restore();
       }
     } else if (e.k === "slam") {
-      necFxImg("slam", e.x, e.y + 26, 120 * (e.sc || 1) * (0.7 + p * 0.4), Math.min(1, (e.t / e.T) * 2));
+      necFxImg(
+        "slam",
+        e.x,
+        e.y + 44,
+        2 * NEC_R.r * (0.75 + p * 0.25),
+        Math.min(1, (e.t / e.T) * 2),
+      ); /* 폭 = 찍는 범위 */
     } else if (e.k === "pick" && e.m) {
       g.strokeStyle = "rgba(255,80,110," + (1 - p) + ")";
       g.lineWidth = 2;

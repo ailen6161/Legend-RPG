@@ -664,7 +664,7 @@ function lzTick(dt) {
     return;
   }
   /* 방 안의 한 사람(보스 호스트)만 AI를 돌리고, 나머지는 받은 상태를 따라 그린다 */
-  bossRun(m, dt, !P.dead && !P.safe && lzInRoom(P.x, P.y), 0, 0, 0, lzAI);
+  bossRun(m, dt, !P.dead && !P.safe && !(P.hid3 > 0) && lzInRoom(P.x, P.y), 0, 0, 0, lzAI);
   m.x = d.x;
   m.y = d.y;
   m.hide = !!(d.atk && d.atk.k === "burrow" && (d.atk.ph === 1 || d.atk.ph === 2));

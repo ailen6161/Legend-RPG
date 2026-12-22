@@ -11,7 +11,7 @@ var DVA = { ok: null, why: "", res: [], tg: null, busy: false, ch: null, tm: 0 }
 function devSetLv(n) {
   n = Math.max(1, Math.min(LV_MAX, n | 0 || 1));
   P.lv = n;
-  if (statUsed() > n - 1) P.st = { hp: 0, mp: 0, spd: 0, reg: 0 };
+  if (statUsed() > statMax()) P.st = statNew();
   recalc();
   P.xp = 0;
   P.hp = P.max;
