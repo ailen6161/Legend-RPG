@@ -2013,6 +2013,7 @@ canvas {
   font-size: 11px;
 }
 #stat,
+#cinfo,
 #setp {
   display: none;
   position: absolute;
@@ -2034,11 +2035,13 @@ canvas {
   image-rendering: pixelated;
 }
 #setbody,
+#cibody,
 #stbody {
   max-height: calc(100vh - 190px);
   overflow: auto;
 }
 #stat .stt,
+#cinfo .stt,
 #setp .stt {
   position: absolute;
   left: 0;
@@ -2052,6 +2055,7 @@ canvas {
   text-shadow: 2px 2px 0 #2a150a;
 }
 #stclose,
+#ciclose,
 #setclose {
   position: absolute;
   right: -34px;
@@ -5024,4 +5028,87 @@ body.touch #kbbox {
 #necmode small {
   font-size: 9px;
   opacity: 0.8;
+}
+/* ===== 내 정보 창 (status.js, M) ===== */
+#cinfo {
+  width: min(500px, 98%);
+}
+.cih {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.cih img {
+  height: 60px;
+  image-rendering: pixelated;
+}
+.cih > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cih > div > b {
+  font-size: 17px;
+}
+.cih small,
+.cig small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.cih .cip {
+  margin-left: auto;
+  text-align: right;
+}
+.cih .cip b {
+  font-size: 20px;
+  color: #ffd84d;
+}
+.cig {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 18px;
+}
+.cig h4,
+.cis h4 {
+  grid-column: 1 / -1;
+  margin: 5px 0 1px;
+  padding-top: 6px;
+  border-top: 2px dashed rgba(246, 227, 180, 0.25);
+  font-size: 13px;
+  color: #ffd84d;
+}
+.cig > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 5px;
+  font-size: 12px;
+}
+.cig > div b {
+  margin-left: auto;
+  font-size: 13px;
+  order: 3;
+}
+.cis ul {
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#stinfo {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+  border: 2px solid #2a150a;
+  border-radius: 6px;
+  background: #5a3820;
+  color: #f6e3b4;
+  font:
+    700 13px "DungGeunMo",
+    sans-serif;
+  cursor: pointer;
 }

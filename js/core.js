@@ -4224,6 +4224,10 @@ window.addEventListener("keydown", function (e) {
     toggleStat();
     return;
   }
+  if (e.code === "KeyM") {
+    if (!e.repeat) toggleInfo(); /* 내 정보 (status.js) */
+    return;
+  }
   if (e.code === "KeyI") {
     toggleInv();
     return;
@@ -4239,6 +4243,7 @@ window.addEventListener("keydown", function (e) {
   if (e.code === "Escape") {
     var anyOpen = [
       "stat",
+      "cinfo",
       "inv",
       "smith",
       "job",
@@ -4258,6 +4263,7 @@ window.addEventListener("keydown", function (e) {
     }
     $("setp").style.display = "none";
     $("stat").style.display = "none";
+    $("cinfo").style.display = "none";
     invEl.style.display = "none";
     $("smith").style.display = "none";
     $("job").style.display = "none";

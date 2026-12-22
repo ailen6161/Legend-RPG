@@ -49,6 +49,7 @@ js/daily.js         일일 퀘스트 · 접속 보상 · 강화 축복 주문서
 js/job3.js          3차 전직 궁극기 (R, daily.js 다음, mobile.js 앞)
 js/necro.js         새 직업 네크로맨서: 스켈레톤 소환·대상 지정·강화·거대 해골 (job3.js 다음, mobile.js 앞)
 js/guardian.js      새 직업 수호기사: 방패 치기·도발·방패 막기·수호의 성역 (necro.js 다음, mobile.js 앞)
+js/status.js        내 정보 창 (M 키, 보기 전용. guardian.js 다음)
 js/restaurant.js    음식점: 주인 NPC(바 위로 상체만), 위쪽 간판, 의자·벤치·스툴에 앉기(E)
 js/party-loot.js    파티·몬스터 찜(소유권)·피해 비율 보상·바닥 드랍(F 줍기). 멀티 서버 자리(NET)
 js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거절(오른쪽 위 #pinv)
@@ -1017,3 +1018,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   → 켜 둔 게임은 `acctNewer`에 걸려 저장 잠김(2026.12.19판부터), 다시 켜면 체력 50 · 피해 없음. 트리거 `ban_guard`가 정지된 사람의 saves 수정을 막음. 로컬 Postgres + 옛 버전 3개로 확인.
 - `auth.users.banned_until`도 넣음 → 서버가 로그인을 거절(예전 한 파일 HTML도 막힘). **학번은 저장소에 적지 않는다.** 기록은 그대로 남고 풀 수 있음.
 - account.js `acctLogin`: "banned" 오류면 일부러 평범한 서버 오류 문구("오류 503")를 보여 줌.
+
+## 내 정보 창 (js/status.js, 유저 2026.12.22 "현재 능력치를 한눈에, M 키")
+- `#cinfo` = 능력치 창(#stat)과 같은 나무 틀. M(`KB_ACTS` info) · 능력치 창의 `#stinfo` 버튼(휴대폰). 둘은 같은 자리라 하나만 열림. 0.3초마다 갱신.
+- **공격·피격 식을 바꾸면 여기도**: `ciDmg`=baseDmg · `ciCrit` · `ciAps`=attack의 P.cd · `ciTake`=hurt. 7개 직업 모두 실제 값과 같은지 확인함(스크래치 ci.js).
