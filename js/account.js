@@ -47,7 +47,7 @@ function acctRender() {
   if (!box) return;
   if (ACCT.user) {
     box.innerHTML =
-      '<div class="acin">✅ <b>' +
+      '<div class="acin"><i class="acok"></i><b>' +
       ACCT.email.split("@")[0].replace(/[<>&]/g, "") +
       '</b> 로그인됨</div><small>기록이 학교 계정에 저장돼요</small><button id="acout">로그아웃</button>';
   } else {

@@ -62,6 +62,7 @@ ks = hashlib.sha256(h + b"\x01").digest() + hashlib.sha256(h + b"\x02").digest()
 kb = SBKEY.encode()
 assert len(kb) <= 64
 lock = bytes(c ^ ks[i] for i, c in enumerate(kb)).hex()
+LOAD = ["data:image/webp;base64," + base64.b64encode((ROOT / "tools/loading" / (n + ".webp")).read_bytes()).decode() for n in ("bg", "word", "dot")]
 page = """<!doctype html>
 <html lang="ko">
 <head>
@@ -69,22 +70,26 @@ page = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>레전드 RPG</title>
 <style>
-html,body{margin:0;height:100%%;background:#14110f;color:#f3e6c8;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-#l{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-#l b{font-size:26px;letter-spacing:2px}#lt{font-size:14px;max-width:86vw;text-align:center}
-#lp{width:min(340px,76vw);height:12px;border:2px solid #8a6a3a;background:#2a211a}#lb{height:100%%;width:0;background:#e0a63c}
-#ls{display:none;background:#3a2c1e;color:#f3e6c8;border:2px solid #8a6a3a;padding:8px 14px;font-size:13px;cursor:pointer}
+html,body{margin:0;height:100%%;overflow:hidden;background:#3e230f;color:#4a2a14;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+/* 유저가 그린 로딩 화면 (tools/cut-ui2.py): 종이 + 오른쪽 아래 Loading · 나침반, 점 셋이 차례로 통통 */
+#l{position:fixed;inset:0;background:url(%s) center/100%% 100%% no-repeat}
+#w{position:absolute;right:1.4%%;bottom:2.2%%;width:clamp(210px,26.6vw,560px);aspect-ratio:452/146;background:url(%s) center/100%% 100%% no-repeat}
+#w i{position:absolute;top:68.2%%;width:3.32%%;height:12.33%%;background:url(%s) center/100%% 100%% no-repeat;image-rendering:pixelated;animation:d 1.2s infinite}
+#w i:nth-child(1){left:59.3%%}#w i:nth-child(2){left:63.2%%;animation-delay:.2s}#w i:nth-child(3){left:67.1%%;animation-delay:.4s}
+@keyframes d{0%%,50%%,100%%{transform:none}25%%{transform:translateY(-90%%)}}
+#m{position:absolute;left:3.5%%;bottom:6%%;max-width:58vw;font-size:14px}
+#ls{display:none;margin-top:10px;background:#4a2a14;color:#f7e2ad;border:2px solid #2a150a;padding:8px 14px;font-size:13px;cursor:pointer}#lt{word-break:keep-all}
 </style>
 </head>
 <body>
-<div id="l"><b>레전드 RPG</b><div id="lp"><div id="lb"></div></div><div id="lt">여는 중…</div><button id="ls">기다리지 않고 지금 버전으로 시작</button></div>
+<div id="l"><div id="m"><div id="lt">여는 중…</div><button id="ls">기다리지 않고 지금 버전으로 시작</button></div><div id="w"><i></i><i></i><i></i></div></div>
 <script>
 var __A = %s;
 var __K = "%s";
 %s</script>
 </body>
 </html>
-""" % (js(A), lock, body[1:])
+""" % (*LOAD, js(A), lock, body[1:])
 # 브라우저가 보는 글 = "\n" + __A 줄 + __K 줄 + body[1:] → 두 줄을 빼면 "\n" + body[1:] = body
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(page, encoding="utf-8")

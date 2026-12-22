@@ -69,9 +69,9 @@ function unlockMus() {
   window.addEventListener(ev, unlockMus, true);
 });
 function muteIcon() {
-  var t = muted ? "🔇" : "🔊";
-  $("mute1").textContent = t;
-  $("mute2").textContent = t;
+  /* 스피커 그림은 css(.mutebtn), 끄면 회색 + 빗금 */
+  $("mute1").classList.toggle("off", muted);
+  $("mute2").classList.toggle("off", muted);
 }
 ["mute1", "mute2"].forEach(function (id) {
   $(id).addEventListener("click", function (e) {

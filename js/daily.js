@@ -19,7 +19,7 @@ DQ_SCR.forEach(function (p, i) {
     from: "일일 퀘스트 · 접속 보상",
     d: "대장간에서 강화할 때 쓰면 그 한 번의 성공 확률이 +" + p + "%p 올라가요. (한 번 쓰면 사라져요)",
   };
-  SPR["ic_" + id] = "img/ic_" + id + ".png"; /* 그림이 오면 이 이름으로 넣기 (없으면 등급 색 칸) */
+  SPR["ic_" + id] = "img/ic_" + id + ".png";
 });
 function dqDay() {
   return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
@@ -315,7 +315,9 @@ renderSmith = function () {
     m = document.querySelector("#smbody .smm");
   if (!m || !smIdOf(smSel)) return;
   var h =
-    '<div class="smscr">강화 축복 주문서 <button data-scr="0" class="' + (s ? "" : "on") + '">안 씀</button>';
+    '<div class="smscr"><span>강화 축복 주문서</span><button data-scr="0" class="' +
+    (s ? "" : "on") +
+    '">안 씀</button>';
   DQ_SCR.forEach(function (p) {
     var n = P.inv["sm_scr" + p] | 0;
     h +=

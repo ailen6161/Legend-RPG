@@ -201,9 +201,8 @@ try {
     },
     LT = {} /* 경로 → 새로 받은 글 */,
     skip = 0;
-  function say(t, p) {
+  function say(t) {
     $("lt").textContent = t;
-    if (p !== undefined) $("lb").style.width = Math.round(p * 100) + "%";
   }
   function hex(b) {
     for (var s = "", i = 0; i < 8; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
@@ -344,7 +343,7 @@ try {
       i = 0,
       bad = null,
       all = L.length;
-    say("새 버전 받는 중… 0 / " + all, 0);
+    say("새 버전 받는 중… 0 / " + all);
     async function one() {
       while (i < all && !bad && !skip) {
         var q = L[i++],
@@ -370,7 +369,7 @@ try {
         }
         if (!done) bad = q[0];
         n++;
-        if (!skip) say("새 버전 받는 중… " + n + " / " + all, n / all);
+        if (!skip) say("새 버전 받는 중… " + n + " / " + all);
       }
     }
     var W = [];
@@ -407,7 +406,7 @@ try {
   }
   async function run() {
     if (__TAMP()) {
-      say("게임 파일이 바뀌어서 실행할 수 없어요. 원래 받은 파일을 다시 받아서 열어 주세요.", 0);
+      say("게임 파일이 바뀌어서 실행할 수 없어요. 원래 받은 파일을 다시 받아서 열어 주세요.");
       return;
     }
     await openDb();
@@ -424,7 +423,7 @@ try {
       }
     }
     if (LIVE && navigator.onLine !== false) {
-      say("새 버전이 있는지 보는 중…", 0.05);
+      say("새 버전이 있는지 보는 중…");
       var r = await find();
       if (!r) __LV.fail = "업데이트 서버에 닿지 않음";
       else {
@@ -476,7 +475,7 @@ try {
       }
     } else if (LIVE) __LV.fail = "인터넷 연결 없음";
     __LV.n = cur.n;
-    say("시작하는 중…", 1);
+    say("시작하는 중…");
     setTimeout(boot, 30);
   }
   run().catch(function (e) {

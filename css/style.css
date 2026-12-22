@@ -5597,3 +5597,163 @@ body.touch #kbbox {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== 유저가 그린 UI (2026.12.22 시트 assets-src/ui2-src.webp → tools/cut-ui2.py → img/u2_*.png) =====
+   테두리는 9조각(border-image). 숫자 = 그림의 모서리 크기 / 화면에 그리는 굵기 */
+/* F 대화 단추 */
+#shopbtn,
+#npcbtn,
+#ptmbtn,
+#trbtn,
+#ptbtn,
+#sitbtn,
+#lzbtn,
+#pcbtn,
+#duelbtn,
+#dspecbtn,
+#smbtn,
+#jobbtn,
+#innbtn {
+  border: 0 solid transparent;
+  border-image: url(../img/u2_talk.png) 22 fill / 12px stretch;
+  border-radius: 0;
+  background: none;
+  color: #33190d;
+  padding: 11px 24px;
+  white-space: nowrap;
+}
+/* 닫기 X */
+#quest > .wx,
+#travel > .wx,
+#inv > .wx,
+#smith > .wx,
+#petw > .wx,
+#job > .wx,
+#shop > .wx,
+#pcx,
+#qlclose {
+  width: 39px;
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: url(../img/u2_x.png) center / 100% 100% no-repeat;
+  font-size: 0;
+  text-shadow: none;
+}
+/* 시작 화면: 어두운 단추 · 계정 칸 · 소리 */
+#treplay,
+#tmove,
+#tout {
+  border: 0 solid transparent;
+  border-image: url(../img/u2_btn.png) 18 fill / 11px stretch;
+  border-radius: 0;
+  background:
+    url(../img/u2_star.png) 13px center / 9px 9px no-repeat,
+    url(../img/u2_star.png) right 13px center / 9px 9px no-repeat;
+  color: #fff0c8;
+  padding: 12px 28px;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+}
+#acct {
+  border: 0 solid transparent;
+  border-image: url(../img/u2_panel.png) 29 fill / 18px stretch;
+  border-radius: 0;
+  background: none;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  width: min(290px, 74vw);
+  bottom: 92px;
+}
+#acct .acin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.acok {
+  width: 20px;
+  height: 19px;
+  background: url(../img/u2_ok.png) center / 100% 100% no-repeat;
+}
+#acct #acout {
+  border: 0 solid transparent;
+  border-image: url(../img/u2_in.png) 12 fill / 8px stretch;
+  border-radius: 0;
+  color: #ffe27a;
+  padding: 7px 26px;
+}
+.mutebtn,
+#mute2 {
+  width: 54px;
+  height: 34px;
+  padding: 0;
+  border: 0 solid transparent;
+  border-image: url(../img/u2_btn.png) 18 fill / 10px stretch;
+  border-radius: 0;
+  background: none;
+  position: relative;
+}
+.mutebtn::before {
+  content: "";
+  position: absolute;
+  inset: 6px 14px;
+  background: url(../img/u2_snd.png) center / contain no-repeat;
+}
+.mutebtn.off::before {
+  filter: grayscale(1) brightness(0.6);
+}
+.mutebtn.off::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  top: calc(50% - 1px);
+  height: 3px;
+  background: #e0483a;
+  transform: rotate(-35deg);
+}
+/* 대장간: 강화 축복 주문서 줄 */
+.smscr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-image: url(../img/u2_bar.png) 20 fill / 13px stretch;
+  border-style: solid;
+  border-width: 0;
+  color: #43240f;
+  white-space: nowrap;
+}
+.smscr button {
+  margin: 0;
+  padding: 5px 7px;
+  border: 0 solid transparent;
+  border-image: url(../img/u2_pw.png) 8 fill / 6px stretch;
+  border-radius: 0;
+  background: none;
+  color: #2a1408;
+}
+.smscr button.on {
+  border-image-source: url(../img/u2_pg.png);
+  background: none;
+}
+.smscr button:disabled {
+  border-image-source: url(../img/u2_pd.png);
+  opacity: 1;
+  color: #b8935c;
+}
+/* 낮은 화면(휴대폰 가로): 로그인 칸이 시작하기 단추를 덮지 않게 */
+@media (max-height: 430px) and (orientation: landscape) {
+  #acct {
+    width: min(236px, 33vw);
+    padding: 12px 13px;
+    bottom: 62px;
+  }
+  #tmove {
+    bottom: 14px;
+  }
+}
