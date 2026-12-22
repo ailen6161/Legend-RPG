@@ -6554,6 +6554,31 @@ function siteBlock() {
   tmsg("이 게임은 링크로만 할 수 있어요. 주소창에 " + SITE_URL + " 을 입력해 주세요.", true);
 }
 if (!siteOK()) siteBlock();
+/* 게임 번호(날짜). 서버의 min_ver(tools/supabase-guard.sql)보다 작으면 시작 못 함. 새 HTML을 나눠 줄 때 올린다.
+   인터넷이 안 되거나 서버에 함수가 없으면 그냥 시작 */
+var GAME_VER = 20261222;
+async function verOK() {
+  var c = typeof sbClient === "function" && sbClient();
+  if (!c) return true;
+  try {
+    var r = await Promise.race([
+      c.rpc("min_ver"),
+      new Promise(function (ok) {
+        setTimeout(ok, 4000);
+      }),
+    ]);
+    if (!r || r.error || !(r.data > GAME_VER)) return true;
+  } catch (e) {
+    return true;
+  }
+  tmsg(
+    location.protocol === "file:"
+      ? "예전 게임 파일이에요. 새 파일을 받아서 열어 주세요."
+      : "새 버전이 나왔어요. 새로고침(Ctrl+Shift+R)해 주세요.",
+    true,
+  );
+  return false;
+}
 async function begin() {
   if (!siteOK()) {
     siteBlock();
@@ -6567,6 +6592,10 @@ async function begin() {
   if (busy) return;
   busy = true;
   try {
+    if (!(await verOK())) {
+      busy = false;
+      return;
+    }
     /* 학교 계정으로 로그인했으면 서버 기록을 먼저 불러온다 (js/account.js) */
     if (typeof acctBeforeStart === "function" && !(await acctBeforeStart())) {
       busy = false;

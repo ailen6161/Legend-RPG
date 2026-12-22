@@ -96,9 +96,77 @@ end $$;
 revoke all on function public.dev_pending(), public.dev_approve(uuid), public.dev_reject(uuid) from public, anon;
 grant execute on function public.dev_pending(), public.dev_approve(uuid), public.dev_reject(uuid) to authenticated;
 
+-- 5) 저장 검사: 말이 안 되는 기록은 서버가 거절하고, 너무 빨리 오른 레벨은 적어 둔다 (대시보드에서 하는 일은 검사 안 함)
+create table if not exists public.lv_log (
+  id bigint generated always as identity primary key,
+  email text not null, at timestamptz not null default now(),
+  lv0 int, lv int, gold numeric, why text
+);
+create index if not exists lv_log_i on public.lv_log (email, id desc);
+alter table public.lv_log enable row level security;
+revoke all on public.lv_log from anon, authenticated;
+
+create or replace function public.save_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d_lv numeric; used numeric;
+begin
+  if auth.uid() is null or exists (select 1 from public.bans where email = new.email) then return new; end if;
+  begin
+    d_lv := (new.data ->> 'lv')::numeric;
+    used := coalesce((new.data #>> '{st,hp}')::numeric, 0) + coalesce((new.data #>> '{st,mp}')::numeric, 0)
+          + coalesce((new.data #>> '{st,spd}')::numeric, 0) + coalesce((new.data #>> '{st,reg}')::numeric, 0);
+  exception when others then raise exception 'bad save'; end;
+  if d_lv is null or new.lv not between 1 and 1250 or d_lv <> new.lv or used > new.lv - 1 or octet_length(new.data::text) > 200000 then
+    raise exception 'bad save';
+  end if;
+  return new;
+end $$;
+drop trigger if exists save_check on public.saves;
+create trigger save_check before insert or update on public.saves for each row execute function public.save_check();
+
+create or replace function public.save_log() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare l0 int := case when tg_op = 'UPDATE' then old.lv else 1 end; last timestamptz; w text;
+begin
+  if auth.uid() is null or new.lv <= l0 then return null; end if;
+  -- 한 번 저장할 때(보통 3~15초) 100레벨 넘게 오름. 개발자가 레벨을 준 지 1시간 안이면 괜찮음
+  if new.lv - l0 >= 100 and not exists (
+    select 1 from public.dev_cmds where email = new.email and kind = 'lv' and done_at > now() - interval '1 hour'
+  ) then w := '한 번에 +' || (new.lv - l0); end if;
+  select max(at) into last from public.lv_log where email = new.email;
+  if w is not null or last is null or last < now() - interval '10 minutes' then
+    insert into public.lv_log (email, lv0, lv, gold, why)
+      values (new.email, l0, new.lv, case when jsonb_typeof(new.data -> 'gold') = 'number' then (new.data ->> 'gold')::numeric end, w);
+  end if;
+  return null;
+end $$;
+drop trigger if exists save_log on public.saves;
+create trigger save_log after insert or update on public.saves for each row execute function public.save_log();
+-- 수상한 사람 보기:  select * from public.suspects();     한 사람 기록:  select * from lv_log where email like '학번%' order by id;
+create or replace function public.suspects() returns table ("학번" text, "이름" text, "지금 레벨" int, "언제" text, "이유" text)
+language sql stable security definer set search_path = public as $$
+  select split_part(l.email, '@', 1), s.nick, s.lv, to_char(l.at at time zone 'Asia/Seoul', 'MM-DD HH24:MI'),
+         l.why || ' (Lv.' || l.lv0 || '→' || l.lv || ')'
+  from public.lv_log l left join public.saves s on s.email = l.email where l.why is not null order by l.id desc limit 100
+$$;
+
+-- 6) 이 번호보다 오래된 게임은 시작 못 함 (js/core.js GAME_VER). 올리기:  select public.set_min_ver(20261222);
+create table if not exists public.game_cfg (k text primary key, v bigint not null);
+alter table public.game_cfg enable row level security;
+revoke all on public.game_cfg from anon, authenticated;
+insert into public.game_cfg values ('min_ver', 0) on conflict do nothing;
+create or replace function public.min_ver() returns bigint
+language sql stable security definer set search_path = public as $$ select v from public.game_cfg where k = 'min_ver' $$;
+create or replace function public.set_min_ver(n bigint) returns text
+language sql security definer set search_path = public as $$
+  update public.game_cfg set v = n where k = 'min_ver' returning '이제 ' || v || ' 이상만 시작할 수 있어요' $$;
+revoke all on function public.save_check(), public.save_log(), public.suspects(), public.set_min_ver(bigint), public.min_ver()
+  from public, anon, authenticated;
+grant execute on function public.min_ver() to anon, authenticated;
+
 notify pgrst, 'reload schema';
 
--- 5) 확인: 아래 표가 나오면 끝
+-- 7) 확인: 아래 표가 나오면 끝
 select (select count(*) from public.members) as "승인된 사람",
        (select count(*) from public.bans) as "정지된 사람",
        (select count(*) from pg_policies where schemaname = 'realtime' and policyname like 'legend%') as "채널 규칙(4면 정상)";
