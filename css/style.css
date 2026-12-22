@@ -3290,7 +3290,7 @@ canvas {
   left: 50%;
   top: calc(100px + env(safe-area-inset-top));
   transform: translateX(-50%);
-  z-index: 50;
+  z-index: 120; /* 시작 화면(#title 100)보다 앞 */
   padding: 8px 16px;
   border: 3px solid #3b2412;
   border-radius: 8px;
@@ -5157,4 +5157,18 @@ body.touch #kbbox {
     700 13px "DungGeunMo",
     sans-serif;
   cursor: pointer;
+}
+/* 시작 화면 아래: 한 파일 HTML의 판 날짜 · 자동 업데이트 상태 (js/version.js) */
+#lvtag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  text-align: center;
+  font:
+    12px DungGeunMo,
+    sans-serif;
+  color: #f3e6c8;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
 }

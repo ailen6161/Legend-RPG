@@ -4,7 +4,7 @@ index.html의 js/css 주소 뒤에 파일 내용 해시(?v=xxxxxxxx)를 붙이�
 전체 버전을 <meta name="game-ver">와 version.json에 쓴다.
 게임은 몇 분마다 version.json을 확인해서 새 버전이 올라오면 "새로고침" 알림을 띄운다 (js/version.js).
 커밋하기 전에 실행: python3 tools/stamp-version.py"""
-import hashlib, json, re, pathlib
+import hashlib, json, re, pathlib, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 idx = ROOT / "index.html"
@@ -35,5 +35,15 @@ if '<meta name="game-ver"' in html:
 else:
     html = html.replace('<meta charset="utf-8" />', '<meta charset="utf-8" />\n    <meta name="game-ver" content="' + ver + '" />', 1)
 idx.write_text(html, encoding="utf-8")
-(ROOT / "version.json").write_text(json.dumps({"v": ver}) + "\n", encoding="utf-8")
-print("버전", ver)
+# files.json: 파일마다 해시 (한 파일 HTML이 새 판인지 보고 바뀐 것만 받음 — tools/launcher.js). n = 찍은 시각(초), 내용이 바뀔 때만 올림
+EXT = {".png", ".webp", ".jpg", ".jpeg", ".gif", ".svg", ".mp3", ".ogg", ".wav", ".woff2"}
+sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+used = re.findall(r'<(?:script src|link rel="stylesheet" href)="([^"?]+)', html)
+t = {p: sha(ROOT / p) for p in ["index.html"] + used}
+a = {d + "/" + p.name: sha(p) for d in ("img", "audio", "fonts") for p in sorted((ROOT / d).iterdir()) if p.is_file() and p.suffix.lower() in EXT}
+fj = ROOT / "files.json"
+old = json.loads(fj.read_text(encoding="utf-8")) if fj.exists() else {}
+n = old.get("n", 0) if (old.get("t"), old.get("a")) == (t, a) else max(int(time.time()), old.get("n", 0) + 1)
+fj.write_text(json.dumps({"v": ver, "n": n, "t": t, "a": a}, separators=(",", ":")) + "\n", encoding="utf-8")
+(ROOT / "version.json").write_text(json.dumps({"v": ver, "n": n}) + "\n", encoding="utf-8")
+print("버전", ver, n, "글", len(t), "그림·소리", len(a))

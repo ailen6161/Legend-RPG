@@ -6,16 +6,16 @@ UI 문구는 모두 **한국어**로 작성한다.
 ## 실행
 
 - **배포 = GitHub Pages** (main 브랜치를 그대로 서비스). push하면 1~2분 뒤 링크에 반영된다.
-  **커밋 전에 항상 `python3 tools/stamp-version.py`** 를 실행한다: index.html의 js/css 주소에 내용 해시(?v=)를 붙이고 version.json을 갱신.
+  **커밋 전에 항상 `python3 tools/stamp-version.py`** 를 실행한다: index.html의 js/css 주소에 내용 해시(?v=)를 붙이고 version.json · **files.json**(파일마다 해시, 한 파일 HTML 자동 업데이트용)을 갱신.
   **같은 이름의 그림을 새로 덮어쓰면** js의 그 주소 끝에 `?v=`를 붙여 둔다(예: `SPR.hubbg = "img/hubbg.webp?v=..."`) → stamp-version.py가 그림 해시를 채움. 안 그러면 브라우저가 예전 그림을 계속 보여 준다(광장 갈림길 길이 안 보이던 문제).
   게임(js/version.js)이 3분마다 version.json을 확인해서 새 버전이면 "새로고침" 띠를 띄운다. `.nojekyll`은 지우지 않는다.
 
 - **플레이 가능한 곳**: `siteOK()`(core.js `begin()` 위) = 링크(`SITE_HOSTS`: ailen6161.github.io · localhost · 127.0.0.1) **또는 file://(한 파일 HTML)**. 다른 주소에 올린 복사본은 시작을 막고 net.js `netConnect`도 안 붙는다.
   학교 계정에서 링크가 막혀서 **선생님 허락을 받고** 한 파일 HTML로도 나눠 줌(2026.12, 유저). 파일로 열어도 로그인·서버 저장·멀티는 인터넷으로 Supabase에 붙는다(Supabase는 안 막힘).
-  `python3 tools/build-single.py [출력.html] [--nodev]`(기본 dist/legend-rpg.html, 약 39MB. **배포용도 개발자 모드는 비밀번호로만 열림**(유저 요청: 개발자만 쓰고 나머지는 못 쓰게), `--nodev`면 아예 뺌): CSS·JS를 넣고, img/·audio/ 전부를 맨 앞 스크립트 표(`__A`, base64)에 넣어
+  `python3 tools/build-single.py [출력.html] [--nodev]`(기본 dist/legend-rpg.html, 약 86MB. 먼저 stamp-version.py. **배포용도 개발자 모드는 비밀번호로만 열림**(유저 요청: 개발자만 쓰고 나머지는 못 쓰게), `--nodev`면 아예 뺌): CSS·JS를 넣고, img/·audio/ 전부를 맨 앞 스크립트 표(`__A`, base64)에 넣어
   Image·Audio src · `new Audio()` · innerHTML · insertAdjacentHTML의 주소를 그때그때 blob 주소로 바꿈(`__R`). CSS·처음 HTML 안 주소는 data URI.
   크롬은 file:// 페이지끼리 저장 칸이 하나라 예전 html 파일 기록이 보였음(유저 제보) → 표 스크립트 맨 앞에서 계정 표시(owner) 없는 기록(save·nick)을 `legendrpg_old_*`로 옮김(한 번, `legendrpg_oldmoved_v1`) → 로그인하면 서버 기록으로 시작.
-  파일은 새로 만들어 다시 나눠 줘야 업데이트됨(파일 버전은 version.json을 못 읽어 "새로고침" 띠가 안 뜸). 새 그림을 `img/`·`audio/` 밖에 두면 파일 버전에서 안 보인다.
+  2026.12.23부터 파일이 **스스로 업데이트**함(맨 아래 "HTML 자동 업데이트") → push만 하면 되고 다시 나눠 주지 않아도 됨. 새 그림을 `img/`·`audio/`·`fonts/` 밖에 두면 파일 버전에서 안 보인다.
   주의: 클라이언트 게임이라 링크·파일 모두 개발자 도구로 고칠 수 있다(학생들은 조작 안 하기로 서약). 완전히 막으려면 서버 검증이 필요.
 
 - 로컬 테스트는 `python3 -m http.server 8000` 등 서버로 연다(index.html을 file://로 바로 열면 img 주소는 되지만 version.json 등은 안 됨). classic `<script>`만 사용.
@@ -67,12 +67,14 @@ js/dfb-data.js      산·바다 보스 그림 발 자리 (tools/cut-df-bosses.py
 js/boss-df.js       산·바다 보스: 서리 거인왕(migiant Lv.750) · 크라켄(okraken Lv.1000) (boss-sky.js 다음, mobile.js 앞)
 js/dfh-data.js      산·바다 입구 방 걸을 곳·장식 (tools/build-df-hubs.py가 만듦, 직접 고치지 않음)
 js/df-hub.js        산·바다·천공의 섬 입구 방(폐광 입구 · 산호 제단 · 구름 제단): 유적 차원문 → 이 방 → 룬 타일 차원문으로 사냥터 (boss-df.js 다음, mobile.js 앞)
+js/fd-data.js        예전 사냥터 18곳 장식·연못 자리 (tools/build-old-fields.py가 만듦, 직접 고치지 않음)
+js/fields.js         예전 사냥터 18곳 새 지형 (fd-data.js 다음, elite.js 앞)
 js/boss-sky.js      천상의 수호룡(보스 sdr, Lv.1250, 처음 이름 천상의 용)·천상의 제단 입장 재료 (sky-mobs.js 다음)
 js/mobile.js        모바일: 터치 조이스틱(JOY)·전체 화면·body.touch 버튼 배치 (main.js 바로 앞)
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
 img/  audio/        스프라이트·UI·배경·BGM (코드는 SPR 객체 등에서 경로로 참조)
 assets-src/         원본 스프라이트 시트·UI 키트 (다시 자를 때 사용)
-tools/              시트 자르기(slice-goblin-boss.py, cut-items.py), 배포용 HTML 한 파일 만들기(build-single.py)
+tools/              시트 자르기(slice-goblin-boss.py, cut-items.py), 배포용 HTML 한 파일 만들기(build-single.py + launcher.js)
 dist/               build-single.py 결과물 (git에 넣지 않음)
 ```
 
@@ -279,7 +281,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 광장 입구: 전직 교관 오른쪽 위 검은 돌 원판 `AR_PAD`(1182,2398, `img/arena_pad.png`) + 붉은 차원문 → 구역 `du`(`ARX`=13800,0, 1536×1024, W=15400). 바닥 그림 `img/arena_bg.webp` 그대로(1배).
   그림 원본 `assets-src/arena-src.webp`(결투장 전체) · `arena-tiles-src.webp`(타일·장식 시트, 원판만 씀) → `tools/cut-arena.py`. 걸을 곳 = 바닥 사다리꼴 3칸, 귀환 포탈은 아래 철문 앞.
 - 흐름: 결투장 안에서 다른 사람 90px 안 → `#duelbtn`/E로 신청(req) → 상대 `#dinv` 15초 수락(ans) → 양쪽 끝 `AR_SPOT`(신청자 왼쪽)으로, 체력·마나 가득, 3초 세고 시작 → 2분(`DUEL_TIME`) 지나면 무승부(신청자가 정함).
-  상대 자리에 보이지 않는 과녁 몬스터(`m.pvp`, MT `duelp`, z du)를 둬서 원래 공격·스킬이 그대로 맞음 → `hitMob` 감싸기가 피해 × `DUEL_MUL`(0.8)을 모아 0.15초마다 duel hit로 보냄 → 상대가 `hurt()`(방어·회피·검사 감소 그대로).
+  상대 자리에 보이지 않는 과녁 몬스터(`m.pvp`, MT `duelp`, z du)를 둬서 원래 공격·스킬이 그대로 맞음 → `hitMob` 감싸기가 피해 × `duelMul()`(직업별 `DUEL_JOB` × 레벨, 아래 "2026.12.23 밸런스")을 모아 0.15초마다 duel hit로 보냄 → 상대가 `hurt()`(방어·회피·검사 감소 그대로).
   `die` 감싸기: 결투 중 체력 0 → 죽지 않고 패배(end). 상대가 나가거나 끊기면 이김, 내가 결투장을 나가면 기권. 끝나면 둘 다 체력 가득. 한 번에 한 판(`duelBusyArena`).
   pos에 `du`(결투 상대 id) → 구경꾼도 위쪽 결투 막대(`#duelhud`)와 발밑 붉은 원을 봄. net.js 이벤트 "duel"(NETH.duel은 duel.js). core 몬스터 루프·그리기에서 `m.pvp`는 건너뜀.
   **결투 전용 채널**(유저 2026.12.20 "상대 위치가 실시간으로 반영이 안 돼서 공격도 안 맞고 렉"): duel.js 끝 `DPC`/`duelPos` — 결투 시작(st 2)부터 두 사람만 `NET_CH + "-duel-" + 두 id`(정렬) 채널에 들어가 위치를 0.1초마다(바뀌었을 때만, 아니면 0.5초) 이벤트 `dp`로 주고받음.
@@ -310,7 +312,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 
 ## 확률 · 마나 · 빠칭코 (2026.12 조정)
 - 드랍: 무기는 5종 합 2% 이상(한 종 `ch.w` 0.4%), 방어구는 부위마다 2%(유저 "무기랑 방어구 0.8% → 2%"). 장신구는 그대로.
-- 스킬 마나 `skCost` = 20 + 레벨(힐러 ×0.7). 예전 20 + 레벨×0.4는 기본 마나 60이라 Lv.100까지 마나를 안 찍어도 됐다("마나 스탯 찍게").
+- (옛 규칙, 지금은 `mpCost` 표 — 아래 "2026.12.23 밸런스") 스킬 마나 `skCost` = 20 + 레벨(힐러 ×0.7). 예전 20 + 레벨×0.4는 기본 마나 60이라 Lv.100까지 마나를 안 찍어도 됐다("마나 스탯 찍게").
 - 빠칭코: 골드 칸 4000G(35.5%, 유저 요청 6000→4000) · 전설 칸 1%(유저 "전설 너무 많이 나옴", 3%→1%, 줄인 2%는 골드 칸) = 전설 무기 + `PC_JACK` 20000G · 장신구 10% 4/5등급 · 방어구 18.5% 4/5등급 · 물약 35% 3등급 5개. 평균 약 3100G어치(5000G의 62%, 골드 칸 6000일 때 3800G).
 - 강화 연출: 앞 판의 지우기 타이머가 다음 판을 지우던 문제 → `smPlay.seq`.
 - **강화 실패 보정**(유저 선택): 확률은 그대로(110-10×단계 %), 실패할 때마다 그 장비 `P.smp[id]` += `SM_PITY`(5%p), 성공하면 지움. 저장 칸 `smp`.
@@ -485,7 +487,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 사냥터 일반 몬스터 공격력 ×`MOB_FIELD_DMG`(2.3 = 1.15의 2배, spawn, 보스·nor 졸개 제외). MOB_DMG_MUL 0.7과 곱해져 원래의 약 1.6배. 용암 특기 피해도 m.dmg 기준이라 같이 오름.
 - 사냥터 일반 몬스터 체력 ×`MOB_FIELD_HP`(1.7 = 0.85의 2배, 유저 "너무 쉽게 잡음", `mobHpOf`, 초록 슬라임·보스·nor 졸개 제외). MOB_HP_MUL 0.7과 곱해져 원래의 약 1.2배(용암 몬스터도 해당).
 - **방어력 효과**(`hurt`): 받는 피해 × 100/(100 + 방어 × `defK()`). 사냥터 `DEF_K`=2(유저 "100렙이 300렙 몬스터를 잡음 · 고렙 몬스터가 너무 쉬움", 예전 6),
-  보스방(MT boss의 SZ 안)·용암 드래곤 둥지(`lzInRoom`)·결투 중은 `DEF_K_BOSS`=6 그대로(그 숫자로 맞춘 밸런스).
+  보스방(MT boss의 SZ 안)·용암 드래곤 둥지(`lzInRoom`)는 `DEF_K_BOSS`=6 그대로(그 숫자로 맞춘 밸런스). 결투는 2026.12.23부터 사냥터와 같은 `DEF_K`.
   실측(검사, +5): Lv.100 오크 장비 → 용암 골렘 한 대 체력 5% → 14% · Lv.300 용암 골렘 장비 → 1% → 3%. 장비에 레벨 제한은 없다(유저가 고르지 않음).
 - **세트 효과 0.8배**(`SET_MUL`, setBon·setBonTxt에서 곱함, 화염 면역 bi 제외, 유저 "세트 효과가 개사기"로 0.5 → 2026.12.17 "방어구가 너무 약해짐"으로 0.8). `set:` 표 숫자는 원래 값.
 - **사냥터 몬스터 레벨 곡선 `MOB_BAL`**(core.js mobHpOf 위, 유저 "전체로 올려 버리니 레벨대별 밸런스가 안 맞음, 완만하게 증가"): 종류별 [실제 체력, 실제 공격력]을 직접 적음.
@@ -619,7 +621,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   단검은 적마다 한 번씩이라 적 하나에 12개가 다 맞음(Q 한 번 = 기본 피해 ×18, 예전엔 2~3개). 보스에도 그대로 — 유저가 "이대로 두기"를 골랐다.
 - 검사: 기본 공격 dm 1.128 → 1.3(+15%). 회전 베기(Q)는 ×(1.128/dm)로 예전 피해 그대로.
 
-## 바꾼 HTML 파일 막기 (build-single.py, 유저 요청 2026.12.17 "코드를 바꾸면 실행 불가능하게")
+## 바꾼 HTML 파일 막기 (지금은 tools/launcher.js, 유저 요청 2026.12.17 "코드를 바꾸면 실행 불가능하게")
 - 한 파일 HTML에는 Supabase 공개 키를 그대로 넣지 않는다: net.js의 `SB_KEY` 글자를 지우고, **파일 안 스크립트 글 전체**(src 없는 `<script>`만, 맨 앞 표 스크립트의 `var __A`·`var __K` 줄 빼고)의
   SHA-256으로 잠근 값을 `__K`에 넣음. 브라우저는 `__SBK()`(동기 SHA-256 `__SH`, `__ICT`)로 풀어서 `sbClient`에 씀 → **글자 하나라도 바꾸면** 키가 안 풀려 로그인·서버 저장·멀티가 안 되고,
   `begin()`이 `__TAMP()`로 "게임 파일이 바뀌어서 실행할 수 없어요" 막음. src 있는 스크립트(확장 프로그램)는 셈에서 뺌.
@@ -1039,3 +1041,25 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - **레벨 기록** `lv_log`(10분에 한 줄) + 한 번에 100레벨 넘게 오르면 이유를 적음(막지는 않음: 오프라인으로 한 기록일 수 있음). `select * from public.suspects();`
 - 못 막는 것: 규칙 안에서 천천히 올리는 조작, 혼자 하는 화면 속 치트.
 - **공개 키 교체함**(2026.12.22, `SB_KEY` = Supabase의 game2 키). 저장소 맨 위의 옛 `legend-rpg.html`(12.15판)에는 일부러 예전 키를 그대로 둠 → 유저가 예전 키를 삭제하면 같이 막힘. 거기에 새 키를 넣지 말 것.
+
+## 2026.12.23 밸런스 (유저 2026.12.22 요청 묶음)
+- **스킬 마나**(js/stats-potions.js): 한 번 값 = `MP_LV`(레벨별 기준) × `MP_JOB[직업][Q,E,R]` = `mpCost(0|1|2)`. 최대 마나의 %가 아니라 **정해진 양**.
+  맞춘 기준 = 그 레벨 세트 +5로 60초 동안 쿨마다 쓸 때 마나에 넣어야 하는 능력치 비율: 많이(마법사·힐러·네크로) 약 40% · 보통(궁수) 약 20% · 적게(검사·암살자·수호기사) 약 10%(`MP_TIER`, 능력치 창에도 표시). 쿨타임을 바꾸면 다시 잴 것.
+- **결투**(js/duel.js): 피해 × `DUEL_JOB[직업]` × 레벨(Lv.210까지 0.45 → Lv.320부터 1). 받는 방어는 `DEF_K`. 힐러 자기 회복 `HEAL_DUEL` 0.3, 피회복 능력치는 안 곱함. 목표 한 판 20~40초.
+- **경험치**: `lowLvXp`(Lv.20까지 초록 슬라임) · `XP_LONG`(main.js, 용암 사신 ×0.8).
+- **자동 조준**: 보스를 겨눌 때 `m.y`(발밑)가 아니라 `aimAng`/`aimDist`(BHB 몸통)를 쓸 것. 새 자동 대상 공격도 마찬가지.
+- **가방 정리**: `INV_SORT` · `invSorted`(보기 순서만 바꿈, 저장된 가방은 그대로) · 고른 순서는 `legendrpg_invsort_v1`.
+
+## 예전 사냥터 18곳 새 지형 (js/fields.js, tools/build-old-fields.py, 유저 2026.12.22 "그냥 옮겨놓기만한 슬라임 던전들과 불편한 바닥 타일들")
+- 슬라임 3 · 고블린 3 · 스켈레톤 3 · 골렘 3 · 용암 6. 바닥 한 장(`img/fd_<구역>_bg.webp`) + 장식(`img/fd_o_*.png`) + 자리(`js/fd-data.js`, 직접 고치지 않음). 다시 만들기 `python3 tools/build-old-fields.py [구역 …]`(전부 약 23초).
+- 유저 시트에서만 자름. 야영지(왼쪽 280px)의 울타리·모닥불·NPC·포탈·구역 크기는 core.js 그대로. fields.js는 fd-data.js 다음, elite.js 앞.
+- 연못·용암 웅덩이(`p`)는 반지름 4 이상(사람·몬스터)만 막고 화살·마법은 지나감. 확인: 스크래치 fwalk.js(걸어서 못 가는 곳 0, 몬스터가 갇히는 자리 0).
+
+## HTML 자동 업데이트 (tools/launcher.js, 유저 2026.12.22 "굳이 새로 만들지 않고 실시간으로")
+- dist/legend-rpg.html = 짧은 시작 화면 + launcher.js + 그림 표 `__A` + 글 표 `__T` + 그 판의 files.json `__H`. 열 때마다 github.io · raw.github의 files.json을 보고(`n` = 찍은 시각, 큰 것이 새것)
+  새 판이면 **바뀐 파일만** 받아 해시를 확인하고 IndexedDB(`legendrpg_live`)에 보관 → 그 판으로 시작. 못 받으면 받아 둔 판 → 파일에 든 판. 6초 넘으면 "기다리지 않고 시작" 버튼.
+- 셋째 받는 곳 = Supabase 함수 `game`(tools/supabase-game-mirror.ts, 비밀 열쇠 없음, 대시보드에서 한 번 만들고 Verify JWT 끔). github이 막힌 곳에서만 필요.
+- 게임 중에는 js/version.js가 5분마다 확인해 "새 버전" 띠. 시작 화면 아래 `#lvtag`에 판 날짜와 "자동 업데이트 됨 / 안 됨(까닭)".
+- 바꾼 파일 막기는 launcher + `__T` 글의 해시로 그대로(`__SBK`/`__TAMP`). 새로 받은 net.js에는 키가 들어 있어 그것을 씀. `--nodev`는 업데이트도 끔.
+- **index.html은 `<script src="…"></script>`·`<link rel="stylesheet" href="…"/>` 모양을 지킬 것**(launcher가 그 모양을 찾아 끼움). launcher.js 자체를 고치면 그것만은 파일을 다시 나눠 줘야 함.
+- 확인: 스크래치 live_upd.js(1 다 막힘 · 2 같은 판 · 3 새 판/오프라인/다시 열기 · 4 Supabase만 · 5 망가진 파일 · 6 고친 파일) · skip.js.

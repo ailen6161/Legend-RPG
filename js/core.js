@@ -745,7 +745,7 @@ var SPR = {
   rk0: "img/rk0.png",
   sa3: "img/sa3.png",
   rn0: "img/rn0.png",
-  torch: "img/torch.png",
+  torch: "img/torch.png?v=4a408d67",
   bn2: "img/bn2.png",
   fn1: "img/fn1.png",
   df7: "img/df7.png",
@@ -988,7 +988,7 @@ var STORY = ["img/story0.webp", "img/story1.webp", "img/story2.webp", "img/story
 IMG.brzA = IMG.gy_brz0;
 IMG.brzB = IMG.gy_brz1;
 // prettier-ignore
-var XS={"gol_sign":"img/ui_sign_s_gol.png","gol_enter":"img/ui_e_gol.png","gol_quest":"img/ui_qbt_gq.png","q_banner":"img/ui_qban.png","q_btn_ok":"img/ui_qdone.png","q_btn_close":"img/ui_qclose.png","q_scroll":"img/q_scroll.png","q_coin":"img/q_coin.png","q_star":"img/q_star.png","q_medal":"img/q_medal.png","fountain":"img/fountain.png","gm_idle":"img/gm_idle.png","g3_wind":"img/g3_wind.png","g3_slam":"img/g3_slam.png","g3_hit":"img/g3_hit.png","gm_wind":"img/gm_wind.png","gm_up":"img/gm_up.png","gm_slam":"img/gm_slam.png","go_idle":"img/go_idle.png","go_idle2":"img/go_idle2.png","go_slam":"img/go_slam.png","rf0":"img/rf0.png","rf1":"img/rf1.png","rf2":"img/rf2.png","rf3":"img/rf3.png","rf4":"img/rf4.png","rf5":"img/rf5.png","rf6":"img/rf6.png","rw":"img/rw.png","rn_pil":"img/rn_pil.png","rn_pil2":"img/rn_pil2.png","rn_arch":"img/rn_arch.png","rn_crys":"img/rn_crys.png","rn_torch":"img/rn_torch.png","rn_rock":"img/rn_rock.png","rn_rock2":"img/rn_rock2.png","rn_stal":"img/rn_stal.png"};
+var XS={"gol_sign":"img/ui_sign_s_gol.png","gol_enter":"img/ui_e_gol.png","gol_quest":"img/ui_qbt_gq.png","q_banner":"img/ui_qban.png","q_btn_ok":"img/ui_qdone.png","q_btn_close":"img/ui_qclose.png","q_scroll":"img/q_scroll.png","q_coin":"img/q_coin.png","q_star":"img/q_star.png","q_medal":"img/q_medal.png","fountain":"img/fountain.png","gm_idle":"img/gm_idle.png","g3_wind":"img/g3_wind.png","g3_slam":"img/g3_slam.png","g3_hit":"img/g3_hit.png","gm_wind":"img/gm_wind.png","gm_up":"img/gm_up.png","gm_slam":"img/gm_slam.png","go_idle":"img/go_idle.png","go_idle2":"img/go_idle2.png","go_slam":"img/go_slam.png","rf0":"img/rf0.png","rf1":"img/rf1.png","rf2":"img/rf2.png","rf3":"img/rf3.png","rf4":"img/rf4.png","rf5":"img/rf5.png","rf6":"img/rf6.png","rw":"img/rw.png","rn_pil":"img/rn_pil.png","rn_pil2":"img/rn_pil2.png","rn_arch":"img/rn_arch.png","rn_crys":"img/rn_crys.png?v=530050f8","rn_torch":"img/rn_torch.png","rn_rock":"img/rn_rock.png","rn_rock2":"img/rn_rock2.png","rn_stal":"img/rn_stal.png"};
 /* 새 골렘(golem3) 가만히 0~6 · 걷기 0~7 (tools/cut-golem3.py) */
 for (var g3i = 0; g3i < 8; g3i++) {
   if (g3i < 7) XS["g3_0_" + g3i] = "img/g3_0_" + g3i + ".png";
@@ -2369,8 +2369,8 @@ function drawCampFx(t) {
       g.lineWidth = 3;
       g.strokeStyle = "rgba(0,0,0,.6)";
       g.fillStyle = "#d6f0b8";
-      g.strokeText("안전지대", o.x + 216, o.y + 232);
-      g.fillText("안전지대", o.x + 216, o.y + 232);
+      g.strokeText("안전지대", o.x + 120, o.y + 252);
+      g.fillText("안전지대", o.x + 120, o.y + 252);
     }
   });
   lvCampFx(fl); /* 용암 사냥터 5곳 (lava-mobs.js) */
@@ -2391,8 +2391,8 @@ function drawCampFx(t) {
       g.lineWidth = 3;
       g.strokeStyle = "rgba(0,0,0,.6)";
       g.fillStyle = "#c6dcff";
-      g.strokeText("안전지대", 3032 + dx, 250 + o.y);
-      g.fillText("안전지대", 3032 + dx, 250 + o.y);
+      g.strokeText("안전지대", 2934 + dx, 252 + o.y);
+      g.fillText("안전지대", 2934 + dx, 252 + o.y);
     }
   });
 }
@@ -4555,7 +4555,8 @@ function camOf(cw, ch) {
 var DEF_K = 2,
   DEF_K_BOSS = 6;
 function defK() {
-  if (typeof duelOn === "function" && duelOn()) return DEF_K; /* 결투 = 사냥터와 같게 (duel.js DUEL_JOB과 같이 맞춤) */
+  if (typeof duelOn === "function" && duelOn())
+    return DEF_K; /* 결투 = 사냥터와 같게 (duel.js DUEL_JOB과 같이 맞춤) */
   if (typeof lzInRoom === "function" && lzInRoom(P.x, P.y)) return DEF_K_BOSS;
   for (var t in MT) {
     var z = MT[t].boss && SZ[MT[t].z];
@@ -6652,7 +6653,7 @@ function siteBlock() {
 if (!siteOK()) siteBlock();
 /* 게임 번호(날짜). 서버의 min_ver(tools/supabase-guard.sql)보다 작으면 시작 못 함. 새 HTML을 나눠 줄 때 올린다.
    인터넷이 안 되거나 서버에 함수가 없으면 그냥 시작 */
-var GAME_VER = 20261222;
+var GAME_VER = 20261223;
 async function verOK() {
   var c = typeof sbClient === "function" && sbClient();
   if (!c) return true;
