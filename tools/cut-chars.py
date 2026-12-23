@@ -25,9 +25,9 @@ F = {
     "grd": dict(front=0, front2=2, front3=3, back=4, back2=6, back3=7, right=8, right_w1=10, right_w2=11),
 }
 KJ = {"grd": 48 / 253 * 1536 / 1125}  # 시트에 크게 그려진 직업의 배율 (앞모습 253px → 48px, 묶은 머리 포함)
-# 시트에서 다른 줄보다 작게 그려진 프레임을 맞출 키(px): 네크로맨서 옆걸음이 선 자세(44)보다 5~6px 작아 걸을 때 몸이 줄었음 (유저 2026.12.21)
-# 힐러 뒷걸음(42)도 선 뒷모습(39)보다 커서 맞춤
-HT = {"nec": dict(right_w1=44, right_w2=44), "hea": dict(back2=39)}
+# 직업마다 모든 프레임의 키(px): 시트에 자세마다 크기가 다르게 그려져 있어서(검사 옆모습 38 · 앞모습 44 등) 움직이면 몸이 커졌다 작아졌음
+# (유저 2026.12.21 네크로맨서, 2026.12.23 "검사도 … 다른 직업도 그런 게 있는지 봐줘")
+HT = {"war": 44, "arc": 42, "hea": 39, "ass": 41, "mag": 45, "nec": 45, "grd": 49}
 OPP = {"right": "left", "left": "right"}
 
 
@@ -57,13 +57,34 @@ def cut(im, a, lab, b, ht=0, kk=K):
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.where(al > 110, 255, 0)]).astype(np.uint8), "RGBA")
 
 
+def head(t):
+    """머리(위 40%) 가운데가 그림 가운데에서 얼마나 벗어났나"""
+    a = np.array(t)[: int(t.size[1] * 0.4), :, 3] > 0
+    x = np.where(a.any(0))[0]
+    return (x[0] + x[-1] + 1) / 2 - t.size[0] / 2
+
+
+def steady(t, base):
+    """걷는 프레임의 머리가 선 자세(base)와 같은 자리에 오게 한쪽을 투명하게 늘림 (게임은 그림 가운데를 맞춤)"""
+    d = int(round(2 * (head(base) - head(t))))
+    if not d:
+        return t
+    o = Image.new("RGBA", (t.size[0] + abs(d), t.size[1]))
+    o.paste(t, (max(0, d), 0))
+    return o
+
+
 def main():
     dbg = os.environ.get("DEBUG")
     for j in sys.argv[1:] or list(F):
         im, a, lab, bs = blobs(j)
         out = {}
         for k, i in F[j].items():
-            out[k] = cut(im, a, lab, bs[i], HT.get(j, {}).get(k, 0), KJ.get(j, K))
+            out[k] = cut(im, a, lab, bs[i], HT.get(j, 0), KJ.get(j, K))
+        for k in list(out):
+            base = k.split("_")[0].rstrip("23")
+            if base != k:
+                out[k] = steady(out[k], out[base])
         for k in list(out):
             side = k.split("_")[0]
             if side in OPP:

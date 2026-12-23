@@ -59,11 +59,11 @@ J3_JOBS.push("grd");
   var A = {
     j2_ic_grd: "img/grd_ic_e.webp",
     j3_ic_grd: "img/grd_ic_r.webp",
-    ch_grd_front3: "img/ch_grd_front3.png",
-    ch_grd_back3: "img/ch_grd_back3.png",
+    ch_grd_front3: "img/ch_grd_front3.png?v=b6b9b503",
+    ch_grd_back3: "img/ch_grd_back3.png?v=378acbdb",
   };
   CH_FR.forEach(function (k) {
-    A["ch_grd_" + k] = "img/ch_grd_" + k + ".png";
+    A["ch_grd_" + k] = "img/ch_grd_" + k + ".png?v=4";
   });
   ["ic_q", "bash", "ring", "mad", "bar", "bar2", "boom", "shard", "seal", "dome", "pillar"].forEach(
     function (k) {

@@ -974,7 +974,7 @@ var CH_FR = [
 ];
 ["war", "arc", "hea", "mag", "ass"].forEach(function (j) {
   CH_FR.forEach(function (k) {
-    SPR["ch_" + j + "_" + k] = "img/ch_" + j + "_" + k + ".png?v=2";
+    SPR["ch_" + j + "_" + k] = "img/ch_" + j + "_" + k + ".png?v=4";
   });
 });
 Object.keys(SPR).forEach(function (k) {

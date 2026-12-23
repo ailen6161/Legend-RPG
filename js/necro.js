@@ -78,7 +78,7 @@ J3_JOBS.push("nec");
   });
   CH_FR.forEach(function (k) {
     A["ch_nec_" + k] =
-      "img/ch_nec_" + k + ".png?v=3"; /* 그림을 다시 자르면 숫자를 올림 (v3 = 걸을 때 작아지던 것) */
+      "img/ch_nec_" + k + ".png?v=4"; /* 그림을 다시 자르면 숫자를 올림 (v4 = 모든 자세 같은 키) */
   });
   Object.keys(A).forEach(function (k) {
     SPR[k] = A[k];
