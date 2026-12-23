@@ -372,7 +372,7 @@ NET.send = function (ev, d) {
   ch.send({ type: "broadcast", event: ev, payload: { f: MY_ID, n: myName, d: d } }).catch(function () {});
 };
 
-/* 서버가 막힘: 402 = 요금제 한도를 넘어 제한됨(모든 요청이 402). 인터넷이 끊긴 것처럼 다뤄서
+/* 서버가 막힘: 402(Supabase) · 429(Cloudflare) = 무료 한도를 넘어 제한됨. 인터넷이 끊긴 것처럼 다뤄서
    이 기기 기록으로 계속하고(account.js 오프라인 저장) 로그인도 지우지 않는다. 1분 동안은 다시 묻지 않음 */
 var SBX = { down: false, full: 0 };
 /* 방금(1분 안) 402를 받음 → 다시 물어볼 필요 없음. 잠깐 끊긴 것(down)만으로는 건너뛰지 않는다: 서버의 더 새 기록을 못 읽으면 안 됨 */
@@ -383,7 +383,7 @@ function sbFetch(u, o) {
   if (sbFull()) return Promise.reject(new TypeError("Failed to fetch (402)"));
   return fetch(u, o).then(
     function (r) {
-      if (r.status === 402) {
+      if (r.status === 402 || r.status === 429) {
         SBX.full = Date.now();
         SBX.down = true;
         throw new TypeError("Failed to fetch (402)");
@@ -401,6 +401,11 @@ function sbFetch(u, o) {
 /* Supabase 연결 하나만 만든다 (여러 개면 로그인 정보가 꼬인다) */
 var sbOne = null;
 function sbClient() {
+  if (!sbOne && CF_URL) {
+    /* 한 파일 HTML은 파일 글이 그대로일 때만 (build-single.py __SBK) */
+    if (!SB_KEY && !(typeof __SBK === "function" && __SBK())) return null;
+    sbOne = cfClient(CF_URL);
+  }
   if (!sbOne && typeof supabase !== "undefined")
     /* 한 파일 HTML은 열쇠가 잠겨 있고 파일 글이 그대로일 때만 풀림 (build-single.py __SBK) */
     sbOne = supabase.createClient(SB_URL, SB_KEY || (typeof __SBK === "function" && __SBK()) || "x", {
@@ -475,7 +480,8 @@ function netClose() {
 }
 /* 1초마다 net.js 틱에서 부름 */
 function netConnect() {
-  if (typeof supabase === "undefined" || !siteOK()) return; /* 링크가 아니면 서버에도 안 붙는다 */
+  if ((!CF_URL && typeof supabase === "undefined") || !siteOK())
+    return; /* 링크가 아니면 서버에도 안 붙는다 */
   try {
     netSb = sbClient(); /* 로그인(js/account.js)과 같은 연결을 쓴다 */
   } catch (e) {

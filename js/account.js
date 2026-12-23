@@ -84,7 +84,9 @@ function acctSet(sess) {
 function acctKeep() {
   if (ACCT.user || !SBX.down || started) return;
   try {
-    var s = JSON.parse(ls("sb-" + SB_URL.split("//")[1].split(".")[0] + "-auth-token") || "null"),
+    var s = JSON.parse(
+        ls(CF_URL ? CF_AUTH : "sb-" + SB_URL.split("//")[1].split(".")[0] + "-auth-token") || "null",
+      ),
       u = s && s.user,
       em = u && (u.email || "").toLowerCase();
     if (!acctOK(em) || ls(ACCT_OWNER) !== em || !ls(SK)) return;
@@ -134,6 +136,8 @@ function acctLogin(isNew) {
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
         tmsg("학번이나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
       else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
+      else if (/closed/i.test(msg)) tmsg("지금은 서버가 닫혀 있어요. 다시 열리면 알려 줄게요.", true);
+      else if (/too many/i.test(msg)) tmsg("비밀번호를 너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요.", true);
       else if (/weak|password/i.test(msg)) tmsg("비밀번호가 너무 쉬워요. 더 길게 만들어 주세요.", true);
       else tmsg("로그인하지 못했어요: " + e.message, true);
       return;
@@ -220,6 +224,15 @@ async function acctBeforeStart() {
   }
   var row = r.data;
   if (owner && owner !== uid) local = null; /* 다른 계정이 쓰던 기기 기록은 안 섞는다 */
+  /* 새 서버(Cloudflare)로 옮긴 뒤 이 기기가 처음: 서버를 닫은 시각의 기록으로 시작 (유저 "이때 저장된 애들 기록으로").
+     닫힌 뒤 이 기기에서만 더 한 것은 지우지 않고 따로 치워 둠 */
+  if (CF_URL && !ls("legendrpg_cf_v1")) {
+    if (row && local) {
+      ls("legendrpg_premove_v1", local);
+      local = null;
+    }
+    ls("legendrpg_cf_v1", "1");
+  }
   var unsync = local && ls(ACCT_UNSYNC) === uid;
   var lj = null;
   try {
