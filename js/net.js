@@ -1323,7 +1323,7 @@ function netFxPlay(f, e) {
   if (k === "w" || k === "s")
     atkArc(k === "s" ? "ass" : ex & 2 ? "nec" : "war", x, y, a, !(ex & 1)); /* 실제 닿는 부채꼴 (core.js) */
   if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex & 1, oy: 40, sc: ex & 2 ? NEC_SLASH : 1, sp: 1.3 });
-  else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.8, sp: 1.6 });
+  else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.9, sp: 1.6 });
   else if (k === "h") {
     var R = CLS.hea.R;
     rings.push({ x: x, y: y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
@@ -1499,6 +1499,7 @@ function bHitAll(test, dmg, slow, kb, once, bn, stun) {
   }
 }
 function bHitMe(dmg, slow, kb, bn, stun) {
+  if (P.asc) return; /* 그림자 연격 중에는 안 맞음 (job2.js) */
   var h0 = P.hp;
   hurt(dmg);
   if (stun && P.hp < h0 && !P.dead) applyStun(stun); /* 기절 (용암 드래곤 비행 돌진) */

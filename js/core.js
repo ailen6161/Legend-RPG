@@ -2951,7 +2951,7 @@ function atkJob() {
   return w && w.cls === "nec" ? "mag" : (w && w.cls) || ""; /* 전직 전 낫 = 마법사 공격 (소환수가 없어서) */
 }
 function attack() {
-  if (P.dead || P.cd > 0 || P.stun > 0 || safeNo()) return;
+  if (P.dead || P.cd > 0 || P.stun > 0 || P.asc || safeNo()) return;
   var C = clsOf(),
     J = atkJob();
   P.cd =
@@ -2991,7 +2991,7 @@ function attack() {
   if (J === "ass") {
     var sa2 = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
-    pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.8, sp: 1.6 });
+    pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.9, sp: 1.6 });
     netFx(["s", P.x, P.y, sa2, P.wc ? 1 : 0]);
   }
   /* 판정은 발끝이 아니라 "몸 가운데"끼리 잰다 → 위·아래·좌우 사거리가 같다 */
@@ -3014,12 +3014,11 @@ function attack() {
       hits.push(m);
       hitMob(
         m,
-        baseDmg() * (P.as2 > 0 ? 2 : 1),
+        J === "ass" ? Math.round(baseDmg() * ASS_ATK) : baseDmg(),
         J === "grd" ? 0 : 14,
-      ); /* 그림자 이동 뒤 첫 공격 ×2 (job2.js) */
+      );
     }
   });
-  if (hits.length && P.as2 > 0) P.as2 = 0;
   if (J === "nec") necHit(hits); /* 네크로맨서: 맞힌 적만 소환수가 공격 (necro.js) */
   mobs = mobs.filter(function (m) {
     return !m.dead;
@@ -3478,6 +3477,7 @@ function drawPlayer(pd) {
     sh = P.hit > 0 ? rnd(-2, 2) : 0,
     ty = P.y - 20 - bob;
   if (P.dead) g.globalAlpha = 0.4;
+  else if (P.asc) g.globalAlpha = 0.15; /* 그림자 연격 중 (job2.js) */
   else if (P.hid3 > 0) g.globalAlpha = 0.3; /* 암살자 궁극기 은신 (job3.js) */
   if (P.job && P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2)
     fk =
@@ -4648,7 +4648,7 @@ function hidMiss() {
   return P.hid3 > 0 && !(typeof duelOn === "function" && duelOn()) && defK() !== DEF_K_BOSS;
 }
 function hurt(n) {
-  if (P.dead || DEV.god || hidMiss()) return;
+  if (P.dead || DEV.god || P.asc || hidMiss()) return; /* P.asc = 그림자 연격 중 (job2.js) */
   P.nd = 0;
   n *= lvDiffMul();
   if (P.job === "ass" && Math.random() < ASS_EV) {

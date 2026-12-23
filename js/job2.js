@@ -14,8 +14,14 @@ var J2_INFO = {
   hea: ["빛의 창", "앞쪽 하늘에서 빛의 창이 떨어져 주변 적에게 피해 + 4초 실명"],
   arc: ["거대 화살", "하늘빛 큰 화살이 꿰뚫고 날아가 맞은 적을 4초 둔화(이동 -50%)"],
   ass: [
-    "그림자 이동",
-    "바라보는 쪽으로 순간이동하며 지나간 길의 적을 베고(×" + ASS_E_DM + "), 4초 안의 다음 기본 공격 피해 ×2",
+    "그림자 연격",
+    "가까운 적들에게 그림자로 번쩍이며 " +
+      ASS_E.n +
+      "번 베고(한 번 ×" +
+      ASS_E.dm +
+      ", 곁의 적도 ×" +
+      ASS_E.sd +
+      ") 마지막 적의 등 뒤로 이동. 베는 동안 피해 없음 · 적이 없으면 앞으로 순간이동",
   ],
 };
 [
@@ -166,7 +172,7 @@ function skill2() {
     fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "Lv." + J2_LV + " 전직 교관에게 배우세요", c: "#ffd27a" });
     return;
   }
-  if (P.sk2 > 0) return;
+  if (P.sk2 > 0 || P.asc) return;
   if (P.job !== "hea" && safeNo()) return;
   var cost = j2Cost();
   if (P.mp < cost) {
@@ -262,35 +268,35 @@ function j2Cast(job, x, y, a, rm) {
       rm: rm,
     });
   } else if (job === "ass") {
+    if (ascStart(x, y, a, rm)) return;
+    /* 근처에 적이 없으면 앞으로 순간이동만 (예전 그림자 이동) */
     if (!rm) {
-      var ox = P.x,
-        oy = P.y,
-        dist = 160,
-        nx = ox,
-        ny = oy;
-      for (var s = dist; s >= 0; s -= 8) {
-        var qx = ox + cx * s,
-          qy = oy + cy * s;
+      for (var s = 160; s >= 0; s -= 8) {
+        var qx = P.x + cx * s,
+          qy = P.y + cy * s;
         if (!blocked(qx, qy, P.r)) {
-          nx = qx;
-          ny = qy;
+          j2fx.push({ k: "dash", x: (P.x + qx) / 2, y: (P.y + qy) / 2 - 10, a: a, t: 0.4, T: 0.4 });
+          P.x = qx;
+          P.y = qy;
           break;
         }
       }
-      P.x = nx;
-      P.y = ny;
-      P.as2 = 4;
-      j2DashHit(ox, oy, nx, ny);
-      j2fx.push({ k: "dash", x: (ox + nx) / 2, y: (oy + ny) / 2 - 10, a: a, t: 0.4, T: 0.4 });
-      fx.push({ x: nx, y: ny - 36, t: 1, s: "다음 공격 ×2", c: "#c89bff" });
-    } else j2fx.push({ k: "dash", x: x + cx * 80, y: y + cy * 80 - 10, a: a, t: 0.4, T: 0.4 });
+    } else
+      j2fx.push({
+        k: "dash",
+        x: x - cx * 80,
+        y: y - cy * 80 - 10,
+        a: a,
+        t: 0.4,
+        T: 0.4,
+      }); /* x,y = 옮긴 뒤 자리 */
   }
 }
 /* tickPlayer에서 부름 */
 function j2Tick(dt) {
   if (P.sk2 > 0) P.sk2 -= dt;
   if (P.bz > 0) P.bz -= dt;
-  if (P.as2 > 0) P.as2 -= dt;
+  ascTick(dt);
   j2p.forEach(function (p) {
     p.t -= dt;
     if (p.k === "spear") {
@@ -381,6 +387,7 @@ function drawJ2() {
     var q = f.t / f.T;
     if (f.k === "imp") j2Img(IMG.j2_fx_impact, f.x, f.y - 20, 200, 0, q);
     else if (f.k === "dash") j2Img(IMG.j2_fx_dash, f.x, f.y, 210, f.a, q); /* 길이 160 + 양 끝 몸 둘레 */
+    else if (f.k === "asc") ascDraw(f, q);
     else if (f.k === "war") j2Img(IMG.j2_fx_war, f.x, f.y - 14, 90 + (1 - q) * 40, 0, q);
   });
 }
@@ -410,7 +417,6 @@ function j2Hud() {
 function j2BuffTxt() {
   var t = "";
   if (P.bz > 0) t += "🔥 광분화 " + Math.ceil(P.bz) + "초  ";
-  if (P.as2 > 0) t += "🗡 다음 공격 ×2 " + Math.ceil(P.as2) + "초  ";
   return t;
 }
 /* 전직 교관 창 아래쪽: 2차 스킬 배우기 */
@@ -469,26 +475,157 @@ function j2LearnGo() {
   });
 })();
 
-/* 암살자 E: 그림자 이동 전·후 사이 길 위의 적에게 피해 (2026.12.18 유저 "e 쓰기 전·후 사이 거리에 딜") */
-function j2DashHit(ox, oy, nx, ny) {
-  var len = Math.hypot(nx - ox, ny - oy),
-    d = Math.round(baseDmg() * ASS_E_DM),
-    cr = critTake(),
-    st = Math.max(1, Math.ceil(len / 12));
-  mobs.forEach(function (m) {
-    if (m.dead || m.hide) return;
-    for (var i = 0; i <= st; i++) {
-      var px = ox + ((nx - ox) * i) / st,
-        py = oy - 8 + ((ny - oy) * i) / st;
-      if (BHB[m.type] ? bHit(m, px, py, 24) : Math.hypot(m.x - px, mobCY(m) - py) < 30 + mobBR(m)) {
-        pfxCrit = cr;
-        hitMob(m, d, 10);
-        pfx("dslash", m.x, m.y - 8, { a: Math.atan2(ny - oy, nx - ox), sc: 0.7, sp: 1.6 });
+/* ---------- 암살자 E: 그림자 연격 (유저 2026.12.23) ----------
+   가까운 적을 저절로 골라 ASS_E.n번 벤다(덜 맞은 적 먼저 → 한 마리면 다 맞음). 베는 동안 나는 제자리에서 흐려지고(화면이 안 흔들리게)
+   그림자만 적 곁을 옮겨 다니다가, 끝나면 마지막 적의 등 뒤로 간다. P.asc가 있는 동안 안 맞음(hurt · bHitMe).
+   다른 사람 것은 내 화면의 몬스터로 그림만(피해 없음). 방·절벽 너머로는 못 감(ascWay) */
+var ascRm = [];
+function ascWay(x0, y0, x1, y1) {
+  /* 벽을 40px 넘게 지나야 하면 못 감 (나무 하나쯤은 넘어감) */
+  var n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8),
+    w = 0;
+  for (var i = 1; i < n; i++) if (blocked(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 1)) w += 8;
+  return w <= 40;
+}
+function ascList(A) {
+  return mobs.filter(function (m) {
+    if (m.dead || m.hide || (A.rm && m.pvp) || aimDist(m, A.x, A.y) > ASS_E.R) return false;
+    if (A.rm) return true;
+    return !aimOff(m) && lootCanHit(m) && (BHB[m.type] || ascWay(A.x, A.y, m.x, m.y));
+  });
+}
+function ascStart(x, y, a, rm) {
+  var A = { x: x, y: y, sx: x, sy: y - 10, n: ASS_E.n, t: 0.04, rm: rm, hs: [], a: a };
+  if (!ascList(A).length) return false;
+  if (rm) ascRm.push(A);
+  else P.asc = A;
+  return true;
+}
+/* 몸통 가운데: 큰 보스는 몸통, 나머지는 몸 가운데 */
+function ascAt(m) {
+  var b = BHB[m.type];
+  return { x: m.x, y: b ? m.y - b[2] * 0.6 : mobCY(m) };
+}
+function ascHit(A) {
+  var L = ascList(A),
+    cnt = function (m) {
+      return A.hs.filter(function (h) {
+        return h === m;
+      }).length;
+    };
+  if (!L.length) return false;
+  L.sort(function (p, q) {
+    return cnt(p) - cnt(q) || aimDist(p, A.sx, A.sy) - aimDist(q, A.sx, A.sy);
+  });
+  var m = L[0],
+    c = ascAt(m),
+    sd = A.n % 2 ? 1 : -1,
+    r = Math.min(46, mobBR(m) + 14);
+  A.hs.push(m);
+  A.m = m;
+  /* 그림자는 적의 양옆을 번갈아 */
+  var nx = c.x + sd * r,
+    ny = c.y + (A.n % 3 ? 6 : -8);
+  j2fx.push({ k: "asc", x: nx, y: ny, ox: A.sx, oy: A.sy, f: -sd, t: 0.3, T: 0.3 });
+  pfx("dslash", c.x, c.y, { a: Math.atan2(c.y - ny, -sd), fy: A.n % 2, sc: A.n === 1 ? 1 : 0.75, sp: 1.8 });
+  A.sx = nx;
+  A.sy = ny;
+  if (A.rm) return true;
+  var d = baseDmg() * ASS_E.dm * (m.pvp ? ASS_E.pv : 1);
+  var cr = pfxCrit;
+  hitMob(m, Math.round(d), 0);
+  mobs.forEach(function (o) {
+    if (o === m || o.dead || o.hide || o.pvp || aimOff(o)) return;
+    if (Math.hypot(o.x - c.x, mobCY(o) - c.y) > ASS_E.sr + mobBR(o) * 0.5) return;
+    pfxCrit = cr;
+    hitMob(o, Math.round(baseDmg() * ASS_E.sd), 0);
+  });
+  mobs = mobs.filter(function (o) {
+    return !o.dead;
+  });
+  return true;
+}
+/* 끝: 마지막 적의 등 뒤(처음 있던 쪽의 반대편). 막혔으면 옆으로 돌려 보고, 다 막혔으면 제자리 */
+function ascEnd(A) {
+  var m = A.m;
+  P.asc = null;
+  if (!m) return;
+  var big = BHB[m.type],
+    a0 = Math.atan2(m.y - A.y, m.x - A.x),
+    r = (m.r || 12) + P.r + 14;
+  if (big) {
+    /* 큰 보스는 몸통 속으로 안 들어가게, 온 쪽 가장자리 앞에 */
+    var go = Math.max(0, aimDist(m, A.x, A.y) - 24);
+    for (; go > 0; go -= 8) {
+      var bx = A.x + Math.cos(a0) * go,
+        by = A.y + Math.sin(a0) * go;
+      if (!blocked(bx, by, P.r)) {
+        P.x = bx;
+        P.y = by;
         break;
       }
     }
+  } else
+    [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, 3.14].some(function (d) {
+      var x = m.x + Math.cos(a0 + d) * r,
+        y = m.y + Math.sin(a0 + d) * r * 0.8;
+      if (blocked(x, y, P.r) || !ascWay(m.x, m.y, x, y)) return false;
+      P.x = x;
+      P.y = y;
+      return true;
+    });
+  var fx1 = m.x - P.x,
+    fy1 = m.y - P.y,
+    fl = Math.hypot(fx1, fy1);
+  if (fl > 1) P.face = { x: fx1 / fl, y: fy1 / fl };
+}
+function ascTick(dt) {
+  var A = P.asc;
+  /* 죽거나 다른 곳으로 옮겨지면(포탈 · 결투 시작/끝) 그만 */
+  if (A && (P.dead || P.job !== "ass" || Math.hypot(P.x - A.x, P.y - A.y) > 400)) A = P.asc = null;
+  if (A && ascStep(A, dt)) ascEnd(A);
+  ascRm = ascRm.filter(function (R) {
+    return !ascStep(R, dt);
   });
-  mobs = mobs.filter(function (m) {
-    return !m.dead;
-  });
+}
+/* 끝났으면 true */
+function ascStep(A, dt) {
+  A.t -= dt;
+  while (A.t <= 0) {
+    if (A.n <= 0 || !ascHit(A)) return true;
+    A.n--;
+    A.t += ASS_E.gap;
+  }
+  return false;
+}
+/* 그림자: 암살자 옆모습을 보라색으로 물들인 것(한 번만 만듦) + 옮겨 간 자국 */
+var ascImg = null;
+function ascDraw(f, q) {
+  var im = IMG.ch_ass_right;
+  if (!ascImg && im && im.complete && im.width) {
+    ascImg = document.createElement("canvas");
+    ascImg.width = im.width;
+    ascImg.height = im.height;
+    var c = ascImg.getContext("2d");
+    c.drawImage(im, 0, 0);
+    c.globalCompositeOperation = "source-atop";
+    c.fillStyle = "rgba(58,18,110,.78)";
+    c.fillRect(0, 0, im.width, im.height);
+  }
+  g.save();
+  g.globalAlpha = q * 0.7;
+  g.strokeStyle = "#b98bff";
+  g.lineWidth = 1 + 4 * q;
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(f.ox, f.oy);
+  g.lineTo(f.x, f.y);
+  g.stroke();
+  if (ascImg) {
+    g.globalAlpha = Math.min(1, q * 1.4);
+    g.translate(Math.round(f.x), Math.round(f.y));
+    g.scale(f.f, 1);
+    g.drawImage(ascImg, -ascImg.width / 2, -ascImg.height / 2);
+  }
+  g.restore();
 }

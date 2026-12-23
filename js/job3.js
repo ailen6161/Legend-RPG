@@ -369,9 +369,9 @@ function j3Tick(dt) {
 (function () {
   var dw = drawWeapon;
   drawWeapon = function (pass) {
-    if (!(P.hid3 > 0)) return dw(pass);
+    if (!(P.hid3 > 0) && !P.asc) return dw(pass);
     var a0 = g.globalAlpha;
-    g.globalAlpha = 0.3;
+    g.globalAlpha = P.asc ? 0.15 : 0.3;
     try {
       dw(pass);
     } finally {
@@ -643,7 +643,8 @@ function jobChange(k) {
     if (!ok || !P.job || k === P.job || P.gold < JOB_CHG_COST) return;
     P.gold -= JOB_CHG_COST;
     P.sk = P.sk2 = P.sk3 = 0;
-    P.bz = P.as2 = P.hb3 = P.hid3 = 0;
+    P.bz = P.hb3 = P.hid3 = 0;
+    P.asc = null;
     jobPick(k);
   });
 }
