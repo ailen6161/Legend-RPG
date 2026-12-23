@@ -64,6 +64,8 @@ function acctRender() {
 function acctSet(sess) {
   var u = sess && sess.user,
     em = u && (u.email || "").toLowerCase();
+  if (!u && SBX.down && ACCT.user && ACCT.keep) return; /* 서버가 막힌 동안 이 기기 로그인 유지 (acctKeep) */
+  if (u) ACCT.keep = 0;
   if (u && !acctOK(em)) {
     /* 학교 학번 메일이 아니면 바로 로그아웃 */
     sbClient().auth.signOut();
@@ -76,6 +78,23 @@ function acctSet(sess) {
   }
   acctRender();
 }
+/* 서버가 막혀(한도 초과 402 등) 로그인을 새로 고칠 수 없을 때: 이 기기에 남은 로그인과 기록 주인이 같으면 그대로 인정.
+   기록은 이 기기에 저장되고(오프라인 저장), 서버가 풀리면 다시 로그인된 뒤 올라간다 */
+function acctKeep() {
+  if (ACCT.user || !SBX.down || started) return;
+  try {
+    var s = JSON.parse(ls("sb-" + SB_URL.split("//")[1].split(".")[0] + "-auth-token") || "null"),
+      u = s && s.user,
+      em = u && (u.email || "").toLowerCase();
+    if (!acctOK(em) || ls(ACCT_OWNER) !== em || !ls(SK)) return;
+    ACCT.user = u;
+    ACCT.email = em;
+    ACCT.keep = 1;
+    acctRender();
+    tmsg("서버가 잠깐 쉬는 중이에요. 이 기기 기록으로 할 수 있어요.");
+  } catch (e) {}
+}
+setInterval(acctKeep, 1500);
 /* 로그인(isNew=false) / 가입(isNew=true) */
 function acctLogin(isNew) {
   var c = sbClient(),
@@ -95,7 +114,12 @@ function acctLogin(isNew) {
     var e = r.error,
       msg = e ? (e.message || "") + " " + (e.code || "") : "";
     if (e) {
-      if (/banned/i.test(msg))
+      if (SBX.down)
+        tmsg(
+          "지금 서버가 쉬는 중이라 새로 로그인할 수 없어요. 전에 하던 기기에서는 그대로 할 수 있어요.",
+          true,
+        );
+      else if (/banned/i.test(msg))
         /* 정지한 계정(tools/supabase-ban.sql): 일부러 평범한 서버 오류처럼 보이게 (유저 2026.12.22) */
         tmsg("서버 오류로 접속하지 못했어요. 잠시 후 다시 시도해 주세요. (오류 503)", true);
       else if (/already|registered|exists/i.test(msg))
@@ -159,7 +183,10 @@ async function acctBeforeStart() {
   tmsg("서버에서 기록을 불러오는 중…");
   var r;
   try {
-    r = await c.from("saves").select("data,nick,lv,updated_at").eq("email", uid).maybeSingle();
+    /* 서버가 한도 초과(402)로 막힌 걸 이미 알면 여러 번 다시 물으며 기다리지 않고 바로 이 기기 기록으로 */
+    r = sbFull()
+      ? { error: new TypeError("Failed to fetch") }
+      : await c.from("saves").select("data,nick,lv,updated_at").eq("email", uid).maybeSingle();
   } catch (e) {
     r = { error: e };
   }

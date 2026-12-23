@@ -6787,7 +6787,7 @@ if (!siteOK()) siteBlock();
 var GAME_VER = 20261223;
 async function verOK() {
   var c = typeof sbClient === "function" && sbClient();
-  if (!c) return true;
+  if (!c || sbFull()) return true;
   try {
     var r = await Promise.race([
       c.rpc("min_ver"),

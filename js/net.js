@@ -258,18 +258,138 @@ function netBossDmg(f, type, ep, tot, mx, dv) {
   }
 }
 
+/* ---------- 지역 채널 (유저 2026.12.23: 실시간 메시지 월 200만 한도를 9일 만에 1,279만으로 넘김) ----------
+   메시지는 "보낸 1 + 받은 사람 수"로 세는데, 예전엔 위치·몬스터·공격이 다른 사냥터 사람에게도 전부 갔다.
+   → 지금 있는 사냥터(netAreaKey)마다 채널 NET_CH + "-z-" + 키. 내 지역은 presence의 z로 알리고(들어간 뒤에만),
+   같은 지역 사람이 있을 때만 그 채널로 보낸다. 혼자면 하나도 안 보냄. 전체 채널에는 채팅·파티·결투 신청·접속자만.
+   z가 없는 사람 = 예전 판: 가까이 있으면 전체 채널로 보내 준다. */
+var NZ = { key: "", ch: null, on: false };
+function netAreaKey(x, y) {
+  /* 결투 대기실 + 결투장 = 한 방: 나누면 결투장으로 옮겨지는 순간 상대가 목록에서 빠져 "나감"으로 취소됨 (구경도 대기실에서) */
+  if (dwIn(x, y) || arIn(x, y)) return "du";
+  var best = "etc",
+    bd = 1e9;
+  Object.keys(SZ).forEach(function (gk) {
+    var z = SZ[gk],
+      dx = Math.max(z.x - x, 0, x - z.x - z.w),
+      dy = Math.max(z.y - y, 0, y - z.y - z.h),
+      d = Math.hypot(dx, dy);
+    if (d <= 60 && d < bd) {
+      bd = d;
+      best = gk;
+    }
+  });
+  return best;
+}
+function netAreaClose() {
+  var ch = NZ.ch;
+  NZ.ch = null;
+  NZ.key = "";
+  NZ.on = false;
+  if (ch)
+    try {
+      netSb.removeChannel(ch);
+    } catch (e) {}
+}
+function netArea() {
+  var k = netAreaKey(P.x, P.y);
+  if (k === NZ.key) return;
+  if (NZ.key) netDropClaims();
+  netAreaClose();
+  NZ.key = k;
+  var ch = (NZ.ch = netSb.channel(NET_CH + "-z-" + k, netCfg({ broadcast: { self: false } })));
+  ["t", "kill", "pick", "heal", "duel"].forEach(function (ev) {
+    ch.on("broadcast", { event: ev }, netRecv(ev));
+  });
+  ch.subscribe(function (st) {
+    if (ch !== NZ.ch) return;
+    NZ.on = st === "SUBSCRIBED";
+    netPosKey = "";
+    netTrack();
+  });
+  netAreaClean();
+}
+/* 다른 지역에 있는 사람은 화면에서 뺀다 */
+function netAreaClean() {
+  Object.keys(others).forEach(function (id) {
+    var p = NET.players[id];
+    if (p && p.z !== undefined && p.z !== NZ.key) delete others[id];
+  });
+}
+/* 같은 지역에 있는 사람: 2 = 예전 판도 가까이 있음(전체 채널로) · 1 = 있음 · 0 = 혼자 */
+function netPeers() {
+  var r = 0,
+    now = performance.now();
+  for (var id in NET.players) {
+    var p = NET.players[id],
+      o = others[id];
+    if (p.z === undefined) {
+      if (o && now - o.last < 6000 && Math.hypot(o.x - P.x, o.y - P.y) < 1500) return 2;
+    } else if (p.z === NZ.key) r = 1;
+  }
+  return r;
+}
+function netRecv(ev) {
+  return function (m) {
+    var p = m.payload;
+    if (!p || p.f === MY_ID) return;
+    try {
+      NETH[ev](p.f, p.n, p.d || {});
+    } catch (e) {
+      console.error(e);
+    }
+  };
+}
 /* 서버로 보내기: 모든 메시지에 보낸 사람 id(f)·이름(n)을 붙인다 */
 NET.send = function (ev, d) {
   if (!netCh || !NET.online) return;
-  netCh.send({ type: "broadcast", event: ev, payload: { f: MY_ID, n: myName, d: d } }).catch(function () {});
+  var ch = netCh,
+    to = d && NET.players[d.to];
+  if (ev === "t" || ev === "kill" || ev === "pick" || ev === "heal") {
+    var pr = netPeers();
+    if (!pr) return;
+    if (pr === 1) {
+      if (!NZ.on) return;
+      ch = NZ.ch;
+    }
+  } else if (ev === "duel" && (d.op === "hit" || d.op === "sk") && NZ.on && to && to.z === NZ.key) ch = NZ.ch;
+  NET.sent = (NET.sent || 0) + 1;
+  ch.send({ type: "broadcast", event: ev, payload: { f: MY_ID, n: myName, d: d } }).catch(function () {});
 };
 
+/* 서버가 막힘: 402 = 요금제 한도를 넘어 제한됨(모든 요청이 402). 인터넷이 끊긴 것처럼 다뤄서
+   이 기기 기록으로 계속하고(account.js 오프라인 저장) 로그인도 지우지 않는다. 1분 동안은 다시 묻지 않음 */
+var SBX = { down: false, full: 0 };
+/* 방금(1분 안) 402를 받음 → 다시 물어볼 필요 없음. 잠깐 끊긴 것(down)만으로는 건너뛰지 않는다: 서버의 더 새 기록을 못 읽으면 안 됨 */
+function sbFull() {
+  return SBX.full > 0 && Date.now() - SBX.full < 60000;
+}
+function sbFetch(u, o) {
+  if (sbFull()) return Promise.reject(new TypeError("Failed to fetch (402)"));
+  return fetch(u, o).then(
+    function (r) {
+      if (r.status === 402) {
+        SBX.full = Date.now();
+        SBX.down = true;
+        throw new TypeError("Failed to fetch (402)");
+      }
+      SBX.full = 0;
+      SBX.down = false;
+      return r;
+    },
+    function (e) {
+      SBX.down = true;
+      throw e;
+    },
+  );
+}
 /* Supabase 연결 하나만 만든다 (여러 개면 로그인 정보가 꼬인다) */
 var sbOne = null;
 function sbClient() {
   if (!sbOne && typeof supabase !== "undefined")
     /* 한 파일 HTML은 열쇠가 잠겨 있고 파일 글이 그대로일 때만 풀림 (build-single.py __SBK) */
     sbOne = supabase.createClient(SB_URL, SB_KEY || (typeof __SBK === "function" && __SBK()) || "x", {
+      global: { fetch: sbFetch },
       realtime: { params: { eventsPerSecond: 40 } },
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
     });
@@ -329,6 +449,7 @@ function netGate() {
 }
 function netClose() {
   var ch = netCh;
+  netAreaClose();
   netCh = null;
   NET.online = false;
   NET.players = {};
@@ -374,15 +495,7 @@ async function netOpen(priv) {
     "duel",
     "chat",
   ].forEach(function (ev) {
-    netCh.on("broadcast", { event: ev }, function (m) {
-      var p = m.payload;
-      if (!p || p.f === MY_ID) return;
-      try {
-        NETH[ev](p.f, p.n, p.d || {});
-      } catch (e) {
-        console.error(e);
-      }
-    });
+    netCh.on("broadcast", { event: ev }, netRecv(ev));
   });
   netCh.subscribe(function (st) {
     if (ch !== netCh) return; /* 채널을 바꾸면서 닫은 예전 것 */
@@ -399,7 +512,15 @@ async function netOpen(priv) {
   });
 }
 function netTrack() {
-  var m = JSON.stringify({ name: myName, lv: P.lv, job: P.job || "", at: netJoinT, bd: BOSS_DEATH, be: BEP });
+  var m = JSON.stringify({
+    name: myName,
+    lv: P.lv,
+    job: P.job || "",
+    at: netJoinT,
+    bd: BOSS_DEATH,
+    be: BEP,
+    z: NZ.on ? NZ.key : "",
+  });
   if (m === netMeta || !NET.online) return;
   netMeta = m;
   netCh.track(JSON.parse(m)).catch(function () {});
@@ -420,6 +541,10 @@ function netPresence() {
     if (id === MY_ID || !st[id][0]) return;
     var p = st[id][0];
     map[id] = { name: String(p.name || "???").slice(0, 12), lv: p.lv | 0, job: p.job || "", at: +p.at || 0 };
+    if (typeof p.z === "string") map[id].z = p.z.slice(0, 8);
+    var was = NET.players[id];
+    if (map[id].z === NZ.key && (!was || was.z !== NZ.key))
+      netPosKey = ""; /* 막 온 사람에게 내 위치를 바로 */
     netBossMerge(p.bd, p.be);
   });
   /* 나간 사람 정리 */
@@ -431,6 +556,7 @@ function netPresence() {
   });
   netDupName(map);
   netPlayers(map);
+  netAreaClean();
   netLabel();
 }
 /* 같은 이름이 이미 접속 중이면 나중에 들어온 쪽 이름 뒤에 숫자를 붙인다 */
@@ -626,12 +752,15 @@ function netTarget(m, pin, d) {
   });
   return best;
 }
-/* 원격 플레이어의 지금 위치 추정: 마지막 위치 + 이동 속도 × 지난 시간(최대 0.4초) */
+/* 원격 플레이어의 지금 위치 추정: 마지막 위치 + 이동 속도 × 지난 시간(최대 0.4초, 광장은 0.65초) */
+function netLead(o) {
+  return Math.min(NZ.key === "etc" ? 0.65 : 0.4, (performance.now() - (o.last || 0)) / 1000);
+}
 function netPX(o) {
-  return o.x + (o.vx || 0) * Math.min(0.4, (performance.now() - (o.last || 0)) / 1000);
+  return o.x + (o.vx || 0) * netLead(o);
 }
 function netPY(o) {
-  return o.y + (o.vy || 0) * Math.min(0.4, (performance.now() - (o.last || 0)) / 1000);
+  return o.y + (o.vy || 0) * netLead(o);
 }
 /* src: 때린 몬스터(근접) 또는 {ax,ay,rx,ry}(범위). 맞는 사람 화면에서 다시 확인한다 */
 function netHurt(tg, dmg, slow, src, bn, stun) {
@@ -965,6 +1094,7 @@ function netTick(dt) {
   if (!NET.online) return;
   if (now - netHostT > 250) {
     netHostT = now;
+    netArea();
     netCalcHosts();
   }
   if (now - netMetaT > 3000) {
@@ -979,10 +1109,9 @@ function netTick(dt) {
     if (o.aim > 0) o.aim -= dt;
   });
   /* 보낼 것을 모아 NET_TICK(0.35초)마다 한 번에 보낸다: 위치 + 내가 호스트인 구역 몬스터 + 공격·피해·화살 */
-  if (now - netTickT < NET_TICK) return;
+  if (now - netTickT < (NZ.key === "etc" ? 600 : NET_TICK)) return; /* 광장·입구 방은 싸움이 없어 천천히 */
   netTickT = now;
-  var any = Object.keys(NET.players).length > 0;
-  if (!any) {
+  if (!netPeers()) {
     netQ = { h: {}, u: [], s: [], bh: [], f: [] };
     return;
   }

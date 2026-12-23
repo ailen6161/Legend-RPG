@@ -446,7 +446,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 
 ## 멀티플레이 (js/net.js, Supabase Realtime)
 - 프로젝트 `skhkywvonaewrwyksjej.supabase.co`, publishable(공개용) 키가 코드에 들어 있다. **secret / service_role 키는 절대 코드에 넣지 않는다.**
-- 채널 `legend-world-v1` 하나. DB 표 없음. Presence = 접속자(이름·레벨·직업) → `NET.players`, Broadcast 이벤트:
+- (2026.12.23부터 위치·전투는 지역 채널, 맨 아래 "지역 채널 · 서버 한도" 참고) 전체 채널 `legend-world-v1`. DB 표 없음. Presence = 접속자(이름·레벨·직업) → `NET.players`, Broadcast 이벤트:
   `pos`(위치·모습, 움직이면 ~7/초, 가만히 2초마다) · `mob`(호스트의 구역 몬스터 상태, 4/초, 근처에 다른 사람이 있을 때만) ·
   `hit`(호스트 아닌 사람의 공격) · `kill`(처치: 피해 기록 + 드랍) · `pick`(줍기) · `hurt`/`heal`(원격 피해·회복) · `shot`(화살 그림) · 파티 4종.
 - 다른 플레이어는 `others[id]`(core.js의 예전 변수 재사용), `netDrawOthers()`가 P 값을 잠깐 바꿔 `drawPlayer`로 그린다. 파티원은 ★ + 체력 바.
@@ -1102,3 +1102,12 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 로딩 화면 `assets-src/loading-src.webp` → `tools/loading/{bg,word,dot}.webp`. 한 파일 HTML 껍데기(build-single.py)에만 있음: 진행 바 없이 점 셋이 통통(유저 "바 대신"), 받는 중 글은 왼쪽 아래 작게.
   **껍데기는 자동 업데이트가 안 되므로 로딩 화면을 바꾸면 HTML을 다시 나눠 줘야 함.**
 - 새 UI 그림이 오면 같은 방식으로 자르고 만든 디자인(css 그라데이션·네모 단추)을 하나씩 바꿀 것.
+
+## 지역 채널 · 서버 한도 (유저 2026.12.23 Supabase 사용량 화면: 실시간 메시지 1,279만 / 200만, 12/25부터 402 제한 예고)
+- 메시지는 "보낸 1 + 받은 사람 수"로 셈. 예전엔 다른 사냥터 사람에게도 전부 갔음 → `NZ`·`netArea`(net.js): 지금 있는 구역(`netAreaKey`, SZ 키 또는 "etc")마다 채널 `NET_CH-z-키`.
+  지역 채널: t·kill·pick·heal·결투 hit/sk. 전체 채널: 채팅·파티·결투 신청/답/끝·presence(내 지역 `z`). **같은 지역에 아무도 없으면 하나도 안 보냄**(`netPeers`). 광장·입구 방("etc")은 0.6초마다.
+- 다른 지역 사람은 `others`에서 빠짐(`netAreaClean`) → 멀리 있는 사람 정보가 필요하면 `NET.players`(이름·레벨·직업·z)를 쓸 것.
+- **순간이동으로 이어지는 방은 같은 키여야 함**: 결투 대기실과 결투장은 둘 다 "du". 나눴더니 결투가 시작하자마자 "상대가 나감"으로 취소됐음.
+- z가 없는 사람 = 예전 판: 가까이 있으면(1500px) 전체 채널로 보내 줌. 모두 새 판이 되면 `netPeers`의 2는 지워도 됨.
+- 402(`sbFetch`·`SBX`): 네트워크 오류처럼 다룸 → 오프라인 저장(ACCT_UNSYNC)으로 이어짐. 1분 동안 다시 안 물음(`sbFull`). 로그인이 만료돼도 기록 주인이 같으면 유지(`acctKeep`).
+  잠깐 끊긴 것(`SBX.down`)만으로는 서버 기록 읽기를 건너뛰지 말 것(다른 기기의 더 새 기록을 놓침).
