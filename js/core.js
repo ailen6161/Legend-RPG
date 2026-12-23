@@ -4087,6 +4087,7 @@ function draw() {
     g.drawImage(im, Math.round(d[0] - im.width / 2), Math.round(d[1] + 4 - im.height));
   });
   drawExtras();
+  edgeDraw(); /* 못 지나가는 곳 둘레 그림자 (edge.js) */
   drawLoot();
   drawLZLow();
   var tvis = treesVisible();
@@ -4193,7 +4194,6 @@ function draw() {
   drawGBTop();
   drawLZTop();
   drawSDTop();
-  edgeDraw(); /* 못 지나가는 곳 테두리, 나무 그림 위에 (edge.js) */
   drawJ2(); /* 상태 이상 · 2차 스킬 (job2.js) */
   drawSfx();
   drawPfx();
@@ -4448,11 +4448,10 @@ var CCX = 0,
 function dT(t) {
   if (Math.abs(t[0] - CCX) > 560 || Math.abs(t[1] - CCY) > 380) return;
   var im = IMG[typeof t[2] === "string" ? t[2] : "t" + t[2]];
-  g.drawImage(
-    im,
-    Math.round(t[0] - im.width / 2),
-    Math.round(t[1] + (t[4] === undefined ? 14 : t[4]) - im.height),
-  );
+  var x = Math.round(t[0] - im.width / 2),
+    y = Math.round(t[1] + (t[4] === undefined ? 14 : t[4]) - im.height);
+  edgeRim(t, im, x, y); /* 가까운 막는 장식 테두리 (edge.js) */
+  g.drawImage(im, x, y);
 }
 var GP = ["g0", "g1", "g2", "g3", "g4", "g5", "g6", "g7"],
   GF = ["f0", "f1", "f2", "f3", "f4"];

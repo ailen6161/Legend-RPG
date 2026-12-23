@@ -28,7 +28,7 @@ function renderSet() {
     '<div class="row"><span>화면 흔들림<small>보스 공격·충격 때 화면이 흔들려요</small></span><input type="checkbox" id="o_shake"' +
     (OPT.shake ? " checked" : "") +
     "></div>" +
-    '<div class="row"><span>장애물 테두리<small>못 지나가는 곳을 가까이 가면 선으로 보여 줘요</small></span><input type="checkbox" id="o_edge"' +
+    '<div class="row"><span>장애물 그림자<small>못 지나가는 물건 밑에 그림자를 깔아 줘요</small></span><input type="checkbox" id="o_edge"' +
     (OPT.edge ? " checked" : "") +
     "></div>" +
     (typeof acctStatus === "function"
