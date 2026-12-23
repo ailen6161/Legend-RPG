@@ -321,7 +321,54 @@ function lootTick(dt) {
       lootTake(l);
   }
 }
-var LOOT_BR = 15; /* 바닥 아이템 동그라미 반지름 */
+/* 바닥 아이템 테두리: 그림 모양을 따라 도트 1칸 등급 색 + 바깥 1칸 옅은 어둠 (유저 2026.12.23 "동그라미는 짜침, 아이템 테두리만 도트로 은은하게").
+   그림마다 한 번만 만들어 둠. 픽셀을 읽지 않고(다른 주소 그림도 되게) 겹쳐 찍기로만 만든다 */
+var LOOT_SZ = 24,
+  LOOT_ED = 3,
+  lootEdMem = {};
+function lootEdge(im, c) {
+  var k = im.src + c;
+  if (lootEdMem[k]) return lootEdMem[k];
+  var s = LOOT_SZ / Math.max(im.width, im.height),
+    w = Math.max(1, Math.round(im.width * s)),
+    h = Math.max(1, Math.round(im.height * s)),
+    mk = function () {
+      var e = document.createElement("canvas");
+      e.width = w + LOOT_ED * 2;
+      e.height = h + LOOT_ED * 2;
+      return e;
+    },
+    m = mk(),
+    q = m.getContext("2d"),
+    i;
+  q.drawImage(im, LOOT_ED, LOOT_ED, w, h);
+  /* 옅은 빛 번짐은 지우고(투명도를 여러 번 곱함) 진한 곳만 남겨 또렷하게 */
+  q.globalCompositeOperation = "destination-in";
+  for (i = 0; i < 3; i++) q.drawImage(im, LOOT_ED, LOOT_ED, w, h);
+  q.globalCompositeOperation = "source-over";
+  for (i = 0; i < 4; i++) q.drawImage(m, 0, 0);
+  function fat(src, col) {
+    var e = mk(),
+      f = e.getContext("2d");
+    f.drawImage(src, 1, 0);
+    f.drawImage(src, -1, 0);
+    f.drawImage(src, 0, 1);
+    f.drawImage(src, 0, -1);
+    f.globalCompositeOperation = "source-in";
+    f.fillStyle = col;
+    f.fillRect(0, 0, e.width, e.height);
+    return e;
+  }
+  var a = fat(m, c),
+    d = fat(a, "#120c18"),
+    o = mk(),
+    g2 = o.getContext("2d");
+  g2.globalAlpha = 0.45;
+  g2.drawImage(d, 0, 0);
+  g2.globalAlpha = 1;
+  g2.drawImage(a, 0, 0);
+  return (lootEdMem[k] = o);
+}
 /* 바닥 아이템 그리기 (drawExtras 다음) */
 /* 바닥 아이템 그림: IMG에 없으면 SPR 주소로 그때 만들고, 그림 파일이 없으면(산·바다 장비 등) 등급 색 칸 */
 function lootIm(it) {
@@ -377,28 +424,18 @@ function drawLoot() {
       g.fillRect(x - (my ? 5 : 3), l.y - ph, my ? 10 : 6, ph + 4);
       g.globalAlpha = (mine ? 1 : 0.45) * fade;
     }
-    /* 어두운 동그라미 + 등급 색 테두리 (유저 2026.12.23 "배경이랑 아이템이 비슷해서 구별이 안 됨": 장비가 그 사냥터와 같은 색이라 묻혔음) */
-    var by = y - bob - 8,
-      gc = it.r >= 6 ? col : FXC[it.r] || "#fff";
-    g.fillStyle = "rgba(14,10,22,.78)";
-    g.strokeStyle = "rgba(255,255,255,.9)";
-    g.lineWidth = 4;
-    g.beginPath();
-    g.arc(x, by, LOOT_BR, 0, 6.283);
-    g.stroke();
-    g.fill();
-    g.strokeStyle = gc;
-    g.lineWidth = 2;
-    g.stroke();
+    var by = y - bob - 8;
     if (im && im.complete && im.naturalWidth) {
-      var s = 24 / Math.max(im.width, im.height);
-      g.drawImage(
-        im,
-        Math.round(x - (im.width * s) / 2),
-        Math.round(by - (im.height * s) / 2),
-        im.width * s,
-        im.height * s,
-      );
+      var s = LOOT_SZ / Math.max(im.width, im.height),
+        iw = Math.max(1, Math.round(im.width * s)),
+        ih = Math.max(1, Math.round(im.height * s)),
+        ix = Math.round(x - iw / 2),
+        iy = Math.round(by - ih / 2),
+        ga = g.globalAlpha;
+      g.globalAlpha = ga * (0.72 + 0.18 * Math.sin(t * 2.4 + l.k)); /* 천천히 숨 쉬듯 */
+      g.drawImage(lootEdge(im, FXC[it.r] || "#fff"), ix - LOOT_ED, iy - LOOT_ED);
+      g.globalAlpha = ga;
+      g.drawImage(im, ix, iy, iw, ih);
     } else drawNoArt(x, by, it.r);
     if (l === near || (it.r >= 6 && p >= 1)) {
       /* 신화는 멀리서도 이름 (전설은 요즘 사냥터에서 너무 많아 글자가 겹침) */
@@ -407,9 +444,9 @@ function drawLoot() {
       g.lineWidth = 3;
       g.strokeStyle = "rgba(0,0,0,.75)";
       var tx = it.n; /* 줍기 키(F)는 없앰 — 위를 지나가면 저절로 */
-      g.strokeText(tx, x, by - LOOT_BR - 6);
+      g.strokeText(tx, x, by - LOOT_SZ / 2 - 7);
       g.fillStyle = col;
-      g.fillText(tx, x, by - LOOT_BR - 6);
+      g.fillText(tx, x, by - LOOT_SZ / 2 - 7);
     }
     g.restore();
   }
