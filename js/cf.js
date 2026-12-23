@@ -3,8 +3,9 @@
    게임 코드가 쓰던 Supabase 클라이언트와 같은 모양의 것을 만들어 준다(cfClient). 그래서 account.js · net.js 등은 거의 그대로.
    연결은 WebSocket 하나로 다 함(기록 저장도): 무료 한도에서 WebSocket 메시지 20개 = 요청 1개라 훨씬 아낌. 연결 전·끊겼을 때만 HTTP(/api).
    CF_URL이 비어 있으면 예전 서버(Supabase)를 씀. */
-var CF_URL = "";
+var CF_URL = "https://legend-server.cheoungwooailen.workers.dev";
 if (location.hostname === "localhost")
+  /* 시험: ?cf=포트. 없으면 예전 서버 */
   CF_URL =
     (/[?&]cf=(\d+)/.exec(location.search) || ["", ""])[1] &&
     "http://localhost:" + /[?&]cf=(\d+)/.exec(location.search)[1];
@@ -112,7 +113,8 @@ function cfClient(url) {
     ws.onclose = ws.onerror = function (e) {
       var cur = ws === S.ws;
       down(ws);
-      if (cur && e.code === 4002) clearTimeout(S.tm); /* 같은 기기의 다른 창이 이어받음 → 서로 뺏지 않게 멈춤 */
+      if (cur && e.code === 4002)
+        clearTimeout(S.tm); /* 같은 기기의 다른 창이 이어받음 → 서로 뺏지 않게 멈춤 */
     };
     ws.onmessage = function (e) {
       if (ws !== S.ws) return;
