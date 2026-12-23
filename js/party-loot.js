@@ -318,6 +318,7 @@ function lootTick(dt) {
       lootTake(l);
   }
 }
+var LOOT_BR = 15; /* 바닥 아이템 동그라미 반지름 */
 /* 바닥 아이템 그리기 (drawExtras 다음) */
 /* 바닥 아이템 그림: IMG에 없으면 SPR 주소로 그때 만들고, 그림 파일이 없으면(산·바다 장비 등) 등급 색 칸 */
 function lootIm(it) {
@@ -373,25 +374,39 @@ function drawLoot() {
       g.fillRect(x - (my ? 5 : 3), l.y - ph, my ? 10 : 6, ph + 4);
       g.globalAlpha = (mine ? 1 : 0.45) * fade;
     }
+    /* 어두운 동그라미 + 등급 색 테두리 (유저 2026.12.23 "배경이랑 아이템이 비슷해서 구별이 안 됨": 장비가 그 사냥터와 같은 색이라 묻혔음) */
+    var by = y - bob - 8,
+      gc = it.r >= 6 ? col : FXC[it.r] || "#fff";
+    g.fillStyle = "rgba(14,10,22,.78)";
+    g.strokeStyle = "rgba(255,255,255,.9)";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(x, by, LOOT_BR, 0, 6.283);
+    g.stroke();
+    g.fill();
+    g.strokeStyle = gc;
+    g.lineWidth = 2;
+    g.stroke();
     if (im && im.complete && im.naturalWidth) {
-      var s = 20 / Math.max(im.width, im.height);
+      var s = 24 / Math.max(im.width, im.height);
       g.drawImage(
         im,
         Math.round(x - (im.width * s) / 2),
-        Math.round(y - bob - im.height * s + 4),
+        Math.round(by - (im.height * s) / 2),
         im.width * s,
         im.height * s,
       );
-    } else drawNoArt(x, y - bob - 4, it.r);
-    if (l === near) {
+    } else drawNoArt(x, by, it.r);
+    if (l === near || (it.r >= 6 && p >= 1)) {
+      /* 신화는 멀리서도 이름 (전설은 요즘 사냥터에서 너무 많아 글자가 겹침) */
       g.font = "12px DungGeunMo, sans-serif";
       g.textAlign = "center";
       g.lineWidth = 3;
       g.strokeStyle = "rgba(0,0,0,.75)";
       var tx = it.n; /* 줍기 키(F)는 없앰 — 위를 지나가면 저절로 */
-      g.strokeText(tx, x, y - 24);
+      g.strokeText(tx, x, by - LOOT_BR - 6);
       g.fillStyle = col;
-      g.fillText(tx, x, y - 24);
+      g.fillText(tx, x, by - LOOT_BR - 6);
     }
     g.restore();
   }

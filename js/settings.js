@@ -1,9 +1,10 @@
 "use strict";
 /* ===== 설정 ===== */
-var OPT = { shake: true, help: true };
+var OPT = { shake: true, help: true, edge: true };
 try {
   var _o = JSON.parse(ls("legendrpg_opt") || "{}");
   if (typeof _o.shake === "boolean") OPT.shake = _o.shake;
+  if (typeof _o.edge === "boolean") OPT.edge = _o.edge;
   if (typeof _o.help === "boolean") OPT.help = _o.help;
 } catch (e) {}
 var _v = parseFloat(ls("legendrpg_vol"));
@@ -26,6 +27,9 @@ function renderSet() {
     "></div>" +
     '<div class="row"><span>화면 흔들림<small>보스 공격·충격 때 화면이 흔들려요</small></span><input type="checkbox" id="o_shake"' +
     (OPT.shake ? " checked" : "") +
+    "></div>" +
+    '<div class="row"><span>장애물 테두리<small>못 지나가는 곳을 가까이 가면 선으로 보여 줘요</small></span><input type="checkbox" id="o_edge"' +
+    (OPT.edge ? " checked" : "") +
     "></div>" +
     (typeof acctStatus === "function"
       ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
@@ -65,6 +69,9 @@ $("setbody").addEventListener("change", function (e) {
     unlockMus();
   } else if (t.id === "o_shake") {
     OPT.shake = t.checked;
+    saveOpt();
+  } else if (t.id === "o_edge") {
+    OPT.edge = t.checked;
     saveOpt();
   }
 });

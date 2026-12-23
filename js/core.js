@@ -4193,6 +4193,7 @@ function draw() {
   drawGBTop();
   drawLZTop();
   drawSDTop();
+  edgeDraw(); /* 못 지나가는 곳 테두리, 나무 그림 위에 (edge.js) */
   drawJ2(); /* 상태 이상 · 2차 스킬 (job2.js) */
   drawSfx();
   drawPfx();
