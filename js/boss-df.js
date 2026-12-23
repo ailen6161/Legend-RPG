@@ -954,6 +954,7 @@ DFA.forEach(function (A) {
   ];
   DV_BEXT.push({
     t: A.t,
+    go: [A.inPt.x, A.inPt.y],
     p: Object.keys(DFB_P[A.t]).map(function (k) {
       return [k, DFB_NAME[A.t][k]];
     }),
