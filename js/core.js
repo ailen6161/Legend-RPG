@@ -4223,6 +4223,8 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 window.addEventListener("keydown", function (e) {
+  /* 스크립트가 만든 가짜 키 (macro.js). window에 바로 보낸 것은 이 함수가 먼저 받아서 여기서도 봄 */
+  if (!e.isTrusted && !KB_SYN) return typeof mcInput === "function" ? mcInput(e) : undefined;
   if (e.target && e.target.tagName === "INPUT") return;
   if (document.activeElement && document.activeElement.tagName === "BUTTON") document.activeElement.blur();
   if (e.code === "Space") e.preventDefault();

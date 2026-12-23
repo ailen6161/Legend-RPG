@@ -113,6 +113,7 @@ function kbTyping(e) {
     tag = t && t.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || (t && t.isContentEditable);
 }
+var KB_SYN = false; /* 바꾼 키를 원래 키로 다시 보내는 중 (macro.js가 가짜 키로 보지 않게) */
 function kbRoute(e) {
   if (!e.isTrusted || kbTyping(e)) return;
   if (KB_WAIT) {
@@ -129,6 +130,7 @@ function kbRoute(e) {
     if (d === c) return; /* 기본 키 그대로 */
     e.preventDefault();
     e.stopImmediatePropagation();
+    KB_SYN = true;
     window.dispatchEvent(
       new KeyboardEvent(e.type, {
         code: d,
@@ -138,6 +140,7 @@ function kbRoute(e) {
         cancelable: true,
       }),
     );
+    KB_SYN = false;
     return;
   }
   /* 다른 키로 옮긴 동작의 원래 키 → 막음 (한 키에 한 동작) */
@@ -146,6 +149,16 @@ function kbRoute(e) {
     e.stopImmediatePropagation();
   }
 }
+/* 매크로 보기(macro.js)가 바꾸기 전의 진짜 키를 먼저 봄 */
+["keydown", "keyup"].forEach(function (ev) {
+  window.addEventListener(
+    ev,
+    function (e) {
+      if (typeof mcInput === "function") mcInput(e);
+    },
+    true,
+  );
+});
 window.addEventListener("keydown", kbRoute, true);
 window.addEventListener("keyup", kbRoute, true);
 
