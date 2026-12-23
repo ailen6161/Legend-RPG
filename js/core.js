@@ -3607,7 +3607,7 @@ function xpNeed(lv) {
 var LV_MAX = 1250;
 var XP_GAIN = 5; /* 모든 경험치 1.5배 (유저 "레벨이 너무 안 올라", 2026.12.16) → 3배 ("2배 늘려줘") → 5배 (2026.12.17 "기존의 5배") */
 function gainXp(n) {
-  n = Math.round(n * xpMul() * XP_GAIN); /* 힐러 패시브: 경험치 1.2배 (party-loot.js) */
+  n = Math.round(n * xpMul() * XP_GAIN); /* 패시브: 힐러 1.2배 · 수호기사 1.3배 (party-loot.js) */
   P.xp += n;
   var need = xpNeed(P.lv);
   while (P.xp >= need && P.lv < LV_MAX) {
