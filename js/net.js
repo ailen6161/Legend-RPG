@@ -306,6 +306,21 @@ function netArea() {
     NZ.on = st === "SUBSCRIBED";
     netPosKey = "";
     netTrack();
+    /* 내 위치가 "이 지역에 왔음"(presence)보다 먼저 닿으면 상대 화면에서 지워져 다음 위치(5초)까지 안 보였음 → 조금 뒤 한 번 더 */
+    if (NZ.on)
+      [700, 1800].forEach(function (ms) {
+        setTimeout(function () {
+          if (ch === NZ.ch) netPosKey = "";
+        }, ms);
+      });
+    if (st === "CLOSED")
+      /* 서버가 닫음: 라이브러리가 저절로 다시 붙지 않으므로 비워 두면 틱의 netArea가 새로 엶 */
+      setTimeout(
+        function () {
+          if (ch === NZ.ch) netAreaClose();
+        },
+        2000 + Math.random() * 3000,
+      );
   });
   netAreaClean();
 }
@@ -507,6 +522,11 @@ async function netOpen(priv) {
       if (!was) fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "서버에 연결됐어요", c: "#9fe3a0" });
     } else if (was)
       fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "서버 연결이 끊겼어요 (다시 연결 중)", c: "#ff9a8a" });
+    if (st === "CLOSED") {
+      /* 서버가 채널을 닫으면 저절로 다시 붙지 않아 새로고침할 때까지 "연결 중"이었음 (유저 2026.12.23) → 비우고 몇 초 뒤 새로 */
+      netClose();
+      NG.at = Date.now() + 3000 + Math.random() * 4000;
+    }
     netLabel();
     ptRender();
   });
@@ -529,9 +549,19 @@ function netLabel() {
   var e = $("net");
   if (!e) return;
   var n = Object.keys(NET.players).length;
+  var now = Date.now();
+  if (NET.online || !NG.off) NG.off = NET.online ? 0 : now;
   e.textContent =
     myName +
-    (NET.online ? " · 온라인 " + (n + 1) + "명" : NG.st === "wait" ? " · 가입 승인 대기" : " · 연결 중…");
+    (NET.online
+      ? " · 온라인 " + (n + 1) + "명"
+      : NG.st === "wait"
+        ? " · 가입 승인 대기"
+        : NG.st === "login"
+          ? " · 로그인이 풀림 (새로고침하고 다시 로그인)"
+          : now - NG.off > 20000
+            ? " · 멀티 안 됨 (혼자 플레이 중 · 계속 다시 시도해요)"
+            : " · 연결 중…");
 }
 /* Presence: 접속자 목록 */
 function netPresence() {
@@ -1090,6 +1120,7 @@ function netTick(dt) {
   if (now - netBossT > 2000) {
     netBossT = now;
     netBossTick();
+    if (!NET.online) netLabel();
   }
   if (!NET.online) return;
   if (now - netHostT > 250) {
@@ -1272,6 +1303,7 @@ function netFxPlay(f, e) {
   if (k === "G") {
     if (o && ex === 2) o.swing = 0.25;
     grdFxPlay(ex, x, y, a); /* 수호기사 (guardian.js) */
+    if (ex === 0) grdVuln(x, y);
     return;
   }
   if (k === "K") {

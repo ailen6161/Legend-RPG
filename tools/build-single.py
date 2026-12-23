@@ -63,6 +63,13 @@ kb = SBKEY.encode()
 assert len(kb) <= 64
 lock = bytes(c ^ ks[i] for i, c in enumerate(kb)).hex()
 LOAD = ["data:image/webp;base64," + base64.b64encode((ROOT / "tools/loading" / (n + ".webp")).read_bytes()).decode() for n in ("bg", "word", "dot")]
+# 달리는 내 캐릭터 (tools/cut-run.py): 직업마다 한 줄, launcher.js가 #r에 직업 이름을 class로 붙임
+# 큰 스크립트(80MB+)를 읽는 2초쯤 동안에도 내 직업과 팁이 보이게, 그 앞에 두는 작은 스크립트 (잠금 해시와는 상관없음)
+FIRST = """(function(){var r=document.getElementById("r"),t=document.getElementById("t"),L=%s;
+try{var j=JSON.parse(localStorage.getItem("legendrpg_save_v1")||"{}").job;if(/^(war|arc|hea|ass|mag|nec|grd)$/.test(j))r.className=j}catch(e){}
+t.innerHTML="<b>TIP</b>";t.appendChild(document.createTextNode(L[Math.floor(Math.random()*L.length)]))})()""" % js(json.loads(re.search(r"var TIPS = (\[.*\])", T["js/tips.js"], re.S).group(1)))
+JOBS = ("none", "war", "arc", "hea", "ass", "mag", "nec", "grd")
+RUN = "".join("#r.%s{background-image:url(data:image/png;base64,%s)}\n" % (j, base64.b64encode((ROOT / "tools/loading" / ("run_%s.png" % j)).read_bytes()).decode()) for j in JOBS)
 page = """<!doctype html>
 <html lang="ko">
 <head>
@@ -70,26 +77,34 @@ page = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>레전드 RPG</title>
 <style>
-html,body{margin:0;height:100%%;overflow:hidden;background:#3e230f;color:#4a2a14;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+html,body{margin:0;height:100%%;overflow:hidden;background:#3e230f;color:#4a2a14;font-family:LD,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 /* 유저가 그린 로딩 화면 (tools/cut-ui2.py): 종이 + 오른쪽 아래 Loading · 나침반, 점 셋이 차례로 통통 */
 #l{position:fixed;inset:0;background:url(%s) center/100%% 100%% no-repeat}
 #w{position:absolute;right:1.4%%;bottom:2.2%%;width:clamp(210px,26.6vw,560px);aspect-ratio:452/146;background:url(%s) center/100%% 100%% no-repeat}
 #w i{position:absolute;top:68.2%%;width:3.32%%;height:12.33%%;background:url(%s) center/100%% 100%% no-repeat;image-rendering:pixelated;animation:d 1.2s infinite}
 #w i:nth-child(1){left:59.3%%}#w i:nth-child(2){left:63.2%%;animation-delay:.2s}#w i:nth-child(3){left:67.1%%;animation-delay:.4s}
 @keyframes d{0%%,50%%,100%%{transform:none}25%%{transform:translateY(-90%%)}}
+/* 가운데: 내 캐릭터가 검은 그림자로 달림 + 팁 (유저 2026.12.23) */
+#c{position:absolute;left:0;right:0;top:46%%;transform:translateY(-50%%);text-align:center}
+#r{width:64px;height:56px;margin:0 auto;zoom:4;image-rendering:pixelated;background-size:256px 56px;animation:r .48s steps(4) infinite}
+@keyframes r{to{background-position:-256px 0}}
+@media(max-height:520px){#r{zoom:2.5}}
+%s#t{margin:14px auto 0;max-width:min(80vw,760px);font-size:clamp(16px,1.9vw,26px);line-height:1.5;word-break:keep-all;color:#3a1f0e}
+#t b{color:#9a3b12;margin-right:.5em}
 #m{position:absolute;left:3.5%%;bottom:6%%;max-width:58vw;font-size:14px}
 #ls{display:none;margin-top:10px;background:#4a2a14;color:#f7e2ad;border:2px solid #2a150a;padding:8px 14px;font-size:13px;cursor:pointer}#lt{word-break:keep-all}
 </style>
 </head>
 <body>
-<div id="l"><div id="m"><div id="lt">여는 중…</div><button id="ls">기다리지 않고 지금 버전으로 시작</button></div><div id="w"><i></i><i></i><i></i></div></div>
+<div id="l"><div id="c"><div id="r" class="none"></div><div id="t"></div></div><div id="m"><div id="lt">여는 중…</div><button id="ls">기다리지 않고 지금 버전으로 시작</button></div><div id="w"><i></i><i></i><i></i></div></div>
+<script>%s</script>
 <script>
 var __A = %s;
 var __K = "%s";
 %s</script>
 </body>
 </html>
-""" % (*LOAD, js(A), lock, body[1:])
+""" % (*LOAD[:3], RUN, FIRST, js(A), lock, body[1:])
 # 브라우저가 보는 글 = "\n" + __A 줄 + __K 줄 + body[1:] → 두 줄을 빼면 "\n" + body[1:] = body
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(page, encoding="utf-8")

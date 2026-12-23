@@ -11,17 +11,17 @@ create table if not exists public.saves (
 );
 alter table public.saves enable row level security;
 
--- 각자 자기 메일 줄만 읽고 쓸 수 있다. 학번 메일(202?????@hanilgo.cnehs.kr)만 쓸 수 있다.
+-- 각자 자기 메일 줄만 읽고 쓸 수 있다. 있을 수 있는 학번 메일(tools/supabase-id.sql)만 쓸 수 있다.
 drop policy if exists "saves_select_own" on public.saves;
 drop policy if exists "saves_insert_own" on public.saves;
 drop policy if exists "saves_update_own" on public.saves;
 create policy "saves_select_own" on public.saves for select to authenticated
   using (email = lower(auth.jwt() ->> 'email'));
 create policy "saves_insert_own" on public.saves for insert to authenticated
-  with check (email = lower(auth.jwt() ->> 'email') and email ~ '^202[0-9]{5}@hanilgo\.cnehs\.kr$');
+  with check (email = lower(auth.jwt() ->> 'email') and email ~ '^202[4-7][1-3][1-5](0[1-9]|1[0-9]|2[0-6])@hanilgo\.cnehs\.kr$');
 create policy "saves_update_own" on public.saves for update to authenticated
   using (email = lower(auth.jwt() ->> 'email'))
-  with check (email = lower(auth.jwt() ->> 'email') and email ~ '^202[0-9]{5}@hanilgo\.cnehs\.kr$');
+  with check (email = lower(auth.jwt() ->> 'email') and email ~ '^202[4-7][1-3][1-5](0[1-9]|1[0-9]|2[0-6])@hanilgo\.cnehs\.kr$');
 
 -- 표 권한 (2026.12.20 "permission denied for table saves": 정책만 있고 GRANT가 없으면 로그인한 사람도 못 읽음)
 grant select, insert, update on public.saves to authenticated;

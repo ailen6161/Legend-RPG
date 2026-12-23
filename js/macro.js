@@ -5,9 +5,16 @@
      u 스크립트가 만든 가짜 키(isTrusted 아님, 키 설정 keybind.js의 KB_SYN은 제외) — 키도 막음
      r 키 누르는 간격이나 누르고 있는 시간이 기계처럼 똑같음
      a 2분 넘게 아무것도 안 누르고(누른 채로 둠) 사냥 / 8분 넘게 거의 같은 자리에서 사냥
+     b 보스방에서 5분 넘게 같은 자리 (유저 2026.12.23 "보스방에 벽에 대고 계속 있다고 함") — 벽으로 걷는 키를 눌러도 자리가 그대로면 같음
      t 오래 사냥 (25~40분마다 아무나 한 번)
-   결투 중 · 보스방 안 · 개발자에게는 안 띄운다(끝나고 나서). 기록은 저장 칸 mc {u,r,a,t: 걸린 횟수, o: 통과, f: 실패, w: 마지막 이유, d: 마지막 시각} → tools/supabase-macro.sql로 봄 */
-var MC_WHY = { u: "가짜 키 입력", r: "똑같은 간격으로 누름", a: "손 안 대고 사냥", t: "오래 사냥" };
+   결투 중 · 보스와 싸우는 중 · 개발자에게는 안 띄운다(끝나고 나서. 오래 사냥 말고는 보스전도 3분까지만 기다림). 기록은 저장 칸 mc {u,r,a,b,t: 걸린 횟수, o: 통과, f: 실패, w: 마지막 이유, d: 마지막 시각} → tools/supabase-macro.sql로 봄 */
+var MC_WHY = {
+  u: "가짜 키 입력",
+  r: "똑같은 간격으로 누름",
+  a: "손 안 대고 사냥",
+  b: "보스방에 계속 서 있음",
+  t: "오래 사냥",
+};
 var MC_SEC = 60,
   MC_LS = "legendrpg_mc_v1",
   MC = {
@@ -35,6 +42,7 @@ function mcKeep() {
     var o = JSON.parse(ls(MC_LS) || "{}");
     MC.hunt = Math.max(0, +o.h || 0);
     MC.next = +o.n || 0;
+    MC.wantT = 0;
     if (MC_WHY[o.p]) MC.want = MC.back = o.p; /* 새로 고침 전에 떠 있던 창: 다시 띄우되 횟수는 안 셈 */
   } catch (e) {}
   if (!(MC.next >= 60 && MC.next <= 2400)) MC.next = mcNext();
@@ -67,6 +75,28 @@ function mcAsk(why) {
   )
     return;
   MC.want = why;
+  MC.wantT = performance.now();
+}
+/* 보스방(들머리까지)에 있는지 */
+var MC_BZ = {};
+Object.keys(MT).forEach(function (k) {
+  if (MT[k].boss && SZ[MT[k].z]) MC_BZ[MT[k].z] = SZ[MT[k].z];
+});
+function mcBossRoom() {
+  for (var k in MC_BZ) {
+    var z = MC_BZ[k];
+    if (P.x > z.x - 420 && P.x < z.x + z.w + 40 && P.y > z.y - 40 && P.y < z.y + z.h + 40) return true;
+  }
+  return false;
+}
+/* 보스방에서 같은 자리(70px)에 서 있은 시간 */
+var MC_BSEC = 300;
+function mcStand() {
+  var now = performance.now(),
+    s = MC.bs;
+  if (!mcBossRoom() || P.dead || MC.on) MC.bs = null;
+  else if (!s || Math.hypot(P.x - s.x, P.y - s.y) > 70) MC.bs = { x: P.x, y: P.y, t: now };
+  else if (now - s.t > MC_BSEC * 1000) mcAsk("b");
 }
 
 /* ---------- 입력 보기 ---------- */
@@ -175,6 +205,7 @@ hurt = function () {
 /* 보스방 안이거나 결투 중 → 끝난 뒤에 */
 function mcBusy() {
   if (P.dead || DUEL.st > 0 || DUEL.inv) return true;
+  if (MC.want !== "t" && performance.now() - MC.wantT > 180000) return false;
   return mobs.some(function (m) {
     var z = m.z;
     return (
@@ -191,6 +222,7 @@ function mcBusy() {
 }
 setInterval(function () {
   if (!started) return;
+  mcStand();
   if (MC.want && !MC.on && !mcBusy()) mcOpen(MC.want);
   if (!MC.on) return;
   var left = Math.ceil((MC.end - Date.now()) / 1000);
@@ -301,7 +333,7 @@ function mcReset() {
   MC.hunt = 0;
   MC.next = mcNext();
   MC.keys = {};
-  MC.spot = null;
+  MC.spot = MC.bs = null;
   MC.idleN = 0;
   MC.inT = performance.now();
 }

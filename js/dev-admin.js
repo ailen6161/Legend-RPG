@@ -188,7 +188,8 @@ function dvaFind(q) {
   q = String(q || "").replace(/\D/g, "");
   var c = ACCT.user && sbClient();
   if (!c) return;
-  if (!ACCT_ID_RE.test(q)) return dvaMsg("학번 8자리(202?????)를 넣어 주세요", true);
+  if (!/^202\d{5}$/.test(q) /* 없는 학번으로 만든 옛 계정도 고를 수 있게 넓게 */)
+    return dvaMsg("학번 8자리(202?????)를 넣어 주세요", true);
   if (!DVA.ok) return dvaMsg("서버 권한이 없어요: " + DVA.why, true);
   var em = q + "@" + ACCT_DOMAIN;
   DVA.tg = { email: em, nick: q, lv: 0 };

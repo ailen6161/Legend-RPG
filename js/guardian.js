@@ -2,46 +2,51 @@
 /* ===== 수호기사 (유저 2026.12.22, 그림 assets-src/char-grd-src.webp · fx-grd-src.webp) =====
    안 죽는 탱커. 적을 몰아 놓고 한꺼번에 터뜨림. 무기는 검사 무기를 같이 씀(core wJob).
    - J 방패 치기: 앞쪽 적 여럿 (core attack, CLS.grd). 밀어내지 않음. 때릴 때 몸이 앞으로 나감(drawPlayer 감싸기).
-   - Q 도발(grdTaunt): 둘레 적을 앞으로 끌어당기며 피해 + GRD_Q.t초 동안 나만 노림. 보스도(P.gt → net.js bossRun).
-   - E 방패 막기(P.gb): GRD_E.t초 동안 받는 피해 ×GRD_E.dr, 끝나면 막은 만큼(P.gbA) 둘레 폭발.
+   - Q·E는 2026.12.23에 자리를 바꿈 (유저 "초반에 e스킬이 더 유용할 듯"). 이름 GRD_E = 막기(지금 Q), GRD_Q = 도발(지금 E)은 그대로.
+   - E 도발(grdTaunt): 둘레 적을 앞으로 끌어당기며 피해 + GRD_Q.t초 동안 나만 노림 + 받는 피해 ×GRD_Q.vu(grdVuln). 보스도(P.gt → net.js bossRun).
+   - Q 방패 막기(P.gb): GRD_E.t초 동안 받는 피해 ×GRD_E.dr, 끝나면 막은 만큼(P.gbA) 둘레 폭발.
    - R 수호의 성역(P.gs): 그 자리에 GRD_R.t초. 안의 나·파티원 받는 피해 ×GRD_R.dr, 안의 적은 계속 피해.
    - 멀티: pos 묶음 gd = [상태 비트(1 막기 · 2 가득 · 4 보스 도발 · 8 성역), 성역 x, y]. 파티원은 자기 화면에서 성역 안인지 보고 줄임.
      다른 사람이 호스트인 몬스터의 도발·끌기는 hit 묶음 st.tu = [초, x, y]. 그림은 netFx "G"(0 도발 · 1 폭발 · 2 치기) */
 var GRD_DR = 0.7 /* 패시브: 받는 피해 (검사 0.8) */,
   GRD_Q = {
     r: 190,
-    dm: 4,
-    t: 5,
+    dm: 8,
+    t: 8,
+    vu: 1.25,
     front: 44,
     sp: 620,
-  } /* 반경 · 피해 · 도발 초 · 모이는 앞 거리 · 끌려오는 속도 */,
-  GRD_E = { t: 3.5, dr: 0.3, r: 170, dm: 8, max: 15, full: 0.5 } /* 최대 체력의 full만큼 막으면 max배 */,
+  } /* 반경 · 피해 · 도발 초 · 걸린 적이 받는 피해 · 모이는 앞 거리 · 끌려오는 속도 */,
+  GRD_CD1 = 8 /* Q 쿨 (다른 직업 5초) */,
+  GRD_E = { t: 3, dr: 0.3, r: 170, dm: 5, max: 10, full: 0.5 } /* 최대 체력의 full만큼 막으면 max배 */,
   GRD_R = { t: 10, r: 230, dr: 0.7, gap: 0.5, dm: 2 },
   GRD_Y = 0.55; /* 바닥 타원 세로 비율 (inEll과 같게) */
 
 JOBS.grd = {
   n: "수호기사",
-  s: "도발",
+  s: "방패 막기",
   d:
-    "둘레 적을 앞으로 끌어당기며 " +
-    GRD_Q.dm +
-    "배 피해를 주고, " +
-    GRD_Q.t +
-    "초 동안 나만 노리게 해요 (보스도 노려요)",
-  ic: "grd_ic_q",
-  p: "🛡 가장 튼튼한 탱커 · 받는 피해 -30% (패시브) · 기본 공격은 앞쪽 여러 적을 밀어내지 않고 때려요 · 검사 무기를 같이 써요 · 대신 한 마리에게 주는 피해가 낮아요",
-};
-CLS.grd = { dm: 0.85, cd: 0.62, R: 84, n: 6, cone: 0.1 };
-J2_INFO.grd = [
-  "방패 막기",
-  GRD_E.t +
+    GRD_E.t +
     "초 동안 받는 피해 -" +
     Math.round((1 - GRD_E.dr) * 100) +
-    "% · 끝나면 둘레 폭발(×" +
+    "%, 끝나면 둘레 폭발(×" +
     GRD_E.dm +
     ", 많이 막을수록 ×" +
     GRD_E.max +
     "까지)",
+  ic: "grd_ic_e",
+  p: "🛡 가장 튼튼한 탱커 · 받는 피해 -30% (패시브) · 기본 공격은 앞쪽 여러 적을 밀어내지 않고 때려요 · 검사 무기를 같이 써요 · 대신 한 마리에게 주는 피해가 낮아요",
+};
+CLS.grd = { dm: 0.85, cd: 0.62, R: 84, n: 6, cone: 0.1 };
+J2_INFO.grd = [
+  "도발",
+  "둘레 적을 앞으로 끌어당기며 " +
+    GRD_Q.dm +
+    "배 피해 · " +
+    GRD_Q.t +
+    "초 동안 나만 노리고, 받는 피해 +" +
+    Math.round((GRD_Q.vu - 1) * 100) +
+    "% (보스도, 파티원이 때려도)",
 ];
 J3_INFO.grd = [
   "수호의 성역",
@@ -57,7 +62,7 @@ J3_INFO.grd = [
 J3_JOBS.push("grd");
 (function () {
   var A = {
-    j2_ic_grd: "img/grd_ic_e.webp",
+    j2_ic_grd: "img/grd_ic_q.webp",
     j3_ic_grd: "img/grd_ic_r.webp",
     ch_grd_front3: "img/ch_grd_front3.png?v=b6b9b503",
     ch_grd_back3: "img/ch_grd_back3.png?v=378acbdb",
@@ -65,7 +70,7 @@ J3_JOBS.push("grd");
   CH_FR.forEach(function (k) {
     A["ch_grd_" + k] = "img/ch_grd_" + k + ".png?v=4";
   });
-  ["ic_q", "bash", "ring", "mad", "bar", "bar2", "boom", "shard", "seal", "dome", "pillar"].forEach(
+  ["ic_e", "bash", "ring", "mad", "bar", "bar2", "boom", "shard", "seal", "dome", "pillar"].forEach(
     function (k) {
       A["grd_" + k] = "img/grd_" + k + ".webp";
     },
@@ -104,7 +109,20 @@ function grdHitAll(L, mul) {
   });
 }
 
-/* ---------- Q 도발 ---------- */
+/* ---------- E 도발 ---------- */
+/* 도발에 걸린 적은 누가 때려도 더 아픔. 때리는 화면이 곱함: 다른 사람 화면은 netFx "G" 0을 받을 때 같은 자리의 적에 표시 */
+function grdVuln(x, y) {
+  var t = performance.now() + GRD_Q.t * 1000;
+  mobs.forEach(function (m) {
+    if (!m.dead && !m.pvp && !m.hide && grdIn(m, x, y, GRD_Q.r)) m.vuT = t;
+  });
+}
+(function () {
+  var h0 = hitMob;
+  hitMob = function (m, dmg, kb) {
+    return h0(m, m.vuT > performance.now() && !m.pvp ? Math.round(dmg * GRD_Q.vu) : dmg, kb);
+  };
+})();
 /* id가 m을 sec초 도발. (x, y)로 끌어당김. 몬스터를 움직이는 화면(호스트)에서 부르면 실제로 움직임 */
 function grdProvoke(m, id, sec, x, y) {
   m.tauT = performance.now() + sec * 1000;
@@ -121,6 +139,7 @@ function grdTaunt() {
   grdFxPlay(0, P.x, P.y, 0);
   fx.push({ x: P.x, y: P.y - 44, t: 1, s: "도발!", c: "#8fc4ff", big: 1 });
   grdHitAll(L, GRD_Q.dm);
+  grdVuln(P.x, P.y);
   L.forEach(function (m) {
     if (m.dead || m.pvp) return;
     if (MT[m.type].boss) {
@@ -195,17 +214,19 @@ function grdCharge() {
 }
 
 /* ---------- 스킬 시작 ---------- */
+/* Q 방패 막기 (core skill) */
+function grdBlock(x, y) {
+  P.gb = GRD_E.t;
+  P.gbA = 0;
+  fx.push({ x: x, y: y - 44, t: 1.1, s: "방패 막기!", c: "#8fc4ff", big: 1 });
+  rings.push({ x: x, y: y + 8, r: 70, t: 0.35, T: 0.35, c: "120,190,255" });
+}
 (function () {
   var c2 = j2Cast,
     c3 = j3Cast;
   j2Cast = function (job, x, y, a, rm) {
     if (job !== "grd") return c2(job, x, y, a, rm);
-    if (!rm) {
-      P.gb = GRD_E.t;
-      P.gbA = 0;
-      fx.push({ x: x, y: y - 44, t: 1.1, s: "방패 막기!", c: "#8fc4ff", big: 1 });
-    }
-    rings.push({ x: x, y: y + 8, r: 70, t: 0.35, T: 0.35, c: "120,190,255" });
+    if (!rm) grdTaunt(); /* 다른 사람 그림은 netFx "G" 0 */
   };
   j3Cast = function (job, x, y, a, rm, o) {
     if (job !== "grd") return c3(job, x, y, a, rm, o);
@@ -367,7 +388,7 @@ function grdDrawHigh() {
     if (o.gb && !o.dead && now - o.last < 2000) grdBar(o.dx, o.dy, o.gb & 2, 1);
   }
   mobs.forEach(function (m) {
-    if (!(m.tauT > now) || m.dead || m.hide) return;
+    if (!(m.tauT > now || m.vuT > now) || m.dead || m.hide) return;
     if (Math.abs(m.x - CCX) > 700 || Math.abs(m.y - CCY) > 520) return;
     grdImg("mad", m.x + mobBR(m) * 0.6, mobCY(m) - mobBR(m) * 0.8, 15 + Math.sin(now / 110) * 1.5, 1, 0.5);
   });

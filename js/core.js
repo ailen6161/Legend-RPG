@@ -2940,6 +2940,7 @@ function drawAtkArc() {
 /* 스킬 쿨타임 길이(쿨 원 그리기): 네크로맨서는 따로 (necro.js NEC_CD) */
 function skCdMax(k) {
   if (P.job === "nec") return NEC_CD[k];
+  if (P.job === "grd" && k === 1) return GRD_CD1;
   return k === 1 ? 5 : k === 2 ? J2_CD : J3_CD;
 }
 /* 공격 방식 직업: 전직했으면 그 직업, 전직 전이면 장착한 무기 종류 (유저 2026.12.20 "10렙 전에 활을 장착하면 활로 때리지 말고 쏘게, 지팡이면 마법사 공격")
@@ -3150,7 +3151,7 @@ function skill() {
   } else if (j === "nec") {
     necSummon();
   } else if (j === "grd") {
-    grdTaunt();
+    grdBlock(P.x, P.y);
   } else {
     /* 암살자: 사방으로 단검 12개 (꿰뚫고 지나감, 적마다 한 번씩) */
     var dd = Math.round(baseDmg() * 1.5),

@@ -190,6 +190,8 @@ try {
 /* --- 새 판 확인 → 받기 → 시작 --- */
 (function () {
   var LIVE = 1;
+  var T0 = Date.now(),
+    SHOW = 2000; /* 팁을 읽을 수 있게 적어도 2초는 보여 줌 */
   /* 게임이 올라간 곳. 앞의 둘이 막힌 곳(학교 계정 등)은 셋째(Supabase 함수, tools/supabase-game-mirror.ts)로 */
   var MIRROR = [
     ["https://ailen6161.github.io/Legend-RPG/", 0],
@@ -204,6 +206,36 @@ try {
   function say(t) {
     $("lt").textContent = t;
   }
+  /* 로딩 화면 가운데: 직업 그림자와 첫 팁은 build-single.py의 작은 스크립트가 넣고, 여기서 4초마다 팁을 바꿈 (팁 글 = js/tips.js) */
+  var tips = [],
+    tipI = 0;
+  function tipShow() {
+    var e = $("t");
+    if (!e || !tips.length) return;
+    e.innerHTML = "<b>TIP</b>";
+    e.appendChild(document.createTextNode(tips[tipI++ % tips.length]));
+  }
+  function tipLoad(s) {
+    try {
+      var i = s.indexOf("var TIPS = ["),
+        L = JSON.parse(s.slice(s.indexOf("[", i), s.lastIndexOf("]") + 1));
+      if (i < 0 || !L.length) return;
+      tips = L;
+      tipI = Math.floor(Math.random() * L.length);
+    } catch (e) {}
+  }
+  (function () {
+    try {
+      new FontFace("LD", "url(" + __R("fonts/DungGeunMo.woff2") + ")").load().then(
+        function (f) {
+          document.fonts.add(f);
+        },
+        function () {},
+      );
+    } catch (e) {}
+    tipLoad(__T["js/tips.js"] || "");
+  })();
+  var tipIv = setInterval(tipShow, 4000);
   function hex(b) {
     for (var s = "", i = 0; i < 8; i++) s += (b[i] < 16 ? "0" : "") + b[i].toString(16);
     return s;
@@ -399,6 +431,7 @@ try {
     });
   }
   function boot() {
+    clearInterval(tipIv);
     var h = page();
     document.open();
     document.write(h);
@@ -420,6 +453,7 @@ try {
       if (!(await fromDb(delta(cm), S)).length) {
         cur = cm;
         take(S);
+        if (S.t["js/tips.js"]) tipLoad(S.t["js/tips.js"]);
       }
     }
     if (LIVE && navigator.onLine !== false) {
@@ -439,7 +473,7 @@ try {
               };
             });
           setTimeout(function () {
-            $("ls").style.display = "inline-block";
+            if ($("ls")) $("ls").style.display = "inline-block"; /* 이미 시작했으면 없음 */
           }, 6000);
           try {
             var w = await Promise.race([
@@ -476,7 +510,7 @@ try {
     } else if (LIVE) __LV.fail = "인터넷 연결 없음";
     __LV.n = cur.n;
     say("시작하는 중…");
-    setTimeout(boot, 30);
+    setTimeout(boot, Math.max(30, SHOW - (Date.now() - T0)));
   }
   run().catch(function (e) {
     __LV.fail = String((e && e.message) || e);

@@ -9,7 +9,8 @@
    - ACCT_REQUIRED를 true로 바꾸면 로그인해야만 시작할 수 있다. */
 var ACCT_ON = true, // 서버 설정(메일 확인 끄기 + saves 표) 끝남 → 시작 화면에 로그인 칸
   ACCT_DOMAIN = "hanilgo.cnehs.kr",
-  ACCT_ID_RE = /^202\d{5}$/, // 학번: 202 + 입학년도 끝자리 + 1학년 학번 4자리
+  /* 학번: 2024~2027 + 학년 1~3 + 반 1~5 + 번호 01~26 (유저 2026.12.23, 서버는 tools/supabase-id.sql) */
+  ACCT_ID_RE = /^202[4-7][1-3][1-5](0[1-9]|1\d|2[0-6])$/,
   ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
   ACCT = {
@@ -71,7 +72,7 @@ function acctSet(sess) {
     sbClient().auth.signOut();
     ACCT.user = null;
     ACCT.email = "";
-    tmsg("학교 계정(학번@" + ACCT_DOMAIN + ")으로만 로그인할 수 있어요.", true);
+    tmsg("없는 학번이에요. 자기 학번(학번@" + ACCT_DOMAIN + ")으로만 할 수 있어요.", true);
   } else {
     ACCT.user = u || null;
     ACCT.email = em || "";
@@ -101,7 +102,13 @@ function acctLogin(isNew) {
     id = ($("acid").value || "").trim(),
     pw = $("acpw").value || "";
   if (!c || ACCT.busy) return;
-  if (!ACCT_ID_RE.test(id)) return tmsg("학번 8자리를 적어 주세요 (예: 20250123).", true);
+  if (!ACCT_ID_RE.test(id))
+    return tmsg(
+      id.length === 8
+        ? "없는 학번이에요. 다시 확인해 주세요."
+        : "학번 8자리를 적어 주세요 (연도 + 학년 · 반 · 번호).",
+      true,
+    );
   if (pw.length < 6) return tmsg("비밀번호는 6자 이상이어야 해요.", true);
   var email = id + "@" + ACCT_DOMAIN;
   ACCT.busy = true;
