@@ -522,7 +522,7 @@ function j3Learn() {
     return;
   }
   askYes(
-    J3_COST.toLocaleString() + "골드를 내고 궁극기 " + J3_INFO[P.job][0] + "을(를) 배울까요?",
+    J3_COST.toLocaleString() + "골드를 내고 궁극기 " + josa(J3_INFO[P.job][0], "을", "를") + " 배울까요?",
     "배우기",
   ).then(function (ok) {
     if (ok && !P.j3 && P.gold >= J3_COST) j3LearnGo();
@@ -639,8 +639,8 @@ function jobChange(k) {
       "골드를 내고 " +
       JOBS[P.job].n +
       " → " +
-      JOBS[k].n +
-      "(으)로 직업을 바꿀까요?",
+      josa(JOBS[k].n, "으로", "로") +
+      " 직업을 바꿀까요?",
     "바꾸기",
   ).then(function (ok) {
     if (!ok || !P.job || k === P.job || P.gold < JOB_CHG_COST) return;

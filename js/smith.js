@@ -177,7 +177,8 @@ function renderSmith() {
   });
   h += "</div>";
   var nm = smSel === "w" ? "무기" : SLOTN[smSel];
-  if (!it) h += '<p class="mt">장착한 ' + nm + "이(가) 없어요. 가방에서 장착한 뒤 찾아오세요.</p>";
+  if (!it)
+    h += '<p class="mt">장착한 ' + josa(nm, "이", "가") + " 없어요. 가방에서 장착한 뒤 찾아오세요.</p>";
   else if (q.l >= 10)
     h +=
       '<div class="smw"><div class="smi">' +

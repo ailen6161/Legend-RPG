@@ -617,7 +617,7 @@ function netDupName(map) {
         x: P.x,
         y: P.y - 40,
         t: 2.6,
-        s: "같은 이름이 접속 중이라 '" + nn + "'(으)로 바꿨어요",
+        s: josa("같은 이름이 접속 중이라 '" + nn + "'", "으로", "로") + " 바꿨어요",
         c: "#ffe28a",
       });
       netTrack();
@@ -1228,6 +1228,7 @@ function netTick(dt) {
         .map(function (m) {
           return m.nid;
         }) /* 엘리트 몬스터 (elite.js) */,
+      nb: spNet(groups[gk]) /* 곧 나올 몬스터: 빨간 동그라미 (spawn.js) */,
     });
   });
   mobs.forEach(function (m) {

@@ -332,7 +332,7 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
       {
         x: LZX + q.tile[0],
         y: LZY + q.tile[1],
-        l: q.n + "으로",
+        l: josa(q.n, "으로", "로"),
         t: q.n,
         lv: "Lv." + q.lv + "~" + q.to,
         c: "r",
@@ -380,7 +380,7 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
       y: q.o.y + 310,
       pre: a[2],
       name: a[1],
-      lbl: a[1] + "와 대화 (F)",
+      lbl: josa(a[1], "과", "와") + " 대화 (F)",
       tint: a[3],
     });
     if (typeof QL_LV !== "undefined") {

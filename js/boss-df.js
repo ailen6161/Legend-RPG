@@ -154,7 +154,9 @@ function dfbGate(A) {
       x: P.x,
       y: P.y - 40,
       t: 2.4,
-      s: lt ? nm + "은(는) " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")" : A.n + dfRo(A.n),
+      s: lt
+        ? josa(nm, "은", "는") + " " + lt.at + "에 돌아와요 (남은 시간 " + lt.left + ")"
+        : A.n + dfRo(A.n),
       c: "#cfe0ff",
     });
     return true; /* 보스가 없으면 재료 없이 구경 */
@@ -189,7 +191,7 @@ function dfbGate(A) {
     x: P.x,
     y: P.y - 58,
     t: 2.4,
-    s: "재료 " + A.need.length + "종을 " + DFB_NEED + "개씩 바쳤다 · " + A.n + "이 열렸다",
+    s: "재료 " + A.need.length + "종을 " + DFB_NEED + "개씩 바쳤다 · " + josa(A.n, "이", "가") + " 열렸다",
     c: "#ffe9a8",
   });
   if (typeof renderInv === "function") renderInv();
@@ -479,7 +481,7 @@ function dfbAI(m, dt, pin, d, dx, dy) {
     Object.keys(PP).forEach(function (k) {
       if (PP[k].rage) m["c_" + k] = 0;
     });
-    fx.push({ x: m.x, y: m.y - 230, t: 2.6, s: m.name + "이(가) 분노했다!", c: "#ffd27a" });
+    fx.push({ x: m.x, y: m.y - 230, t: 2.6, s: josa(m.name, "이", "가") + " 분노했다!", c: "#ffd27a" });
     shk = Math.max(shk, 10);
   }
   if (m.st !== "idle") {

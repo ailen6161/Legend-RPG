@@ -462,7 +462,7 @@ var DF_MW = DF_W / 8,
       y: q.o.y + 832,
       pre: a[2],
       name: a[1],
-      lbl: a[1] + "와 대화 (F)",
+      lbl: josa(a[1], "과", "와") + " 대화 (F)",
       tint: a[3],
     });
     if (typeof QL_LV !== "undefined") {

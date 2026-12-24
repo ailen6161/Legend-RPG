@@ -78,6 +78,7 @@ function dgRoom(i) {
 function dgSpot(i, k) {
   return [DG_CX + (((k | 0) % 5) - 2) * 44, dgY(i) + 560];
 }
+var DG_ST = dgY(3) - 62; /* 마지막 방 계단: 보스를 잡은 뒤 여기까지 올라가면 나감 (유저 2026.12.24) */
 var DG_CRY = { x: DG_CX, y: dgY(2) + 318 } /* 수정 */,
   DG_CHEST = { x: DG_CX, y: dgY(3) + 300 },
   DG_CI = [
@@ -102,6 +103,7 @@ var DG = { on: 0 },
     last: 0,
   } /* 몬스터가 노리는 수정 (다른 사람처럼 생긴 과녁) */,
   DG_GA = [0, 0, 0] /* 철문이 열린 정도 0~1 */,
+  DG_STT = 0,
   dgIm = {
     bg: lzIm("img/dg_bg.webp"),
     bar: lzIm("img/dg_bar.png"),
@@ -142,6 +144,7 @@ function dgClock(s) {
     walk.push(dgRoom(i));
     if (i < 3) walk.push({ x: DG_CX - 47, y: dgY(i) - 250, w: 94, h: 320 }); /* 철문 지나는 길 */
   }
+  walk.push({ x: DG_CX - 47, y: DG_ST - 60, w: 94, h: 200 }); /* 마지막 방 위쪽 계단 (깬 뒤에만 열림) */
   ZONES.push({ id: "dg", x: DGX, y: 0, w: DG_W, h: DG_H, i: 0, sky: 1, walk: walk });
   SZ.dg = { x: DGX + 80, y: 200, w: DG_W - 160, h: DG_H - 240 };
   DG_DECO.forEach(function (d) {
@@ -296,6 +299,7 @@ blocked = function (x, y, r) {
       var y0 = dgY(i);
       if (y - r * 0.4 < y0 + 16 && y + r * 0.4 > y0 - 194 && !dgOpened(i)) return true;
     }
+  if (x >= DGX && DG.s !== 2 && y - r * 0.4 < dgY(3) + 16 && dgIn(x, y)) return true;
   return dgBlocked0(x, y, r);
 };
 var dgGround0 = drawGround;
@@ -590,6 +594,7 @@ function dgSpawn(t, x, y) {
   m.y = y === undefined ? R.y + 80 : y;
   dgFit(m);
   m.hp = m.max;
+  spBorn(m, 1); /* 빨간 동그라미 1초 뒤 나옴 (spawn.js) */
   return m;
 }
 /* 처음 본 던전 몬스터를 그 방에 맞춤: 활동 범위 · 체력 · 공격력 (남이 만든 것도 내 화면에서 같은 값이 되게) */
@@ -765,7 +770,13 @@ function dgTick(dt) {
     if (!m.dgz && dgIs(m)) dgFit(m);
   });
   if (dgHost()) dgHostTick(dt);
-  else if (DG.t > 0 && (DG.r === 2 || DG.s !== 1)) DG.t -= dt;
+  else {
+    if (DG.t > 0 && (DG.r === 2 || DG.s !== 1)) DG.t -= dt;
+    /* 방장이 나가 내가 이어받을 때, 이미 센 사람의 목숨을 또 깎지 않게 누가 쓰러져 있는지 적어 둠 */
+    dgPeople().forEach(function (p) {
+      DG.dd[p.id] = p.dead;
+    });
+  }
   if (DG.r !== DG.pr || DG.s !== DG.ps) dgChange();
   for (var i = 0; i < 3; i++) DG_GA[i] = Math.max(0, Math.min(1, DG_GA[i] + (dgOpened(i) ? dt : -dt * 3)));
   if (
@@ -782,6 +793,14 @@ function dgTick(dt) {
   if (DG.s === 2) {
     if (dgHost()) DG.t -= dt;
     if (!DG.got && !P.dead && Math.hypot(P.x - DG_CHEST.x, P.y - DG_CHEST.y) < 58) dgReward();
+    if (!P.dead && P.y < DG_ST) {
+      if (DG.got) return dgLeave("던전에서 나왔어요");
+      P.y = DG_ST + 14;
+      if (performance.now() - DG_STT > 1500) {
+        DG_STT = performance.now();
+        fx.push({ x: P.x, y: P.y - 34, t: 1.4, s: "상자를 먼저 여세요", c: "#ffe9a8" });
+      }
+    }
     if (DG.t <= 0) return dgLeave("던전에서 나왔어요");
   } else if (DG.s === 3) {
     if (dgHost()) DG.t -= dt;
@@ -861,6 +880,16 @@ function dgDrawLow() {
     }
   if (DG.r === 2 && DG.s === 1) glow(DG_CRY.x, DG_CRY.y - 60, 90, "150,190,255", 0.2 + 0.2 * (DG.c / 100));
   if (DG.s === 2) {
+    /* 나가는 계단: 은은한 빛 + 글자 */
+    glow(DG_CX, dgY(3) - 50, 100, "150,190,255", DG.got ? 0.34 : 0.16);
+    if (DG.got) {
+      g.textAlign = "center";
+      g.font = "12px DungGeunMo, sans-serif";
+      g.fillStyle = "rgba(0,0,0,.6)";
+      g.fillText("나가기", DG_CX + 1, dgY(3) - 17);
+      g.fillStyle = "#e6efff";
+      g.fillText("나가기", DG_CX, dgY(3) - 18);
+    }
     im = imgOn(DG.got ? dgIm.op : dgIm.ch);
     if (im.complete && im.naturalWidth) {
       var w = 92,
@@ -958,7 +987,7 @@ function dgHudTick() {
   else
     s =
       DG.s === 2
-        ? (DG.got ? "" : "상자를 여세요 · ") + Math.max(0, Math.ceil(DG.t)) + "초 뒤 나가요"
+        ? (DG.got ? "위쪽 계단으로 나가세요 · " : "상자를 여세요 · ") + Math.max(0, Math.ceil(DG.t)) + "초"
         : "실패";
   setT("dgrn", DG.r + 1 + "/4 " + DG_R[DG.r].n);
   setT("dgst", s);
@@ -1247,6 +1276,9 @@ function dgReward() {
     old = P.dg && P.dg.b ? P.dg.b.slice() : [0, 0, 0];
   var best = !old[DG.tr] || sec < old[DG.tr];
   if (best) old[DG.tr] = Math.round(sec);
+  try {
+    localStorage.removeItem(DG_LS); /* 상자를 연 판에는 다시 못 들어감 (같은 판에서 두 번 받던 것) */
+  } catch (e) {}
   P.dg = { d: dqDay(), n: DG_DAY - dgLeft() + (has ? 1 : 0), b: old };
   pfx("lvup", DG_CHEST.x, DG_CHEST.y, {});
   if (has) {

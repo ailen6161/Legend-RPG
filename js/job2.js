@@ -453,11 +453,12 @@ function j2Learn() {
     fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "골드가 모자라요", c: "#ff8a8a" });
     return;
   }
-  askYes(J2_COST.toLocaleString() + "골드를 내고 " + J2_INFO[P.job][0] + "을(를) 배울까요?", "배우기").then(
-    function (ok) {
-      if (ok && !P.j2 && P.gold >= J2_COST) j2LearnGo();
-    },
-  );
+  askYes(
+    J2_COST.toLocaleString() + "골드를 내고 " + josa(J2_INFO[P.job][0], "을", "를") + " 배울까요?",
+    "배우기",
+  ).then(function (ok) {
+    if (ok && !P.j2 && P.gold >= J2_COST) j2LearnGo();
+  });
 }
 function j2LearnGo() {
   P.gold -= J2_COST;

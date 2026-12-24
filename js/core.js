@@ -2847,12 +2847,8 @@ function mobDie(m, ext) {
   if (!m.ghost && !MT[m.type].nor) netRespawn(m.type);
 }
 var bossTmTxt = "";
-function netRespawn(type) {
-  if (MT[type].boss) return; /* 보스 재등장은 처치 시각 기준 (net.js netBossTick) */
-  setTimeout(function () {
-    spawn(type);
-  }, 3000 /* 일반 몬스터 3초 뒤 다시 생김 */);
-}
+/* 다시 생기기는 js/spawn.js가 맡음 (빨간 동그라미 → 등장) */
+function netRespawn(type) {}
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
 /* 치명타: 기본 5% + 세트 효과(cr), 피해 5배, 숫자는 빨간색 (유저 요청 2026.12.16, 예전 세트 효과만 2배) */
 var CRIT_CH = 0.05,
@@ -3757,6 +3753,7 @@ function update(dt) {
     if (others[oid] && others[oid].x !== undefined) eyes.push(others[oid].x, others[oid].y);
   mobs.forEach(function (m, mi) {
     if (m.pvp) return; /* 결투 상대 자리 과녁 (duel.js): 움직이지 않음 */
+    if (m.born > 0 && spBornTick(m, dt)) return; /* 아직 빨간 동그라미 (spawn.js) */
     /* 아무도 근처에 없고 하던 일도 없는 일반 몬스터(거의 전부)는 시간만, 그것도 여러 프레임에 나눠서 */
     if (
       !m.ch &&
@@ -4185,6 +4182,8 @@ function draw() {
     /* 화면 밖 몬스터는 그리지 않음 (예전엔 세계 전체 몬스터의 그림자·이름·체력 막대를 매번 그림) */
     var mg = m.type === "boss" ? 900 : 640;
     if (Math.abs(m.x - CCX) > mg || Math.abs(m.y - CCY) > mg - 200) return;
+    if (m.born > 0) return; /* 아직 빨간 동그라미만 (spawn.js) */
+    if (m.apT) g.globalAlpha = spFade(m);
     g.fillStyle = "rgba(0,0,0,.2)";
     g.beginPath();
     g.ellipse(m.x, m.y + 11, 13, 5, 0, 0, 6.28);
@@ -4199,6 +4198,7 @@ function draw() {
       R("#0006", m.x - 14, m.y + 7 - m.th, 28, 4);
       R("#e0584a", m.x - 14, m.y + 7 - m.th, 28 * Math.max(0, m.hp / m.max), 4);
     }
+    g.globalAlpha = 1;
   });
   lvDrawFx(); /* 용암 몬스터 발동 그림 */
   pcDrawLow(); /* 빠칭코 (플레이어보다 뒤) */
@@ -5665,8 +5665,8 @@ function renderTravel() {
       '" data-i="' +
       i +
       '" aria-label="' +
-      d.n +
-      '(으)로 이동"></button></div>';
+      josa(d.n, "으로", "로") +
+      ' 이동"></button></div>';
   });
   document.getElementById("tbody").innerHTML = h;
 }
@@ -5677,12 +5677,19 @@ function toggleTravel() {
 /* 차원 입장 레벨 (유저 2026.12.20): 포탈 p.need · 여행 안내인 ZDEST d.need. 개발자는 통과 */
 function lvGateOK(need, nm) {
   if (!need || P.lv >= need || DEV_OK) return true;
-  fx.push({ x: P.x, y: P.y - 30, t: 2, s: nm + "은(는) Lv." + need + "부터 들어갈 수 있어요", c: "#ff9a7a" });
+  fx.push({ x: P.x, y: P.y - 30, t: 2, s: josa(nm, "은", "는") + " Lv." + need + "부터 들어갈 수 있어요", c: "#ff9a7a" });
   return false;
+}
+/* 이름 뒤 조사: josa("고블린", "을", "를") → "고블린을". 숫자는 한국어로 읽을 때 기준, ㄹ 받침 뒤에는 "로" */
+function josa(s, a, b) {
+  var t = String(s).replace(/[^가-힣0-9]+$/, ""),
+    c = t.charCodeAt(t.length - 1),
+    k = c >= 48 && c <= 57 ? [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][c - 48] : c >= 0xac00 ? (c - 0xac00) % 28 : 0;
+  return s + (k && !(a === "으로" && k === 8) ? a : b);
 }
 function usePortal(p) {
   if (p.off && !DEV_OK) {
-    fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: p.t + "은(는) 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
+    fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: josa(p.t, "은", "는") + " 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
     return;
   }
   if (!lvGateOK(p.need, p.t)) return;
@@ -5691,7 +5698,7 @@ function usePortal(p) {
 function teleport(x, y, n) {
   P.x = x;
   P.y = y;
-  fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: n + "(으)로 이동", c: "#9fd8ff" });
+  fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: josa(n, "으로", "로") + " 이동", c: "#9fd8ff" });
 }
 document.getElementById("trbtn").addEventListener("click", toggleTravel);
 document.getElementById("tclose").addEventListener("click", function () {
@@ -5706,7 +5713,7 @@ document.getElementById("tbody").addEventListener("click", function (e) {
   if (i !== null) {
     var d = ZDEST[+i];
     if (d.off) {
-      fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: d.n + "은(는) 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
+      fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: josa(d.n, "은", "는") + " 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
       return;
     }
     if (!lvGateOK(d.need, d.n)) return;
@@ -6393,15 +6400,15 @@ invEl.addEventListener("click", function (e) {
       sk = invSelK,
       msg = "";
     if (sb) {
-      msg = si.n + (en ? " +" + en : "") + "을(를) 판매할까요?";
+      msg = (en ? josa(si.n + " +" + en, "을", "를") : josa(si.n, "을", "를")) + " 판매할까요?";
       if (en) msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
     }
     /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
     if (LZ_KEYS.indexOf(sid) >= 0 && (a === "sellall" || P.inv[sid] <= 1))
       msg +=
         (msg ? "\n\n" : "") +
-        si.n +
-        "은(는) 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?";
+        josa(si.n, "은", "는") +
+        " 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?";
     (msg ? askYes(msg) : Promise.resolve(true)).then(function (ok) {
       if (!ok || invSel !== sid) return;
       sellItem(sid, a === "sellall", sk);
@@ -7044,5 +7051,5 @@ var BOSS_EXITS = [
   [4630, 416, GLD.x + NZ_W - 160, GLD.y + 416, "골렘 유적"],
 ];
 BOSS_EXITS.forEach(function (e) {
-  PORTALS.push({ x: e[0], y: e[1], l: e[4] + "으로 나가기", t: "나가기", to: [e[2], e[3], e[4]] });
+  PORTALS.push({ x: e[0], y: e[1], l: josa(e[4], "으로", "로") + " 나가기", t: "나가기", to: [e[2], e[3], e[4]] });
 });

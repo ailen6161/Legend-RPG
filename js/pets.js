@@ -563,8 +563,12 @@ function petRender() {
       SPR.ptm_big +
       '" alt=""><p>' +
       (petOk(here)
-        ? MT[here].name + "가 자네를 잘 따르는군! 데려갈 모습을 고르게."
-        : "이 지역의 " + MT[here].name + "를 " + PET_N + "마리 잡아 오면 한 마리 길들여 주지!") +
+        ? josa(MT[here].name, "이", "가") + " 자네를 잘 따르는군! 데려갈 모습을 고르게."
+        : "이 지역의 " +
+          josa(MT[here].name, "을", "를") +
+          " " +
+          PET_N +
+          "마리 잡아 오면 한 마리 길들여 주지!") +
       "</p></div>" +
       petCard(here);
   if (own.length) h += (here ? '<p class="mt">길들인 펫</p>' : "") + own.map(petCard).join("");

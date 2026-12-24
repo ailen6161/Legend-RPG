@@ -415,6 +415,7 @@ def terrace(Z, rs, can, walk):
         hwm = 34 + (n - 1) * 3 + 14
         Z["_strect"].append((max(0, y0 - 40), min(ZH, y1 + 24), sx - max(40, hwm), sx + max(41, hwm + 1)))
         Z["_st"].append((sx, (y0 + y1) // 2))
+        Z["_stend"].append((sx, int(y0), int(y1)))
     for im, x, y in stamps:
         paste(can, im, x, y)
     return masks, face
@@ -461,6 +462,7 @@ def build(Z):
     walk[:, :l] = walk[:, ZW - r:] = False
     Z["_st"] = []
     Z["_strect"] = []
+    Z["_stend"] = []
     Z["_stwide"] = []
     Z["_ringfix"] = np.zeros((ZH, ZW), bool)
     Z["_ringn"] = np.zeros((ZH, ZW), bool)
@@ -660,6 +662,58 @@ def build(Z):
             wc, keep = wc2, keep2
         else:
             objc[:], objm[:], walk[:] = sv
+
+    # 칸으로는 이어져 있어도 사람 몸이 못 지나가거나 겨우 끼어 지나가는 목 (2026.12.24 설인의 설원 오른쪽 아래: 수레 옆 8px 틈뿐이었음)
+    # 몸이 넉넉히 지나가는 자리(가로 4칸 × 세로 2칸이 빈 곳)로 다시 재서, 빼면 그런 자리가 60칸 넘게 이어지는 장식을 뺌
+    def roomy(k):
+        e = ndimage.binary_erosion(k, np.ones((2, 4), bool))
+        lab, n = ndimage.label(e)
+        return int((lab == lab[832 // CELL, 143 // CELL]).sum()), int(e.sum())
+
+    r0, all0 = roomy(keep)
+    while all0 - r0 > 60:
+        best = None
+        for i in sorted(foot):
+            if i in gone:
+                continue
+            sv = (objc.copy(), objm.copy(), walk.copy())
+            unfoot(i)
+            wc2, keep2 = reach()
+            r2 = roomy(keep2)
+            if r2[0] - r0 > 60 and (best is None or r2[0] > best[1][0]):
+                best = (i, r2, wc2, keep2)
+            objc[:], objm[:], walk[:] = sv
+        if best is None:
+            print(Z["k"], "아직 좁은 목이 남음", all0 - r0)
+            break
+        i, (r2, all2), wc, keep = best
+        unfoot(i)
+        gone.add(i)
+        print(Z["k"], "좁은 목 장식 뺌", placed[i], r0, "→", r2)
+        r0, all0 = r2, all2
+    # 계단 앞뒤를 넓게 비움 (유저 2026.12.24 "천둥 그리폰 오른쪽 위 거기 들어가기 개빡셈": 계단 바로 앞을 천막과 바위가 막아 옆으로 돌아 들어가야 했음)
+    # 발밑이 계단 아래 앞마당(가로 ±150, 세로 140)이나 위쪽 입구(가로 ±70, 세로 70)에 걸치거나, 그림이 계단 바로 앞을 가리면 뺌
+    n0 = len(gone)
+    for i in sorted(foot):
+        if i in gone:
+            continue
+        ys, xs, prev = foot[i]
+        x, y, nm = placed[i]
+        if x > ZW - 80:  # 맵 끝을 두른 장식은 그대로
+            continue
+        w, h = OBJ[nm][0].size
+        for sx, sy0, sy1 in Z["_stend"]:
+            dn = ((abs(xs - sx) < 150) & (ys > sy1 - 40) & (ys < sy1 + 140)).any()
+            up = ((abs(xs - sx) < 70) & (ys > sy0 - 70) & (ys < sy0)).any()
+            hide = abs(x - sx) < 66 + w / 2 and y - h < sy1 + 80 and y > sy1 - 20
+            if dn or up or hide:
+                print(Z["k"], "계단 앞 장식 뺌", placed[i], "계단", (sx, sy1))
+                unfoot(i)
+                gone.add(i)
+                break
+    if len(gone) > n0:
+        wc, keep = reach()
+    keep = close_pockets(Z["k"], keep)
     placed = [p for i, p in enumerate(placed) if i not in gone]
     print(Z["k"], "objs", len(placed), "walk cells", wc.sum(), "reach", keep.sum())
     bits = np.packbits(keep.flatten(), bitorder="little")
@@ -678,12 +732,47 @@ def build(Z):
     return {**extra, "m": base64.b64encode(bits.tobytes()).decode(), "o": [[int(x), int(y), nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
 
 
+def close_pockets(k, keep, start=(143, 832)):
+    """사람이 걸어 들어갈 수 없는 갇힌 틈(칸은 비었지만 몸으로는 못 가는 곳)을 막음 → 그 안에 몬스터가 생기지 않게.
+    게임의 blocked()와 같은 식(몸 반지름 14 → 가로 ±9.8, 세로 ±5.6)을 2px마다 잼"""
+    S = 2
+    H, W = keep.shape
+    ys, xs = np.arange(0, H * CELL, S), np.arange(0, W * CELL, S)
+
+    def at(dx, dy):
+        cx, cy = np.floor((xs + dx) / CELL).astype(int), np.floor((ys + dy) / CELL).astype(int)
+        ok = keep[np.clip(cy, 0, H - 1)][:, np.clip(cx, 0, W - 1)]
+        return ok & ((cy >= 0) & (cy < H))[:, None] & ((cx >= 0) & (cx < W))[None]
+
+    fit = at(0, 0) & at(-9.8, 0) & at(9.8, 0) & at(0, -5.6) & at(0, 5.6)
+    lab, n = ndimage.label(fit)
+    me = lab[start[1] // S, start[0] // S]
+    assert me, (k, "야영지 자리가 막힘")
+
+    def body(m):
+        """그 자리에 선 몸이 닿는 칸"""
+        out = np.zeros_like(keep)
+        yy, xx = np.nonzero(m)
+        for dx, dy in [(0, 0), (-9.8, 0), (9.8, 0), (0, -5.6), (0, 5.6)]:
+            out[np.floor((yy * S + dy) / CELL).astype(int), np.floor((xx * S + dx) / CELL).astype(int)] = True
+        return out
+
+    shut = body(fit & (lab != me)) & ~body(lab == me)
+    if shut.any():
+        print(k, "갇힌 틈 막음", int(shut.sum()), "칸")
+    return keep & ~shut
+
+
 def main():
     ONLY = sys.argv[1:]
     data = {}
     if ONLY and os.path.exists(os.path.join(ROOT, "js", "df-data.js")):
         data = json.loads(re.search(r"var DF_DATA = (\{.*\});", open(os.path.join(ROOT, "js", "df-data.js")).read()).group(1))
     for Z in ZONES:
+        # 시트를 읽는 순서가 바뀌면 장식 고르기가 달라짐 → 한 곳만 다시 만들 때도 앞 구역 시트를 같은 순서로 읽음
+        for c in Z["objs"]:
+            if c not in SRC:
+                load_sheet(c)
         if ONLY and Z["k"] not in ONLY:
             continue
         data[Z["k"]] = build(Z)

@@ -28,7 +28,7 @@
     ask = null; // 한 번만 쓸 수 있음. 취소하면 브라우저가 다시 알려 줄 때 버튼이 또 나옴
     btn.style.display = "none";
   });
-  link("icon", "app/icon-192.png");
-  link("apple-touch-icon", "app/icon-192.png");
+  link("icon", "app/icon-192.png?v=2");
+  link("apple-touch-icon", "app/icon-192.png?v=2");
   link("manifest", "app/manifest.json");
 })();

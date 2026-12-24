@@ -23,7 +23,7 @@ function devSetLv(n) {
 function dvaApply(c) {
   var d = c.data || {},
     s = "";
-  if (c.kind === "lv") s = "레벨이 Lv." + devSetLv(d.lv) + "(으)로 바뀌었어요";
+  if (c.kind === "lv") s = josa("레벨이 Lv." + devSetLv(d.lv), "으로", "로") + " 바뀌었어요";
   else if (c.kind === "item") {
     var it = ITEMS[d.id],
       n = Math.max(1, Math.min(999, d.n | 0 || 1));

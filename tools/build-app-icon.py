@@ -2,7 +2,7 @@
 """앱 아이콘 (크롬북 · 휴대폰에 설치할 때) → app/icon-*.png
 
 유저 2026.12.24: 시작 화면의 "Legend RPG" 로고(img/ui_tbox.jpg) + 배경은 로딩 화면 도화지(tools/loading/bg.webp).
-로고는 검은 테두리 바깥만 지워서 자름.
+로고는 검은 테두리 바깥만 지워서 자름. 로고 뒤 주황 띠는 빨강으로(유저 "빨간색으로", 아이콘만 · 시작 화면은 그대로).
 """
 import numpy as np
 from PIL import Image, ImageDraw
@@ -26,6 +26,24 @@ def logo():
     sky = nd.binary_dilation(nd.binary_opening(sky, np.ones((3, 3))), iterations=2)
     im = Image.fromarray(np.dstack([a, (m & ~sky) * 255]).astype("uint8"))
     return im.crop(im.getbbox())
+
+
+def red(im):
+    """글자(RPG) · 칼의 금색은 두고 뒤쪽 띠만 빨강으로: 주황 덩어리 가운데 띠 자리 다섯 개"""
+    a = np.asarray(im).astype(float)
+    r, g, b, lum = a[..., 0], a[..., 1], a[..., 2], a[..., :3] @ LUM
+    lab, _ = nd.label((a[..., 3] > 0) & (r > g + 18) & (g > b + 8) & (lum > 28))
+    m = np.zeros(lab.shape, bool)
+    for y, x in ((290, 60), (290, 600), (200, 160), (227, 76), (226, 590)):
+        near = lab[y - 9 : y + 10, x - 9 : x + 10]
+        k = np.bincount(near[near > 0])
+        if len(k):
+            m |= lab == k.argmax()
+    m = nd.binary_dilation(m, iterations=3) & (r > b + 4)
+    ramp = ((0, 34, 4, 8), (50, 92, 10, 18), (100, 176, 24, 32), (150, 222, 52, 48), (220, 255, 140, 110))
+    for i in range(3):
+        a[..., i] = np.where(m, np.interp(lum, [c[0] for c in ramp], [c[i + 1] for c in ramp]), a[..., i])
+    return Image.fromarray(a.astype("uint8"))
 
 
 def paper(n):
@@ -52,7 +70,8 @@ def rounded(c):
     return c
 
 
-LOGO = logo()
-rounded(icon(512, 0.88)).save("app/icon-512.png", optimize=True)
-rounded(icon(192, 0.9)).save("app/icon-192.png", optimize=True)
-icon(512, 0.68).convert("RGB").save("app/icon-mask.png", optimize=True)  # 휴대폰이 동그랗게 자르는 것
+WI, WM = 1.12, 0.92  # 로고 폭 ÷ 아이콘 폭
+LOGO = red(logo())
+rounded(icon(512, WI)).save("app/icon-512.png", optimize=True)
+rounded(icon(192, WI)).save("app/icon-192.png", optimize=True)
+icon(512, WM).convert("RGB").save("app/icon-mask.png", optimize=True)  # 휴대폰이 동그랗게 자르는 것
