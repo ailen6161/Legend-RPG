@@ -34,6 +34,8 @@ function askYes(msg, yes, no) {
         e.stopPropagation();
         if (e.key === "Enter" || e.key === "Escape") {
           e.preventDefault();
+          if (e.repeat)
+            return; /* 판매 키(Enter)를 누른 채로 물음이 떠서 저절로 확인되지 않게 (bag-keys.js) */
           ASK_RES(e.key === "Enter");
         }
       },

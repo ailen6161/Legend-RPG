@@ -924,7 +924,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=5a400bc1";
+SPR.hubbg = "img/hubbg.webp?v=3d8de5c8";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -2290,11 +2290,12 @@ function unequip(k) {
   }
   recalc();
 }
-function sellItem(id, all, k) {
-  var n = all ? P.inv[id] : 1,
-    g = ITEMS[id].v * n;
+/* n개 팔기 (장비는 늘 k번 칸 하나) */
+function sellItem(id, n, k) {
+  n = invOne(ITEMS[id]) ? 1 : Math.min(n, P.inv[id]);
+  var g = ITEMS[id].v * n;
   P.gold += g;
-  if (!all) enbTake(id, k | 0);
+  if (invOne(ITEMS[id])) enbTake(id, k | 0);
   P.inv[id] -= n;
   if (P.inv[id] <= 0) {
     delete P.inv[id];
@@ -3167,6 +3168,7 @@ function magBolt() {
     d: baseDmg(),
     cr: critTake(),
     orb: 1,
+    sd: tnHandAt(tnNow(), pdir())[2] /* 지팡이를 든 쪽 */,
   });
 }
 var mcast = [];
@@ -3533,13 +3535,17 @@ function drawSfx() {
       return;
     }
     if (a.orb) {
+      /* 처음 0.16초는 지팡이 끝에서 나와 제 길로 모임 (보이는 자리만, 맞는 자리 a.x·a.y는 그대로) */
+      var ok = Math.max(0, (a.t - 0.84) / 0.16),
+        ox = a.x + ((a.sd || (a.vx < 0 ? -1 : 1)) * 10 - a.vx / 30) * ok,
+        oy = a.y - (20 + a.vy / 30) * ok;
       g.fillStyle = "rgba(255,140,40,.45)";
       g.beginPath();
-      g.arc(a.x, a.y, 7, 0, 6.28);
+      g.arc(ox, oy, 7, 0, 6.28);
       g.fill();
       g.fillStyle = "#ffe9a0";
       g.beginPath();
-      g.arc(a.x, a.y, 3.5, 0, 6.28);
+      g.arc(ox, oy, 3.5, 0, 6.28);
       g.fill();
       return;
     }
@@ -4108,18 +4114,37 @@ function update(dt) {
   if (ZONE_OFF[zoneOf(P.x, P.y).id] && !DEV_OK) teleport(900, 2300, "마을 광장");
   var zq = qOnQ();
   setT("qt", zq ? "퀘스트 " + Math.min(qKills(P.qon), zq.n) + "/" + zq.n : "퀘스트 없음");
-  nearNpc = false;
+  /* 퀘스트 NPC · 펫 조련사 · 포탈: 버튼과 F키는 가장 가까운 하나만
+     (유저 2026.12.24 "퀘스트, 펫 조련사, 귀환 상호 작용이 좀 겹침") */
+  var nn = null,
+    nd = 80,
+    pd = 60;
   NPCS.forEach(function (n) {
-    if (Math.hypot(P.x - n.x, P.y - n.y) < 80) {
-      nearNpc = true;
-      if (qctx !== n.k) {
-        qctx = n.k;
-        quest.style.display = "none";
-        qtShow(false);
-      }
+    var d = Math.hypot(P.x - n.x, P.y - n.y);
+    if (d < nd) {
+      nd = d;
+      nn = n;
     }
   });
-  petNearTick(); /* 펫 조련사가 더 가까우면 그쪽 (pets.js, nearNpc를 끔) */
+  nearPortal = null;
+  PORTALS.forEach(function (p) {
+    var d = Math.hypot(P.x - p.x, P.y - p.y);
+    if (d < pd) {
+      pd = d;
+      nearPortal = p;
+    }
+  });
+  if (nn && nearPortal) {
+    if (pd < nd) nn = null;
+    else nearPortal = null;
+  }
+  if (petNearTick(nn ? nd : nearPortal ? pd : 70)) nn = nearPortal = null; /* 조련사가 더 가까움 (pets.js) */
+  nearNpc = !!nn;
+  if (nn && qctx !== nn.k) {
+    qctx = nn.k;
+    quest.style.display = "none";
+    qtShow(false);
+  }
   if (nearNpc) {
     var nl = NPCS.filter(function (n) {
       return n.k === qctx;
@@ -4137,10 +4162,6 @@ function update(dt) {
   nearTravel = Math.hypot(P.x - 900, P.y - 2198) < 80;
   setDisp("trbtn", nearTravel ? "block" : "none");
   if (!nearTravel) setDisp(travel, "none");
-  nearPortal = null;
-  PORTALS.forEach(function (p) {
-    if (Math.hypot(P.x - p.x, P.y - p.y) < 60) nearPortal = p;
-  });
   setDisp("ptbtn", nearPortal ? "block" : "none");
   if (nearPortal && $("ptbtn").textContent !== kbTxt(nearPortal.l + " (F)"))
     $("ptbtn").textContent = kbTxt(nearPortal.l + " (F)");
@@ -4535,15 +4556,15 @@ function pdir() {
       ? "back"
       : "front";
 }
-/* 손에 든 무기. 유저 2026.12.24 "무기들이 캐릭터 얼굴이나 몸 대부분을 가리지 않게":
-   몸 바깥쪽 손에 들고 바깥으로 기울임 · 위쪽으로 공격할 때는 몸 뒤에 그림(예전엔 얼굴을 최대 85% 덮음) ·
-   왼쪽을 볼 때는 그림을 좌우로 뒤집음(예전엔 180도 돌려서 활과 낫이 얼굴 쪽으로 휘었음).
-   [손 x(바깥쪽), 손 y, 기울기(0 = 바깥으로 눕힘, -1.57 = 세움), 그림에서 손이 쥐는 곳(0 손잡이 끝 ~ 1 날 끝)] */
+/* 손에 든 무기. 유저 2026.12.24 "무기들이 캐릭터 얼굴이나 몸 대부분을 가리지 않게" + "캐릭터한테서 좀 떨어져 있어 이상해":
+   손 자리(turn.js TN_HAND)에 손잡이를 맞추고 바깥으로 기울임. 비스듬히 뒤 · 뒷모습과 위쪽 공격은 몸 뒤에 그림.
+   활은 활대 가운데를 쥐고 시위가 바깥(시위가 몸 쪽이면 얼굴을 지나감). 왼쪽을 볼 때는 그림을 좌우로 뒤집음.
+   [앞모습 기울기(0 = 바깥으로 눕힘, -1.57 = 세움), 옆모습, 뒷모습, 그림에서 손이 쥐는 곳(가로 0 손잡이 끝 ~ 1 날 끝), 세로] */
 var WP_HOLD = {
-  s: { f: [15, 4, -0.95, 0.2], r: [12, 4, -0.6, 0.2] } /* 검 · 단검 */,
-  mag: { f: [18, 2, -1.2, 0.35], r: [15, 2, -0.95, 0.35] },
-  nec: { f: [22, 1, -1.2, 0.4], r: [19, 1, -1.0, 0.4] },
-  arc: { f: [22, 1, -1.4, 0.5], r: [21, 1, -1.35, 0.5] },
+  s: [-0.85, -0.55, -0.95, 0.12, 0.5] /* 검 · 단검 */,
+  mag: [-1.05, -0.9, -1.1, 0.3, 0.5],
+  nec: [-1.0, -0.85, -1.05, 0.3, 0.66],
+  arc: [-1.5, -1.4, -1.55, 0.52, 1.02],
 };
 function drawWeapon(pass) {
   var w = curW();
@@ -4552,34 +4573,46 @@ function drawWeapon(pass) {
     d = pdir(),
     H = WP_HOLD[w.cls] || WP_HOLD.s,
     bow = w.cls === "arc",
+    wand = w.cls === "mag",
     act = P.swing > 0 ? 1 : P.aim > 0 ? 2 : 0,
-    fx = d === "left" || d === "back" ? -1 : 1,
+    fx = 1,
     fy = 1,
-    grip,
+    grip = H[3],
+    gy = 0.5,
+    lit = 0,
     x,
     y,
     a,
     behind;
-  if (act) {
+  if (act && !wand) {
+    /* 휘두르기 · 겨누기: 손을 몸에서 팔 길이만큼만 뻗음 (위아래는 더 짧게) */
     var a0 = act === 1 ? Math.atan2(P.face.y, P.face.x) : P.aa,
-      r = bow ? 22 : 12;
+      r = bow ? 17 : 10;
     a = act === 1 ? a0 - 1.3 + 2.6 * (1 - P.swing / 0.25) : bow ? a0 - Math.PI / 2 : a0;
     x = P.x + Math.cos(a0) * r;
-    y = P.y - 3 + Math.sin(a0) * r;
-    grip = act === 2 && bow ? 0.5 : 0.2;
-    fx = 1;
+    y = P.y - 2 + Math.sin(a0) * r * 0.7;
     if (!bow && Math.cos(a0) < -0.01) fy = -1;
     behind = Math.sin(a0) < -0.5;
   } else {
-    var tn = tnNow(), /* 8방향으로 서 있으면 그 각도의 손 자리 (turn.js) */
-      h = tn ? tnHold(tn, H) : H[d === "front" || d === "back" ? "f" : "r"];
-    if (tn) fx = tn.f;
-    x = P.x + h[0] * fx;
+    var h = tnHandAt(tnNow(), d); /* 그 각도의 손 자리 (turn.js) */
+    fx = h[2];
+    x = P.x + h[0];
     y = P.y + h[1];
-    a = h[2];
-    grip = h[3];
-    if (w.cls === "nec") fy = -1; /* 낫의 날이 바깥을 보게 */
-    behind = tn ? tn.i > 2 : d === "back";
+    a = H[h[4] === 2 ? 1 : h[4] > 2 ? 2 : 0];
+    gy = H[4];
+    if (w.cls === "nec" || bow) fy = -1; /* 낫의 날 · 활시위가 바깥을 보게 */
+    behind = h[3];
+    if (act) {
+      /* 지팡이(마법사 · 힐러): 휘두르거나 찌르지 않고 세워 들어 올렸다 내리며 끝이 반짝임
+         (유저 2026.12.24 "마법사는 공격 모션이 지팡이로 치는 느낌이 나서 이상해") */
+      var k = Math.min(1, (act === 1 ? P.swing : P.aim) / 0.16);
+      k = k * k * (3 - 2 * k);
+      x += (act === 1 ? 0 : Math.cos(P.aa) * 2) * k;
+      x += fx * k;
+      y -= 4 * k;
+      a += (-1.42 - a) * k;
+      lit = k;
+    }
   }
   if (behind !== (pass === 0)) return;
   g.save();
@@ -4591,10 +4624,32 @@ function drawWeapon(pass) {
   g.drawImage(
     im,
     -Math.round(im.width * grip * q),
-    -Math.round((im.height * q) / 2),
+    -Math.round(im.height * gy * q),
     im.width * q,
     im.height * q,
   );
+  g.restore();
+  if (!behind) tnFist(x, y);
+  if (lit && im.width) wandLit(x + Math.cos(a) * im.width * q * 0.52 * fx, y + Math.sin(a) * im.width * q * 0.52, lit);
+}
+/* 주문을 쏠 때 지팡이 끝의 빛: 옅은 동그라미와 작은 십자 반짝임 */
+function wandLit(x, y, k) {
+  var c = P.job === "hea" ? "190,255,190" : "205,190,255",
+    n = Math.round(3 + 4 * k);
+  x = Math.round(x);
+  y = Math.round(y);
+  g.save();
+  g.fillStyle = "rgba(" + c + "," + 0.22 * k + ")";
+  g.beginPath();
+  g.arc(x, y, 7 + 4 * k, 0, 7);
+  g.fill();
+  g.beginPath();
+  g.arc(x, y, 4 + 2 * k, 0, 7);
+  g.fill();
+  g.fillStyle = "rgba(255,255,255," + 0.9 * k + ")";
+  g.fillRect(x - n, y, n * 2 + 1, 1);
+  g.fillRect(x, y - n, 1, n * 2 + 1);
+  g.fillRect(x - 1, y - 1, 3, 3);
   g.restore();
 }
 var CCX = 0,
@@ -5912,6 +5967,7 @@ function sellPicked() {
   invPickTidy();
   var o = invPickCnt(),
     ids = Object.keys(o),
+    ks = {} /* 물어보는 동안 가방이 다시 그려져 고른 칸이 비워져도 되게 미리 적어 둠 */,
     n = 0,
     g = 0,
     warn = [];
@@ -5920,22 +5976,24 @@ function sellPicked() {
     n += o[id];
     g += ITEMS[id].v * o[id];
     var all = o[id] >= P.inv[id];
-    invPickKs(id).forEach(function (k) {
+    ks[id] = invPickKs(id);
+    ks[id].forEach(function (k) {
       if (enbLv(id, k)) warn.push("⚠ " + ITEMS[id].n + " +" + enbLv(id, k) + ": 강화된 장비예요");
     });
     if (all && LZ_KEYS.indexOf(id) >= 0) warn.push("⚠ " + ITEMS[id].n + ": 용암 지대 성화 제단 열쇠예요");
   });
-  askYes(
-    "고른 아이템 " + n + "개를 " + g + " G에 팔까요?" + (warn.length ? "\n\n" + warn.join("\n") : ""),
+  return askYes(
+    (ids.length === 1 ? ITEMS[ids[0]].n + " " : "고른 아이템 ") + n + "개를 " + won(g) + " G에 팔까요?" + (warn.length ? "\n\n" + warn.join("\n") : ""),
   ).then(function (ok) {
-    if (ok) sellPickedGo(ids, o, g);
+    if (ok) sellPickedGo(ids, o, g, ks);
+    return ok;
   });
 }
-function sellPickedGo(ids, o, g) {
+function sellPickedGo(ids, o, g, ks) {
   ids.forEach(function (id) {
     var k = o[id];
     P.gold += ITEMS[id].v * k;
-    invPickKs(id)
+    ks[id]
       .sort(function (a, b) {
         return b - a;
       })
@@ -6231,6 +6289,7 @@ function renderInv() {
       it.r +
       (!invMulti && invSel === id && invSelK === k ? " sel" : "") +
       (invMulti && invPick[id + "|" + k] ? " pk" : "") +
+      (invMulti && bagCur === id + "|" + k ? " cur" : "") +
       (it.t === "p" && P.peq[it.k] === id ? " pe" : "") +
       (it.t === "w" && !canUse(it) ? " unu" : "") +
       (lockOn(id, k) ? " lk" : "") +
@@ -6293,7 +6352,8 @@ function renderInv() {
       (pn ? "" : " disabled") +
       ">판매하기 (" +
       pg +
-      ' G)</button><button class="ibtn" data-a="mall">이 탭 모두 고르기</button><button class="ibtn" data-a="mnone">고른 것 비우기</button><button class="ibtn" data-a="mexit">그만두기</button></div>';
+      ' G)</button><button class="ibtn" data-a="mall">이 탭 모두 고르기</button><button class="ibtn" data-a="mnone">고른 것 비우기</button><button class="ibtn" data-a="mexit">그만두기</button></div>' +
+      bagHint();
   } else if (invEqSel) {
     /* 장착 칸을 누름: 장착한 아이템 자세히 + 장착 해제 */
     var eid = invEqSel === "w" ? P.eqW : P.eq[invEqSel],
@@ -6362,15 +6422,17 @@ function renderInv() {
     if (lkd) d += '<span class="mt">잠근 장비는 팔 수 없어요</span>';
     else if (sellOK()) {
       d += '<button class="ibtn" data-a="sell">판매 (' + it.v + " G)</button>";
+      if (c > 10 && !big) d += '<button class="ibtn" data-a="sell10">10개 판매 (' + it.v * 10 + " G)</button>";
       if (c > 1 && !big) d += '<button class="ibtn" data-a="sellall">모두 판매 (' + it.v * c + " G)</button>";
       d += '<button class="ibtn" data-a="multi">여러 개 골라 팔기</button>';
     } else d += '<span class="mt">상점이나 여관 근처에서 판매할 수 있어요</span>';
     d += "</div>";
+    if (sellOK()) d += bagHint();
   } else
     d =
       '<p class="mt">아이템을 눌러 자세히 보세요.</p>' +
       (sellOK()
-        ? '<div class="ib"><button class="ibtn" data-a="multi">여러 개 골라 팔기</button></div>'
+        ? '<div class="ib"><button class="ibtn" data-a="multi">여러 개 골라 팔기</button></div>' + bagHint()
         : "");
   $("idet").innerHTML = d;
 }
@@ -6447,33 +6509,53 @@ invEl.addEventListener("click", function (e) {
     equip(invSel, invSelK);
   } else if (a === "use" && invSel) {
     usePotion(invSel);
-  } else if ((a === "sell" || a === "sellall") && invSel && sellOK()) {
-    var si = ITEMS[invSel],
-      sb = si.t === "w" || si.t === "a" || si.t === "x",
-      en = enbLv(invSel, invSelK);
-    if (sb && (a === "sellall" || lockOn(invSel, invSelK))) return;
-    var sid = invSel,
-      sk = invSelK,
-      msg = "";
-    if (sb) {
-      msg = (en ? josa(si.n + " +" + en, "을", "를") : josa(si.n, "을", "를")) + " 판매할까요?";
-      if (en) msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
-    }
-    /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
-    if (LZ_KEYS.indexOf(sid) >= 0 && (a === "sellall" || P.inv[sid] <= 1))
-      msg +=
-        (msg ? "\n\n" : "") +
-        josa(si.n, "은", "는") +
-        " 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?";
-    (msg ? askYes(msg) : Promise.resolve(true)).then(function (ok) {
-      if (!ok || invSel !== sid || (sb && lockOn(sid, sk))) return;
-      sellItem(sid, a === "sellall", sk);
-      if (P.inv[sid] && invSelK >= P.inv[sid]) invSelK = P.inv[sid] - 1;
-      renderInv();
-    });
+  } else if (a === "sell" || a === "sell10" || a === "sellall") {
+    sellSel(a === "sellall" ? 1e9 : a === "sell10" || e.shiftKey ? 10 : 1);
   }
   renderInv();
 });
+/* 고른 칸 팔기: n개까지 (Shift = 10개, 유저 2026.12.24 "쉬프트 눌러서 열대로 파는 거").
+   장비는 한 칸에 하나라 n > 1이면 같은 장비 중 강화 안 하고 안 잠근 것을 같이 고름. 다 끝나면 팔았는지(true)를 줌 */
+function sellSel(n) {
+  var no = Promise.resolve(false);
+  if (!invSel || !P.inv[invSel] || !sellOK()) return no;
+  var id = invSel,
+    sk = invSelK,
+    si = ITEMS[id],
+    sb = invOne(si),
+    en = enbLv(id, sk),
+    msg = "";
+  if (sb) {
+    if (lockOn(id, sk)) return no;
+    if (n > 1) {
+      var ks = [sk];
+      for (var k = 0; k < P.inv[id] && ks.length < n; k++)
+        if (k !== sk && !enbLv(id, k) && !lockOn(id, k)) ks.push(k);
+      if (ks.length > 1) {
+        invPick = {};
+        ks.forEach(function (k) {
+          invPick[id + "|" + k] = true;
+        });
+        return sellPicked() || no;
+      }
+    }
+    msg = (en ? josa(si.n + " +" + en, "을", "를") : josa(si.n, "을", "를")) + " 판매할까요?";
+    if (en) msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
+  }
+  /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
+  if (LZ_KEYS.indexOf(id) >= 0 && P.inv[id] <= n)
+    msg +=
+      (msg ? "\n\n" : "") +
+      josa(si.n, "은", "는") +
+      " 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?";
+  return (msg ? askYes(msg) : Promise.resolve(true)).then(function (ok) {
+    if (!ok || invSel !== id || !P.inv[id] || (sb && lockOn(id, sk))) return false;
+    sellItem(id, n, sk);
+    if (P.inv[id] && invSelK >= P.inv[id]) invSelK = P.inv[id] - 1;
+    renderInv();
+    return true;
+  });
+}
 var shopTab = "w",
   shopKind = "w",
   shopKindLbl = "";

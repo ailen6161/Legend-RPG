@@ -4524,6 +4524,23 @@ canvas {
   outline: 3px solid #3fae4a;
   background: rgba(150, 230, 140, 0.6);
 }
+/* 여러 개 골라 팔기에서 키보드로 가리키는 칸 (bag-keys.js) */
+.it2.cur {
+  box-shadow: 0 0 0 2px #fff8e1 inset;
+  outline: 3px dashed #d9a432;
+}
+.it2.pk.cur {
+  outline: 3px dashed #3fae4a;
+}
+/* 가방에서 팔 때 쓰는 키 안내 */
+.idet .bkh {
+  margin: 5px 0 0;
+  font-size: 11px;
+  opacity: 0.72;
+}
+body.touch .idet .bkh {
+  display: none;
+}
 .it2.pk::before {
   content: "✓";
   position: absolute;

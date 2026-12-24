@@ -40,7 +40,7 @@ function renderSet() {
     '<div class="row"><span>햇빛 그림자<small>나무·집·몬스터·사람 그림자가 바닥에 누워요 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_sha"' +
     (OPT.sha ? " checked" : "") +
     "></div>" +
-    '<div class="row"><span>낮과 밤<small>지금 시각에 맞춰 낮·저녁·밤이 돼요. 끄면 늘 낮이에요</small></span><input type="checkbox" id="o_day"' +
+    '<div class="row"><span>낮과 밤 · 어둠<small>지금 시각에 맞춰 낮·저녁·밤이 되고, 유적·던전은 불빛 둘레만 밝아요. 끄면 늘 밝아요</small></span><input type="checkbox" id="o_day"' +
     (OPT.day ? " checked" : "") +
     "></div>" +
     (typeof acctStatus === "function"

@@ -411,41 +411,48 @@ var PTM = null,
   petNear = null,
   petNearL = "",
   petFrom = ""; /* 창을 연 곳: 조련사 구역 키 · "" 가방 */
-/* 퀘스트 NPC 둘레에서 걸을 수 있고 포탈·NPC와 겹치지 않는 자리 */
+/* 퀘스트 NPC 둘레에서 걸을 수 있고, 말을 거는 범위(NPC 80 · 포탈 60 · 조련사 70)가 서로 안 겹치는 자리.
+   (예전엔 NPC에서 96칸이라 버튼이 겹쳤음, 유저 2026.12.24). 그런 자리가 없으면 가장 덜 겹치는 자리 */
 function ptmPlace() {
   PTM = [];
   NPCS.forEach(function (n) {
     if (!QD[n.k] || QD[n.k].off || !PET_Z[QD[n.k].mon[0]]) return;
-    var best = null;
-    [96, 120, 150, 180].some(function (d) {
-      return [90, 270, 60, 120, 0, 180, 300, 240, 30, 150].some(function (a) {
+    var best = null,
+      bs = -1e9;
+    [156, 170, 186, 204, 224, 140, 124, 110, 96].some(function (d) {
+      return [90, 270, 75, 105, 285, 255, 60, 120, 300, 240, 0, 180, 30, 150, 330, 210].some(function (a) {
         var x = Math.round(n.x + Math.cos((a * Math.PI) / 180) * d),
-          y = Math.round(n.y + Math.sin((a * Math.PI) / 180) * d);
+          y = Math.round(n.y + Math.sin((a * Math.PI) / 180) * d),
+          m = d - 152; /* 범위 사이 남는 칸 (0보다 작으면 겹침) */
         if (!inCampXY(x + 26, y) || !inCampXY(x - 30, y) || !inCampXY(x, y - 30) || !inCampXY(x, y + 24))
           return false;
-        for (var q = 0; q <= 1; q += 0.25)
-          if (blocked(n.x + (x - n.x) * q, n.y + (y - n.y) * q, 14) && q > 0.2) return false;
+        for (var q = 0; q <= 1; q += 0.125)
+          if (blocked(n.x + (x - n.x) * q, n.y + (y - n.y) * q, 14) && q > 0.12) return false;
         if (blocked(x + 26, y, 10) || blocked(x - 26, y, 10)) return false;
-        if (
-          PORTALS.some(function (p) {
-            return Math.hypot(p.x - x, p.y - y) < 92;
-          })
-        )
-          return false;
-        best = { k: n.k, t: QD[n.k].mon[0], x: x, y: y };
-        return true;
+        PORTALS.forEach(function (p) {
+          m = Math.min(m, Math.hypot(p.x - x, p.y - y) - 132);
+        });
+        NPCS.forEach(function (o) {
+          if (o !== n) m = Math.min(m, Math.hypot(o.x - x, o.y - y) - 152);
+        });
+        if (m > bs) {
+          bs = m;
+          best = { k: n.k, t: QD[n.k].mon[0], x: x, y: y };
+        }
+        return m >= 0;
       });
     });
     if (best) PTM.push(best);
   });
 }
-function petNearTick() {
+/* bd = 지금 가장 가까운 NPC · 포탈까지 (없으면 70). 조련사가 그보다 가까우면 true (core.js) */
+function petNearTick(bd) {
   if (!PTM) {
-    if (!started) return;
+    if (!started) return false;
     ptmPlace();
   }
-  var b = null,
-    bd = 70;
+  var b = null;
+  bd = Math.min(70, bd);
   PTM.forEach(function (p) {
     var d = Math.hypot(P.x - p.x, P.y - p.y);
     if (d < bd) {
@@ -453,11 +460,6 @@ function petNearTick() {
       b = p;
     }
   });
-  if (b && nearNpc) {
-    var n = qNpc(b.k);
-    if (n && Math.hypot(P.x - n.x, P.y - n.y) <= bd) b = null;
-    else nearNpc = false;
-  }
   petNear = b;
   var l = kbTxt("펫 조련사와 대화 (F)");
   if (b && petNearL !== l) {
@@ -466,6 +468,7 @@ function petNearTick() {
   }
   setDisp("ptmbtn", b ? "block" : "none");
   if (!b && petFrom) petShow(false);
+  return !!b;
 }
 function ptmDraw() {
   if (!PTM) return;
