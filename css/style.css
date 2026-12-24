@@ -5999,3 +5999,45 @@ body.touch #kbbox {
     font-size: 12px;
   }
 }
+/* 가로 휴대폰: 룬 칸을 낮게 */
+@media (max-height: 460px) {
+  .rnsl button {
+    display: grid;
+    grid-template-columns: 1fr auto auto 1fr;
+    column-gap: 4px;
+    align-content: start;
+    padding: 4px 6px;
+  }
+  .rnsl .rns {
+    grid-column: 2;
+    align-self: center;
+    width: 24px;
+    height: 24px;
+  }
+  .rnsl .rnr {
+    grid-column: 3;
+    width: 34px;
+    height: 34px;
+  }
+  .rnsl i.rnr {
+    width: 26px;
+    height: 26px;
+    margin: 4px;
+  }
+  .rnsl small {
+    grid-column: 1 / -1;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .rnsl em {
+    display: none;
+  }
+  .rnl {
+    grid-template-columns: repeat(auto-fill, 44px);
+    max-height: 100px;
+  }
+  .rnl .it2 img {
+    width: 32px;
+    height: 32px;
+  }
+}

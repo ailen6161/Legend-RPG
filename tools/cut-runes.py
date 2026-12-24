@@ -17,6 +17,7 @@ for r in range(5):
         t = im.crop((x, y, x + S, y + S)); a = np.array(t).astype(float)
         yy, xx = np.mgrid[0:S, 0:S]
         a[..., 3] *= np.clip((86 - np.hypot(xx - S / 2, yy - S / 2)) / 8, 0, 1)  # 옆 룬 불꽃이 들어오지 않게
+        a[..., 3] *= np.clip((72 - abs(yy - S / 2)) / 5, 0, 1)  # 위아래 줄 룬 끝이 들어오지 않게
         a[..., :3] *= a[..., 3:] / 255
         b = np.stack([np.array(Image.fromarray(a[..., k].astype("f4")).resize((48, 48), Image.BOX)) for k in range(4)], -1)
         al = b[..., 3:]; b[..., :3] = np.where(al > 4, b[..., :3] * 255 / np.maximum(al, 1), 0); b[..., 3] = np.where(al[..., 0] > 40, np.minimum(255, al[..., 0] * 1.15), 0)

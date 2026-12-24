@@ -107,7 +107,7 @@ DR_GATES.forEach(function (G, k) {
   });
 })();
 var DR_IMG = new Image();
-DR_IMG.src = "img/dimr_bg.webp?v=e5c7e2dd";
+DR_IMG.src = "img/dimr_bg.webp?v=8bd8a683";
 function drIn(x, y) {
   return x >= DRX && x < DRX + DR_W && y >= DRY && y < DRY + DR_H;
 }

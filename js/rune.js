@@ -388,23 +388,6 @@ function runeRender() {
     .sort(function (a, b) {
       return ITEMS[b].r - ITEMS[a].r || RN_L.indexOf(ITEMS[a].rn) - RN_L.indexOf(ITEMS[b].rn);
     });
-  h += '<div class="rnl">';
-  L.forEach(function (id) {
-    h +=
-      '<button data-ri="' +
-      id +
-      '" class="it2 r' +
-      ITEMS[id].r +
-      (id === rnSel ? " sel" : "") +
-      '" title="' +
-      ITEMS[id].n +
-      '"><img src="' +
-      SPR["ic_" + id] +
-      '" alt=""><i>' +
-      P.inv[id] +
-      "</i></button>";
-  });
-  h += "</div>";
   if (rnSel && P.inv[rnSel] > 0) {
     var e = rnParse(rnSel);
     h +=
@@ -434,6 +417,23 @@ function runeRender() {
         ? "룬을 눌러 고르세요. 같은 룬 3개는 한 등급 위로 합칠 수 있어요."
         : "아직 룬이 없어요. 거꾸로 된 숲 · 별빛 도서관 몬스터, 모든 보스, 크고 붉은 엘리트 몬스터가 떨어뜨려요.") +
       "</p>";
+  h += '<div class="rnl">';
+  L.forEach(function (id) {
+    h +=
+      '<button data-ri="' +
+      id +
+      '" class="it2 r' +
+      ITEMS[id].r +
+      (id === rnSel ? " sel" : "") +
+      '" title="' +
+      ITEMS[id].n +
+      '"><img src="' +
+      SPR["ic_" + id] +
+      '" alt=""><i>' +
+      P.inv[id] +
+      "</i></button>";
+  });
+  h += "</div>";
   h += '<p class="mt">결투에서는 룬이 꺼져요.</p>';
   $("rnb").innerHTML = h;
 }
