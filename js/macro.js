@@ -204,7 +204,7 @@ hurt = function () {
 };
 /* 보스방 안이거나 결투 중 → 끝난 뒤에 */
 function mcBusy() {
-  if (P.dead || DUEL.st > 0 || DUEL.inv) return true;
+  if (P.dead || DUEL.st > 0 || DUEL.inv || DG.on) return true; /* 던전은 한 판이 끝난 뒤에 */
   if (MC.want !== "t" && performance.now() - MC.wantT > 180000) return false;
   return mobs.some(function (m) {
     var z = m.z;

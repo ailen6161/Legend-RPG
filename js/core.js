@@ -2047,7 +2047,7 @@ function healMul() {
 /* 드랍 굴리기. job = 무기를 맞춰 줄 직업(없으면 = 전직 전이라 아무 무기나 그대로)
    보스는 5번 굴린다(피해를 준 사람마다 각자). 아이템은 바닥에 떨어지고 위를 지나가면 줍는다 (party-loot.js) */
 function rollDrops(m, job) {
-  if (m.type === "skmin" || m.type === "gbmin" || LDM[m.type]) return;
+  if (m.type === "skmin" || m.type === "gbmin" || LDM[m.type] || MT[m.type].z === "dg") return;
   var rolls = MT[m.type].boss ? 5 : 1,
     c = { n: 0, job: job || null };
   for (var i = 0; i < rolls; i++) rollDropsOnce(m, c);
@@ -3684,8 +3684,9 @@ function hudUpdate() {
   updPQ();
   if (P.dead) {
     var r = Math.max(0, Math.ceil(P.dt));
-    setT("rt", r > 0 ? r + "초 후 부활할 수 있어요" : "부활 버튼을 눌러 광장으로 돌아가세요");
-    $("resp").classList.toggle("ok", r <= 0);
+    var dgt = dgDeadTxt(r); /* 파티 던전 (dungeon.js) */
+    setT("rt", dgt || (r > 0 ? r + "초 후 부활할 수 있어요" : "부활 버튼을 눌러 광장으로 돌아가세요"));
+    $("resp").classList.toggle("ok", r <= 0 && (!dgt || DG.ok));
   }
 }
 /* 레벨업에 필요한 경험치. 예전 45×레벨은 너무 쉬워서 레벨이 오를수록 더 가파르게 (XP_K로 조절)
@@ -4051,6 +4052,7 @@ function update(dt) {
           bm = mobs[q];
           break;
         }
+    bm = dgBoss() || bm; /* 파티 던전 보스 (dungeon.js) */
     var bb = $("bossbar");
     if (bm) {
       if (bb.style.display !== "block" || bb._t !== bm.type) {
@@ -4449,6 +4451,8 @@ window.addEventListener("keydown", function (e) {
       "pach",
       "petw",
       "runew",
+      "dgw",
+      "dgrw",
     ].some(function (id) {
       return $(id).style.display === "block";
     });
@@ -4461,6 +4465,8 @@ window.addEventListener("keydown", function (e) {
     $("cinfo").style.display = "none";
     $("petw").style.display = "none";
     $("runew").style.display = "none";
+    $("dgw").style.display = "none";
+    $("dgrw").style.display = "none";
     invEl.style.display = "none";
     $("smith").style.display = "none";
     $("job").style.display = "none";

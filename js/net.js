@@ -515,6 +515,7 @@ async function netOpen(priv) {
     "pleave",
     "duel",
     "chat",
+    "dg",
   ].forEach(function (ev) {
     netCh.on("broadcast", { event: ev }, netRecv(ev));
   });
