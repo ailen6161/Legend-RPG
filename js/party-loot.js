@@ -38,7 +38,7 @@ var NET = {
   send: function () {},
 };
 
-var LOOT_R = 44, // 줍기 거리
+var LOOT_R = 58, // 이름이 뜨는 거리 (줍는 거리 LOOT_AUTO보다 조금 넓게)
   LOOT_LIFE = 120; // 바닥에 남는 시간(초)
 var loot = [];
 
@@ -312,7 +312,7 @@ function lootPickRecv(f, k) {
   });
   if (invEl && invEl.style.display === "block") renderInv();
 }
-var LOOT_AUTO = 26; // 내 아이템 위를 지나가면 저절로 줍는 거리
+var LOOT_AUTO = 40; // 저절로 줍는 거리. 완전히 닿지 않아도 됨 (유저 2026.12.24, 예전 26)
 function lootTick(dt) {
   for (var i = loot.length - 1; i >= 0; i--) {
     var l = loot[i];
