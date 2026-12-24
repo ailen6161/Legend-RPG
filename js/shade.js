@@ -577,6 +577,47 @@ function sunBlob(k) {
   return c;
 }
 /* 몸들까지 다 그린 뒤, 스킬 · 피해 숫자 앞 */
+/* 밤 · 노을 색은 "보통 덮기"(source-over)로만 입힘. "multiply"로 화면 전체를 덮으면 크롬북 그래픽카드에서
+   화면 대각선에 하얀 점선이 남음(삼각형 두 장의 이음새 도트에 색이 안 입혀짐). 색 필터(g.filter)는 매우 느림.
+   그래서 칸마다 "곱할 색 n"을 가장 비슷한 "덮는 색 + 투명도"로 바꿈: 화면 × n ≈ 화면 × b + (n - b) × m
+   (m = 그 구역의 보통 밝기: 하늘 섬 · 눈밭은 밝아서 크게) */
+var SUN_LUM = {
+  sk: 0.72,
+  sc: 0.62,
+  sh: 0.62,
+  st: 0.62,
+  sv: 0.62,
+  sn: 0.62,
+  sy: 0.62,
+  sd: 0.66,
+  my: 0.7,
+  ms: 0.62,
+  mb: 0.7,
+};
+function sunVeil(D, m) {
+  var W = (m * m + 0.04) / 0.04 /* 어두워지는 쪽을 더 정확하게 */,
+    M = m * 255;
+  for (var i = 0; i < D.length; i += 4) {
+    var r = D[i],
+      e = D[i + 1],
+      u = D[i + 2],
+      lo = Math.min(r, e, u),
+      hi = Math.max(r, e, u),
+      mid = r + e + u - lo - hi,
+      b = (W * lo + mid + hi) / (W + 2),
+      a;
+    if (b > mid) b = (W * (lo + mid) + hi) / (2 * W + 1);
+    a = 255 - b;
+    if (a < 1) {
+      D[i + 3] = 0;
+      continue;
+    }
+    D[i] = r > b ? ((r - b) * M) / a : 0;
+    D[i + 1] = e > b ? ((e - b) * M) / a : 0;
+    D[i + 2] = u > b ? ((u - b) * M) / a : 0;
+    D[i + 3] = a;
+  }
+}
 function sunNight() {
   var c = SUN.c,
     T = g.getTransform();
@@ -589,9 +630,18 @@ function sunNight() {
       y0 = Math.floor(cy / Z) - 1,
       w = Math.ceil(vw / Z) + 3,
       h = Math.ceil(VIEW / Z) + 3,
-      o = (sunM = sunCv(sunM, w, h)),
-      q = o.q,
-      t = performance.now();
+      o = sunM,
+      s0 = g.imageSmoothingEnabled,
+      t = performance.now(),
+      q,
+      D;
+    if (!o || o.c.width !== w || o.c.height !== h) {
+      o = sunM = { c: document.createElement("canvas") };
+      o.c.width = w;
+      o.c.height = h;
+      o.q = o.c.getContext("2d", { willReadFrequently: true }); /* 작은 지도라 직접 계산 */
+    }
+    q = o.q;
     q.globalCompositeOperation = "source-over";
     q.globalAlpha = 1;
     q.fillStyle = "rgb(" + c + ")";
@@ -623,16 +673,15 @@ function sunNight() {
         if (n.pre) put(n.x, n.y - 10, 75, "p", 0.8 * ma);
       });
     }
-    /* 지도를 게임 도트의 반 크기로 부드럽게 늘린 뒤 도트째 곱함 (화면에 바로 부드럽게 늘려 곱하면 두 배 느림) */
-    q.globalAlpha = 1;
-    var b = (sunM2 = sunCv(sunM2, (w * Z) / 2, (h * Z) / 2)),
-      s0 = g.imageSmoothingEnabled;
+    D = q.getImageData(0, 0, w, h);
+    sunVeil(D.data, SUN_LUM[SUN.z] || 0.45);
+    q.putImageData(D, 0, 0);
+    /* 지도를 게임 도트의 반 크기로 부드럽게 늘린 뒤 도트째 덮음 (화면에 바로 부드럽게 늘리면 두 배 느림) */
+    var b = (sunM2 = sunCv(sunM2, (w * Z) / 2, (h * Z) / 2));
     b.q.imageSmoothingEnabled = true;
     b.q.drawImage(o.c, 0, 0, b.c.width, b.c.height);
-    g.globalCompositeOperation = "multiply";
     g.imageSmoothingEnabled = false;
     g.drawImage(b.c, x0 * Z, y0 * Z, w * Z, h * Z);
-    g.globalCompositeOperation = "source-over";
     g.imageSmoothingEnabled = s0;
     /* 등불에 은은한 번짐 (작게: 크게 번지면 그만큼 느림. 집은 창문이 켜지므로 없음) */
     if (SUN.l > 0.3)
