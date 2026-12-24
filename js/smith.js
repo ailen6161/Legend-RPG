@@ -84,6 +84,9 @@ function smZoneIdx(id) {
       var i = zi(mob);
       if (i >= 0 && (best < 0 || i < best)) best = i;
     });
+  /* 네크로맨서 낫(nc_<몬스터>)은 DROPS에 없고 fitWeapon이 바꿔 주는 것 → 이름에 붙은 몬스터의 지역.
+     빠뜨렸더니 모든 낫이 칼 고블린 재료를 달라고 했음 (유저 2026.12.24) */
+  if (best < 0 && id.indexOf("nc_") === 0) best = zi(id.slice(3));
   if (best < 0) best = zi(SM_GENZ[Math.max(1, Math.min(5, it.r | 0))]);
   return (smZCache[id] = best < 0 ? 0 : best);
 }
