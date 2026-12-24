@@ -21,7 +21,7 @@ var J2_INFO = {
       ASS_E.dm +
       ", 곁의 적도 ×" +
       ASS_E.sd +
-      ") 마지막 적의 등 뒤로 이동. 베는 동안 안 맞음 · 적이 없으면 앞으로 순간이동",
+      ") 마지막 적의 등 뒤로 이동 · 치명타 확률 +10%. 베는 동안 안 맞음 · 적이 없으면 앞으로 순간이동",
   ],
 };
 [
@@ -531,14 +531,14 @@ function ascHit(A) {
   A.sx = nx;
   A.sy = ny;
   if (A.rm) return true;
-  var d = baseDmg() * ASS_E.dm * (m.pvp ? ASS_E.pv : 1);
+  var d = assDmg() * ASS_E.dm * (m.pvp ? ASS_E.pv : 1);
   var cr = pfxCrit;
   hitMob(m, Math.round(d), 0);
   mobs.forEach(function (o) {
     if (o === m || o.dead || o.hide || o.pvp || aimOff(o)) return;
     if (Math.hypot(o.x - c.x, mobCY(o) - c.y) > ASS_E.sr + mobBR(o) * 0.5) return;
     pfxCrit = cr;
-    hitMob(o, Math.round(baseDmg() * ASS_E.sd), 0);
+    hitMob(o, Math.round(assDmg() * ASS_E.sd), 0);
   });
   mobs = mobs.filter(function (o) {
     return !o.dead;

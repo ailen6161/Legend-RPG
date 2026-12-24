@@ -56,7 +56,11 @@ function ciHtml() {
   h += '<div class="cig"><h4>공격</h4>';
   h += ciRow("한 대 피해", N(d[0]) + " ~ " + N(d[1]));
   h += ciRow("치명타 피해", N(d[0] * CRIT_MUL) + " ~ " + N(d[1] * CRIT_MUL));
-  h += ciRow("치명타 확률", ciPct(cr, 1), P.job === "arc" ? "서서 쏠 때 50%" : "");
+  h += ciRow(
+    "치명타 확률",
+    ciPct(cr, 1),
+    P.job === "arc" ? "서서 쏠 때 50%" : P.job === "ass" ? "스킬 · 은신 중 +" + ciPct(ASS_SK_CR) : "",
+  );
   h += ciRow("공격 속도", "초당 " + aps.toFixed(2) + "번");
   h += ciRow("무기 공격력", N(atkB()));
   h += ciRow("레벨 공격력", "+" + N(lvAtk()));
