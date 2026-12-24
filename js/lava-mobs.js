@@ -256,10 +256,8 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
   };
   Object.keys(FR).forEach(function (p) {
     FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3", "d0", "d1"]).forEach(function (f) {
-      var k = "lv_" + p + "_" + f,
-        im = new Image();
-      im.src = "img/" + k + ".png";
-      IMG[k] = im;
+      var k = "lv_" + p + "_" + f;
+      IMG[k] = lzIm("img/" + k + ".png");
     });
   });
   /* 골렘 유적(nd) 장식 원본: nd 구역 안의 나무(석주·수정·바위)·바닥 장식 */

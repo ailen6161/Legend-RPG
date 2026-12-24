@@ -57,18 +57,13 @@ var FDZ = {}; /* 구역 id → { x, y, img, p } */
   for (var i = DEC.length - 1; i >= 0; i--) if (inZ(DEC[i])) DEC.splice(i, 1);
   for (var z in O) {
     var o = O[z],
-      D = FD_DATA[z],
-      im = new Image();
-    im.src = FD_BG[z];
-    FDZ[z] = { x: o.x, y: o.y, img: im, p: D.p };
+      D = FD_DATA[z];
+    FDZ[z] = { x: o.x, y: o.y, img: lzIm(FD_BG[z]), p: D.p };
     D.o.forEach(function (t) {
       var k = t[2].indexOf("lv_")
         ? "fd_o_" + t[2]
         : t[2]; /* lv_* = 용암 몬스터 시트의 웅덩이 그림(이미 있음) */
-      if (!IMG[k]) {
-        IMG[k] = new Image();
-        IMG[k].src = "img/" + k + ".png";
-      }
+      if (!(k in IMG)) IMG[k] = lzIm("img/" + k + ".png");
       trees.push([o.x + t[0], o.y + t[1], k, t[3], 5]);
     });
   }
@@ -94,7 +89,7 @@ blocked = function (x, y, r) {
 var fdGround0 = drawGround;
 drawGround = function (cx, cy, vw, vh) {
   var q = typeof DSPEC !== "undefined" && DSPEC.on ? null : FDZ[zoneOf(P.x, P.y).id],
-    im = q && q.img;
+    im = q && imgOn(q.img);
   if (!im || !im.complete || !im.naturalWidth) return fdGround0(cx, cy, vw, vh);
   var x0 = Math.max(q.x, Math.floor(cx)),
     y0 = Math.max(q.y, Math.floor(cy)),

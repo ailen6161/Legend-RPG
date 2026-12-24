@@ -127,9 +127,7 @@ PORTALS.push(
 );
 var AR_IMG = {};
 ["arena_bg", "arena_pad", "arena_lobby"].forEach(function (k) {
-  var im = new Image();
-  im.src = "img/" + k + (k === "arena_pad" ? ".png" : ".webp");
-  AR_IMG[k] = im;
+  AR_IMG[k] = lzIm("img/" + k + (k === "arena_pad" ? ".png" : ".webp"));
 });
 
 var DUEL = {
@@ -593,12 +591,12 @@ drawGround = function (cx, cy, vw, vh) {
   if (zid !== "du" && zid !== "dw") return duelGround0(cx, cy, vw, vh);
   g.fillStyle = "#1c1814";
   g.fillRect(cx, cy, vw, vh);
-  var im = zid === "du" ? AR_IMG.arena_bg : AR_IMG.arena_lobby;
+  var im = imgOn(zid === "du" ? AR_IMG.arena_bg : AR_IMG.arena_lobby);
   if (im.complete && im.naturalWidth) g.drawImage(im, zid === "du" ? ARX : DWX, zid === "du" ? ARY : DWY);
 };
 var duelExtras0 = drawExtras;
 drawExtras = function () {
-  var im = AR_IMG.arena_pad;
+  var im = imgOn(AR_IMG.arena_pad);
   if (im.complete && im.naturalWidth && Math.abs(P.x - AR_PAD.x) < 700 && Math.abs(P.y - AR_PAD.y) < 500)
     g.drawImage(im, AR_PAD.x - im.width / 2, AR_PAD.y - im.height / 2 + 4);
   duelExtras0();

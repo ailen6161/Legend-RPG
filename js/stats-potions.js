@@ -106,7 +106,8 @@ function quickPotion(i) {
 }
 function updPQ() {
   var now = performance.now();
-  pqEl.className = P.job ? "" : "nosk";
+  var pc = P.job ? "" : "nosk";
+  if (pqEl.className !== pc) pqEl.className = pc;
   pqB.forEach(function (b, i) {
     var k = PK[i],
       id = P.peq[k],

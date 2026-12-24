@@ -523,9 +523,6 @@ function gmDrawTop() {
 })();
 ["fl", "hl", "po", "sw", "mn", "rd", "bl", "gd", "st"].forEach(function (k) {
   for (var i = 0; i < 6; i++) {
-    if (IMG["gm_" + k + i]) continue;
-    var im = new Image();
-    im.src = "img/gm_" + k + i + ".png";
-    IMG["gm_" + k + i] = im;
+    if (!("gm_" + k + i in IMG)) IMG["gm_" + k + i] = lzIm("img/gm_" + k + i + ".png");
   }
 });

@@ -575,8 +575,19 @@ function petRender() {
       "마리 잡고 야영지의 펫 조련사에게 가 보세요.</p>";
   h += '<p class="mt">같은 펫을 한 번 더 누르면 돌려보내요. 결투에서는 펫이 쉬어요.</p>';
   $("petb").innerHTML = h.replace(/([가-힣])(가|를) /g, petJosa);
+  petIcons();
+  /* 그림을 이제 받기 시작한 몬스터는 받아진 뒤 다시 그림 */
+  clearTimeout(petRe);
+  [200, 700, 2000].forEach(function (t) {
+    petRe = setTimeout(petIcons, t);
+  });
+}
+var petRe = 0;
+function petIcons() {
+  if (petEl.style.display !== "block") return;
   [].forEach.call($("petb").querySelectorAll("[data-pet]"), function (b) {
     var e = petParse(b.getAttribute("data-pet"));
+    plMob(e.t);
     petIcon(b.querySelector("canvas"), e.t, e.k);
   });
 }

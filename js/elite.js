@@ -80,7 +80,7 @@ update = function (dt) {
   eliteUpd0(dt);
   for (var i = 0; i < mobs.length; i++) {
     var m = mobs[i];
-    if (!m.eq || m.dead) continue;
+    if (!m.eq || m.dead || (m.x === m.px && m.y === m.py)) continue;
     if (m.px !== undefined && dfHgt(m.eq, m.x, m.y) !== m.hz && !netMirror(m)) {
       m.x = m.px;
       m.y = m.py;
@@ -111,9 +111,11 @@ NETH.mob = function (f, n, d) {
 };
 
 /* ---------- 그리기: 붉게 물든 몸(조금 크게) + 발밑 붉은 기운, 글자 없음 ---------- */
-/* 몸만 물들이려고 화면 크기 캔버스(ELC)에 같은 변환으로 그린 뒤 source-atop으로 색을 덮어 옮김 */
+/* 몸만 물들이려고 몸 크기 캔버스(ELC)에 그린 뒤 source-atop으로 색을 덮어 옮김
+   (예전엔 화면 크기 캔버스라, 엘리트 한 마리마다 화면 전체를 한 번씩 베끼는 셈이었음) */
 var ELC = null,
   ELX = null,
+  ELG = null /* 발밑 붉은 기운 그림 (매번 그라데이션을 만들지 않게 한 번만) */,
   ELITE_TINT = "rgba(225,25,70,0.42)";
 var eliteDraw0 = drawMob;
 drawMob = function (m) {
@@ -121,24 +123,28 @@ drawMob = function (m) {
   var t = performance.now() / 1000,
     a = 0.3 + 0.14 * Math.sin(t * 4 + m.x * 0.01),
     rr = (m.r || 14) + 14;
-  g.save();
-  g.globalCompositeOperation = "lighter";
-  var gr = g.createRadialGradient(m.x, m.y + 10, 2, m.x, m.y + 10, rr);
-  gr.addColorStop(0, "rgba(255,40,80," + a + ")");
-  gr.addColorStop(1, "rgba(160,0,60,0)");
-  g.fillStyle = gr;
-  g.beginPath();
-  g.ellipse(m.x, m.y + 10, rr, rr * 0.45, 0, 0, 6.283);
-  g.fill();
-  g.restore();
-  if (!ELC) {
+  if (!ELG) {
+    ELG = document.createElement("canvas");
+    ELG.width = ELG.height = 128;
+    var gx = ELG.getContext("2d"),
+      gr = gx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,40,80,1)");
+    gr.addColorStop(1, "rgba(160,0,60,0)");
+    gx.fillStyle = gr;
+    gx.fillRect(0, 0, 128, 128);
     ELC = document.createElement("canvas");
     ELX = ELC.getContext("2d");
   }
-  if (ELC.width !== cv.width || ELC.height !== cv.height) {
-    ELC.width = cv.width;
-    ELC.height = cv.height;
-  }
+  var a1 = g.globalAlpha,
+    c1 = g.globalCompositeOperation,
+    s1 = g.imageSmoothingEnabled;
+  g.globalAlpha = a1 * a;
+  g.globalCompositeOperation = "lighter";
+  g.imageSmoothingEnabled = true;
+  g.drawImage(ELG, m.x - rr, m.y + 10 - rr * 0.45, rr * 2, rr * 0.9);
+  g.globalAlpha = a1;
+  g.globalCompositeOperation = c1;
+  g.imageSmoothingEnabled = s1;
   var T = g.getTransform(),
     th = (m.th || 40) * 1.4 + 50,
     hw = Math.max(70, (m.r || 14) * 4),
@@ -151,9 +157,13 @@ drawMob = function (m) {
   sw = Math.min(cv.width - sx, sw);
   sh = Math.min(cv.height - sy, sh);
   if (sw <= 0 || sh <= 0) return;
+  if (ELC.width < sw || ELC.height < sh) {
+    ELC.width = Math.max(ELC.width, sw + 16);
+    ELC.height = Math.max(ELC.height, sh + 16);
+  }
   ELX.setTransform(1, 0, 0, 1, 0, 0);
-  ELX.clearRect(sx, sy, sw, sh);
-  ELX.setTransform(T);
+  ELX.clearRect(0, 0, ELC.width, ELC.height);
+  ELX.setTransform(T.a, T.b, T.c, T.d, T.e - sx, T.f - sy);
   ELX.imageSmoothingEnabled = g.imageSmoothingEnabled;
   ELX.translate(m.x, m.y + 10);
   ELX.scale(ELITE_SC, ELITE_SC);
@@ -169,12 +179,12 @@ drawMob = function (m) {
   ELX.globalAlpha = 1;
   ELX.globalCompositeOperation = "source-atop";
   ELX.fillStyle = ELITE_TINT;
-  ELX.fillRect(sx, sy, sw, sh);
+  ELX.fillRect(0, 0, sw, sh);
   ELX.globalCompositeOperation = "source-over";
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
-  g.drawImage(ELC, sx, sy, sw, sh, sx, sy, sw, sh);
+  g.drawImage(ELC, 0, 0, sw, sh, sx, sy, sw, sh);
   g.restore();
 };
 
@@ -245,20 +255,32 @@ function dfHgtOverlay(q) {
   x2.putImageData(im, 0, 0);
   return (DFH_OV[q.k] = c);
 }
-var eliteGround0 = drawGround;
+/* 바닥 그림 + 높이 표시를 구역에 들어올 때 한 번 합쳐 두고(최근 두 곳) 그대로 붙임. 예전엔 매 프레임 화면 크기로
+   부드럽게 늘려 그려서 산 사냥터 바닥 그리기의 3/4을 썼음. 256px 조각으로 나누면 조각마다 큰 그림을 다시 풀어서(35ms) 오히려 끊김 */
+var eliteGround0 = drawGround,
+  dfgBk = [];
 drawGround = function (cx, cy, vw, vh) {
-  eliteGround0(cx, cy, vw, vh);
-  if (typeof DSPEC !== "undefined" && DSPEC.on) return;
-  var q = dfZoneAt(P.x, P.y);
-  if (!q || !DF_HGT[q.k]) return;
-  var ov = dfHgtOverlay(q),
-    x0 = Math.max(q.o.x, Math.floor(cx / 8) * 8),
-    y0 = Math.max(q.o.y, Math.floor(cy / 8) * 8),
-    x1 = Math.min(q.o.x + DF_W, Math.ceil((cx + vw) / 8) * 8 + 8),
-    y1 = Math.min(q.o.y + DF_H, Math.ceil((cy + vh) / 8) * 8 + 8);
-  if (x1 <= x0 || y1 <= y0) return;
-  var sm = g.imageSmoothingEnabled;
-  g.imageSmoothingEnabled = true;
-  g.drawImage(ov, (x0 - q.o.x) / 8, (y0 - q.o.y) / 8, (x1 - x0) / 8, (y1 - y0) / 8, x0, y0, x1 - x0, y1 - y0);
-  g.imageSmoothingEnabled = sm;
+  var q = typeof DSPEC !== "undefined" && DSPEC.on ? null : dfZoneAt(P.x, P.y),
+    im = q && DF_HGT[q.k] && imgOn(q.img);
+  if (!im || !im.complete || !im.naturalWidth) return eliteGround0(cx, cy, vw, vh);
+  g.fillStyle = DF_DIM[q.d].fill;
+  g.fillRect(cx, cy, vw, vh);
+  var x0 = Math.max(0, Math.floor(cx - q.o.x)),
+    y0 = Math.max(0, Math.floor(cy - q.o.y)),
+    w = Math.min(DF_W, Math.ceil(cx + vw - q.o.x) + 1) - x0,
+    h = Math.min(DF_H, Math.ceil(cy + vh - q.o.y) + 1) - y0;
+  if (w > 0 && h > 0) g.drawImage(dfgBake(q, im), x0, y0, w, h, q.o.x + x0, q.o.y + y0, w, h);
 };
+function dfgBake(q, im) {
+  for (var i = 0; i < dfgBk.length; i++) if (dfgBk[i].k === q.k) return dfgBk[i].c;
+  var b = dfgBk.length > 1 ? dfgBk.shift() : { c: document.createElement("canvas") };
+  b.k = q.k;
+  b.c.width = DF_W;
+  b.c.height = DF_H;
+  var t = b.c.getContext("2d");
+  t.drawImage(im, 0, 0);
+  t.imageSmoothingEnabled = true;
+  t.drawImage(dfHgtOverlay(q), 0, 0, DF_W, DF_H);
+  dfgBk.push(b);
+  return b.c;
+}

@@ -351,9 +351,6 @@ function rnTxt(id, k) {
 function rnName(id) {
   return '<b style="color:' + rcol(ITEMS[id].r) + '">[' + GN[ITEMS[id].r] + "] " + ITEMS[id].n + "</b>";
 }
-function rnSkName(k) {
-  return skInf(k)[0];
-}
 function runeRender() {
   var h = '<div class="rnsl">';
   [1, 2, 3].forEach(function (k) {

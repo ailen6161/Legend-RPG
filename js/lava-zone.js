@@ -49,16 +49,13 @@ var LZ={"id":"final","w":1056,"h":1760,"bg":"img/lava_bg.webp","walkRects":[{"x"
   BHB.ldr = [94, 80, 74];
   PORTALS.push({ x: LZX + 528, y: LZY + 1745, l: "마을 광장으로", t: "귀환", to: [900, 1090, "마을 광장"] });
 })();
+/* 용암 지대에 들어올 때 함께 받음 (preload.js) */
 var LZI = {
-  bg: new Image(),
-  dr: new Image(),
-  lit: new Image(),
-  ruin: new Image(),
+  bg: lzIm(LZ.bg),
+  dr: lzIm(LZ.dragon.img),
+  lit: lzIm(LZ.flame.litImg),
+  ruin: lzIm(LZ.flame.ruinImg),
 };
-LZI.bg.src = LZ.bg;
-LZI.dr.src = LZ.dragon.img;
-LZI.lit.src = LZ.flame.litImg;
-LZI.ruin.src = LZ.flame.ruinImg;
 
 /* 패턴별 피해 배율 (몹 피해 150 기준. 원본: 밟기 180 · 꼬리 150 · 폭발 170 · 브레스 45/0.2초 · 잠복 220) */
 var LZ_MUL = { stomp: 1.2, tail: 1.0, blast: 1.13, breath: 0.3, burrow: 1.47 };
@@ -107,7 +104,7 @@ function lzBlocked(x, y, r) {
   return false;
 }
 function drawLZGround(z, cx, cy, vw, vh) {
-  var im = LZI.bg;
+  var im = imgOn(LZI.bg);
   if (!im.complete || !im.naturalWidth) return;
   var x0 = Math.max(z.x, Math.floor(cx)),
     y0 = Math.max(z.y, Math.floor(cy)),
@@ -1102,9 +1099,7 @@ var LDI = {};
 [["egg", 4], ["bi", 4], ["bw", 6], ["bh", 5], ["bf", 4]].forEach(function (q) {
   LDI[q[0]] = [];
   for (var i = 0; i < q[1]; i++) {
-    var im = new Image();
-    im.src = "img/ld_" + q[0] + "_" + i + ".png";
-    LDI[q[0]].push(im);
+    LDI[q[0]].push(lzIm("img/ld_" + q[0] + "_" + i + ".png"));
   }
 }); // prettier-ignore
 
@@ -1290,7 +1285,7 @@ function ldDrawMin(m) {
     else if (mv) im = LDI.bw[Math.floor(t * 10 + m.x / 30) % 6];
     else im = LDI.bi[Math.floor(t * 5 + m.x / 30) % 4];
   }
-  if (!im || !im.complete || !im.width) return;
+  if (!imgOn(im) || !im.complete || !im.width) return;
   var w = im.width * sc,
     h = im.height * sc;
   g.save();

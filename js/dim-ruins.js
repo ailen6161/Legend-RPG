@@ -106,8 +106,7 @@ DR_GATES.forEach(function (G, k) {
     }
   });
 })();
-var DR_IMG = new Image();
-DR_IMG.src = "img/dimr_bg.webp?v=8bd8a683";
+var DR_IMG = lzIm("img/dimr_bg.webp?v=8bd8a683");
 function drIn(x, y) {
   return x >= DRX && x < DRX + DR_W && y >= DRY && y < DRY + DR_H;
 }
@@ -116,6 +115,7 @@ drawGround = function (cx, cy, vw, vh) {
   if (!drIn(P.x, P.y) || (typeof DSPEC !== "undefined" && DSPEC.on)) return drGround0(cx, cy, vw, vh);
   g.fillStyle = "#141210";
   g.fillRect(cx, cy, vw, vh);
+  imgOn(DR_IMG);
   if (DR_IMG.complete && DR_IMG.naturalWidth) g.drawImage(DR_IMG, DRX, DRY);
 };
 var drLabel0 = hubLabel;

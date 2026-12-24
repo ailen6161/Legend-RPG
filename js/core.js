@@ -868,8 +868,40 @@ Object.assign(SPR, NEWSPR);
 });
 var BLD = [],
   SHOPX = 753,
-  SHOPY = 1878,
-  IMG = {};
+  SHOPY = 1878;
+/* 그림은 처음 쓸 때 받는다 (예전엔 켤 때 3천 장 · 67MB를 한꺼번에 받아서 켤 때도 느리고 게임하는 동안에도 끊겼음, 유저 2026.12.24 "슬슬 렉 걸리던데").
+   lzIm(주소) = 아직 안 받은 그림, imgOn(그림) = 받기 시작. IMG[이름]으로 꺼내면 저절로 받음.
+   구역마다 쓸 그림은 들어가기 조금 전에 미리 받음(preload.js) */
+function lzIm(u) {
+  var im = new Image();
+  im.lz = u;
+  return im;
+}
+function imgOn(im) {
+  if (im && im.lz) {
+    var u = im.lz,
+      n = 0;
+    im.lz = "";
+    /* 인터넷이 잠깐 끊겨 못 받았으면 4 · 8 · 16초 뒤 다시 */
+    im.onerror = function () {
+      if (n++ < 3)
+        setTimeout(function () {
+          im.src = u;
+        }, 2000 << n);
+    };
+    im.src = u;
+  }
+  return im;
+}
+var IMG = new Proxy(
+  {},
+  {
+    get: function (o, k) {
+      var im = o[k];
+      return im && im.lz ? imgOn(im) : im;
+    },
+  },
+);
 SPR.ic_boss_crystal = "img/ic_boss_crystal.png";
 /* 대장간 강화 연출 (tools/cut-smith-fx.py) */
 SPR.sm_hammer = "img/sm_hammer.webp";
@@ -978,9 +1010,8 @@ var CH_FR = [
   });
 });
 Object.keys(SPR).forEach(function (k) {
-  var im = new Image();
-  im.src = SPR[k];
-  IMG[k] = im;
+  IMG[k] = lzIm(SPR[k]);
+  if (!/^(ic_|wp_)/.test(k)) imgOn(IMG[k]); /* 아이템 그림은 바닥에 떨어질 때 */
 });
 IMG.broom = new Image();
 IMG.broom.src = "img/broom.webp";
@@ -1245,7 +1276,7 @@ var HI = {
 /* 등급: 6 신화 = 용암 드래곤(Lv.400) 고유 장비용 종결 등급 (유저 요청 "신화 등급 만들기"). 칸 테두리는 무지개 빛(css .r6) */
 var GN = ["", "일반", "희귀", "초희귀", "영웅", "전설", "신화"];
 // prettier-ignore
-var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사, 화살마다 적 3마리까지 꿰뚫어요 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 화살이 적 3마리까지 꿰뚫어요 · 가만히 서서 쏘면 치명타 50% (패시브)'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 34% 회복 · 같은 범위 안 적에게는 2.4배 피해 (결투 중에는 10%만 회복)',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 경험치 1.2배 (패시브) · 체력 물약 회복량은 절반 · 파티 사냥 때 피해가 적어도 아이템을 따로 받아요 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져요. 단검마다 한 번은 꼭 튕기고, 40% 확률로 한 번 더 튕겨요 (1.5배 피해 · 치명타 확률 +10%)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 가장 가까운 적을 노려요 · 마법 구슬이 맞은 자리 주변 적에게도 70% 피해로 터져요 · 대신 한 방 피해가 낮아요'}};
+var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사, 화살마다 적 5마리까지 꿰뚫어요 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 화살이 적 5마리까지 꿰뚫어요 · 가만히 서서 쏘면 치명타 50% (패시브)'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 34% 회복 · 같은 범위 안 적에게는 2.4배 피해 (결투 중에는 10%만 회복)',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 경험치 1.2배 (패시브) · 체력 물약 회복량은 절반 · 파티 사냥 때 피해가 적어도 아이템을 따로 받아요 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져요. 단검마다 한 번은 꼭 튕기고, 40% 확률로 한 번 더 튕겨요 (1.5배 피해 · 치명타 확률 +10%)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 가장 가까운 적을 노려요 · 마법 구슬이 맞은 자리 주변 적에게도 70% 피해로 터져요 · 대신 한 방 피해가 낮아요'}};
 var WN = {
   war: ["녹슨 검", "강철 검", "흑철 톱날검", "독사 송곳니 검", "심연의 불꽃검"],
   arc: ["사냥꾼의 활", "보강된 활", "은빛 수정 활", "푸른 날개 활", "황금 용의 활"],
@@ -1593,9 +1624,7 @@ var SET_N = {
   ZMAT = {};
 function ziImg(k, f) {
   SPR[k] = "img/" + f + ".png";
-  var im = new Image();
-  im.src = SPR[k];
-  IMG[k] = im;
+  IMG[k] = lzIm(SPR[k]);
 }
 Object.keys(ZI).forEach(function (mob) {
   var z = ZI[mob],
@@ -2484,7 +2513,7 @@ function drawCampNpcs() {
 }
 function applySave(sv) {
   if (!sv) return;
-  P.gold = sv.gold | 0;
+  P.gold = Math.max(0, Math.floor(+sv.gold || 0)); /* | 0은 21억이 넘으면 음수가 됨 (아래 경험치와 같은 버그) */
   P.lv = sv.lv || 1;
   /* sv.xp | 0은 21억이 넘으면 음수로 넘어감 (유저 2026.12.21 "500렙 상한 때 경험치 모은 애들 레벨이 안 오름") → 넘어간 값은 2^32를 더해 되돌림 */
   P.xp = Math.max(0, Math.floor(+sv.xp || 0));
@@ -2534,9 +2563,13 @@ function snapSave() {
 function rectHit(x, y, r, b) {
   return x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h;
 }
+var blkZ = 0;
 function blocked(x, y, r) {
-  var okz = false;
-  for (var zi = 0; zi < ZONES.length; zi++) {
+  var okz = false,
+    zi = 0;
+  /* 방금 물은 구역부터 (거의 늘 같은 구역이라 60곳을 다 돌지 않음) */
+  for (var zn = -1; zn < ZONES.length; zn++) {
+    zi = zn < 0 ? blkZ : zn;
     var Z = ZONES[zi];
     if (Z.walk) {
       for (var wi = 0; wi < Z.walk.length; wi++) {
@@ -2567,6 +2600,7 @@ function blocked(x, y, r) {
     }
   }
   if (!okz) return true;
+  blkZ = zi;
   if (lzBlocked(x, y, r)) return true;
   var rs = r * 0.55,
     i;
@@ -2659,6 +2693,8 @@ function mobProvTg(m) {
     oy = netPY(o);
   return ox > z.x && ox < z.x + z.w && oy > z.y && oy < z.y + z.h ? o : null;
 }
+var FAR_N = 8,
+  farI = 0;
 function mobFar(m, e) {
   for (var i = 0; i < e.length; i += 2)
     if (Math.abs(m.x - e[i]) < 1100 && Math.abs(m.y - e[i + 1]) < 800) return false;
@@ -3547,6 +3583,15 @@ function drawPlayer(pd) {
   g.globalAlpha = 1;
   nameTag(myName, P.x, ty - 4);
 }
+/* 글자가 바뀔 때만 씀. textContent는 같은 글을 넣어도 글 칸을 새로 만들어서, 매 프레임 넣으면 화면 배치를 매번 다시 계산했음 */
+function setT(id, s) {
+  var e = $(id);
+  s = String(s);
+  if (e._tx !== s) {
+    e._tx = s;
+    e.textContent = s;
+  }
+}
 function setH(id, h) {
   var e = $(id);
   if (e._h !== h) {
@@ -3558,18 +3603,18 @@ var hpI = document.querySelector("#hp2 i"),
   xpI = document.querySelector("#xp2 i"),
   mpI = document.querySelector("#mpw i");
 function hudUpdate() {
-  $("lv").textContent = P.lv;
+  setT("lv", P.lv);
   var lr = P.hp / P.max,
     lowp = !P.dead && lr < 0.3 ? (0.2 + 0.14 * Math.sin(performance.now() / 170)) * (1.4 - lr / 0.3) : 0;
   $("hurtfx").style.opacity = P.dead ? 0 : Math.min(1, Math.max(P.hfx * 0.95, lowp));
   $("hp2").style.filter = P.hfx > 0.45 ? "brightness(1.7) saturate(1.3)" : "";
   hpI.style.clipPath = "inset(0 " + (100 - Math.max(0, (P.hp / P.max) * 100)) + "% 0 0)";
   xpI.style.clipPath = "inset(0 " + (100 - Math.min(100, (P.xp / xpNeed(P.lv)) * 100)) + "% 0 0)";
-  $("ht").textContent = Math.ceil(Math.max(0, P.hp)) + "/" + P.max;
-  $("xt").textContent = P.xp + "/" + xpNeed(P.lv);
+  setT("ht", Math.ceil(Math.max(0, P.hp)) + "/" + P.max);
+  setT("xt", P.xp + "/" + xpNeed(P.lv));
   $("mpw").style.display = P.job ? "block" : "none";
   mpI.style.width = (100 - Math.min(1, P.mp / P.mm) * 100) * 0.88 + "%";
-  $("mt").textContent = Math.floor(P.mp) + "/" + P.mm;
+  setT("mt", Math.floor(P.mp) + "/" + P.mm);
   var sa = statAvail(),
     sb = $("statbtn");
   if (sb._a !== sa) {
@@ -3578,7 +3623,7 @@ function hudUpdate() {
     $("stbadge").textContent = sa;
     if ($("stat").style.display === "block") renderStat(); /* 창을 연 채로 레벨이 오르면 버튼 상태 갱신 */
   }
-  $("gold").textContent = P.gold;
+  setT("gold", P.gold);
   var w = curW(),
     l = P.eqW && P.enh[P.eqW] ? " +" + P.enh[P.eqW] : "";
   setH(
@@ -3639,7 +3684,7 @@ function hudUpdate() {
   updPQ();
   if (P.dead) {
     var r = Math.max(0, Math.ceil(P.dt));
-    $("rt").textContent = r > 0 ? r + "초 후 부활할 수 있어요" : "부활 버튼을 눌러 광장으로 돌아가세요";
+    setT("rt", r > 0 ? r + "초 후 부활할 수 있어요" : "부활 버튼을 눌러 광장으로 돌아가세요");
     $("resp").classList.toggle("ok", r <= 0);
   }
 }
@@ -3754,11 +3799,34 @@ function update(dt) {
   P.swing -= dt;
   P.hit -= dt;
   /* 나와 다른 사람 모두에게서 멀리 있는 몬스터는 돌아다니지 않음 (안 보이는 곳 계산 줄이기) */
-  var eyes = [P.x, P.y];
+  var eyes = [P.x, P.y],
+    fdt = FAR_N * dt;
+  farI = (farI + 1) % FAR_N;
   for (var oid in others)
     if (others[oid] && others[oid].x !== undefined) eyes.push(others[oid].x, others[oid].y);
-  mobs.forEach(function (m) {
+  mobs.forEach(function (m, mi) {
     if (m.pvp) return; /* 결투 상대 자리 과녁 (duel.js): 움직이지 않음 */
+    /* 아무도 근처에 없고 하던 일도 없는 일반 몬스터(거의 전부)는 시간만, 그것도 여러 프레임에 나눠서 */
+    if (
+      !m.ch &&
+      !(m.prov > 0) &&
+      !m.st &&
+      !m.lk &&
+      !m.nor &&
+      !(m.wind > 0) &&
+      !MT[m.type].boss &&
+      !MT[m.type].nor &&
+      mobFar(m, eyes)
+    ) {
+      if (mi % FAR_N !== farI) return;
+      m.vx = 0;
+      m.vy = 0;
+      m.cd -= fdt;
+      m.wt -= fdt;
+      m.flash -= fdt;
+      m.atk -= fdt;
+      return;
+    }
     var dx = P.x - m.x,
       dy = P.y - m.y,
       d = Math.hypot(dx, dy) || 1,
@@ -4002,7 +4070,7 @@ function update(dt) {
         bi.classList.add("on");
       }
       $("bbi").style.width = Math.max(0, (bm.hp / bm.max) * 100) + "%";
-      $("bbt").textContent = Math.ceil(Math.max(0, bm.hp)) + " / " + bm.max;
+      setT("bbt", Math.ceil(Math.max(0, bm.hp)) + " / " + bm.max);
     } else if (bb.style.display !== "none") bb.style.display = "none";
     /* 보스방 안인데 보스가 없으면: 다음 등장 시각 + 남은 시간 */
     var btm = br && !bm && bossLeft(br.t) > 0 ? bossLeftTxt(br.t) : null,
@@ -4015,9 +4083,7 @@ function update(dt) {
   })();
   if (ZONE_OFF[zoneOf(P.x, P.y).id] && !DEV_OK) teleport(900, 2300, "마을 광장");
   var zq = qOnQ();
-  document.getElementById("qt").textContent = zq
-    ? "퀘스트 " + Math.min(qKills(P.qon), zq.n) + "/" + zq.n
-    : "퀘스트 없음";
+  setT("qt", zq ? "퀘스트 " + Math.min(qKills(P.qon), zq.n) + "/" + zq.n : "퀘스트 없음");
   nearNpc = false;
   NPCS.forEach(function (n) {
     if (Math.hypot(P.x - n.x, P.y - n.y) < 80) {
@@ -4072,7 +4138,8 @@ function update(dt) {
   }
   setDisp("shopbtn", nearShop ? "block" : "none");
   if (!nearShop) setDisp("shop", "none");
-  document.getElementById("zone").textContent =
+  setT(
+    "zone",
     P.y >= 900 || P.x >= 6000 /* 넓힌 새 사냥터 6곳은 x 6016부터 (hubLabel이 구역 id로 이름을 정함) */
       ? hubLabel()
       : P.x >= 4990
@@ -4097,7 +4164,8 @@ function update(dt) {
                     ? "보스방 통로"
                     : P.safe
                       ? "초록 슬라임 야영지 (안전지대)"
-                      : "킹 슬라임 둥지 가는 길";
+                      : "킹 슬라임 둥지 가는 길",
+  );
 }
 function drawFountain() {
   var im = IMG.fountain;
@@ -4451,49 +4519,60 @@ function pdir() {
       ? "back"
       : "front";
 }
+/* 손에 든 무기. 유저 2026.12.24 "무기들이 캐릭터 얼굴이나 몸 대부분을 가리지 않게":
+   몸 바깥쪽 손에 들고 바깥으로 기울임 · 위쪽으로 공격할 때는 몸 뒤에 그림(예전엔 얼굴을 최대 85% 덮음) ·
+   왼쪽을 볼 때는 그림을 좌우로 뒤집음(예전엔 180도 돌려서 활과 낫이 얼굴 쪽으로 휘었음).
+   [손 x(바깥쪽), 손 y, 기울기(0 = 바깥으로 눕힘, -1.57 = 세움), 그림에서 손이 쥐는 곳(0 손잡이 끝 ~ 1 날 끝)] */
+var WP_HOLD = {
+  s: { f: [15, 4, -0.95, 0.2], r: [12, 4, -0.6, 0.2] } /* 검 · 단검 */,
+  mag: { f: [18, 2, -1.2, 0.35], r: [15, 2, -0.95, 0.35] },
+  nec: { f: [22, 1, -1.2, 0.4], r: [19, 1, -1.0, 0.4] },
+  arc: { f: [22, 1, -1.4, 0.5], r: [21, 1, -1.35, 0.5] },
+};
 function drawWeapon(pass) {
   var w = curW();
   if (!w.s) return;
   var im = IMG[w.s],
-    sw = P.swing > 0,
     d = pdir(),
+    H = WP_HOLD[w.cls] || WP_HOLD.s,
+    bow = w.cls === "arc",
+    act = P.swing > 0 ? 1 : P.aim > 0 ? 2 : 0,
+    fx = d === "left" || d === "back" ? -1 : 1,
+    fy = 1,
+    grip,
     x,
     y,
-    a;
-  if (sw) {
-    var a0 = Math.atan2(P.face.y, P.face.x);
-    a = a0 - 1.3 + 2.6 * (1 - P.swing / 0.25);
-    x = P.x + Math.cos(a0) * 5;
-    y = P.y - 3 + Math.sin(a0) * 5;
-  } else if (P.aim > 0) {
-    a = P.aa;
-    x = P.x + Math.cos(P.aa) * 7;
-    y = P.y - 3 + Math.sin(P.aa) * 7;
-  } else if (d === "right") {
-    x = P.x + 8;
-    y = P.y + 1;
-    a = -1;
-  } else if (d === "left") {
-    x = P.x - 8;
-    y = P.y + 1;
-    a = Math.PI + 1;
-  } else if (d === "front") {
-    x = P.x + 10;
-    y = P.y + 3;
-    a = -1.15;
+    a,
+    behind;
+  if (act) {
+    var a0 = act === 1 ? Math.atan2(P.face.y, P.face.x) : P.aa,
+      r = bow ? 22 : 12;
+    a = act === 1 ? a0 - 1.3 + 2.6 * (1 - P.swing / 0.25) : bow ? a0 - Math.PI / 2 : a0;
+    x = P.x + Math.cos(a0) * r;
+    y = P.y - 3 + Math.sin(a0) * r;
+    grip = act === 2 && bow ? 0.5 : 0.2;
+    fx = 1;
+    if (!bow && Math.cos(a0) < -0.01) fy = -1;
+    behind = Math.sin(a0) < -0.5;
   } else {
-    x = P.x - 10;
-    y = P.y + 3;
-    a = -2;
+    var h = H[d === "front" || d === "back" ? "f" : "r"];
+    x = P.x + h[0] * fx;
+    y = P.y + h[1];
+    a = h[2];
+    grip = h[3];
+    if (w.cls === "nec") fy = -1; /* 낫의 날이 바깥을 보게 */
+    behind = d === "back";
   }
-  if ((!sw && !(P.aim > 0) && d === "back") !== (pass === 0)) return;
+  if (behind !== (pass === 0)) return;
   g.save();
   g.translate(Math.round(x), Math.round(y));
+  if (fx < 0) g.scale(-1, 1);
   g.rotate(a);
+  if (fy < 0) g.scale(1, -1);
   var q = w.ws || 1;
   g.drawImage(
     im,
-    -Math.round(im.width * 0.2 * q),
+    -Math.round(im.width * grip * q),
     -Math.round((im.height * q) / 2),
     im.width * q,
     im.height * q,
@@ -6549,6 +6628,8 @@ $("items").addEventListener("click", function (e) {
   fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: it.n + " 구매!", c: FXC[it.r] });
   renderShop();
 });
+/* 첫 전직 값 (유저 2026.12.24 "직업 전직할 때 골드 필요하게"): 초록 슬라임만 잡아 Lv.10이 되면 34마리 · 골드 34G + 떨어진 재료를 팔아 약 180G + 퀘스트 */
+var JOB1_COST = 300;
 function renderJob() {
   var h = "";
   if (P.job)
@@ -6569,12 +6650,23 @@ function renderJob() {
       P.lv +
       "</p>";
   else {
-    h = "<p>전직할 직업을 골라보게. 한 번 고르면 바꿀 수 없다네.</p>";
+    h =
+      "<p>전직할 직업을 골라보게. 전직하려면 <b>" +
+      JOB1_COST +
+      'G</b>가 필요하다네.</p><p class="' +
+      (P.gold < JOB1_COST ? "j2no" : "mt") +
+      '">내 골드 ' +
+      P.gold.toLocaleString() +
+      "G" +
+      (P.gold < JOB1_COST ? " · 모자라면 여관이나 상점에서 슬라임 재료를 팔아 보게" : "") +
+      "</p>";
     Object.keys(JOBS).forEach(function (k) {
       h +=
         '<button class="jb" data-j="' +
         k +
-        '"><img src="' +
+        '"' +
+        (P.gold < JOB1_COST ? " disabled" : "") +
+        '><img src="' +
         SPR["ch_" + k + "_front"] +
         '" alt=""><span><b>' +
         JOBS[k].n +
@@ -6602,12 +6694,15 @@ $("jclose").addEventListener("click", function () {
 $("jbody").addEventListener("click", function (e) {
   var b = e.target.closest("button");
   var k = b && b.getAttribute("data-j");
-  if (!k || P.job || P.lv < 10) return;
-  askYes(JOBS[k].n + "(으)로 전직할까요? 나중에 바꾸려면 1,000,000G가 들어요.", "전직하기").then(
-    function (ok) {
-      if (ok && !P.job) jobPick(k);
-    },
-  );
+  if (!k || P.job || P.lv < 10 || P.gold < JOB1_COST) return;
+  askYes(
+    JOB1_COST + "G를 내고 " + JOBS[k].n + dfRo(JOBS[k].n) + " 전직할까요? 나중에 바꾸려면 1,000,000G가 들어요.",
+    "전직하기",
+  ).then(function (ok) {
+    if (!ok || P.job || P.gold < JOB1_COST) return;
+    P.gold -= JOB1_COST;
+    jobPick(k);
+  });
 });
 function jobPick(k) {
   P.job = k;

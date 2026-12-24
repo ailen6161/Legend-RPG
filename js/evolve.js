@@ -175,9 +175,6 @@ function evSpin(k, x, y, w, al, a) {
   evImg(k, 0, 0, w, al);
   g.restore();
 }
-function evAdd(on) {
-  g.globalCompositeOperation = on ? "lighter" : "source-over";
-}
 
 /* ---------- 공통 ---------- */
 var evp = [];
@@ -198,14 +195,14 @@ function evIn(m, x, y, r) {
 /* 바닥 타원 안의 적. pv = 결투 상대도(Q · E만, 궁극기는 예전부터 결투에서 안 맞음), rm = 그림만이라 높이를 안 봄 */
 function evFoes(x, y, r, pv, rm) {
   return mobs.filter(function (m) {
-    return !m.dead && !m.hide && (pv || !m.pvp) && (rm || !aimOff(m)) && evIn(m, x, y, r);
+    return !m.dead && !m.hide && (pv || !m.pvp) && evIn(m, x, y, r) && (rm || !aimOff(m));
   });
 }
 /* 가까운 순, R 안 (자동 조준용) */
 function evNear(x, y, R, rm, pv) {
   return mobs
     .filter(function (m) {
-      return !m.dead && !m.hide && (pv || !m.pvp) && (rm || !aimOff(m)) && aimDist(m, x, y) < R;
+      return !m.dead && !m.hide && (pv || !m.pvp) && aimDist(m, x, y) < R && (rm || !aimOff(m));
     })
     .sort(function (a, b) {
       return aimDist(a, x, y) - aimDist(b, x, y);
@@ -531,6 +528,7 @@ var EVT = {
       if (blocked(p.x, p.y + 8, 1)) p.t = 0;
       if (p.rm) return;
       mobs.forEach(function (m) {
+        if (Math.abs(m.x - p.x) > 400 || Math.abs(m.y - p.y) > 400) return;
         if (m.dead || m.hide || p.hs.indexOf(m) >= 0 || !evTouch(m, p.x, p.y, p.v.hw)) return;
         p.hs.push(m);
         if (p.cnt) {
@@ -1463,12 +1461,14 @@ function evOldKill() {
 }
 
 /* ---------- 진화하기 ---------- */
+var EV_COST = 1000000; /* 유저 2026.12.24 "직업 전직할 때 골드 필요하게" (2차 10만 · 궁극기 50만 다음) */
 /* 모자란 조건 [글, 됐나] */
 function evWhy() {
   return [
     ["Lv." + EV_LV + " (지금 Lv." + P.lv + ")", P.lv >= EV_LV],
     ["2차 전직 스킬과 궁극기 배우기", !!(P.j2 && P.j3)],
     ["용암 드래곤 한 번 쓰러뜨리기", !!P.ldk],
+    [EV_COST.toLocaleString() + "G (지금 " + P.gold.toLocaleString() + "G)", P.gold >= EV_COST],
   ];
 }
 function evHtml() {
@@ -1541,7 +1541,9 @@ $("jbody").addEventListener("click", function (e) {
   var b = e.target.closest("[data-ev]");
   if (!b || b.disabled || P.ev || !P.job) return;
   askYes(
-    EV_N[P.job] +
+    EV_COST.toLocaleString() +
+      "G를 내고 " +
+      EV_N[P.job] +
       dfRo(EV_N[P.job]) +
       " 진화할까요? " +
       (EV_SK[P.job] ? "스킬이 모두 새 스킬로 바뀌고, " : "") +
@@ -1554,7 +1556,9 @@ $("jbody").addEventListener("click", function (e) {
       evWhy().every(function (w) {
         return w[1];
       })
-    )
+    ) {
+      P.gold -= EV_COST;
       evDo();
+    }
   });
 });

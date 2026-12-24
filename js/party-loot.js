@@ -374,10 +374,7 @@ function lootEdge(im, c) {
 function lootIm(it) {
   var k = it.t === "w" ? it.s : it.i;
   if (!k) return null;
-  if (!IMG[k] && SPR[k]) {
-    IMG[k] = new Image();
-    IMG[k].src = SPR[k];
-  }
+  if (!IMG[k] && SPR[k]) IMG[k] = imgOn(lzIm(SPR[k]));
   return IMG[k];
 }
 function drawNoArt(x, y, r) {
@@ -436,7 +433,7 @@ function drawLoot() {
       g.drawImage(lootEdge(im, FXC[it.r] || "#fff"), ix - LOOT_ED, iy - LOOT_ED);
       g.globalAlpha = ga;
       g.drawImage(im, ix, iy, iw, ih);
-    } else drawNoArt(x, by, it.r);
+    } else if (!im || im.complete) drawNoArt(x, by, it.r); /* 아직 받는 중이면 네모를 안 그림 */
     if (l === near || (it.r >= 6 && p >= 1)) {
       /* 신화는 멀리서도 이름 (전설은 요즘 사냥터에서 너무 많아 글자가 겹침) */
       g.font = "12px DungGeunMo, sans-serif";

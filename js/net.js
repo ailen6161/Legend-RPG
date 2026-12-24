@@ -986,7 +986,8 @@ var NETH = {
     /* 보스는 각자 화면에서 따로 움직이니(잠복 등) 호스트 쪽 숨음 상태로는 막지 않는다 */
     /* 보낸 사람이 호스트라고 본 사람(to)이 처리한다 → 호스트가 바뀌는 순간에도 공격이 버려지지 않는다 */
     if (!m || m.dead || MT[m.type].boss || m.hide || (d.to ? d.to !== MY_ID : !netIsHost(m))) return;
-    var dmg = Math.max(0, Math.min(99999, d.dmg | 0));
+    /* 예전엔 99,999에서 잘려서, 호스트가 아닌 사람의 큰 공격이 뒤쪽 사냥터에서 덜 들어갔음 (몬스터 체력 27만) */
+    var dmg = Math.max(0, Math.min(m.max, d.dmg | 0));
     m.hp -= dmg;
     lootOnHit(m, dmg, f, d.pt);
     m.prov = mobPassive(m.type)
@@ -1036,7 +1037,7 @@ var NETH = {
     }
     if (d.ax !== undefined && !inEll(P.x, P.y + 12, d.ax, d.ay, d.rx * 1.1 + 6, d.ry * 1.1 + 4)) return;
     var h0 = P.hp;
-    hurt(Math.max(0, Math.min(99999, +d.dmg || 0)));
+    hurt(Math.max(0, Math.min(999999, +d.dmg || 0)));
     if (d.sl && !P.dead) applySlow(d.sl);
     if (d.bn && P.hp < h0 && !P.dead) applyBurn(d.bn);
     if (d.su && P.hp < h0 && !P.dead) applyStun(Math.min(3, +d.su || 0));
@@ -1055,7 +1056,7 @@ var NETH = {
       vx: d.vx,
       vy: d.vy,
       t: 1.5,
-      dmg: Math.max(0, Math.min(9999, d.dmg | 0)),
+      dmg: Math.max(0, Math.min(99999, d.dmg | 0)) /* 9,999면 Lv.1300 넘는 몬스터 투사체가 잘림 */,
       v: 1,
     };
     /* 용암 몬스터 투사체: 그림(lv_ 그림만) · 화상 · 맞는 반경 */
@@ -1376,7 +1377,22 @@ function netFxPlay(f, e) {
 }
 
 /* ---------- 다른 플레이어 그리기 (draw에서 부름) ---------- */
-var NET_SWAP = ["x", "y", "mv", "job", "aim", "face", "dead", "hit", "eqW", "swing", "aa", "sit", "hid3", "ev"];
+var NET_SWAP = [
+  "x",
+  "y",
+  "mv",
+  "job",
+  "aim",
+  "face",
+  "dead",
+  "hit",
+  "eqW",
+  "swing",
+  "aa",
+  "sit",
+  "hid3",
+  "ev",
+];
 function netDrawOthers() {
   var now = performance.now();
   Object.keys(others).forEach(function (id) {

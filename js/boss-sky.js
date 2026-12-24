@@ -36,9 +36,7 @@ var SDK = ["sc_m3", "sh_m3", "st_m3", "an_m3", "sy_m3", "sv_m3"];
 [["skk_sh", "하피의 수정 깃털"], ["skk_st", "트렌트의 수정 잎"], ["skk_sc", "구름 정령의 숨결"], ["skk_sv", "바람 정령의 정수"],
  ["skk_sy", "아기 용의 수정 비늘"], ["sd_gem", "천상의 별 결정"]].forEach(function (a) {
   SPR["ic_" + a[0]] = "img/ic_" + a[0] + ".png";
-  var im = new Image();
-  im.src = SPR["ic_" + a[0]];
-  IMG["ic_" + a[0]] = im;
+  IMG["ic_" + a[0]] = lzIm(SPR["ic_" + a[0]]);
   ITEMS[a[0]] = {
     n: a[1],
     t: "m",
@@ -140,9 +138,7 @@ PORTALS.push({
   ["i0", "i1", "i2", "m0", "m1", "m2", "m3", "fly0", "fly1", "fly2", "roar", "low", "crouch", "cast", "hurt", "guard", "beamb",
    "dead0", "dead1", "dead2", "slash", "spin", "beam", "orb", "dive", "seal1", "cres", "pill1", "seal", "pill2", "ring", "spike",
    "dome", "pill3", "crown", "rubble"].forEach(function (k) {
-    var im = new Image();
-    im.src = "img/sd_" + k + ".png";
-    IMG["sd_" + k] = im;
+    IMG["sd_" + k] = lzIm("img/sd_" + k + ".png");
   });
 })();
 function sdIm(k) {

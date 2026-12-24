@@ -405,8 +405,6 @@ function ndbSafe(A, h, p) {
 }
 ["fl", "hl", "rd", "bl", "gd", "po", "mn"].forEach(function (k) {
   for (var i = 0; i < 6; i++) {
-    var im = new Image();
-    im.src = "img/gm_" + k + i + ".png";
-    IMG["gm_" + k + i] = im;
+    IMG["gm_" + k + i] = lzIm("img/gm_" + k + i + ".png");
   }
 });

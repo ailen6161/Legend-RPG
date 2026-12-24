@@ -1038,6 +1038,11 @@ canvas {
 .jb:hover {
   background: #f1d68a;
 }
+.jb:disabled {
+  opacity: 0.55;
+  background: none;
+  cursor: default;
+}
 #inv {
   width: min(580px, 98%);
 }

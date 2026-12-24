@@ -142,10 +142,8 @@ var SKY_MW = SKY_W / 8,
   };
   Object.keys(FR).forEach(function (p) {
     FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3"]).forEach(function (f) {
-      var k = "lv_" + p + "_" + f,
-        im = new Image();
-      im.src = "img/" + k + ".png";
-      IMG[k] = im;
+      var k = "lv_" + p + "_" + f;
+      IMG[k] = lzIm("img/" + k + ".png");
     });
   });
   var objIm = {};
@@ -157,8 +155,7 @@ var SKY_MW = SKY_W / 8,
       b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     SKY_BITS[q.k] = b;
-    q.img = new Image();
-    q.img.src = q.bg;
+    q.img = lzIm(q.bg);
     ZONES.push({
       id: q.k,
       x: o.x,
@@ -180,9 +177,7 @@ var SKY_MW = SKY_W / 8,
       var key = "sky_o_" + t[2];
       if (!objIm[key]) {
         objIm[key] = 1;
-        var im = new Image();
-        im.src = "img/" + key + ".png";
-        IMG[key] = im;
+        IMG[key] = lzIm("img/" + key + ".png");
       }
       trees.push([o.x + t[0], o.y + t[1], key, 0, 6]);
     });
@@ -309,7 +304,7 @@ drawGround = function (cx, cy, vw, vh) {
   if (!q || (typeof DSPEC !== "undefined" && DSPEC.on)) return skyGround0(cx, cy, vw, vh);
   g.fillStyle = "#a8c8ee";
   g.fillRect(cx, cy, vw, vh);
-  var im = q.img;
+  var im = imgOn(q.img);
   if (im.complete && im.naturalWidth) {
     var x0 = Math.max(q.o.x, Math.floor(cx)),
       y0 = Math.max(q.o.y, Math.floor(cy)),

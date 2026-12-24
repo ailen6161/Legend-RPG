@@ -40,8 +40,7 @@ var DFH_BITS = {};
       b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     DFH_BITS[H.k] = b;
-    H.img = new Image();
-    H.img.src = "img/dfh_" + H.k + "_bg.webp";
+    H.img = lzIm("img/dfh_" + H.k + "_bg.webp");
     H.inPt = { x: o.x + DFH_C.x, y: o.y + DFH_H - 120 };
     ZONES.push({
       id: H.k,
@@ -58,9 +57,7 @@ var DFH_BITS = {};
       var key = "dfh_o_" + t[2];
       if (!objIm[key]) {
         objIm[key] = 1;
-        var im = new Image();
-        im.src = "img/" + key + ".png";
-        IMG[key] = im;
+        IMG[key] = lzIm("img/" + key + ".png");
       }
       trees.push([o.x + t[0], o.y + t[1], key, 0, 6]);
     });
@@ -188,10 +185,10 @@ var DFH_BITS = {};
       LR[H.d]
         ? LR[H.d]
         : H.d === "m"
-        ? "두 번째 차원. 눈 덮인 봉우리와 절벽이 이어진 산이에요. 폐광 입구 방의 룬 타일 차원문으로 사냥터 여섯 곳(고블린 광산 · 설인의 설원 · 천둥 그리핀 절벽 · 바위 멧돼지 숲 · 산양 수인 협곡 · 서리 거미 둥지)에 가요. " +
-          "서리 거미 둥지 동쪽 끝 차원문으로 서리 거인왕에게 가요(산 사냥터 여섯 곳의 셋째 재료 각 2개)."
-        : "세 번째 차원. 산호초와 난파선, 가라앉은 신전이 있는 바다예요. 산호 제단 방의 룬 타일 차원문으로 사냥터 여섯 곳에 가요. " +
-          "가라앉은 신전 동쪽 끝 차원문으로 크라켄에게 가요(바다 사냥터 여섯 곳의 셋째 재료 각 2개).",
+          ? "두 번째 차원. 눈 덮인 봉우리와 절벽이 이어진 산이에요. 폐광 입구 방의 룬 타일 차원문으로 사냥터 여섯 곳(바위 멧돼지 숲 · 산양 수인 협곡 · 고블린 광산 · 서리 거미 둥지 · 설인의 설원 · 천둥 그리핀 절벽)에 가요. " +
+            "천둥 그리핀 절벽 동쪽 끝 차원문으로 서리 거인왕에게 가요(산 사냥터 여섯 곳의 셋째 재료 각 2개)."
+          : "세 번째 차원. 산호초와 난파선, 가라앉은 신전이 있는 바다예요. 산호 제단 방의 룬 타일 차원문으로 사냥터 여섯 곳에 가요. " +
+            "가라앉은 신전 동쪽 끝 차원문으로 크라켄에게 가요(바다 사냥터 여섯 곳의 셋째 재료 각 2개).",
     ]);
   });
   add.forEach(function (a, k) {
@@ -245,7 +242,7 @@ drawGround = function (cx, cy, vw, vh) {
   if (!H || (typeof DSPEC !== "undefined" && DSPEC.on)) return dfhGround0(cx, cy, vw, vh);
   g.fillStyle = H.fill;
   g.fillRect(cx, cy, vw, vh);
-  var im = H.img;
+  var im = imgOn(H.img);
   if (im.complete && im.naturalWidth) {
     var x0 = Math.max(H.o.x, Math.floor(cx)),
       y0 = Math.max(H.o.y, Math.floor(cy)),

@@ -1,6 +1,6 @@
 "use strict";
 /* 산 · 바다 보스 (유저 그림 2026.12.20 "보스도 만들어 옴": assets-src/mtn-boss-icegiant-src · ocean-boss-kraken-src)
-   - 산 보스 = 서리 거인왕 (migiant, Lv.750) · 경기장 mb "서리 거인왕의 빙하" — 산 마지막 사냥터 서리 거미 둥지 동쪽 끝 차원문 (2026.12.20 새 산 사냥터 3곳 전엔 천둥 그리핀 절벽)
+   - 산 보스 = 서리 거인왕 (migiant, Lv.750) · 경기장 mb "서리 거인왕의 빙하" — 산 마지막 사냥터 천둥 그리핀 절벽 동쪽 끝 차원문
    - 바다 보스 = 크라켄 (okraken, Lv.1000) · 경기장 ob "크라켄의 심연" — 가라앉은 신전 동쪽 끝 차원문
    - 들어가기: 보스가 살아 있으면 그 차원 사냥터 셋째 재료(_m3)를 10개씩 바쳐야 열림 (천상의 수호룡과 같은 방식, 한 번 바치면 그 보스를 잡거나 새로고침할 때까지 열림)
    - 경기장 그림 · 걸을 곳 · 장식 = tools/build-df-arenas.py (js/dfa-data.js), 보스 그림 = tools/cut-df-bosses.py (img/ig_* · kr_*, 발 자리 js/dfb-data.js)
@@ -50,8 +50,7 @@ var DFB_BITS = {},
       b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     DFB_BITS[A.k] = b;
-    A.img = new Image();
-    A.img.src = "img/dfa_" + A.k + "_bg.webp";
+    A.img = lzIm("img/dfa_" + A.k + "_bg.webp");
     ZONES.push({
       id: A.k,
       x: o.x,
@@ -67,9 +66,7 @@ var DFB_BITS = {},
       var key = "dfa_o_" + t[2];
       if (!objIm[key]) {
         objIm[key] = 1;
-        var im = new Image();
-        im.src = "img/" + key + ".png";
-        IMG[key] = im;
+        IMG[key] = lzIm("img/" + key + ".png");
       }
       trees.push([o.x + t[0], o.y + t[1], key, 0, 6]);
     });
@@ -77,9 +74,7 @@ var DFB_BITS = {},
     ZG[A.t] = [9, 9];
     /* 그림 */
     Object.keys(DFB_ANC[A.p]).forEach(function (f) {
-      var im = new Image();
-      im.src = "img/" + A.p + "_" + f + ".png";
-      IMG[A.p + "_" + f] = im;
+      IMG[A.p + "_" + f] = lzIm("img/" + A.p + "_" + f + ".png");
     });
     /* 드랍: 보스 고유 신화 장비·재료(core.js ZI가 DROPS를 만듦) + 입장 재료 15%씩 */
     var L = (DROPS[A.t] || []).slice();
@@ -128,7 +123,7 @@ drawGround = function (cx, cy, vw, vh) {
   if (!A || (typeof DSPEC !== "undefined" && DSPEC.on)) return dfaGround0(cx, cy, vw, vh);
   g.fillStyle = A.fill;
   g.fillRect(cx, cy, vw, vh);
-  var im = A.img;
+  var im = imgOn(A.img);
   if (im.complete && im.naturalWidth) {
     var x0 = Math.max(A.o.x, Math.floor(cx)),
       y0 = Math.max(A.o.y, Math.floor(cy)),

@@ -1,0 +1,80 @@
+"use strict";
+/* ===== 그림 미리 받기 (유저 2026.12.24 "슬슬 렉 걸리던데 최적화 좀 해줘") =====
+   그림은 처음 쓸 때 받으므로(core.js lzIm), 구역에 들어가거나 포탈 가까이 가면(PL_NEAR) 그 구역에서 쓸 것
+   — 바닥 · 장식 · 몬스터 · 보스 · 떨어지는 아이템 — 을 먼저 받아 둠. 한 구역은 한 번만.
+   새 구역 · 새 보스를 만들면: 장식은 trees·DEC, 몬스터는 MT·LVM에서 저절로 찾음. 그 밖의 그림이 있으면 plZone에 한 줄 */
+var PL_NEAR = 320,
+  plDone = {},
+  plT = 0;
+/* 이름이 p로 시작하는 그림 모두 */
+function plPre(p) {
+  Object.keys(IMG).forEach(function (k) {
+    if (k.indexOf(p) === 0) imgOn(IMG[k]);
+  });
+}
+/* 몬스터 한 종류의 그림 (펫 창도 씀) */
+function plMob(t) {
+  if (LVM[t]) plPre("lv_" + LVM[t].p + "_");
+  if (t === "sdr") plPre("sd_");
+  DFA.forEach(function (A) {
+    if (A.t === t) plPre(A.p + "_");
+  });
+}
+function plAll(o) {
+  Object.keys(o).forEach(function (k) {
+    (Array.isArray(o[k]) ? o[k] : [o[k]]).forEach(imgOn);
+  });
+}
+function plZone(z) {
+  var id = z.id;
+  if (plDone[id]) return;
+  plDone[id] = 1;
+  function at(L, k) {
+    return L.filter(function (q) {
+      return q.k === id;
+    })[0];
+  }
+  var q = DFZ[id] || SKYZ[id] || FDZ[id] || at(DFA) || at(DFH);
+  if (q) imgOn(q.img);
+  if (id === "dr") imgOn(DR_IMG);
+  if (id === "du" || id === "dw") plAll(AR_IMG);
+  if (id === "l") {
+    plAll(LZI);
+    plAll(LDI);
+  }
+  function inZ(x, y) {
+    return x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h;
+  }
+  Object.keys(MT).forEach(function (t) {
+    var s = SZ[MT[t].z];
+    if (!s || !inZ(s.x + s.w / 2, s.y + s.h / 2)) return;
+    plMob(t);
+    (DROPS[t] || []).forEach(function (d) {
+      var it = ITEMS[d[0]];
+      if (it) lootIm(it);
+    });
+  });
+  [
+    [trees, "t"],
+    [DEC, "d"],
+  ].forEach(function (a) {
+    a[0].forEach(function (t) {
+      if (inZ(t[0], t[1])) imgOn(IMG[typeof t[2] === "string" ? t[2] : a[1] + t[2]]);
+    });
+  });
+  if (DFZ[id] && /[fw]/.test(DFZ[id].d)) plPre("gm_"); /* 숲 · 도서관 기믹 */
+}
+(function () {
+  var u = update;
+  update = function (dt) {
+    u(dt);
+    plT -= dt;
+    if (plT > 0) return;
+    plT = 0.2;
+    plZone(zoneOf(P.x, P.y));
+    PORTALS.forEach(function (p) {
+      if (p.to && !p.off && Math.abs(p.x - P.x) < PL_NEAR && Math.abs(p.y - P.y) < PL_NEAR)
+        plZone(zoneOf(p.to[0], p.to[1]));
+    });
+  };
+})();
