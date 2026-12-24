@@ -159,9 +159,13 @@ export class World extends DurableObject {
   dev(em) {
     return !!em && !!this.one("select 1 from devs where email=?", em);
   }
+  /* 있을 수 있는 학번이거나, 관리 페이지에서 따로 허용한 학번 (유저 2026.12.24: 규칙 전부터 키우던 계정) */
+  idOk(em) {
+    return ID_OK.test(em) || !!this.one("select 1 from cfg where k=?", "idok:" + em);
+  }
   gate(em) {
     if (!em) return "login";
-    if (this.closed() || this.banned(em) || !ID_OK.test(em)) return "no";
+    if (this.closed() || this.banned(em) || !this.idOk(em)) return "no";
     const u = this.one("select ok from users where email=?", em);
     return u && u.ok ? "ok" : u ? "wait" : "login";
   }
@@ -409,7 +413,7 @@ export class World extends DurableObject {
         return this.all(
           "select u.id user_id, u.email, s.nick, s.lv, u.at from users u left join saves s on s.email=u.email where u.ok=0 and u.email not in (select email from bans) order by u.at limit 100",
         )
-          .filter((u) => ID_OK.test(u.email))
+          .filter((u) => this.idOk(u.email))
           .map((u) => ({ ...u, at: new Date(u.at).toISOString() }));
       case "dev_approve":
         this.sql.exec("update users set ok=1 where id=?", String(v.uid));
@@ -447,7 +451,7 @@ export class World extends DurableObject {
   async login(isNew, v) {
     const em = String(v.email || "").toLowerCase(),
       pw = String(v.pw || "");
-    if (!ID_OK.test(em)) bad("없는 학번이에요");
+    if (!this.idOk(em)) bad("없는 학번이에요");
     if (this.closed()) bad("closed");
     if (pw.length < 6 || pw.length > 72) bad("weak password");
     const f = this.fails.get(em) || { n: 0, t: 0 };
@@ -493,7 +497,7 @@ export class World extends DurableObject {
   /* 기록 저장: 말이 안 되는 기록은 거절, 너무 빨리 오른 레벨은 적어 둠 (예전 save_check · save_log) */
   save(em, v) {
     if (this.closed()) bad("server closed");
-    if (!ID_OK.test(em) || this.banned(em)) bad("denied");
+    if (!this.idOk(em) || this.banned(em)) bad("denied");
     const d = v.data,
       lv = v.lv,
       n = (x) => (x === undefined || x === null ? 0 : typeof x === "number" ? x : NaN);
@@ -583,6 +587,7 @@ export class World extends DurableObject {
       case "people": {
         const D = new Set(this.all("select email from devs").map((x) => x.email)),
           B = new Set(this.all("select email from bans").map((x) => x.email)),
+          X = new Set(this.all("select k from cfg where k like 'idok:%'").map((x) => x.k.slice(5))),
           on = new Set([...this.st.values()].map((a) => a.e));
         const U = new Map(this.all("select email, at, last, ok from users").map((u) => [u.email, u]));
         const S = new Map(
@@ -604,6 +609,7 @@ export class World extends DurableObject {
             ok: u.ok ? 1 : 0,
             acc: U.has(e) ? 1 : 0,
             real: ID_OK.test(e) ? 1 : 0,
+            idok: X.has(e) ? 1 : 0,
             dev: D.has(e) ? 1 : 0,
             ban: B.has(e) ? 1 : 0,
             on: on.has(e) ? 1 : 0,
@@ -652,6 +658,15 @@ export class World extends DurableObject {
         this.fails.delete(em);
         return 1;
       }
+      case "idok" /* 규칙에 없는 학번 허용: 멀티 승인까지 같이 */:
+        need();
+        this.sql.exec("insert or replace into cfg values(?,1)", "idok:" + em);
+        this.sql.exec("update users set ok=1 where email=?", em);
+        return 1;
+      case "idno":
+        this.sql.exec("delete from cfg where k=?", "idok:" + em);
+        if (!ID_OK.test(em)) this.drop(em);
+        return 1;
       case "ok":
         need();
         this.sql.exec("update users set ok=1 where email=?", em);

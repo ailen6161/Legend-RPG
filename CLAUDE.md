@@ -1137,7 +1137,9 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - Cloudflare 이사 전 확인: `tools/cf-test-worker.js`(사이트 열림 + WebSocket)를 학교 계정에서 열어 볼 것.
 
 ## 없는 학번 막기 (유저 2026.12.23)
-- 학번 = 2024~2027 + 학년 1~3 + 반 1~5 + 번호 01~26. 게임 `ACCT_ID_RE`(account.js), 서버 `id_ok()`(tools/supabase-id.sql: 저장 · 멀티 채널 막음, 걸리는 계정 표). 셋(saves.sql 포함)을 같이 고칠 것.
+- 학번 = 2024~2027 + 학년 1~3 + 반 1~5 + 번호 01~26. 규칙은 서버 `ID_OK`(server/src/index.js) 한 곳에서만 막음(로그인 · 가입 · 저장 · 멀티). 게임 `ACCT_ID_RE`는 202+숫자 5개 모양만 봄.
+- 규칙 전부터 키우던 계정(유저 2026.12.24 "다시 할 수 있게"): 관리 페이지 4번 **[없는 학번 허용]** / [허용 취소]. 서버 `cfg`의 `idok:메일`에만 남고 `idOk(em)`이 봄.
+  학번은 공개 코드에 적지 않으려고 이렇게 함. 정지(bans)는 허용보다 먼저라서 정지한 사람은 그대로 막힘.
 - 개발자 창의 학번 고르기는 옛 가짜 계정도 다룰 수 있게 202+숫자 5개 그대로.
 
 ## Cloudflare 서버 (server/ · js/cf.js, 유저 2026.12.23)
@@ -1146,7 +1148,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   main에 올리면 Cloudflare가 `server/`를 저절로 배포. 비밀은 `ADMIN_KEY`(대시보드 Secret) 하나. `TEST=1`은 시험(miniflare)에서만: 로그인 없이 `legend-test-` 채널.
 - `js/cf.js` `cfClient()` = supabase-js와 같은 모양(필요한 것만). `CF_URL`이 비면 예전 서버. localhost는 `?cf=포트`로 시험.
   방송은 `b|채널|이벤트|{"f":"내 id"…}` 그대로 전달, 접속할 때 정한 id가 아니면 버림(남인 척 못 함).
-- 비밀번호: Supabase의 bcrypt를 그대로 가져와 처음 로그인할 때 PBKDF2로 바꿈. 없는 학번(ID_OK)은 넣기만 하고 로그인 안 됨.
+- 비밀번호: Supabase의 bcrypt를 그대로 가져와 처음 로그인할 때 PBKDF2로 바꿈. 없는 학번(ID_OK)은 넣기만 하고 로그인 안 됨(관리 페이지에서 허용하면 됨).
 - `cfg.close_at`: 맨 처음 만들 때만 닫힘으로 시작. DO는 자주 다시 켜지므로 constructor에서 값을 되돌리는 일을 하지 말 것.
 - 새 서버에서 이 기기가 처음이면 서버 기록으로 시작하고 기기 기록은 `legendrpg_premove_v1`에 치워 둠.
 - 확인: 25명이 한 채널(초당 1,700개) 23ms · 껐다 켜면 3초 안에 다시 붙음 · 결투 · 수호기사 두 화면 · 정지 · 개발자 명령.

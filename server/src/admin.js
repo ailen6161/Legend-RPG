@@ -14,7 +14,7 @@ input,select{font:inherit;padding:7px;border:1px solid #b9a884;border-radius:8px
 <section><h2>2. 서버 열기 · 닫기</h2><button id="open">서버 열기</button><button id="shut">지금 닫기</button><br><input id="when" type="datetime-local"> <button id="shutat">이 시각에 닫기</button></section>
 <section><h2>3. 플레이어</h2><button id="ppl">목록 보기</button><button id="fake">없는 학번만</button><button id="mac">매크로 의심</button><button id="sus">레벨이 갑자기 오른 사람</button><div class="t" id="list"></div></section>
 <section><h2>4. 한 사람</h2><input id="sid" placeholder="학번 8자리" inputmode="numeric" maxlength="8" size="10">
-<button data-o="ban">정지</button><button data-o="unban">정지 풀기</button><button data-o="ok">멀티 승인</button><button id="one">레벨 기록</button><button id="dev1">개발자로</button><button id="dev0">개발자 빼기</button><br>
+<button data-o="ban">정지</button><button data-o="unban">정지 풀기</button><button data-o="ok">멀티 승인</button><button data-o="idok">없는 학번 허용</button><button data-o="idno">허용 취소</button><button id="one">레벨 기록</button><button id="dev1">개발자로</button><button id="dev0">개발자 빼기</button><br>
 <input id="pw" placeholder="새 비밀번호 (6자 이상)" autocomplete="off"> <button id="setpw">비밀번호 바꾸기</button><br>
 경험치 <input id="bx" type="number" value="2" min="1" max="10" step="0.5" style="width:70px">배 <input id="bh" type="number" value="24" min="1" style="width:80px">시간 <button id="bst">이 사람에게</button><button id="bsta">모두에게</button></section>
 <section><h2>5. 백업</h2><button id="bak">모든 기록 받기</button> 비밀번호는 안 들어가요. 학번이 들어 있으니 다른 사람에게 보내지 마세요.</section>
@@ -35,8 +35,8 @@ for(var i=0;i<R.length;i++){var n=JSON.stringify(R[i]).length;if(sz+n>1500000||b
 $("open").onclick=async function(){if(!confirm("서버를 열까요?"))return;await call("close",{at:null});await info();say("서버를 열었어요")};
 $("shut").onclick=async function(){if(!confirm("지금 닫을까요? 하던 사람도 멈춰요"))return;await call("close",{at:Date.now()+30000});await info();say("30초 뒤에 닫혀요")};
 $("shutat").onclick=async function(){var t=new Date($("when").value).getTime();if(!t)return say("시각을 골라 주세요",1);await call("close",{at:t});await info();say("정했어요")};
-async function ppl(f,by){var L=(await call("people")).filter(f||function(){return true}).sort(by||function(a,b){return b.lv-a.lv});table(["학번","이름","레벨","마지막 저장","가입","상태"],L.map(function(p){return[p.sid,p.nick,p.lv,tm(p.at),tm(p.made),[p.on&&"접속 중",p.dev&&"개발자",p.ban&&"정지",!p.acc&&"계정 없음",p.acc&&!p.ok&&"승인 기다림",!p.real&&"없는 학번"].filter(Boolean).join(" · ")]}))}
-$("ppl").onclick=function(){ppl()};$("fake").onclick=function(){ppl(function(p){return!p.real})};
+async function ppl(f,by){var L=(await call("people")).filter(f||function(){return true}).sort(by||function(a,b){return b.lv-a.lv});table(["학번","이름","레벨","마지막 저장","가입","상태"],L.map(function(p){return[p.sid,p.nick,p.lv,tm(p.at),tm(p.made),[p.on&&"접속 중",p.dev&&"개발자",p.ban&&"정지",!p.acc&&"계정 없음",p.acc&&!p.ok&&"승인 기다림",!p.real&&(p.idok?"허용한 학번":"없는 학번")].filter(Boolean).join(" · ")]}))}
+$("ppl").onclick=function(){ppl()};$("fake").onclick=function(){ppl(function(p){return!p.real||p.idok})};
 $("mac").onclick=async function(){var L=(await call("people")).filter(function(p){return p.mc}),n=function(p,k){return p.mc[k]||0};L.sort(function(a,b){return n(b,"u")-n(a,"u")||n(b,"r")-n(a,"r")||n(b,"f")-n(a,"f")||n(b,"b")-n(a,"b")||n(b,"a")-n(a,"a")});table(["학번","이름","레벨","가짜 키","똑같은 간격","손 안 댐","보스방에 서 있음","오래 사냥","통과","실패","마지막"],L.map(function(p){return[p.sid,p.nick,p.lv].concat("urabtof".split("").map(function(k){return n(p,k)}),[tm(p.mc.d)])}))};
 function logs(L){table(["학번","이름","언제","전","후","골드","이유"],L.map(function(x){return[x.email,x.nick,tm(x.at),x.lv0,x.lv,x.gold,x.why]}))}
 $("sus").onclick=async function(){logs(await call("log"))};

@@ -9,8 +9,9 @@
    - ACCT_REQUIRED를 true로 바꾸면 로그인해야만 시작할 수 있다. */
 var ACCT_ON = true, // 서버 설정(메일 확인 끄기 + saves 표) 끝남 → 시작 화면에 로그인 칸
   ACCT_DOMAIN = "hanilgo.cnehs.kr",
-  /* 학번: 2024~2027 + 학년 1~3 + 반 1~5 + 번호 01~26 (유저 2026.12.23, 서버는 tools/supabase-id.sql) */
-  ACCT_ID_RE = /^202[4-7][1-3][1-5](0[1-9]|1\d|2[0-6])$/,
+  /* 여기서는 모양(202로 시작하는 8자리)만 봄. 있을 수 있는 학번인지(번호 01~26 등)와 따로 허용한 학번은
+     서버(server/src/index.js idOk)가 정함: 허용한 학번을 공개 코드에 안 적으려고 (유저 2026.12.24) */
+  ACCT_ID_RE = /^202\d{5}$/,
   ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
   ACCT = {
@@ -136,6 +137,7 @@ function acctLogin(isNew) {
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
         tmsg("학번이나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
       else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
+      else if (/없는 학번/.test(msg)) tmsg("없는 학번이에요. 다시 확인해 주세요.", true);
       else if (/closed/i.test(msg)) tmsg("지금은 서버가 닫혀 있어요. 다시 열리면 알려 줄게요.", true);
       else if (/too many/i.test(msg)) tmsg("비밀번호를 너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요.", true);
       else if (/weak|password/i.test(msg)) tmsg("비밀번호가 너무 쉬워요. 더 길게 만들어 주세요.", true);
