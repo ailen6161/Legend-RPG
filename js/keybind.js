@@ -21,6 +21,7 @@ var KB_ACTS = [
   ["inv", "가방", "KeyI"],
   ["stat", "능력치", "KeyO"],
   ["info", "내 정보 (능력치 한눈에)", "KeyM"],
+  ["rune", "스킬 룬", "KeyK"],
   ["qlog", "퀘스트 목록", "KeyP"],
   ["party", "파티", "KeyU"],
   ["notice", "공지사항", "KeyN"],

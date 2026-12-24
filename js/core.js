@@ -4361,6 +4361,10 @@ window.addEventListener("keydown", function (e) {
     toggleParty();
     return;
   }
+  if (e.code === "KeyK") {
+    if (!e.repeat) runeToggle(); /* 스킬 룬 창 (rune.js) */
+    return;
+  }
   if (e.code === "Escape") {
     var anyOpen = [
       "stat",
@@ -4375,6 +4379,8 @@ window.addEventListener("keydown", function (e) {
       "party",
       "notice",
       "pach",
+      "petw",
+      "runew",
     ].some(function (id) {
       return $(id).style.display === "block";
     });
@@ -4385,6 +4391,8 @@ window.addEventListener("keydown", function (e) {
     $("setp").style.display = "none";
     $("stat").style.display = "none";
     $("cinfo").style.display = "none";
+    $("petw").style.display = "none";
+    $("runew").style.display = "none";
     invEl.style.display = "none";
     $("smith").style.display = "none";
     $("job").style.display = "none";
@@ -6309,7 +6317,7 @@ invEl.addEventListener("click", function (e) {
   } else if (a === "mall") {
     Object.keys(P.inv).forEach(function (id) {
       var it = ITEMS[id];
-      if (!it || tabOf(it) !== invTab || it.t === "p" || LZ_KEYS.indexOf(id) >= 0) return;
+      if (!it || tabOf(it) !== invTab || it.t === "p" || it.rn || LZ_KEYS.indexOf(id) >= 0) return;
       for (var k = 0; k < (invOne(it) ? P.inv[id] : 1); k++) invPick[id + "|" + k] = true;
     });
   } else if (a === "msell" && invMulti) {
