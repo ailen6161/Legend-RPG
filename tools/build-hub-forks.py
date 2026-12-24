@@ -35,6 +35,9 @@ NORTH_FILL = [(500, 0, 736, 270), (800, 60, 852, 130), (950, 0, 1290, 275)]  # �
 DR_PAD = (1380, 1580 - OY)
 DR_TOP = 586  # 늘린 세로 길 맨 위 = 유적 가는 가로 길 위 테두리 (그림 y)
 DR_FILL = [(1290, 486, 1800, 700), (1480, 700, 1800, 908)]  # 길 자리 나무·덤불을 풀로
+# 2026.12.24 유저 "파티 던전 차원의 유적 가는 길에 놔주고": 유적 가는 세로 길 왼쪽 풀밭에 던전 입구 원판 (짙은 남빛 돌 + 별빛 도서관의 별자리판)
+DG_PAD = (1520, 1745 - OY)
+DG_FILL = [(1440, 736, 1584, 880), (1472, 880, 1584, 992)]  # 그 자리의 반쪽 덤불과 윗부분이 잘린 나무를 풀로
 SRC_CIRCLE = (560, 208)  # 붉은 벽돌 원판 (원본 시트 좌표). 북쪽은 색을 빼서 회색 돌로
 SRC_R = 90
 
@@ -170,6 +173,8 @@ def main():
     for box in DR_FILL:
         grass_fill2(im, orig, box)
     grass_fill2(im, orig, N_FILL)
+    for box in DG_FILL:
+        grass_fill2(im, orig, box)
     im.paste(col.crop((0, 0, sw, PATH_Y[0] - DR_TOP)), (COL[0], DR_TOP))  # 유적 가는 세로 길은 끊기지 않게 한 번에
     hseg0 = orig.crop((1560, PATH_Y[0], 1660, PATH_Y[1]))
     w_ = COL[1] - DR_PAD[0]
@@ -282,6 +287,20 @@ def main():
     im.paste((20, 40, 20), (cx - PAD_R - 8, cy - PAD_R - 8), sh_)
     dp = Image.open(A("img", "dimr_pad.png")).convert("RGBA").resize((D, D), Image.NEAREST)
     im.paste(dp, (cx - PAD_R, cy - PAD_R), dp)
+    # 파티 던전 입구 원판
+    cx, cy = DG_PAD
+    im.paste((20, 40, 20), (cx - PAD_R - 8, cy - PAD_R - 8), sh_)
+    sx, sy2 = SRC_CIRCLE
+    g_ = sheet.crop((sx - SRC_R, sy2 - SRC_R, sx + SRC_R, sy2 + SRC_R)).resize((D, D), Image.NEAREST).convert("L")
+    c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.4 + 14)), g_.point(lambda v: int(v * 0.42 + 18)), g_.point(lambda v: int(v * 0.66 + 38))])
+    im.paste(c, (cx - PAD_R, cy - PAD_R), mask)
+    star = Image.open(A("img", "dfh_wh_bg.webp")).convert("RGB").crop((432, 370, 696, 634)).resize((96, 96), Image.LANCZOS)
+    m2 = Image.new("L", (96, 96), 0)
+    ImageDraw.Draw(m2).ellipse((2, 2, 93, 93), fill=255)
+    im.paste(star, (cx - 48, cy - 48), m2)
+    ImageDraw.Draw(im).ellipse((cx - PAD_R, cy - PAD_R, cx + PAD_R - 1, cy + PAD_R - 1), outline=(36, 28, 48), width=2)
+    # 원판 옆 촛대 (dungeon.js가 trees로 세움)
+    Image.open(A("img", "df_o_li26.png")).convert("RGBA").resize((34, 62), Image.LANCZOS).save(A("img", "dg_candle.png"))
     im.save(A("img", "hubbg.webp"), quality=92, method=6)
 
     # 포탈 색 바꾸기 (원래 파랑): 초록·빨강

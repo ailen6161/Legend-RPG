@@ -73,8 +73,9 @@ function plZone(z) {
     plT = 0.2;
     plZone(zoneOf(P.x, P.y));
     PORTALS.forEach(function (p) {
-      if (p.to && !p.off && Math.abs(p.x - P.x) < PL_NEAR && Math.abs(p.y - P.y) < PL_NEAR)
-        plZone(zoneOf(p.to[0], p.to[1]));
+      var to = p.dg ? dgSpot(0, 0) : p.to; /* 파티 던전 입구 */
+      if (to && !p.off && Math.abs(p.x - P.x) < PL_NEAR && Math.abs(p.y - P.y) < PL_NEAR)
+        plZone(zoneOf(to[0], to[1]));
     });
   };
 })();

@@ -88,7 +88,7 @@ J3_JOBS.push("nec");
   });
 })();
 
-var NEC_SLASH = 2.3; /* 베기 그림 크기 (범위 120에 맞춤, 실제 닿는 부채꼴은 core atkArc) */
+var NEC_SLASH = 2.3; /* 베기 그림 크기 (범위 120에 맞춤, 다른 직업은 core SLASH_SC) */
 var necS =
     [] /* 내 스켈레톤 {x, y, t 남은 시간, cd, atk(휘두르는 중), face, mv, sl 번호, aim 노리는 적, tg 때리는 중인 적} */,
   necGs = [] /* 내 거대 해골 (같은 모양) */,
@@ -789,6 +789,7 @@ Object.keys(NEC_WN).forEach(function (mob) {
   ITEMS[id].v = m.v;
 });
 pcMake("w_nec5", PC_ST.w5);
+pcTiers(); /* 레벨에 맞춰 올라가는 빠칭코 상품 (낫까지 다 생긴 뒤) */
 /* Z 키 · #necmode 버튼(네크로맨서일 때만): 소환수 공격 방식 바꾸기 (유저 2026.12.21 "다중 공격 · 단일 공격, Z키로") */
 window.addEventListener("keydown", function (e) {
   if (e.repeat || (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA"))) return;

@@ -4356,6 +4356,23 @@ canvas {
 .pchelp .pcy {
   color: #ffe066;
 }
+/* 가로 폰: 설명 줄이 화면 아래로 잘리지 않게 */
+@media (max-height: 460px) {
+  .pcside {
+    gap: 5px;
+  }
+  .pcpanel {
+    width: min(200px, 28vw);
+  }
+  .pchelp {
+    padding: 4px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  #pcgold {
+    padding: 3px 12px;
+  }
+}
 #pcx {
   position: absolute;
   right: -12px;

@@ -922,7 +922,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=cfb1a860";
+SPR.hubbg = "img/hubbg.webp?v=5a400bc1";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -2967,58 +2967,9 @@ function safeNo() {
   }
   return true;
 }
-/* 근접 기본 공격이 실제로 닿는 부채꼴 (유저 2026.12.22 "범위는 늘어났는데 이펙트는 그대로라 헷갈림, 다른 직업들도 범위 맞춰서"):
-   CLS의 사거리 R·폭 cone을 그대로 써서, 숫자를 바꾸면 그림도 같이 바뀜. 칼 그림 아래 바닥에 휩쓸고 지나가는 띠 */
-var ATK_ARC = {
-    war: "255,232,170",
-    ass: "200,150,255",
-    nec: "196,110,255",
-    grd: "150,200,255",
-    "": "255,255,255",
-  },
-  atkArcs = [];
-function atkArc(job, x, y, a, up) {
-  var C = CLS[job] || CLS[""];
-  atkArcs.push({
-    x: x,
-    y: y - 8,
-    a: a,
-    R: C.R - 10,
-    h: Math.acos(C.cone),
-    c: ATK_ARC[job] || ATK_ARC[""],
-    s: up ? 1 : -1,
-    t0: performance.now(),
-  });
-}
-function drawAtkArc() {
-  if (!atkArcs.length) return;
-  var now = performance.now();
-  atkArcs = atkArcs.filter(function (e) {
-    return now - e.t0 < 240;
-  });
-  atkArcs.forEach(function (e) {
-    var p = (now - e.t0) / 240,
-      sw = Math.min(1, p / 0.45),
-      al = p < 0.45 ? 1 : (1 - p) / 0.55,
-      a0 = e.a - e.h * e.s,
-      a1 = a0 + 2 * e.h * e.s * sw,
-      gr = g.createRadialGradient(e.x, e.y, e.R * 0.35, e.x, e.y, e.R);
-    gr.addColorStop(0, "rgba(" + e.c + ",0)");
-    gr.addColorStop(0.7, "rgba(" + e.c + "," + 0.2 * al + ")");
-    gr.addColorStop(1, "rgba(" + e.c + "," + 0.5 * al + ")");
-    g.fillStyle = gr;
-    g.beginPath();
-    g.moveTo(e.x, e.y);
-    g.arc(e.x, e.y, e.R, a0, a1, e.s < 0);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = "rgba(" + e.c + "," + 0.85 * al + ")";
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(e.x, e.y, e.R, a0, a1, e.s < 0);
-    g.stroke();
-  });
-}
+/* 근접 베기 그림 크기 [검사, 암살자] = 실제 닿는 거리(CLS R)까지. net.js도 같이 씀 · 네크로맨서는 NEC_SLASH.
+   바닥에 닿는 부채꼴을 칠해 봤다가(2026.12.22) 유저 2026.12.24 "너무 거추장스러움"으로 뺌 → 다시 넣지 말 것 */
+var SLASH_SC = [1.35, 1.2];
 /* 스킬 쿨타임 길이(쿨 원 그리기): 네크로맨서는 따로 (necro.js NEC_CD) */
 function skCdMax(k) {
   if (P.job === "nec") return NEC_CD[k];
@@ -3057,12 +3008,11 @@ function attack() {
     return;
   }
   P.swing = 0.25;
-  atkArc(J, P.x, P.y, Math.atan2(P.face.y, P.face.x), !P.wc);
   if (J === "war" || J === "nec") {
     var sa = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
     /* pixelfx 칼 베기 (예전 fx_slash) */
-    pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sc: J === "nec" ? NEC_SLASH : 1, sp: 1.3 });
+    pfx("slash", P.x, P.y - 8, { a: sa, fy: P.wc, oy: 40, sc: J === "nec" ? NEC_SLASH : SLASH_SC[0], sp: 1.3 });
     netFx(["w", P.x, P.y, sa, (P.wc ? 1 : 0) | (J === "nec" ? 2 : 0)]); /* 2 = 네크로맨서 큰 베기 */
   }
   if (J === "grd") {
@@ -3073,7 +3023,7 @@ function attack() {
   if (J === "ass") {
     var sa2 = Math.atan2(P.face.y, P.face.x);
     P.wc = !P.wc;
-    pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: 0.9, sp: 1.6 });
+    pfx("dslash", P.x, P.y - 8, { a: sa2, fy: P.wc, oy: 36, sc: SLASH_SC[1], sp: 1.6 });
     netFx(["s", P.x, P.y, sa2, P.wc ? 1 : 0]);
   }
   /* 판정은 발끝이 아니라 "몸 가운데"끼리 잰다 → 위·아래·좌우 사거리가 같다 */
@@ -4411,7 +4361,7 @@ window.addEventListener("keydown", function (e) {
     skill3(); /* 3차 전직 궁극기 (job3.js) */
     return;
   }
-  if (e.code === "KeyO" || e.code === "KeyC") {
+  if (e.code === "KeyO") {
     toggleStat();
     return;
   }
@@ -5450,7 +5400,6 @@ function drawExtras() {
     g.fillStyle = "rgba(" + r.c + "," + (1 - p) * 0.18 + ")";
     g.fill();
   });
-  drawAtkArc();
   lvDrawTele(); /* 용암 몬스터 바닥 경고 */
   PORTALS.forEach(function (p) {
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
@@ -7017,8 +6966,11 @@ async function begin() {
       setTimeout(function () {
         fx.push({ x: P.x, y: P.y - 44, t: 3, s: "개발자 모드: F2 또는 ` 키", c: "#7fe8ff" });
       }, 1500);
-    if (!ls(STK)) await playStory();
+    /* 프롤로그는 진짜 처음 하는 사람만. 봤다는 표시(STK)는 기기에만 있어서, 기기·브라우저·파일이 바뀌거나 저장이 지워진 뒤
+       로그인하면 키우던 캐릭터인데도 다시 나왔음 (유저 2026.12.24 "업뎃하면 갑자기 프롤로그 나옴") */
     var sv = ls(SK);
+    if (sv) ls(STK, "1");
+    else if (!ls(STK)) await playStory();
     if (sv) {
       try {
         applySave(JSON.parse(sv));

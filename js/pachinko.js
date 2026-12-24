@@ -47,9 +47,79 @@ function pcMake(id, st) {
     pcMake("x_" + sl + g, PC_ST[sl + g]);
   });
 });
+/* ---------- 레벨에 맞춰 올라가는 상품 (유저 2026.12.24 "60렙을 찍으면 120렙템이 최종 보상, 120렙을 찍으면 180렙이 최종 보상, 이런 식으로") ----------
+   단계 = 레벨 / PC_STEP. 0단계(Lv.60 아래)는 예전 그대로(위 PC_ST, 고블린 61 수준), 그 뒤로는 (단계+1) × 60레벨에 가장 가까운 사냥터 장비.
+   그 장비를 능력치 · 세트 효과 · 강화 재료까지 그대로 복사해 "행운의 …"(pc_<id>)로 줌. 파는 값만 낮춤(PC_V):
+   진짜 값으로 두면 Lv.1200쯤부터 뽑아서 파는 것이 5000G보다 비싸져 골드가 끝없이 늘어남 */
+var PC_STEP = 60,
+  PC_V = { w: 3500, a: 1800, x: 1800 },
+  PC_MOBS = null; /* 사냥터 장비가 있는 일반 몬스터, 레벨 순서 */
+function pcTier(lv) {
+  return Math.floor((lv === undefined ? P.lv : lv) / PC_STEP);
+}
+/* 그 단계 최종 보상 장비를 떨어뜨리는 몬스터. 0단계면 "" */
+function pcMob(t) {
+  if (t < 1) return "";
+  if (!PC_MOBS)
+    PC_MOBS = Object.keys(ZI)
+      .filter(function (k) {
+        return MT[k] && !MT[k].boss && MT[k].lv > PC_STEP;
+      })
+      .sort(function (a, b) {
+        return MT[a].lv - MT[b].lv;
+      });
+  /* 사냥터가 없는 구간(Lv.371~500)에서 내 레벨보다 낮은 장비가 나오지 않게, 단계 시작 레벨보다 높은 것 중에서 고름 */
+  var want = (t + 1) * PC_STEP + 1,
+    up = PC_MOBS.filter(function (k) {
+      return MT[k].lv > t * PC_STEP;
+    });
+  return (up.length ? up : PC_MOBS.slice(-1)).reduce(function (a, b) {
+    return Math.abs(MT[b].lv - want) < Math.abs(MT[a].lv - want) ? b : a;
+  });
+}
+function pcTierLv(t) {
+  var m = pcMob(t);
+  return m ? MT[m].lv : MT.goblin.lv;
+}
+/* 단계 t의 상품 id: 종류 w(직업) · head/body/feet · ring/neck */
+function pcGear(t, k, job) {
+  var m = pcMob(t),
+    a = k === "w" ? "w_" + job : k === "ring" || k === "neck" ? "x_" + k : "a_" + k;
+  if (!m) return "pc_" + a + "5";
+  return PC_GEAR[m][k === "w" ? job : k];
+}
+/* 모든 단계의 상품을 미리 만듦 (저장된 가방을 불러올 때 있어야 하므로). 낫까지 생긴 뒤 necro.js가 부름 */
+var PC_GEAR = {};
+function pcTiers() {
+  for (var t = 1; t <= pcTier(LV_MAX); t++) {
+    var m = pcMob(t);
+    if (PC_GEAR[m]) continue;
+    var G = (PC_GEAR[m] = {});
+    ["war", "arc", "ass", "mag", "nec"].forEach(function (c) {
+      G[c] = pcCopy(ZI[m].w[c][0], m);
+    });
+    ZI[m].a.concat(ZI[m].x).forEach(function (q) {
+      G[ITEMS[q[0]].slot] = pcCopy(q[0], m);
+    });
+  }
+}
+function pcCopy(id, m) {
+  var src = ITEMS[id],
+    it = {};
+  for (var k in src) it[k] = src[k];
+  it.n = "행운의 " + src.n;
+  it.r = 5;
+  it.v = Math.min(src.v, PC_V[it.t]);
+  it.from = "빠칭코";
+  it.pz = m; /* 강화 재료는 이 몬스터 지역 (smith.js smZoneIdx) */
+  it.d = "빠칭코 상품. Lv." + MT[m].lv + " 사냥터 장비와 똑같이 튼튼해요. " + (src.d || "");
+  ITEMS["pc_" + id] = it;
+  if (it.set && SETS[it.set]) SETS[it.set].p.push("pc_" + id);
+  return "pc_" + id;
+}
 /* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값.
    5000G 기준으로 맞췄다가 골드 칸 4000G · 전설 1%로 낮춤(유저 요청).
-   전설 1% = 전설 무기 + 20000G · 장신구 10% = 4등급 75% / 5등급 25% · 방어구 18.5% = 4등급 70% / 5등급 30%
+   전설 1% = 전설 무기 + 20000G · 장신구 10%(25%는 최종 단계, 75%는 한 단계 아래) · 방어구 18.5%(30% / 70%). 0단계의 한 단계 아래 = 4등급
    물약 35% = 3등급 5개 · 골드 35.5% = 4000G */
 var PC_PRIZE = {
   leg: {
@@ -58,8 +128,8 @@ var PC_PRIZE = {
     n: "전설 무기 + " + PC_JACK + "G",
     c: "#ffe066",
   },
-  acc: { bins: [1, 7], p: 0.1, n: "장신구 (영웅·전설)", c: "#d6a3ff" },
-  arm: { bins: [2, 6], p: 0.185, n: "방어구 (영웅·전설)", c: "#7cc4ff" },
+  acc: { bins: [1, 7], p: 0.1, n: "장신구", c: "#d6a3ff" },
+  arm: { bins: [2, 6], p: 0.185, n: "방어구", c: "#7cc4ff" },
   pot: { bins: [3, 5], p: 0.35, n: "물약 5개", c: "#9fe3a0" },
   gold: { bins: [4], p: 0.355 /* 전설 줄인 2%를 골드 칸으로 */, n: PC_GOLD + "G", c: "#ffd84d" },
 };
@@ -107,14 +177,20 @@ function pcRoll() {
   }
   var id = null,
     n = 1;
-  if (kind === "leg") id = "pc_w_" + (wJob(P.job) || pcPick(["war", "arc", "ass", "mag"])) + "5";
-  else if (kind === "acc") id = "pc_x_" + pcPick(["ring", "neck"]) + (Math.random() < 0.25 ? 5 : 4);
-  else if (kind === "arm") id = "pc_a_" + pcPick(["head", "body", "feet"]) + (Math.random() < 0.3 ? 5 : 4);
+  if (kind === "leg") id = pcGear(pcTier(), "w", wJob(P.job) || pcPick(["war", "arc", "ass", "mag"]));
+  else if (kind === "acc") id = pcSide(pcPick(["ring", "neck"]), Math.random() < 0.25);
+  else if (kind === "arm") id = pcSide(pcPick(["head", "body", "feet"]), Math.random() < 0.3);
   else if (kind === "pot") {
     id = "p_" + pcPick(["hp", "hp", "at", "sp"]) + "3";
     n = 5;
   }
   return { kind: kind, id: id, n: n };
+}
+/* 방어구 · 장신구: top이면 최종 단계, 아니면 한 단계 아래 */
+function pcSide(k, top) {
+  var t = pcTier();
+  if (top || t > 0) return pcGear(top ? t : t - 1, k);
+  return "pc_" + (k === "ring" || k === "neck" ? "x_" : "a_") + k + "4";
 }
 /* 칸 bin으로 가는 좌/우 경로 → 공이 지나갈 점들 */
 function pegXY(r, j) {
@@ -201,6 +277,18 @@ function pcUi() {
   $("pccost").textContent = PC_COST + "G";
   $("pccostt").textContent = PC_COST + "G";
   $("pcgold").textContent = "내 골드 " + P.gold + "G";
+  /* 지금 최종 보상과, 몇 레벨에 다음 장비로 바뀌는지 */
+  var t = pcTier(),
+    n = t + 1,
+    e = pcTier(LV_MAX);
+  while (n <= e && pcTierLv(n) === pcTierLv(t)) n++;
+  setH(
+    "pctier",
+    "최종 보상 <b>Lv." +
+      pcTierLv(t) +
+      " 장비</b>" +
+      (n <= e ? "<br />Lv." + n * PC_STEP + "이 되면 Lv." + pcTierLv(n) + " 장비" : ""),
+  );
 }
 
 /* ---------- 보드 그리기 ---------- */
@@ -336,7 +424,7 @@ function pcDraw(dt) {
 }
 function pcIcon(kind) {
   return {
-    leg: "w_" + (wJob(P.job) || "war") + "5",
+    leg: ITEMS[pcGear(pcTier(), "w", wJob(P.job) || "war")].s,
     acc: "i_ring4",
     arm: "i_body3",
     pot: "p_hp3",
@@ -365,24 +453,24 @@ function togglePach(on) {
     if (!pcRaf) pcRaf = requestAnimationFrame(pcLoop);
   }
 }
-/* 오른쪽 "획득 가능 아이템" 판: 12칸에 실제 상품 그림 + 확률 */
+/* 오른쪽 "획득 가능 아이템" 판: 12칸에 지금 단계의 실제 상품 그림 + 확률 */
 function pcPanel() {
   var job = wJob(P.job),
+    t = pcTier(),
     cells = [
-      ["pc_w_" + (job || "war") + "5", "leg"],
-      ["pc_w_" + (job ? job : "arc") + "5", "leg"],
-      ["pc_x_ring5", "acc"],
-      ["pc_x_neck4", "acc"],
-      ["pc_x_ring4", "acc"],
-      ["pc_a_body5", "arm"],
-      ["pc_a_head4", "arm"],
-      ["pc_a_feet4", "arm"],
+      [pcGear(t, "w", job || "war"), "leg"],
+      job ? [pcSide("head", 1), "arm"] : [pcGear(t, "w", "arc"), "leg"],
+      [pcSide("ring", 1), "acc"],
+      [pcSide("neck", 1), "acc"],
+      [pcSide("ring"), "acc"],
+      [pcSide("body", 1), "arm"],
+      [pcSide("head"), "arm"],
+      [pcSide("feet"), "arm"],
       ["p_hp3", "pot"],
       ["p_at3", "pot"],
       ["p_sp3", "pot"],
       [null, "gold"],
     ];
-  if (job) cells[1] = ["a_body4", "arm"];
   $("pcgrid").innerHTML = cells
     .map(function (c) {
       var it = c[0] && ITEMS[c[0]],

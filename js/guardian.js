@@ -330,7 +330,6 @@ function grdFxPlay(k, x, y, v) {
     grdFx.push({ k: "shard", x: x, y: y, t: 0.7, T: 0.7, v: v });
     rings.push({ x: x, y: y + 10, r: GRD_E.r, t: 0.4, T: 0.4, c: "255,210,110" });
   } else {
-    if (x !== P.x || y !== P.y) atkArc("grd", x, y, v); /* 다른 사람 (나는 core attack) */
     grdFx.push({ k: "bash", x: x, y: y, t: 0.26, T: 0.26, a: v });
   }
 }

@@ -1324,10 +1324,9 @@ function netFxPlay(f, e) {
     j2Cast(J3_JOBS[ex] || "", x, y, a, true); /* 2차 스킬 그림만 (job2.js) */
     return;
   }
-  if (k === "w" || k === "s")
-    atkArc(k === "s" ? "ass" : ex & 2 ? "nec" : "war", x, y, a, !(ex & 1)); /* 실제 닿는 부채꼴 (core.js) */
-  if (k === "w") pfx("slash", x, y - 8, { a: a, fy: ex & 1, oy: 40, sc: ex & 2 ? NEC_SLASH : 1, sp: 1.3 });
-  else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: 0.9, sp: 1.6 });
+  if (k === "w")
+    pfx("slash", x, y - 8, { a: a, fy: ex & 1, oy: 40, sc: ex & 2 ? NEC_SLASH : SLASH_SC[0], sp: 1.3 });
+  else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: SLASH_SC[1], sp: 1.6 });
   else if (k === "h") {
     var R = CLS.hea.R;
     rings.push({ x: x, y: y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });

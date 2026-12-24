@@ -91,7 +91,8 @@ var DG_CRY = { x: DG_CX, y: dgY(2) + 318 } /* 수정 */,
 var DG = { on: 0 },
   DG_ASK = null /* 내가(파티장) 모으는 중 */,
   DG_INV = null /* 받은 물음 */,
-  DG_OUT = null /* 나왔을 때 서는 자리 */,
+  DG_PAD = { x: 1520, y: 1745 } /* 광장 쪽 입구 원판 */,
+  DG_OUT = [1640, 1745] /* 나왔을 때 서는 자리 (입구 앞 길) */,
   DG_TG = {
     id: "dgc",
     x: DG_CRY.x,
@@ -189,20 +190,22 @@ function dgClock(s) {
   BHB.dgx = [50, 58, 56]; /* 큰 몸 판정 (발까지 닿게) */
   dgSetup(0, 100, 1);
   dgTab = null;
-  /* 입구: 차원의 유적 마지막(10시 반) 차원문 */
-  var I = drGate(7);
-  DG_OUT = [
-    Math.round(DR_C.x + (DR_GR - 95) * Math.cos(I.a)),
-    Math.round(DR_C.y + (DR_GR - 95) * Math.sin(I.a)),
-  ];
-  PORTALS.forEach(function (p) {
-    if (Math.abs(p.x - Math.round(I.x)) > 2 || Math.abs(p.y - Math.round(I.y)) > 2) return;
-    p.t = "금지된 서고";
-    p.l = "파티 던전 들어가기";
-    p.lv = "Lv." + DG_T[0].lo + "부터 · 1~5명";
-    p.c = "p";
-    p.off = 0;
-    p.dg = 1;
+  /* 입구: 광장에서 차원의 유적으로 가는 세로 길 왼쪽 원판 (유저 2026.12.24 "차원의 유적 가는 길에 놔주고", 처음엔 유적 안 10시 반 차원문).
+     원판 그림은 tools/build-hub-forks.py DG_PAD. 원판과 길 사이에 몸이 끼지 않게 잇는 칸도 넣음 */
+  ZONES[4].disc.push({ x: DG_PAD.x, y: DG_PAD.y, r: 64 });
+  ZONES[4].walk.push({ x: DG_PAD.x, y: DG_PAD.y - 48, w: 100, h: 112 });
+  PORTALS.push({
+    x: DG_PAD.x,
+    y: DG_PAD.y,
+    l: "파티 던전 들어가기",
+    t: "파티 던전",
+    lv: "Lv." + DG_T[0].lo + "부터 · 1~5명",
+    c: "p",
+    dg: 1,
+  });
+  IMG.dg_candle = lzIm("img/dg_candle.png");
+  [-52, 52].forEach(function (dx) {
+    trees.push([DG_PAD.x + dx, DG_PAD.y - 44, "dg_candle", 0, 4]);
   });
 })();
 
@@ -490,7 +493,7 @@ function dgEnter(R) {
     localStorage.setItem(DG_LS, JSON.stringify({ R: R, t: Date.now() }));
   } catch (e) {}
 }
-/* 판 끝내기. 던전 안이면 유적으로 내보냄 */
+/* 판 끝내기. 던전 안이면 입구 앞 길로 내보냄 */
 function dgLeave(msg, c) {
   if (!DG.on) return;
   DG = { on: 0 };
@@ -558,7 +561,7 @@ function dgRise(full) {
 /* 죽음 창 아래 글 (core.js hud) */
 function dgDeadTxt(r) {
   if (!DG.on) return "";
-  if (DG.s === 3) return "목숨을 다 썼어요. 잠시 뒤 유적으로 나가요";
+  if (DG.s === 3) return "목숨을 다 썼어요. 잠시 뒤 밖으로 나가요";
   if (!DG.ok) return "남은 목숨이 없어요. 파티원이 이 방을 깨면 일어나요";
   return r > 0 ? r + "초 후 이 방에서 부활할 수 있어요" : "부활 버튼을 누르면 이 방에서 일어나요";
 }
@@ -974,7 +977,7 @@ $("dgquit").addEventListener("click", function () {
   });
 });
 
-/* ---------- 던전 창 (유적 차원문 · 파티 창 버튼) ---------- */
+/* ---------- 던전 창 (유적 가는 길 옆 원판 · 파티 창 버튼) ---------- */
 function dgLeft() {
   return P.dg && P.dg.d === dqDay() ? Math.max(0, DG_DAY - (P.dg.n | 0)) : DG_DAY;
 }
