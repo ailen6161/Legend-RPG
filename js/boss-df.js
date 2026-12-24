@@ -26,10 +26,10 @@ W = Math.max(W, DFA_X + 4000);
 /* 밸런스 (천상의 수호룡과 같은 방식): 그 레벨 사냥터 장비 공격(120 + 0.38 × (레벨 - 341))에 비례.
    Lv.750 = 수호룡을 Lv.750으로 맞췄던 숫자 그대로(체력 850000 · 피해 16500 · 골드 120000), Lv.1000 = ×1.35. main.js BOSS_UP ×1.1 전 */
 // prettier-ignore
-MT.migiant = { name: "서리 거인왕", lv: 750, hp: 850000, xp: 60000, g: 120000, dmg: 16500, sp: 70, ad: 9999, th: 190, r: 44, z: "mb", boss: 1 };
+MT.migiant = { name: "서리 거인왕", lv: 750, hp: 1230000, xp: 60000, g: 120000, dmg: 16500, sp: 70, ad: 9999, th: 190, r: 44, z: "mb", boss: 1 };
 // prettier-ignore
-MT.okraken = { name: "크라켄", lv: 1000, hp: 1150000, xp: 80000, g: 160000, dmg: 22200, sp: 56, ad: 9999, th: 200, r: 62, z: "ob", boss: 1 };
-BHB.migiant = [62, 46, 80];
+MT.okraken = { name: "크라켄", lv: 1000, hp: 1840000, xp: 80000, g: 160000, dmg: 31000, sp: 56, ad: 9999, th: 200, r: 62, z: "ob", boss: 1 };
+BHB.migiant = [62, 63, 63];
 BHB.okraken = [118, 56, 70];
 var DFB_BITS = {},
   DFAZ = {};

@@ -330,7 +330,7 @@ function statVal(k) {
       " · 스킬 유지 <b>" +
       Math.floor(mpKeep() * 100) +
       "%</b><br>" +
-      JOBS[P.job].n +
+      jobNm() +
       ": 마나를 " +
       MP_TIER[P.job][0] +
       " 써요 (추천: 포인트의 약 " +

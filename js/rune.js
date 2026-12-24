@@ -352,14 +352,14 @@ function rnName(id) {
   return '<b style="color:' + rcol(ITEMS[id].r) + '">[' + GN[ITEMS[id].r] + "] " + ITEMS[id].n + "</b>";
 }
 function rnSkName(k) {
-  return k === 1 ? JOBS[P.job].s : k === 2 ? J2_INFO[P.job][0] : J3_INFO[P.job][0];
+  return skInf(k)[0];
 }
 function runeRender() {
   var h = '<div class="rnsl">';
   [1, 2, 3].forEach(function (k) {
     var id = P.rn && P.rn[k],
       ok = rnLearned(k),
-      ic = P.job && SPR[k === 1 ? JOBS[P.job].ic : (k === 2 ? "j2_ic_" : "j3_ic_") + P.job];
+      ic = P.job && SPR[skIc(k)];
     h +=
       '<button data-rs="' +
       k +

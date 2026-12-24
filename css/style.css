@@ -6041,3 +6041,28 @@ body.touch #kbbox {
     height: 32px;
   }
 }
+
+/* ---------- 직업 진화 칸 (전직 교관 창, evolve.js) ---------- */
+.evbox > img {
+  image-rendering: pixelated;
+  width: 46px;
+  height: auto;
+}
+.evbox .evs {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin-top: 5px;
+}
+.evbox .evs img {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+/* 손가락 두 개를 쓸 때 화면이 확대되거나 조이스틱이 끊기지 않게 (js/mobile.js MT_FAST) */
+body.touch {
+  touch-action: pan-x pan-y;
+}
+body.touch :is(#atk, #skl, #skl2, #skl3, #necmode, #pq, #pq button) {
+  touch-action: none;
+}

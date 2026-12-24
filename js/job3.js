@@ -455,12 +455,12 @@ function j3Hud() {
   if (!j3Ok()) return;
   b.classList.toggle("nomp", P.mp < j3Cost());
   b.classList.toggle("ready", !(P.sk3 > 0));
-  var key = P.job + "|" + (P.sk3 > 0 ? Math.ceil(P.sk3) : kbL("sk3"));
+  var key = skIc(3) + "|" + (P.sk3 > 0 ? Math.ceil(P.sk3) : kbL("sk3"));
   if (b._k !== key) {
     b._k = key;
     b.innerHTML =
       '<img src="' +
-      SPR["j3_ic_" + P.job] +
+      SPR[skIc(3)] +
       '" alt=""><span>' +
       (P.sk3 > 0 ? Math.ceil(P.sk3) : kbL("sk3")) +
       "</span>";
@@ -488,10 +488,10 @@ function j3Hud() {
   j2JobHtml = function () {
     var h = jh();
     if (!P.job) return h;
-    var I = J3_INFO[P.job];
+    var I = skInf(3);
     h +=
       '<div class="j2box j3box"><img src="' +
-      SPR["j3_ic_" + P.job] +
+      SPR[skIc(3)] +
       '" alt=""><div><b>3차 전직 궁극기: ' +
       I[0] +
       " (" +
@@ -539,7 +539,10 @@ function j3LearnGo() {
 }
 (function () {
   var b = $("skl3");
-  if (b) b.addEventListener("click", skill3);
+  if (b)
+    b.addEventListener("click", function () {
+      skill3();
+    });
   $("jbody").addEventListener("click", function (e) {
     if (e.target.closest("[data-j3]")) j3Learn();
   });

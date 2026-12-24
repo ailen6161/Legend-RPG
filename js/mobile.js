@@ -214,3 +214,59 @@ function mjFullscreen(on) {
   window.addEventListener("pointercancel", up);
   window.addEventListener("blur", end);
 })();
+/* 이동하면서 다른 버튼 누르기 (유저 2026.12.24 "모바일 이동하면서 스킬 같이 다른 거 안 눌림")
+   브라우저는 첫 번째 손가락에만 click을 보내서, 조이스틱을 잡고 있으면 click을 기다리는 버튼이 모두 안 눌렸음.
+   - MT_FAST: 손가락이 닿는 순간 바로 누름 (싸울 때 쓰는 버튼, 첫 손가락도 같음)
+   - 나머지: 두 번째 손가락부터는 제자리에서 톡 떼면 누름 (밀면 스크롤이라 안 누름)
+   이미 누른 것에 브라우저가 click을 또 보내면 버림. 공격 버튼(#atk)은 core.js가 pointerdown으로 직접 받음 */
+var MT_FAST = "#skl, #skl2, #skl3, #necmode, #pq button",
+  MT_TAP = 14; /* 톡으로 치는 움직임(px) */
+(function () {
+  var down = {},
+    done = new Map();
+  function press(el) {
+    done.set(el, Infinity);
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) el.focus();
+    el.click();
+  }
+  window.addEventListener(
+    "pointerdown",
+    function (e) {
+      var t = e.target;
+      if (e.pointerType !== "touch" || !t || !t.closest || t.id === "c" || t.closest("#atk")) return;
+      var fast = !!t.closest(MT_FAST);
+      if (!fast && e.isPrimary) return;
+      down[e.pointerId] = { el: t, x: e.clientX, y: e.clientY, fast: fast };
+      if (fast) press(t);
+    },
+    true,
+  );
+  function off(e) {
+    var d = down[e.pointerId];
+    if (!d) return;
+    delete down[e.pointerId];
+    if (!d.fast) {
+      if (e.type !== "pointerup" || Math.hypot(e.clientX - d.x, e.clientY - d.y) > MT_TAP) return;
+      if (!d.el.isConnected) return;
+      press(d.el);
+    }
+    done.set(d.el, performance.now() + 700);
+  }
+  window.addEventListener("pointerup", off, true);
+  window.addEventListener("pointercancel", off, true);
+  window.addEventListener(
+    "click",
+    function (e) {
+      if (!e.isTrusted || !done.size) return;
+      var now = performance.now(),
+        hit = done.get(e.target) > now;
+      done.forEach(function (t, el) {
+        if (t < now || el === e.target) done.delete(el);
+      });
+      if (!hit) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+})();

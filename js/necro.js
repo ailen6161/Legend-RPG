@@ -163,6 +163,13 @@ function necAim(list) {
     s.aim = necMarks[lo];
   });
 }
+/* 해골 종류 0 검 · 1 활 · 2 방패 (사령왕만, evolve.js). 번호로 정해져서 다른 화면도 같음 */
+function necTp(sl) {
+  return sl < EV.nec.q.sw ? 0 : sl < EV.nec.q.sw + EV.nec.q.bo ? 1 : 2;
+}
+function necN() {
+  return P.ev ? EV_NEC_N : NEC.n;
+}
 /* 가운데가 0이 되는 자리 번호 (다섯 마리면 -2 ~ 2) */
 function necOff(s, n) {
   return s.sl - (n - 1) / 2;
@@ -174,9 +181,10 @@ function necSummon() {
   });
   necS = [];
   var a0 = Math.atan2(P.face.y, P.face.x);
-  for (var i = 0; i < NEC.n; i++) {
+  for (var i = 0; i < necN(); i++) {
     var s = { t: NEC.life, cd: 0.3 + i * 0.1, atk: 0, face: 1, mv: 0, sl: i },
-      a = a0 + necOff(s, NEC.n) * 0.75;
+      a = a0 + necOff(s, necN()) * (P.ev ? 0.6 : 0.75);
+    s.tp = P.ev ? necTp(i) : 0;
     s.x = P.x + Math.cos(a) * 50;
     s.y = P.y + Math.sin(a) * 34 + 6;
     necS.push(s);
@@ -287,6 +295,7 @@ function necAlive(s, dt, sc, far) {
   s.cd -= dt;
   if (s.t <= 0) {
     pfx("poof", s.x, s.y, { sc: sc });
+    if (P.ev && (s.bl || P.ne2 > 0)) evBone(s); /* 사령왕 피의 계약 */
     return false;
   }
   if (Math.hypot(s.x - P.x, s.y - P.y) > far) {
@@ -300,19 +309,22 @@ function necSkel(s, dt, emp) {
   if (s.atk > 0) {
     s.atk -= dt;
     s.mv = 0;
-    if (s.atk <= 0 && necCan(s.tg)) necSlash(s.tg, NEC.dm * (emp ? NEC_E.dm : 1));
+    if (s.atk <= 0 && necCan(s.tg)) {
+      if (s.tp === 1) evBow(s, s.tg, emp);
+      else necSlash(s.tg, (s.tp === 2 ? EV.nec.q.sd : NEC.dm) * (emp ? NEC_E.dm : 1));
+    }
     return;
   }
-  var off = necOff(s, NEC.n),
+  var off = s.tp ? (s.sl - 5) * 0.8 : necOff(s, P.ev ? EV.nec.q.sw : NEC.n),
     sp = NEC.sp * (emp ? 1.15 : 1),
     m = s.aim;
   if (!m) return necFollow(s, off * 0.55, 44, sp * 1.1, dt);
   /* 대상 둘레에서 내 쪽을 바라보는 부채꼴로 자리를 나눠 섬 → 닿으면 바로 때리고, 쉬는 동안 자기 자리로 */
-  var r = mobBR(m) + 16,
+  var r = mobBR(m) + (s.tp === 1 ? 100 : 16),
     a = Math.atan2(P.y - m.y, P.x - m.x) + off * 0.62,
     ax = m.x + Math.cos(a) * r,
     ay = m.y + Math.sin(a) * r * 0.6;
-  if (s.cd <= 0 && !m.hide && necReach(s, m, 30)) {
+  if (s.cd <= 0 && !m.hide && necReach(s, m, s.tp === 1 ? EV.nec.q.br : 30)) {
     necFace(s, m);
     s.tg = m;
     s.atk = NEC.wind;
@@ -472,7 +484,7 @@ function necNet() {
     p0(f, n, d);
     var o = others[f];
     if (!o) return;
-    var L = Array.isArray(d.nm) ? d.nm.slice(0, (NEC.n + NEC_R.n) * 3) : [],
+    var L = Array.isArray(d.nm) ? d.nm.slice(0, (EV_NEC_N + NEC_R.n) * 3) : [],
       cur = o.nmD || [],
       nx = [];
     for (var i = 0; i + 2 < L.length; i += 3) {
@@ -516,7 +528,8 @@ function necOthersStep(dt) {
 function necImg(k) {
   return tintImg(IMG[k], NEC_TINT);
 }
-function necDrawSkel(x, y, atk, left, emp, mv, al) {
+function necDrawSkel(x, y, atk, left, emp, mv, al, tp) {
+  if (tp) return evSkel(x, y, atk, left, emp, mv, al, tp);
   var t = performance.now(),
     f = Math.floor(t / 150 + x / 20) & 3,
     im,
@@ -645,7 +658,7 @@ function necDrawLow() {
 /* 몸: 스켈레톤 · 거대 해골 (몬스터 다음, 다른 사람 앞에) */
 function necDrawBodies() {
   necS.forEach(function (s) {
-    necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1);
+    necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1, s.tp);
     if (DUEL.st === 3) necPips(s, s.sl << 5, 38, necPvpOp());
   });
   necGs.forEach(function (G) {
@@ -677,7 +690,7 @@ function necDrawBodies() {
           mv,
           1,
         );
-      else necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1);
+      else necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1, o.ev ? necTp(s.st >> 5) : 0);
     });
   });
   /* 소환 기둥 · 거대 해골 분출 (몸 위) */

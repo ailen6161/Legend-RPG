@@ -41,13 +41,13 @@ function ciHtml() {
     ak = accSum("ak") + setBon("ak"),
     h =
       '<div class="cih"><img src="' +
-      (P.job ? SPR["ch_" + P.job + "_front"] : SPR.leo_front) +
+      (P.job ? SPR["ch_" + evCh() + "_front"] : SPR.leo_front) +
       '" alt=""><div><b>' +
       myName.replace(/[<>&]/g, "") +
       "</b><span>Lv." +
       P.lv +
       " · " +
-      (P.job ? JOBS[P.job].n : "초보자") +
+      jobNm() +
       "</span><small>경험치 " +
       (P.lv >= LV_MAX ? "최고 레벨" : ciPct(Math.min(1, P.xp / need), 1)) +
       '</small></div><div class="cip"><small>기본 공격 1초 피해</small><b>' +

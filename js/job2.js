@@ -358,7 +358,7 @@ function j2Img(im, x, y, w, a, al) {
 function drawJ2() {
   drawMobSt();
   /* 광분화 오라 (나) */
-  if (P.bz > 0 && !P.dead) {
+  if (P.bz > 0 && !P.dead && !P.ev) {
     var im = IMG.j2_fx_war,
       pl = 0.5 + 0.15 * Math.sin(performance.now() / 120);
     j2Img(im, P.x, P.y - 14, 70, 0, Math.min(1, P.bz) * pl);
@@ -398,12 +398,12 @@ function j2Hud() {
   setDisp(b, j2Ok() ? "flex" : "none");
   if (!j2Ok()) return;
   b.classList.toggle("nomp", P.mp < j2Cost());
-  var key = P.job + "|" + (P.sk2 > 0 ? Math.ceil(P.sk2) : kbL("sk2"));
+  var key = skIc(2) + "|" + (P.sk2 > 0 ? Math.ceil(P.sk2) : kbL("sk2"));
   if (b._k !== key) {
     b._k = key;
     b.innerHTML =
       '<img src="' +
-      SPR["j2_ic_" + P.job] +
+      SPR[skIc(2)] +
       '" alt=""><span>' +
       (P.sk2 > 0 ? Math.ceil(P.sk2) : kbL("sk2")) +
       "</span>";
@@ -422,10 +422,10 @@ function j2BuffTxt() {
 /* 전직 교관 창 아래쪽: 2차 스킬 배우기 */
 function j2JobHtml() {
   if (!P.job) return "";
-  var I = J2_INFO[P.job],
+  var I = skInf(2),
     h =
       '<div class="j2box"><img src="' +
-      SPR["j2_ic_" + P.job] +
+      SPR[skIc(2)] +
       '" alt=""><div><b>2차 전직 스킬: ' +
       I[0] +
       " (" +
@@ -468,7 +468,10 @@ function j2LearnGo() {
 }
 (function () {
   var b = $("skl2");
-  if (b) b.addEventListener("click", skill2);
+  if (b)
+    b.addEventListener("click", function () {
+      skill2();
+    });
   $("jbody").addEventListener("click", function (e) {
     var t = e.target.closest("[data-j2]");
     if (t) j2Learn();
@@ -489,13 +492,15 @@ function ascWay(x0, y0, x1, y1) {
 }
 function ascList(A) {
   return mobs.filter(function (m) {
-    if (m.dead || m.hide || (A.rm && m.pvp) || aimDist(m, A.x, A.y) > ASS_E.R) return false;
+    if (m.dead || m.hide || (A.rm && m.pvp) || aimDist(m, A.x, A.y) > A.E.R) return false;
     if (A.rm) return true;
     return !aimOff(m) && lootCanHit(m) && (BHB[m.type] || ascWay(A.x, A.y, m.x, m.y));
   });
 }
-function ascStart(x, y, a, rm) {
-  var A = { x: x, y: y, sx: x, sy: y - 10, n: ASS_E.n, t: 0.04, rm: rm, hs: [], a: a };
+/* E = 숫자 표: 암살왕은 EV.ass.e (evolve.js) */
+function ascStart(x, y, a, rm, E) {
+  E = E || ASS_E;
+  var A = { x: x, y: y, sx: x, sy: y - 10, n: E.n, t: 0.04, rm: rm, hs: [], a: a, E: E };
   if (!ascList(A).length) return false;
   if (rm) ascRm.push(A);
   else P.asc = A;
@@ -528,17 +533,18 @@ function ascHit(A) {
     ny = c.y + (A.n % 3 ? 6 : -8);
   j2fx.push({ k: "asc", x: nx, y: ny, ox: A.sx, oy: A.sy, f: -sd, t: 0.3, T: 0.3 });
   pfx("dslash", c.x, c.y, { a: Math.atan2(c.y - ny, -sd), fy: A.n % 2, sc: A.n === 1 ? 1 : 0.75, sp: 1.8 });
+  if (A.E !== ASS_E) evAscFx(A, m, c.y);
   A.sx = nx;
   A.sy = ny;
   if (A.rm) return true;
-  var d = assDmg() * ASS_E.dm * (m.pvp ? ASS_E.pv : 1);
+  var d = assDmg() * A.E.dm * (m.pvp ? A.E.pv : 1);
   var cr = pfxCrit;
   hitMob(m, Math.round(d), 0);
   mobs.forEach(function (o) {
     if (o === m || o.dead || o.hide || o.pvp || aimOff(o)) return;
-    if (Math.hypot(o.x - c.x, mobCY(o) - c.y) > ASS_E.sr + mobBR(o) * 0.5) return;
+    if (Math.hypot(o.x - c.x, mobCY(o) - c.y) > A.E.sr + mobBR(o) * 0.5) return;
     pfxCrit = cr;
-    hitMob(o, Math.round(assDmg() * ASS_E.sd), 0);
+    hitMob(o, Math.round(assDmg() * A.E.sd), 0);
   });
   mobs = mobs.filter(function (o) {
     return !o.dead;
@@ -594,7 +600,7 @@ function ascStep(A, dt) {
   while (A.t <= 0) {
     if (A.n <= 0 || !ascHit(A)) return true;
     A.n--;
-    A.t += ASS_E.gap;
+    A.t += A.E.gap;
   }
   return false;
 }

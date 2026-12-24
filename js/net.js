@@ -881,6 +881,7 @@ var NETH = {
       o.mv = !!d.mv;
     }
     o.job = d.j || null;
+    o.ev = d.ev ? 1 : 0;
     o.eqW = d.w || null;
     o.swing = d.sw || 0;
     o.aim = d.am || 0;
@@ -1176,6 +1177,7 @@ function netTick(dt) {
       nm: necNet() /* 네크로맨서 소환수 (necro.js) */,
       gd: grdNet() /* 수호기사 막기 · 도발 · 성역 (guardian.js) */,
       pt: petNet() /* 펫 (pets.js) */,
+      ev: P.ev ? 1 : 0 /* 직업 진화 (evolve.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {
@@ -1374,7 +1376,7 @@ function netFxPlay(f, e) {
 }
 
 /* ---------- 다른 플레이어 그리기 (draw에서 부름) ---------- */
-var NET_SWAP = ["x", "y", "mv", "job", "aim", "face", "dead", "hit", "eqW", "swing", "aa", "sit", "hid3"];
+var NET_SWAP = ["x", "y", "mv", "job", "aim", "face", "dead", "hit", "eqW", "swing", "aa", "sit", "hid3", "ev"];
 function netDrawOthers() {
   var now = performance.now();
   Object.keys(others).forEach(function (id) {
@@ -1399,6 +1401,7 @@ function netDrawOthers() {
     P.y = o.dy;
     P.mv = o.mv;
     P.job = o.job;
+    P.ev = o.ev;
     P.aim = o.aim;
     P.face = o.face;
     P.dead = o.dead;

@@ -585,6 +585,7 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
           "</select>" +
           mk("setjob", "직업 변경") +
           mk("nojob", "직업 해제") +
+          mk("evo", "진화 켜기/끄기") +
           "<h4>기타</h4>" +
           mk("story", "프롤로그 보기") +
           mk("mobs", "필드 몬스터 전부 처치") +
@@ -717,6 +718,12 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
       P.sk = 0;
       wpnFix();
       fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: JOBS[jk].n + " 변경!", c: "#ffe066" });
+    } else if (a === "evo") {
+      /* 조건 없이 바로 (evolve.js) */
+      P.ev = P.ev ? 0 : 1;
+      evp = [];
+      P.sk = P.sk2 = P.sk3 = 0;
+      fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: jobNm() + (P.ev ? " (진화)" : " (진화 끔)"), c: "#ffe066" });
     } else if (a === "nojob") {
       P.job = "";
       P.sk = 0;

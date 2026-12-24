@@ -48,7 +48,7 @@ var ASS_KN = 12 /* 암살자 스킬 단검 수 */,
   ASS_SK_CR = 0.1 /* 암살자 스킬 치명타 확률 +10%p (유저 2026.12.24 "스킬 치명타 확률을 쫌 높여줘") */,
   ASS_ATK = 1.1 /* 암살자 기본 공격만 +10% (유저 2026.12.23 "피해량도 살짝만") */,
   MAG_SPL = [60, 0.7] /* 마법사 구슬: 맞은 곳 반경 60 안의 다른 적에게 70% 피해 (예전 46 · 50%) */,
-  ARC_PN = 3 /* 궁수 화살(기본·Q)이 꿰뚫는 적 수 */,
+  ARC_PN = 5 /* 궁수 화살(기본·Q)이 꿰뚫는 적 수 (3 → 5, 2026.12.24 전체 밸런스: 다섯 마리 뭉침이 다른 직업의 절반이었음) */,
   ARC_QM = 1.6; /* 궁수 Q 화살 한 발 피해 배율 (1.1 → 1.4 → 2026.12.19 "궁수 버프" 1.6) */
 function clsOf() {
   return CLS[atkJob()] || CLS[""]; /* 전직 전이면 장착한 무기 종류 (core.js atkJob) */
@@ -107,7 +107,7 @@ function healAura() {
   });
   if (n) fx.push({ x: P.x, y: P.y - 48, t: 1.2, s: "동료 " + n + "명 치유", c: "#bff5c8" });
   /* 범위 안 적: 피해 + 빨간 빛 */
-  var dm = Math.round(baseDmg() * HEAL_DM),
+  var dm = Math.round(baseDmg() * (evOn() ? EV.hea.q.dm : HEAL_DM)),
     cr = critTake(),
     hitN = 0;
   mobs.forEach(function (m) {

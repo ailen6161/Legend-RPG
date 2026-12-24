@@ -2911,7 +2911,7 @@ function arrowShot() {
     d: baseDmg(),
     cr: critTake(),
     hs: [],
-    pn: ARC_PN /* 꿰뚫어 3마리까지 (2026.12.17 궁수 버프) */,
+    pn: ARC_PN /* 꿰뚫는 수 (classes.js) */,
   });
 }
 /* 몬스터 몸 가운데 높이와 몸 반지름 (그림 높이 th 기준) */
@@ -3528,10 +3528,10 @@ function drawPlayer(pd) {
   if (P.job && P.mv && (pd === "front" || pd === "back") && Math.floor(t / 180) % 2)
     fk =
       pd +
-      (Math.floor(t / 360) % 2 && IMG["ch_" + P.job + "_" + pd + "3"]
+      (Math.floor(t / 360) % 2 && IMG["ch_" + evCh() + "_" + pd + "3"]
         ? "3"
         : "2"); /* 반대쪽 발 그림이 있으면 번갈아 */
-  var ch = P.job && IMG["ch_" + P.job + "_" + fk];
+  var ch = P.job && IMG["ch_" + evCh() + "_" + fk]; /* 진화했으면 진화 그림 (evolve.js) */
   if (ch && ch.complete && ch.width) {
     /* 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
     ty = P.y + 12 - ch.height - bob;
@@ -3595,7 +3595,7 @@ function hudUpdate() {
       '" alt="">' +
       defTot(),
   );
-  setH("job2", P.job ? JOBS[P.job].n : "초보자");
+  setH("job2", jobNm());
   var bt = "";
   Object.keys(P.buf).forEach(function (k) {
     var b = P.buf[k],
@@ -3623,7 +3623,7 @@ function hudUpdate() {
     setH(
       "skl",
       '<img src="' +
-        SPR[JOBS[P.job].ic] +
+        SPR[skIc(1)] +
         '" alt=""><span>' +
         (P.sk > 0 ? Math.ceil(P.sk) : kbL("sk1")) +
         "</span>",
@@ -4438,7 +4438,9 @@ var atkHold = false;
       atkHold = false;
     });
   });
-  b.addEventListener("click", attack); /* 키보드로 버튼을 누른 경우 */
+  b.addEventListener("click", function () {
+    attack();
+  }); /* 키보드로 버튼을 누른 경우 */
 })();
 function pdir() {
   return Math.abs(P.face.x) > Math.abs(P.face.y)
@@ -4671,21 +4673,31 @@ var DEF_K = 2,
 function defK() {
   if (typeof duelOn === "function" && duelOn())
     return DEF_K; /* 결투 = 사냥터와 같게 (duel.js DUEL_JOB과 같이 맞춤) */
-  if (typeof lzInRoom === "function" && lzInRoom(P.x, P.y)) return DEF_K_BOSS;
+  return bossHere() ? DEF_K_BOSS : DEF_K;
+}
+/* 내가 서 있는 보스방의 보스(MT 줄). 보스방이 아니면 null */
+function bossHere() {
+  if (typeof lzInRoom === "function" && lzInRoom(P.x, P.y)) return MT.ldr;
   for (var t in MT) {
     var z = MT[t].boss && SZ[MT[t].z];
-    if (z && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h) return DEF_K_BOSS;
+    if (z && P.x > z.x && P.x < z.x + z.w && P.y > z.y && P.y < z.y + z.h) return MT[t];
   }
-  return DEF_K;
+  return null;
 }
 /* 레벨 차이 피해 (유저 2026.12.19 "레벨 차이 많이 날수록 사냥터 몬스터들 공격력 올라가게"):
    내가 서 있는 사냥터(일반 몬스터 활동 범위 SZ) 몬스터 레벨이 내 레벨보다 LVD_FREE 넘게 높으면
-   1레벨마다 받는 피해 +LVD_PER, 최대 ×LVD_MAX. 보스방·드래곤 둥지·결투는 그대로. 맞는 사람 화면에서 셈(원격 피해도 hurt를 거침) */
+   1레벨마다 받는 피해 +LVD_PER, 최대 ×LVD_MAX. 결투는 그대로. 맞는 사람 화면에서 셈(원격 피해도 hurt를 거침) */
 var LVD_FREE = 10,
   LVD_PER = 0.02,
-  LVD_MAX = 5;
+  LVD_MAX = 5,
+  /* 보스방 (유저 2026.12.24 "800렙이 1750렙 꺼 맞아도 4분의 1 밖에 안 닳음"): 보스마다 레벨 폭이 달라서 비율로.
+     내 레벨이 보스 레벨의 80%보다 낮으면 1%p마다 +4% (보스의 70% ×1.4 · 50% ×2.2 · 30% ×3) */
+  LVD_BF = 0.8,
+  LVD_BP = 4;
 function lvDiffMul() {
-  if (defK() !== DEF_K) return 1;
+  if (typeof duelOn === "function" && duelOn()) return 1;
+  var B = bossHere();
+  if (B) return 1 + Math.max(0, LVD_BF - P.lv / B.lv) * LVD_BP;
   var lv = 0;
   for (var t in MT) {
     var m = MT[t];
@@ -6542,11 +6554,11 @@ function renderJob() {
   if (P.job)
     h =
       "<p><b>현재 직업: " +
-      JOBS[P.job].n +
+      jobNm() +
       "</b></p><p>스킬: " +
-      JOBS[P.job].s +
+      skInf(1)[0] +
       " — " +
-      JOBS[P.job].d +
+      skInf(1)[1] +
       "</p><p>" +
       JOBS[P.job].p +
       jobMpTxt(P.job) +
@@ -6606,7 +6618,10 @@ function jobPick(k) {
   renderJob();
   saveNow(true); /* 전직은 바로 저장 */
 }
-$("skl").addEventListener("click", skill);
+/* 스킬 함수는 뒤 파일(룬 · 진화)이 감싸므로 이름을 바로 넘기지 말고 누를 때 부름 */
+$("skl").addEventListener("click", function () {
+  skill();
+});
 $("resp").addEventListener("click", respawn);
 var started = false,
   myName = "",

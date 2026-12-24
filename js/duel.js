@@ -37,6 +37,8 @@ var ARX = 13800,
     nec: 1.15,
     grd: 0.54,
   },
+  /* 진화하면 Q · E가 세진 만큼 결투에서는 나눔 (한 마리에게 J · Q · E만 쓴 실측 비율) */
+  DUEL_EV = { war: 1.4, arc: 1.15, hea: 1.22, ass: 1.17, mag: 1.15, nec: 1.35, grd: 1.25 },
   DUEL_TIME = 120, // 결투 시간 (초). 지나면 무승부
   DUEL_ASK = 15; // 신청 기다리는 시간 (초)
 
@@ -63,7 +65,9 @@ ZONES.push({
 var DUEL_STAT = 0.55;
 function duelMul() {
   return (
-    (DUEL_JOB[P.job] || 0.5) * DUEL_STAT * Math.max(0.45, Math.min(1, 0.45 + (0.55 * (P.lv - 210)) / 110))
+    ((DUEL_JOB[P.job] || 0.5) / (P.ev ? DUEL_EV[P.job] || 1 : 1)) *
+    DUEL_STAT *
+    Math.max(0.45, Math.min(1, 0.45 + (0.55 * (P.lv - 210)) / 110))
   );
 }
 var DU_ZONE = ZONES[ZONES.length - 1];
