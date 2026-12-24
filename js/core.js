@@ -3584,8 +3584,10 @@ function drawPlayer(pd) {
       (Math.floor(t / 360) % 2 && IMG["ch_" + evCh() + "_" + pd + "3"]
         ? "3"
         : "2"); /* 반대쪽 발 그림이 있으면 번갈아 */
-  var ch = P.job && IMG["ch_" + evCh() + "_" + fk]; /* 진화했으면 진화 그림 (evolve.js) */
-  if (ch && ch.complete && ch.width) {
+  var tn = tnNow(), /* 16방향 그림 (turn.js) */
+    ch = P.job && !tn && IMG["ch_" + evCh() + "_" + fk]; /* 진화했으면 진화 그림 (evolve.js) */
+  if (tn) ty = tnDraw(tn, sh);
+  else if (ch && ch.complete && ch.width) {
     /* 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
     ty = P.y + 12 - ch.height - bob;
     g.drawImage(ch, Math.round(P.x - ch.width / 2 + sh), Math.round(ty));
@@ -4568,13 +4570,15 @@ function drawWeapon(pass) {
     if (!bow && Math.cos(a0) < -0.01) fy = -1;
     behind = Math.sin(a0) < -0.5;
   } else {
-    var h = H[d === "front" || d === "back" ? "f" : "r"];
+    var tn = tnNow(), /* 16방향으로 서 있으면 그 각도의 손 자리 (turn.js) */
+      h = tn ? tnHold(tn, H) : H[d === "front" || d === "back" ? "f" : "r"];
+    if (tn) fx = tn.f;
     x = P.x + h[0] * fx;
     y = P.y + h[1];
     a = h[2];
     grip = h[3];
     if (w.cls === "nec") fy = -1; /* 낫의 날이 바깥을 보게 */
-    behind = d === "back";
+    behind = tn ? tn.i > 5 : d === "back";
   }
   if (behind !== (pass === 0)) return;
   g.save();

@@ -1393,6 +1393,7 @@ var NET_SWAP = [
   "sit",
   "hid3",
   "ev",
+  "tn",
 ];
 function netDrawOthers() {
   var now = performance.now();
@@ -1418,6 +1419,7 @@ function netDrawOthers() {
     P.ev = o.ev;
     P.aim = o.aim;
     P.face = o.face;
+    P.tn = o.tn || (o.tn = {}); /* 돌아서는 중인 각도 (turn.js) */
     P.dead = o.dead;
     P.hit = 0;
     P.eqW = o.eqW && ITEMS[o.eqW] ? o.eqW : null;
