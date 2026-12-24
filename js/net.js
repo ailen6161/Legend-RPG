@@ -1404,10 +1404,7 @@ function netDrawOthers() {
     o.dx += (netPX(o) - o.dx) * k;
     o.dy += (netPY(o) - o.dy) * k;
     if (Math.abs(o.dx - CCX) > 600 || Math.abs(o.dy - CCY) > 420) return;
-    g.fillStyle = "rgba(0,0,0,.2)";
-    g.beginPath();
-    g.ellipse(o.dx, o.dy + 11, 12, 5, 0, 0, 6.28);
-    g.fill();
+    footSha(o.dx, o.dy + 11, 13);
     /* 내 캐릭터 그리기 함수를 그대로 쓰려고 P 값을 잠깐 바꿔 끼운다 */
     var keep = {},
       nm = myName;
@@ -1448,8 +1445,7 @@ function netDrawOthers() {
     }
     /* 파티원은 체력 바 */
     if (inMyParty(id) && o.max) {
-      R("#0008", o.dx - 15, o.dy + 16, 30, 4);
-      R("#5fd35a", o.dx - 15, o.dy + 16, 30 * Math.max(0, Math.min(1, o.hp / o.max)), 4);
+      hpBar(o.dx, o.dy + 16, 30, o.hp / o.max, "g");
     }
   });
 }

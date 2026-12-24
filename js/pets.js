@@ -463,19 +463,13 @@ function ptmDraw() {
     if (open) k = "pet" + (Math.floor(t / 260) & 3);
     else if (d < 170) k = "wave" + (Math.floor(t / 320) & 1);
     var im = IMG["ptm_" + k];
-    g.fillStyle = "rgba(0,0,0,.2)";
-    g.beginPath();
-    g.ellipse(p.x, p.y + 11, 13, 5, 0, 0, 6.28);
-    g.fill();
+    footSha(p.x, p.y + 11, 14);
     if (im && im.complete && im.naturalWidth)
       g.drawImage(im, Math.round(p.x - (k === "wave0" ? 17 : im.width / 2)), p.y + 13 - im.height);
     /* 옆에 앉아 있는 이 지역 몬스터 새끼 (길들인 모습 = 지원형 색) */
     if (!p.baby) p.baby = { t: p.t, k: "s", face: -1, mv: 0, atk: 0 };
     petBody(p.baby, p.x + 32, p.y + 2, petSc(p.t) * 0.85, 1);
-    g.textAlign = "center";
-    g.font = "11px DungGeunMo, sans-serif";
-    g.fillStyle = "#fff";
-    g.fillText("펫 조련사", p.x, p.y + 26);
+    lbl("펫 조련사", p.x, p.y + 26, 10.5, "#fff");
   });
 }
 

@@ -299,6 +299,7 @@ function lootPickRecv(f, k) {
   if ((P.inv[got.id] | 0) <= 0) return;
   P.inv[got.id]--;
   if (P.enb && P.enb[got.id] && P.enb[got.id].length > P.inv[got.id]) P.enb[got.id].length = P.inv[got.id];
+  if (P.lkb && P.lkb[got.id] && P.lkb[got.id].length > P.inv[got.id]) P.lkb[got.id].length = P.inv[got.id];
   if (!P.inv[got.id]) delete P.inv[got.id];
   var it = ITEMS[got.id],
     o = others[f] || NET.players[f];
@@ -436,14 +437,7 @@ function drawLoot() {
     } else if (!im || im.complete) drawNoArt(x, by, it.r); /* 아직 받는 중이면 네모를 안 그림 */
     if (l === near || (it.r >= 6 && p >= 1)) {
       /* 신화는 멀리서도 이름 (전설은 요즘 사냥터에서 너무 많아 글자가 겹침) */
-      g.font = "12px DungGeunMo, sans-serif";
-      g.textAlign = "center";
-      g.lineWidth = 3;
-      g.strokeStyle = "rgba(0,0,0,.75)";
-      var tx = it.n; /* 줍기 키(F)는 없앰 — 위를 지나가면 저절로 */
-      g.strokeText(tx, x, by - LOOT_SZ / 2 - 7);
-      g.fillStyle = col;
-      g.fillText(tx, x, by - LOOT_SZ / 2 - 7);
+      lbl(it.n, x, by - LOOT_SZ / 2 - 7, 11, col); /* 줍기 키(F)는 없앰 — 위를 지나가면 저절로 */
     }
     g.restore();
   }

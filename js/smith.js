@@ -229,21 +229,22 @@ function renderSmith() {
       ' · 비용 <i class="coin"></i><b style="color:' +
       (P.gold >= q.cost ? "inherit" : "#b3261e") +
       '">' +
-      q.cost +
+      won(q.cost) +
       "</b></p>" +
       (ml ? "<p>필요 재료</p><ul>" + ml + "</ul>" : "") +
       '</div></div><button id="smgo" class="upb"' +
       (ok ? "" : " disabled") +
       ' aria-label="강화"><img src="' +
       SPR.btn_up +
-      '" alt="UPGRADE"></button>';
+      '" alt="UPGRADE"></button>' +
+      smAutoHtml(q, ok);
   }
   h +=
     '<div class="smm">' +
     smMsg +
     '</div><p class="mt">무기·방어구·장신구 모두 장착 중인 것을 강화해요. 실패하면 골드와 재료만 사라져요.</p>';
   $("smbody").innerHTML = h;
-  $("smg").innerHTML = '<i class="coin"></i>' + P.gold;
+  $("smg").innerHTML = '<i class="coin"></i>' + won(P.gold);
 }
 function toggleSmith() {
   var sm = $("smith");
@@ -258,8 +259,10 @@ $("smclose").addEventListener("click", function () {
   $("smith").style.display = "none";
 });
 /* 강화 연출: 망치 3번 내려침(불꽃) → 성공/실패 글자. 결과는 누를 때 정하고, 연출이 끝나면 보여 준다 */
-var SM_ANIM = 1500;
-function smPlay(ok, done) {
+var SM_ANIM = 1500,
+  SM_QUICK = 560;
+/* quick = 연속 강화: 한 번만 빠르게 내려치고 큰 글자는 안 띄움 */
+function smPlay(ok, done, quick) {
   var box = $("smfx");
   box.className = "";
   box.innerHTML =
@@ -289,13 +292,16 @@ function smPlay(ok, done) {
     sp.style.top = ay - 70 + "px";
   }
   void box.offsetWidth;
-  box.className = "go " + (ok ? "ok" : "no");
+  box.className = quick ? "quick" : "go " + (ok ? "ok" : "no");
   /* 연속으로 누르면 앞 판의 지우기 타이머가 새 연출을 중간에 지워서 잘렸다 → 판 번호가 같을 때만 지움 */
   var seq = (smPlay.seq = (smPlay.seq || 0) + 1);
-  setTimeout(done, SM_ANIM);
-  setTimeout(function () {
-    if (smPlay.seq === seq && box.classList.contains("go")) box.className = "";
-  }, SM_ANIM + 1300);
+  setTimeout(done, quick ? SM_QUICK : SM_ANIM);
+  setTimeout(
+    function () {
+      if (smPlay.seq === seq) box.className = "";
+    },
+    quick ? SM_QUICK + 60 : SM_ANIM + 1300,
+  );
 }
 $("smbody").addEventListener("click", function (e) {
   var tb = e.target.closest("[data-sm]");
@@ -306,33 +312,157 @@ $("smbody").addEventListener("click", function (e) {
     renderSmith();
     return;
   }
+  var ab = e.target.closest("[data-to],#smauto,#smstop");
+  if (ab) return smAutoClick(ab);
   if (!e.target.closest("#smgo") || smBusy) return;
   var q = smInfo();
-  if (!q.id || q.l >= 10 || P.gold < q.cost) return;
-  for (var k in q.mats) if ((P.inv[k] | 0) < q.mats[k]) return;
-  P.gold -= q.cost;
-  Object.keys(q.mats).forEach(function (k) {
-    P.inv[k] -= q.mats[k];
-    if (P.inv[k] <= 0) delete P.inv[k];
-  });
-  var win = Math.random() * 100 < q.ch,
-    nm = ITEMS[q.id].n;
+  if (smWhy(q)) return;
+  var win = smPay(q);
   smBusy = true;
   smMsg = "망치질 중…";
   renderSmith();
   smPlay(win, function () {
     smBusy = false;
-    if (win) {
-      if (P.eqW === q.id || eqIds().indexOf(q.id) >= 0) P.enh[q.id] = q.n; /* 장착 중인 그 한 개만 */
-      delete P.smp[q.id];
-      smMsg = "✨ " + nm + " +" + q.n + " 강화 성공!";
-      fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });
-    } else {
-      P.smp[q.id] = smPity(q.id) + SM_PITY;
-      smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요. 다음 확률 +" + P.smp[q.id] + "%";
-      fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "강화 실패", c: "#ff8a7a" });
-    }
+    smApply(q, win);
     renderSmith();
     if (typeof saveNow === "function") saveNow(true);
   });
 });
+/* 강화를 못 하는 까닭 ("" = 할 수 있음) */
+function smWhy(q) {
+  if (!q.id) return "장비가 없어요";
+  if (q.l >= 10) return "최대 강화예요";
+  if (P.gold < q.cost) return "골드가 모자라요";
+  for (var k in q.mats) if ((P.inv[k] | 0) < q.mats[k]) return "재료가 모자라요 (" + ITEMS[k].n + ")";
+  return "";
+}
+/* 골드·재료를 쓰고 성공인지 정함 */
+function smPay(q) {
+  P.gold -= q.cost;
+  Object.keys(q.mats).forEach(function (k) {
+    P.inv[k] -= q.mats[k];
+    if (P.inv[k] <= 0) delete P.inv[k];
+  });
+  return Math.random() * 100 < q.ch;
+}
+function smApply(q, win) {
+  var nm = ITEMS[q.id].n;
+  if (win) {
+    if (P.eqW === q.id || eqIds().indexOf(q.id) >= 0) P.enh[q.id] = q.n; /* 장착 중인 그 한 개만 */
+    delete P.smp[q.id];
+    smMsg = "✨ " + nm + " +" + q.n + " 강화 성공!";
+    fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });
+  } else {
+    P.smp[q.id] = smPity(q.id) + SM_PITY;
+    smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요. 다음 확률 +" + P.smp[q.id] + "%";
+    if (!smAuto) fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "강화 실패", c: "#ff8a7a" });
+  }
+}
+/* ----- 연속 강화 (유저 2026.12.24 편의 기능 "+7까지 자동으로"): 목표까지, 또는 골드·재료가 떨어질 때까지.
+   주문서는 안 씀(낮은 단계에서 다 써 버리지 않게). 비용·확률·실패 보정은 한 번씩 누를 때와 똑같음 */
+var smTo = 7,
+  smAuto = null; /* {id, to, n 시도, w 성공, g 쓴 골드, stop} */
+/* 목표까지 드는 골드 평균 */
+function smAvg(l, to, pb) {
+  var g0 = 0;
+  for (var n = l + 1; n <= to; n++, pb = 0)
+    for (var left = 1, p = pb; left > 1e-4; p += SM_PITY) {
+      g0 += left * (100 + 50 * (n - 1)) * 10;
+      left *= 1 - Math.min(100, 110 - 10 * n + p) / 100;
+    }
+  return g0;
+}
+function smAutoHtml(q, ok) {
+  if (smAuto)
+    return (
+      '<div class="smau"><button id="smstop"' +
+      (smAuto.stop ? " disabled" : "") +
+      ">멈추기</button><small>목표 +" +
+      smAuto.to +
+      ' · 쓴 골드 <i class="coin"></i>' +
+      won(smAuto.g) +
+      "</small></div>"
+    );
+  var to = Math.max(q.l + 1, Math.min(10, smTo));
+  return (
+    '<div class="smau"><span>연속 강화</span><button data-to="-1"' +
+    (to <= q.l + 1 || smBusy ? " disabled" : "") +
+    ' aria-label="목표 낮추기">−</button><b>+' +
+    to +
+    '까지</b><button data-to="1"' +
+    (to >= 10 || smBusy ? " disabled" : "") +
+    ' aria-label="목표 높이기">+</button><button id="smauto"' +
+    (ok ? "" : " disabled") +
+    '>시작</button><small>평균 <i class="coin"></i>' +
+    won(Math.round(smAvg(q.l, to, smPity(q.id)) / 100) * 100) +
+    " · 재료가 떨어지면 멈춰요 · 주문서는 안 써요</small></div>"
+  );
+}
+function smAutoClick(b) {
+  if (b.id === "smstop") {
+    if (smAuto) smAuto.stop = 1;
+    b.disabled = true;
+    return;
+  }
+  if (smBusy) return;
+  var q = smInfo();
+  if (b.id !== "smauto") {
+    smTo = Math.max(q.l + 1, Math.min(10, Math.max(q.l + 1, smTo) + +b.getAttribute("data-to")));
+    return renderSmith();
+  }
+  if (smWhy(q)) return;
+  if (typeof SM_SCR !== "undefined") SM_SCR = 0;
+  smAuto = { id: q.id, to: Math.max(q.l + 1, Math.min(10, smTo)), n: 0, w: 0, g: 0 };
+  smBusy = true;
+  smAutoGo();
+}
+function smAutoGo() {
+  var a = smAuto,
+    q = smInfo(),
+    far = !nearSmith || P.dead || $("smith").style.display !== "block",
+    why =
+      q.id !== a.id
+        ? "장비가 바뀌어서 멈췄어요"
+        : q.l >= a.to
+          ? "목표 달성!"
+          : a.stop
+            ? "멈췄어요"
+            : far
+              ? "대장간에서 멀어져서 멈췄어요"
+              : smWhy(q);
+  if (why) {
+    smAuto = null;
+    smBusy = false;
+    smMsg =
+      (q.l >= a.to && q.id === a.id ? "✨ " : "") +
+      why +
+      " · 지금 +" +
+      (P.enh[a.id] | 0) +
+      " (시도 " +
+      a.n +
+      "번, 성공 " +
+      a.w +
+      "번, " +
+      won(a.g) +
+      " G 씀)";
+    renderSmith();
+    saveNow(true);
+    return;
+  }
+  var win = smPay(q);
+  a.n++;
+  a.g += q.cost;
+  if (win) a.w++;
+  smMsg = "+" + q.n + " 도전 중… (" + a.n + "번째)";
+  renderSmith();
+  smPlay(
+    win,
+    function () {
+      smApply(q, win);
+      renderSmith();
+      saveNow(false);
+      setTimeout(smAutoGo, win ? 380 : 120);
+    },
+    true,
+  );
+}

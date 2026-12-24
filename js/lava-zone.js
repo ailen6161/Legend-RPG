@@ -137,7 +137,7 @@ LZ_KEYS.forEach(function (k) {
 });
 function lzMissing() {
   return LZ_KEYS.filter(function (k) {
-    return !(P.inv[k] > 0);
+    return !(lockFree(k) > 0); /* 잠근 것은 안 씀 */
   });
 }
 var lzNoT = 0;
@@ -146,15 +146,21 @@ function lzKey() {
   var miss = lzMissing();
   if (miss.length) {
     lzNoT = 3;
-    fx.push({ x: P.x, y: P.y - 40, t: 2, s: "보스 전리품이 " + miss.length + "개 모자라요", c: "#ff9a7a" });
+    var lkd = miss.some(function (k) {
+      return P.inv[k] > 0;
+    });
+    fx.push({
+      x: P.x,
+      y: P.y - 40,
+      t: 2,
+      s: "보스 전리품이 " + miss.length + "개 모자라요" + (lkd ? " (잠근 것은 안 써요)" : ""),
+      c: "#ff9a7a",
+    });
     return true;
   }
   if (lzLight()) {
     /* 소모품: 네 전리품을 하나씩 씀 */
-    LZ_KEYS.forEach(function (k) {
-      P.inv[k]--;
-      if (P.inv[k] <= 0) delete P.inv[k];
-    });
+    LZ_KEYS.forEach(lockUse);
     fx.push({ x: P.x, y: P.y - 58, t: 2.2, s: "보스 전리품 4개를 바쳤다", c: "#ffd38a" });
     if (typeof renderInv === "function") renderInv();
     if (typeof saveNow === "function") saveNow(true);
@@ -605,7 +611,7 @@ function lzTick(dt) {
   /* 버튼 안에 전리품 4개 ✓/✗ (가진 개수가 바뀔 때만 다시 그림) */
   if (btn && nf) {
     var have = LZ_KEYS.map(function (k) {
-        return P.inv[k] > 0 ? 1 : 0;
+        return lockFree(k) > 0 ? 1 : 0;
       }),
       key = have.join("") + (lzNoT > 0 ? Math.floor(lzT * 6) % 2 : "");
     if (btn._k !== key) {

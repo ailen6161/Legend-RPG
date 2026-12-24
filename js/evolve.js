@@ -1231,10 +1231,7 @@ function evSkel(x, y, atk, left, emp, mv, al, tp) {
     sc = emp ? NEC_E.sc : 1,
     bob = mv ? Math.abs(Math.sin(n / 90 + x)) * 2.5 : Math.sin(n / 300 + x) * 0.8,
     k = atk ? (left ? -4 : 4) : 0;
-  g.fillStyle = "rgba(0,0,0,.2)";
-  g.beginPath();
-  g.ellipse(x, y + 11, 11 * sc, 4.5 * sc, 0, 0, 6.28);
-  g.fill();
+  footSha(x, y + 11, 12 * sc);
   evSide(
     tp === 1 ? "nec_bow" : "nec_shield",
     x + (tp === 1 ? -k : k),

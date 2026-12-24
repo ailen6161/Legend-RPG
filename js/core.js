@@ -415,6 +415,8 @@ var P = {
   eq: { head: null, body: null, feet: null, ring: null, neck: null },
   enh: {} /* 장착 중인 장비의 강화 단계 */,
   enb: {} /* 가방 속 같은 장비 칸별 강화 단계 (enbLv) */,
+  lk: {} /* 장착 중인 장비 잠금 */,
+  lkb: {} /* 가방 속 칸별 잠금 (lockOn) */,
   smp: {} /* 강화 실패 보정: 장비 id → 다음 시도에 더하는 확률(%p) */,
   job: "",
   mp: 50,
@@ -1892,6 +1894,10 @@ var parr = [],
   nearJob = false,
   nearInn = false,
   smMsg = "";
+/* 돈 글자: 1234567 → 1,234,567 */
+function won(n) {
+  return String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g, ",");
+}
 function sellOK() {
   return nearShop || nearInn;
 }
@@ -1939,6 +1945,23 @@ function loadInv(sv) {
   P.eq = e;
   P.eqW = sv.eqW && ITEMS[sv.eqW] && ITEMS[sv.eqW].t === "w" ? sv.eqW : null;
   P.enh = sv.enh && typeof sv.enh === "object" ? sv.enh : {};
+  P.lkb = {};
+  P.lk = {};
+  if (sv.lkb && typeof sv.lkb === "object")
+    Object.keys(sv.lkb).forEach(function (id) {
+      var a = sv.lkb[id];
+      if (!Array.isArray(a) || !P.inv[id] || !invOne(ITEMS[id])) return;
+      a = a.slice(0, P.inv[id]).map(function (v) {
+        return v ? 1 : 0;
+      });
+      if (a.some(Boolean)) P.lkb[id] = a;
+    });
+  if (sv.lk && typeof sv.lk === "object")
+    eqIds()
+      .concat(P.eqW || [])
+      .forEach(function (id) {
+        if (sv.lk[id]) P.lk[id] = 1;
+      });
   P.enb = {};
   if (sv.enb && typeof sv.enb === "object")
     Object.keys(sv.enb).forEach(function (id) {
@@ -1967,14 +1990,55 @@ function enbLv(id, k) {
   return (P.enb[id] || [])[k | 0] | 0 || 0;
 }
 function enbTake(id, k) {
-  var a = P.enb[id];
+  var a = P.lkb && P.lkb[id];
+  if (a) {
+    a.splice(k, 1); /* 잠금도 같은 칸 번호라 같이 당김 */
+    if (!a.some(Boolean)) delete P.lkb[id];
+  }
+  a = P.enb[id];
   if (!a || k >= a.length) return 0;
   var v = a.splice(k, 1)[0] | 0;
   if (!a.some(Boolean)) delete P.enb[id];
   return v;
 }
-function enbPut(id, l) {
+/* 방금 addItem으로 늘린 한 개의 단계(l)와 잠금(lk). 강화된 것은 맨 앞 칸, +0은 맨 뒤 칸 */
+function enbPut(id, l, lk) {
   if (l > 0) (P.enb[id] = P.enb[id] || []).unshift(l);
+  var a = P.lkb && P.lkb[id];
+  if (!lk && !a) return;
+  if (!a) a = (P.lkb = P.lkb || {})[id] = [];
+  if (l > 0) a.unshift(lk ? 1 : 0);
+  else if (lk) {
+    while (a.length < (P.inv[id] | 0) - 1) a.push(0);
+    a[(P.inv[id] | 0) - 1] = 1;
+  }
+}
+/* 장비 잠금 (유저 2026.12.24 편의 기능): 잠근 장비는 안 팔리고 성화 제단에도 안 쓰임.
+   가방 = P.lkb[id][칸번호] (강화 단계 P.enb와 같은 칸 번호) · 장착 중 = P.lk[id] */
+function lockOn(id, k) {
+  return !!((P.lkb && P.lkb[id]) || [])[k | 0];
+}
+function lockSet(id, k, on) {
+  var a = (P.lkb = P.lkb || {})[id] || (P.lkb[id] = []);
+  while (a.length < k) a.push(0);
+  a[k] = on ? 1 : 0;
+  if (!a.some(Boolean)) delete P.lkb[id];
+}
+/* 안 잠긴 개수 / 안 잠긴 것 하나 쓰기 (강화가 낮은 것부터) */
+function lockFree(id) {
+  var n = P.inv[id] | 0,
+    c = 0;
+  for (var k = 0; k < n; k++) if (!lockOn(id, k)) c++;
+  return c;
+}
+function lockUse(id) {
+  var b = -1;
+  for (var k = (P.inv[id] | 0) - 1; k >= 0; k--)
+    if (!lockOn(id, k) && (b < 0 || enbLv(id, k) < enbLv(id, b))) b = k;
+  if (b < 0) return;
+  enbTake(id, b);
+  P.inv[id]--;
+  if (P.inv[id] <= 0) delete P.inv[id];
 }
 function addItem(id, n) {
   id = HEA2MAG[id] || id;
@@ -2183,8 +2247,9 @@ function wpnFix() {
   var id = P.eqW;
   if (!id || canUse(ITEMS[id])) return;
   addItem(id, 1);
-  enbPut(id, P.enh[id] | 0);
+  enbPut(id, P.enh[id] | 0, P.lk[id]);
   delete P.enh[id];
+  delete P.lk[id];
   P.eqW = null;
 }
 function equip(id, k) {
@@ -2196,26 +2261,30 @@ function equip(id, k) {
     return;
   }
   if (it.t !== "w" && it.t !== "a" && it.t !== "x") return;
-  var lv = enbTake(id, k),
+  var lk = lockOn(id, k),
+    lv = enbTake(id, k),
     old = it.t === "w" ? P.eqW : P.eq[it.slot];
   P.inv[id]--;
   if (P.inv[id] <= 0) delete P.inv[id];
   if (old) {
     addItem(old, 1);
-    enbPut(old, P.enh[old] | 0);
+    enbPut(old, P.enh[old] | 0, P.lk[old]);
     delete P.enh[old];
+    delete P.lk[old];
   }
   if (it.t === "w") P.eqW = id;
   else P.eq[it.slot] = id;
   if (lv) P.enh[id] = lv;
+  if (lk) P.lk[id] = 1;
   recalc();
 }
 function unequip(k) {
   var id = k === "w" ? P.eqW : P.eq[k];
   if (id) {
     addItem(id, 1);
-    enbPut(id, P.enh[id] | 0);
+    enbPut(id, P.enh[id] | 0, P.lk[id]);
     delete P.enh[id];
+    delete P.lk[id];
     if (k === "w") P.eqW = null;
     else P.eq[k] = null;
   }
@@ -2230,6 +2299,7 @@ function sellItem(id, all, k) {
   if (P.inv[id] <= 0) {
     delete P.inv[id];
     delete P.enb[id];
+    delete P.lkb[id];
   }
   fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "+" + g + " G", c: "#ffd84d" });
 }
@@ -2408,13 +2478,36 @@ function campTint(px, py, h) {
     }
   }
 }
+/* 부드러운 빛: 색마다 한 번 그려 두고 늘려 붙임 (예전엔 매번 그라데이션을 새로 만듦) */
+var GLOWC = {};
 function glow(x, y, r, rgb, a) {
   if (Math.abs(x - P.x) > 560 || Math.abs(y - P.y) > 380) return;
-  var gr = g.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, "rgba(" + rgb + "," + a + ")");
-  gr.addColorStop(1, "rgba(" + rgb + ",0)");
-  g.fillStyle = gr;
-  g.fillRect(x - r, y - r, r * 2, r * 2);
+  var c = GLOWC[rgb];
+  if (!c) {
+    c = GLOWC[rgb] = document.createElement("canvas");
+    c.width = c.height = 128;
+    var q = c.getContext("2d"),
+      gr = q.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(" + rgb + ",1)");
+    gr.addColorStop(1, "rgba(" + rgb + ",0)");
+    q.fillStyle = gr;
+    q.fillRect(0, 0, 128, 128);
+  }
+  var a0 = g.globalAlpha,
+    s0 = g.imageSmoothingEnabled;
+  g.globalAlpha = a0 * Math.min(1, a);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(c, x - r, y - r, r * 2, r * 2);
+  g.globalAlpha = a0;
+  g.imageSmoothingEnabled = s0;
+}
+/* 스킬 버튼 쿨타임 원 (css --cd) */
+function skRing(b, deg) {
+  b.style.setProperty(
+    "--cd",
+    deg ? "conic-gradient(rgba(6,4,12,.66) " + deg + "deg,transparent 0)" : "linear-gradient(transparent,transparent)",
+  );
+  b.classList.toggle("cool", deg > 0);
 }
 function drawCampFx(t) {
   var fl = 0.85 + 0.15 * Math.sin(t / 110) + 0.05 * Math.sin(t / 37);
@@ -2480,10 +2573,7 @@ function tintImg(im, f) {
 function drawCampNpcs() {
   NPCS.forEach(function (n) {
     if (!n.pre || Math.abs(n.x - P.x) > 560 || Math.abs(n.y - P.y) > 380) return;
-    g.fillStyle = "rgba(0,0,0,.2)";
-    g.beginPath();
-    g.ellipse(n.x, n.y + 11, 12, 5, 0, 0, 6.28);
-    g.fill();
+    footSha(n.x, n.y + 11, 13);
     var nd =
       Math.abs(P.x - n.x) > Math.abs(P.y - n.y)
         ? P.x < n.x
@@ -2502,13 +2592,11 @@ function drawCampNpcs() {
     /* ! 받을 수 있음(다른 퀘스트 중이면 흐리게) · … 진행 중 · ? 완료 */
     var on = P.qon === n.k,
       done = on && qKills(n.k) >= QD[n.k].list[qIdx(n.k)].n;
-    g.textAlign = "center";
-    g.font = "18px DungGeunMo, sans-serif";
-    g.fillStyle = done ? "#7fe08a" : on ? "#d8d8d8" : P.qon ? "rgba(255,216,77,.55)" : "#ffd84d";
-    g.fillText(done ? "?" : on ? "…" : "!", n.x, n.y - 26);
-    g.font = "11px DungGeunMo, sans-serif";
-    g.fillStyle = "#fff";
-    g.fillText(n.name, n.x, n.y + 26);
+    var dim = !done && !on && P.qon;
+    if (dim) g.globalAlpha = 0.55;
+    lbl(done ? "?" : on ? "…" : "!", n.x, n.y - 25, 17, done ? "#7fe08a" : on ? "#d8d8d8" : "#ffd84d");
+    g.globalAlpha = 1;
+    lbl(n.name, n.x, n.y + 26, 10.5, "#fff");
   });
 }
 function applySave(sv) {
@@ -2545,6 +2633,8 @@ function snapSave() {
     job: P.job,
     enh: P.enh,
     enb: P.enb,
+    lk: P.lk,
+    lkb: P.lkb,
     smp: P.smp,
     j2: P.j2 ? 1 : 0,
     j3: P.j3 ? 1 : 0,
@@ -3468,34 +3558,15 @@ function drawSfx() {
   });
 }
 function drawTownNpcs() {
-  g.fillStyle = "rgba(0,0,0,.2)";
-  g.beginPath();
-  g.ellipse(JOBX, JOBY + 12, 13, 5, 0, 0, 6.28);
-  g.fill();
+  if (Math.abs(P.x - JOBX) > 560 || Math.abs(P.y - JOBY) > 380) return;
+  footSha(JOBX, JOBY + 12, 14);
   var im = IMG.master;
   g.drawImage(im, Math.round(JOBX - im.width / 2), Math.round(JOBY + 14 - im.height));
-  g.textAlign = "center";
-  if (P.lv >= 10 && !P.job) {
-    g.font = "18px DungGeunMo, sans-serif";
-    g.fillStyle = "#ffd84d";
-    g.fillText("!", JOBX, JOBY + 14 - im.height - 4);
-  }
-  g.font = "11px DungGeunMo, sans-serif";
-  g.fillStyle = "#fff";
-  g.fillText("전직 교관", JOBX, JOBY + 30);
+  if (P.lv >= 10 && !P.job) lbl("!", JOBX, JOBY + 14 - im.height - 4, 17, "#ffd84d");
+  lbl("전직 교관", JOBX, JOBY + 30, 10.5, "#fff");
 }
 function nameTag(n, x, y) {
-  if (!n) return;
-  g.save();
-  g.textAlign = "center";
-  g.font = "11px DungGeunMo, sans-serif";
-  g.lineJoin = "round";
-  g.lineWidth = 3;
-  g.strokeStyle = "rgba(0,0,0,.85)";
-  g.strokeText(n, x, y);
-  g.fillStyle = "#fff";
-  g.fillText(n, x, y);
-  g.restore();
+  lbl(n || "", x, y, 11, "#fff");
 }
 function drawPlayer(pd) {
   var t = performance.now(),
@@ -3569,7 +3640,7 @@ function hudUpdate() {
     $("stbadge").textContent = sa;
     if ($("stat").style.display === "block") renderStat(); /* 창을 연 채로 레벨이 오르면 버튼 상태 갱신 */
   }
-  setT("gold", P.gold);
+  setT("gold", won(P.gold));
   var w = curW(),
     l = P.eqW && P.enh[P.eqW] ? " +" + P.enh[P.eqW] : "";
   setH(
@@ -3623,7 +3694,7 @@ function hudUpdate() {
     var deg = P.sk > 0 ? Math.round((P.sk / skCdMax(1)) * 360) : 0;
     if (sk._deg !== deg) {
       sk._deg = deg;
-      sk.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";
+      skRing(sk, deg);
     }
   }
   j2Hud();
@@ -4191,29 +4262,16 @@ function draw() {
     if (Math.abs(m.x - CCX) > mg || Math.abs(m.y - CCY) > mg - 200) return;
     if (m.born > 0) return; /* 아직 빨간 동그라미만 (spawn.js) */
     if (m.apT) g.globalAlpha = spFade(m);
-    g.fillStyle = "rgba(0,0,0,.2)";
-    g.beginPath();
-    g.ellipse(m.x, m.y + 11, 13, 5, 0, 0, 6.28);
-    g.fill();
+    footSha(m.x, m.y + 11, m.r);
     drawMob(m);
-
-    g.textAlign = "center";
-    g.font = "11px DungGeunMo, sans-serif";
-    g.fillStyle = "#fff";
-    if (m.type !== "boss") g.fillText(m.name + " Lv." + m.lv, m.x, m.y + 4 - m.th);
-    if (m.type !== "boss") {
-      R("#0006", m.x - 14, m.y + 7 - m.th, 28, 4);
-      R("#e0584a", m.x - 14, m.y + 7 - m.th, 28 * Math.max(0, m.hp / m.max), 4);
-    }
+    if (m.type !== "boss") mobLabel(m);
     g.globalAlpha = 1;
   });
+  mobLabels(); /* 이름표·체력 줄 (looks.js) */
   lvDrawFx(); /* 용암 몬스터 발동 그림 */
   pcDrawLow(); /* 빠칭코 (플레이어보다 뒤) */
   netDrawOthers(); /* 다른 플레이어 (net.js) */
-  g.fillStyle = "rgba(0,0,0,.2)";
-  g.beginPath();
-  g.ellipse(P.x, P.y + 11, 12, 5, 0, 0, 6.28);
-  g.fill();
+  footSha(P.x, P.y + 11, 13);
   if (P.slow > 0 && !P.dead) {
     g.strokeStyle = "rgba(140,220,255,.85)";
     g.lineWidth = 2;
@@ -4249,16 +4307,11 @@ function draw() {
   }
   if (P.y < fountain.y - 6) drawFountain();
 
-  g.textAlign = "center";
-  g.font = "11px DungGeunMo, sans-serif";
-  g.fillStyle = "#fff";
-  g.fillStyle = "rgba(0,0,0,.2)";
-  g.beginPath();
-  g.ellipse(900, 2211, 12, 5, 0, 0, 6.28);
-  g.fill();
-  g.drawImage(IMG[P.y < 2190 ? "tn_back" : "tn_front"], 884, 2180, 32, 32);
-  g.fillStyle = "#fff";
-  g.fillText("여행 안내인", 900, 2226);
+  if (Math.abs(P.x - 900) < 560 && Math.abs(P.y - 2200) < 380) {
+    footSha(900, 2211, 13);
+    g.drawImage(IMG[P.y < 2190 ? "tn_back" : "tn_front"], 884, 2180, 32, 32);
+    lbl("여행 안내인", 900, 2226, 10.5, "#fff");
+  }
   drawCampNpcs();
   drawTownNpcs();
   pcDrawTop(); /* 빠칭코 (플레이어보다 앞) */
@@ -4271,17 +4324,14 @@ function draw() {
   drawJ2(); /* 상태 이상 · 2차 스킬 (job2.js) */
   drawSfx();
   drawPfx();
+  ambDraw(); /* 지역 분위기 (looks.js) */
   fx.forEach(function (f) {
+    if (Math.abs(f.x - CCX) > 700 || Math.abs(f.y - CCY) > 420) return;
+    /* 나올 때 톡 커졌다가 제 크기로 */
+    if (f.t0 === undefined || f.t > f.t0) f.t0 = f.t;
+    var age = f.t0 - f.t;
     g.globalAlpha = Math.min(1, f.t * 2);
-    g.fillStyle = f.c;
-    g.font = f.big ? "20px DungGeunMo, sans-serif" : "14px DungGeunMo, sans-serif";
-    g.textAlign = "center";
-    if (f.big) {
-      g.lineWidth = 3;
-      g.strokeStyle = "rgba(40,0,0,.85)";
-      g.strokeText(f.s, f.x, f.y);
-    }
-    g.fillText(f.s, f.x, f.y);
+    lbl(f.s, f.x, f.y, f.big ? 20 : 13, f.c, age < 0.12 ? 1 + (0.12 - age) * 3 : 1);
   });
   g.globalAlpha = 1;
 }
@@ -4669,19 +4719,11 @@ function drawHubFx(t) {
   g.lineWidth = 3;
   g.strokeStyle = "rgba(0,0,0,.6)";
   if (z.id === "h") {
-    g.font = "12px DungGeunMo, sans-serif";
-    g.fillStyle = "#fff";
     HB.forEach(function (b) {
       if (Math.abs(b.x - P.x) > 560 || Math.abs(b.y - P.y) > 380) return;
-      g.strokeText(b.l, b.x, b.y + 16);
-      g.fillText(b.l, b.x, b.y + 16);
+      lbl(b.l, b.x, b.y + 16, 12, "#fff");
     });
-    g.font = "12px DungGeunMo, sans-serif";
-    g.fillStyle = "#ffe9a8";
-    [["광장", HUB.cx, HUB.cy - 92]].forEach(function (l) {
-      g.strokeText(l[0], l[1], l[2]);
-      g.fillText(l[0], l[1], l[2]);
-    });
+    lbl("광장", HUB.cx, HUB.cy - 92, 12, "#ffe9a8");
   } else if (z.id.charAt(0) === "e" && z.id.length === 2) {
     g.font = "22px DungGeunMo, sans-serif";
     g.fillStyle = "#ffd0a0";
@@ -5236,15 +5278,7 @@ function drawMob(m) {
   }
   var bx = Math.round(m.x),
     by = Math.round(m.y + 12 - gbob);
-  g.globalAlpha = m.flash > 0 ? 0.55 : 1;
-  if (flip) {
-    g.save();
-    g.translate(bx, 0);
-    g.scale(-1, 1);
-    g.drawImage(im, -Math.round(im.width / 2), by - im.height);
-    g.restore();
-  } else g.drawImage(im, Math.round(bx - im.width / 2), by - im.height);
-  g.globalAlpha = 1;
+  mobIm(m, im, bx, by, flip); /* 맞으면 하얗게 번쩍 (looks.js) */
 }
 
 // prettier-ignore
@@ -5429,32 +5463,13 @@ function drawExtras() {
       if ("filter" in g) g.filter = "none";
       g.restore();
     }
-    g.font = "11px DungGeunMo, sans-serif";
-    g.textAlign = "center";
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(0,0,0,.7)";
-    g.strokeText(p.t || "귀환", p.x, p.y - 38);
-    g.fillStyle = "#fff";
-    g.fillText(p.t || "귀환", p.x, p.y - 38);
-    if (p.off) {
-      g.font = "10px DungGeunMo, sans-serif";
-      g.strokeText("닫힘 (준비 중)", p.x, p.y - 26);
-      g.fillStyle = "#ff9a7a";
-      g.fillText("닫힘 (준비 중)", p.x, p.y - 26);
-    } else if (p.bt && bossLeft(p.bt) > 0) {
+    lbl(p.t || "귀환", p.x, p.y - 38, 11, "#fff");
+    if (p.off) lbl("닫힘 (준비 중)", p.x, p.y - 26, 9.5, "#ff9a7a"); else if (p.bt && bossLeft(p.bt) > 0) {
       /* 보스방 포탈: 다음 등장까지 남은 시간 */
-      var bl = bossLeftTxt(p.bt),
-        bs = bl.at + " 등장 · " + bl.left;
-      g.font = "10px DungGeunMo, sans-serif";
-      g.strokeText(bs, p.x, p.y - 26);
-      g.fillStyle = "#ffb27a";
-      g.fillText(bs, p.x, p.y - 26);
-    } else if (p.lv) {
-      g.font = "10px DungGeunMo, sans-serif";
-      g.strokeText("권장 " + p.lv, p.x, p.y - 26);
-      g.fillStyle = P.lv < parseInt(p.lv.slice(3), 10) ? "#ff9a7a" : "#ffe9a8";
-      g.fillText("권장 " + p.lv, p.x, p.y - 26);
-    }
+      var bl = bossLeftTxt(p.bt);
+      lbl(bl.at + " 등장 · " + bl.left, p.x, p.y - 26, 9.5, "#ffb27a");
+    } else if (p.lv)
+      lbl("권장 " + p.lv, p.x, p.y - 26, 9.5, P.lv < parseInt(p.lv.slice(3), 10) ? "#ff9a7a" : "#ffe9a8");
   });
   shots.forEach(function (s) {
     if (s.k && lvDrawShot(s)) return;
@@ -5893,10 +5908,12 @@ function invPickKs(id) {
 function invPickTidy() {
   Object.keys(invPick).forEach(function (key) {
     var a = key.split("|");
-    if (!P.inv[a[0]] || (invOne(ITEMS[a[0]]) ? +a[1] >= P.inv[a[0]] : +a[1] > 0)) delete invPick[key];
+    if (!P.inv[a[0]] || (invOne(ITEMS[a[0]]) ? +a[1] >= P.inv[a[0]] : +a[1] > 0) || lockOn(a[0], a[1]))
+      delete invPick[key];
   });
 }
 function sellPicked() {
+  invPickTidy();
   var o = invPickCnt(),
     ids = Object.keys(o),
     n = 0,
@@ -5933,6 +5950,7 @@ function sellPickedGo(ids, o, g) {
     if (P.inv[id] <= 0) {
       delete P.inv[id];
       delete P.enb[id];
+      delete P.lkb[id];
       if (P.peq) for (var pk in P.peq) if (P.peq[pk] === id) P.peq[pk] = null;
     }
   });
@@ -6109,6 +6127,24 @@ function invSortSet(k) {
   invOrd = { k: k, d: invOrd.k === k ? -invOrd.d : 1 };
   ls(INV_SK, invOrd.k + (invOrd.d < 0 ? "-" : ""));
 }
+/* 장착한 것보다 좋은 장비인가 (가방 칸의 작은 ▲): 능력치가 하나도 안 떨어지고 하나 이상 오를 때 */
+function invUp(id, k) {
+  var it = ITEMS[id];
+  if (!invOne(it) || !canUse(it)) return false;
+  var cur = it.t === "w" ? P.eqW : P.eq[it.slot],
+    up = false;
+  if (!cur || !ITEMS[cur]) return true;
+  return (
+    ["b", "df", "ak", "hl", "mr"].every(function (f) {
+      var d = enhStat(id, f, enbLv(id, k)) - enhStat(cur, f);
+      if (d > 0) up = true;
+      return d >= 0;
+    }) && up
+  );
+}
+function lockBtn(on) {
+  return '<button class="ibtn lkb' + (on ? " on" : "") + '" data-a="lock">' + (on ? "잠금 풀기" : "잠그기") + "</button>";
+}
 function tabOf(it) {
   return it.t === "p" ? "m" : it.t;
 }
@@ -6119,6 +6155,7 @@ function slotHtml(k, nm, it, id) {
     '<button class="eqs' +
     (has ? "" : " emp") +
     (has && it.r ? " r" + it.r : "") +
+    (has && P.lk[id] ? " lk" : "") +
     '" data-u="' +
     k +
     '"' +
@@ -6156,7 +6193,7 @@ function renderInv() {
     " · 방어 +" +
     defTot() +
     (ex.length ? " · " + ex.join(" · ") : "");
-  $("ig").innerHTML = '<i class="coin"></i>' + P.gold;
+  $("ig").innerHTML = '<i class="coin"></i>' + won(P.gold);
   var ids = Object.keys(P.inv),
     cnt = { w: 0, a: 0, x: 0, m: 0 };
   ids.forEach(function (id) {
@@ -6200,6 +6237,7 @@ function renderInv() {
       (invMulti && invPick[id + "|" + k] ? " pk" : "") +
       (it.t === "p" && P.peq[it.k] === id ? " pe" : "") +
       (it.t === "w" && !canUse(it) ? " unu" : "") +
+      (lockOn(id, k) ? " lk" : "") +
       '" data-id="' +
       id +
       '" data-k="' +
@@ -6208,8 +6246,12 @@ function renderInv() {
       it.n +
       " " +
       c +
-      '개">' +
+      "개" +
+      (lockOn(id, k) ? " (잠금)" : "") +
+      (invUp(id, k) ? " (장착한 것보다 좋음)" : "") +
+      '">' +
       iconHtml(it) +
+      (invUp(id, k) ? '<span class="up">▲</span>' : "") +
       (c > 1 ? '<span class="ct">' + c + "</span>" : "") +
       (enbLv(id, k) && invOne(it) ? '<span class="en">+' + enbLv(id, k) + "</span>" : "") +
       "</button>"
@@ -6249,7 +6291,7 @@ function renderInv() {
       pg += ITEMS[id].v * po[id];
     });
     d =
-      "<p><b>일괄 판매</b> <span>팔 아이템을 눌러 고르세요 (재료·물약은 묶음 전체)</span></p><p>" +
+      "<p><b>일괄 판매</b> <span>팔 아이템을 눌러 고르세요 (재료·물약은 묶음 전체, 잠근 장비는 안 팔려요)</span></p><p>" +
       (pn ? "고른 아이템 " + pn + "개 · 합계 <b>" + pg + " G</b>" : "아직 고른 아이템이 없어요") +
       '</p><div class="ib"><button class="ibtn" data-a="msell"' +
       (pn ? "" : " disabled") +
@@ -6272,7 +6314,9 @@ function renderInv() {
       (eit.d || "") +
       "</p><p>" +
       stTxt(eit, eid) +
-      '</p><div class="ib"><button class="ibtn" data-a="uneq">장착 해제</button></div>';
+      '</p><div class="ib"><button class="ibtn" data-a="uneq">장착 해제</button>' +
+      lockBtn(P.lk[eid]) +
+      "</div>";
   } else if (invSel) {
     var it = ITEMS[invSel],
       c = P.inv[invSel],
@@ -6317,7 +6361,10 @@ function renderInv() {
             (PK.indexOf(it.k) + 1) +
             "번 칸에 장착됨</span>"
           : '<button class="ibtn" data-a="peq">' + (PK.indexOf(it.k) + 1) + "번 칸에 장착</button>";
-    if (sellOK()) {
+    var lkd = big && lockOn(invSel, invSelK);
+    if (big) d += lockBtn(lkd);
+    if (lkd) d += '<span class="mt">잠근 장비는 팔 수 없어요</span>';
+    else if (sellOK()) {
       d += '<button class="ibtn" data-a="sell">판매 (' + it.v + " G)</button>";
       if (c > 1 && !big) d += '<button class="ibtn" data-a="sellall">모두 판매 (' + it.v * c + " G)</button>";
       d += '<button class="ibtn" data-a="multi">여러 개 골라 팔기</button>';
@@ -6359,7 +6406,7 @@ invEl.addEventListener("click", function (e) {
   } else if (b.getAttribute("data-id") && invMulti) {
     var pkey = b.getAttribute("data-id") + "|" + (b.getAttribute("data-k") | 0);
     if (invPick[pkey]) delete invPick[pkey];
-    else invPick[pkey] = true;
+    else if (!lockOn(b.getAttribute("data-id"), b.getAttribute("data-k"))) invPick[pkey] = true;
   } else if (b.getAttribute("data-id")) {
     invSel = b.getAttribute("data-id");
     invSelK = b.getAttribute("data-k") | 0;
@@ -6367,7 +6414,7 @@ invEl.addEventListener("click", function (e) {
   } else if (a === "multi" && sellOK()) {
     invMulti = true;
     invPick = {};
-    if (invSel) invPick[invSel + "|" + invSelK] = true;
+    if (invSel && !lockOn(invSel, invSelK)) invPick[invSel + "|" + invSelK] = true;
     invSel = null;
     invEqSel = null;
   } else if (a === "mexit") {
@@ -6378,7 +6425,7 @@ invEl.addEventListener("click", function (e) {
     Object.keys(P.inv).forEach(function (id) {
       var it = ITEMS[id];
       if (!it || tabOf(it) !== invTab || it.t === "p" || it.rn || LZ_KEYS.indexOf(id) >= 0) return;
-      for (var k = 0; k < (invOne(it) ? P.inv[id] : 1); k++) invPick[id + "|" + k] = true;
+      for (var k = 0; k < (invOne(it) ? P.inv[id] : 1); k++) if (!lockOn(id, k)) invPick[id + "|" + k] = true;
     });
   } else if (a === "msell" && invMulti) {
     sellPicked();
@@ -6387,6 +6434,12 @@ invEl.addEventListener("click", function (e) {
   } else if (b.getAttribute("data-u")) {
     invEqSel = b.getAttribute("data-u");
     invSel = null;
+  } else if (a === "lock") {
+    if (invEqSel) {
+      var lid = invEqSel === "w" ? P.eqW : P.eq[invEqSel];
+      if (P.lk[lid]) delete P.lk[lid];
+      else if (lid) P.lk[lid] = 1;
+    } else if (invSel && invOne(ITEMS[invSel])) lockSet(invSel, invSelK, !lockOn(invSel, invSelK));
   } else if (a === "uneq" && invEqSel) {
     unequip(invEqSel);
     invEqSel = null;
@@ -6402,7 +6455,7 @@ invEl.addEventListener("click", function (e) {
     var si = ITEMS[invSel],
       sb = si.t === "w" || si.t === "a" || si.t === "x",
       en = enbLv(invSel, invSelK);
-    if (sb && a === "sellall") return;
+    if (sb && (a === "sellall" || lockOn(invSel, invSelK))) return;
     var sid = invSel,
       sk = invSelK,
       msg = "";
@@ -6417,7 +6470,7 @@ invEl.addEventListener("click", function (e) {
         josa(si.n, "은", "는") +
         " 성화 제단 열쇠예요.\n다 팔면 다시 보스를 잡아야 해요. 그래도 팔까요?";
     (msg ? askYes(msg) : Promise.resolve(true)).then(function (ok) {
-      if (!ok || invSel !== sid) return;
+      if (!ok || invSel !== sid || (sb && lockOn(sid, sk))) return;
       sellItem(sid, a === "sellall", sk);
       if (P.inv[sid] && invSelK >= P.inv[sid]) invSelK = P.inv[sid] - 1;
       renderInv();
@@ -6461,9 +6514,17 @@ var POT_KIND = [
   ["sp", "공격 속도 물약", "1분 동안 공격 속도 증가"],
   ["mv", "이동 속도 물약", "1분 동안 이동 속도 증가"],
 ];
+/* 한 번에 살 개수 (유저 2026.12.24 편의 기능 "물약 10개씩 사기") */
+var potN = 1;
 function potShop() {
   return (
-    '<div class="pots">' +
+    '<div class="potn"><span>한 번에</span>' +
+    [1, 10]
+      .map(function (n) {
+        return '<button data-n="' + n + '" class="' + (potN === n ? "on" : "") + '">' + n + "개씩</button>";
+      })
+      .join("") +
+    '</div><div class="pots">' +
     POT_KIND.map(function (k) {
       return (
         '<div class="pot"><b>' +
@@ -6480,15 +6541,17 @@ function potShop() {
               '<button data-id="' +
               id +
               '"' +
-              (P.gold < it.pr ? " disabled" : "") +
+              (P.gold < it.pr * potN ? " disabled" : "") +
               ' aria-label="' +
               it.n +
-              ' 구매"><b>' +
+              " " +
+              potN +
+              '개 구매"><b>' +
               z +
               "</b><span>+" +
               Math.round(it.val * 100) +
               '%</span><span class="pr"><i class="coin"></i>' +
-              it.pr +
+              won(it.pr * potN) +
               "</span>" +
               (have ? "<em>" + have + "</em>" : "") +
               "</button>"
@@ -6544,7 +6607,7 @@ function renderShop() {
         "</b><span>" +
         stTxt(it) +
         '</span><span class="pr"><i class="coin"></i>' +
-        it.pr +
+        won(it.pr) +
         '</span></div><button class="bt ' +
         (off ? "off" : "buy") +
         '" data-id="' +
@@ -6557,7 +6620,7 @@ function renderShop() {
     });
   $("items").innerHTML = h;
   shop.classList.toggle("potw", shopTab === "p");
-  $("sg").innerHTML = '<i class="coin"></i>' + P.gold;
+  $("sg").innerHTML = '<i class="coin"></i>' + won(P.gold);
   document.querySelector("#shop h2 span").textContent =
     shopKind === "w" ? (P.job ? JOBS[P.job].n + " " : "") + "상점" : SHOPK[shopKind].title;
 }
@@ -6587,14 +6650,20 @@ $("items").addEventListener("click", function (e) {
     renderShop();
     return;
   }
+  if (b.getAttribute("data-n")) {
+    potN = +b.getAttribute("data-n");
+    renderShop();
+    return;
+  }
   var id = b.getAttribute("data-id"),
-    it = id && ITEMS[id];
-  if (!it || P.gold < it.pr) return;
-  P.gold -= it.pr;
-  addItem(id, 1);
+    it = id && ITEMS[id],
+    n = it && it.t === "p" ? potN : 1;
+  if (!it || P.gold < it.pr * n) return;
+  P.gold -= it.pr * n;
+  addItem(id, n);
   if (it.t === "w" && !P.eqW) equip(id);
   else if ((it.t === "a" || it.t === "x") && !P.eq[it.slot]) equip(id);
-  fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: it.n + " 구매!", c: FXC[it.r] });
+  fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: it.n + (n > 1 ? " " + n + "개" : "") + " 구매!", c: FXC[it.r] });
   renderShop();
 });
 /* 첫 전직 값 (유저 2026.12.24 "직업 전직할 때 골드 필요하게"): 초록 슬라임만 잡아 Lv.10이 되면 34마리 · 골드 34G + 떨어진 재료를 팔아 약 180G + 퀘스트 */

@@ -1,10 +1,11 @@
 "use strict";
 /* ===== 설정 ===== */
-var OPT = { shake: true, help: true, edge: true };
+var OPT = { shake: true, help: true, edge: true, amb: true };
 try {
   var _o = JSON.parse(ls("legendrpg_opt") || "{}");
   if (typeof _o.shake === "boolean") OPT.shake = _o.shake;
   if (typeof _o.edge === "boolean") OPT.edge = _o.edge;
+  if (typeof _o.amb === "boolean") OPT.amb = _o.amb;
   if (typeof _o.help === "boolean") OPT.help = _o.help;
 } catch (e) {}
 var _v = parseFloat(ls("legendrpg_vol"));
@@ -30,6 +31,9 @@ function renderSet() {
     "></div>" +
     '<div class="row"><span>장애물 그림자<small>못 지나가는 물건 밑에 그림자를 깔아 줘요</small></span><input type="checkbox" id="o_edge"' +
     (OPT.edge ? " checked" : "") +
+    "></div>" +
+    '<div class="row"><span>지역 분위기<small>꽃가루·낙엽·눈 같은 작은 효과 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_amb"' +
+    (OPT.amb ? " checked" : "") +
     "></div>" +
     (typeof acctStatus === "function"
       ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
@@ -72,6 +76,10 @@ $("setbody").addEventListener("change", function (e) {
     saveOpt();
   } else if (t.id === "o_edge") {
     OPT.edge = t.checked;
+    saveOpt();
+  } else if (t.id === "o_amb") {
+    OPT.amb = t.checked;
+    ambZ = "?";
     saveOpt();
   }
 });

@@ -1,14 +1,13 @@
 "use strict";
 /* ===== 장애물 그림자 (유저 2026.12.23 "오브젝트 구별이 잘 안 돼서 계속 부딪힘" → 주황 선은 "쫌 짜침"이라 뺌) =====
-   못 지나가는 곳(blocked) 아래쪽 바닥에 부드러운 그림자를 깔아서, 막는 물건은 땅에 붙어 보이고 지나가는 풀·꽃은 납작해 보이게.
+   막는 장식 밑동 바닥에 부드러운 그림자를 깔아서, 막는 물건은 땅에 붙어 보이고 지나가는 풀·꽃은 납작해 보이게.
    가까이 가면(EDGE_RR) 막는 장식만 바닥 아이템처럼 그림 모양을 따라 도트 1칸 옅은 테두리(edgeRim, core.js dT) — 어두운 용암에서도 보이게.
-   256px 조각마다 한 번 만들어 두고(8px 칸으로 blocked를 물음) 화면에 붙임. 한 프레임에 한 조각만 만듦.
-   예전엔 15초마다 모두 다시 만들어서(조각 하나 5~28ms) 순간순간 끊겼음 → 용암 지대 문이 열릴 때만(edgeGate) 다시 만들고, 칸도 장식 둘레만 물음.
+   256px 조각마다 한 번 만들어 두고 화면에 붙임. 한 프레임에 한 조각만 만듦.
+   예전엔 15초마다 모두 다시 만들어서(조각 하나 5~28ms) 순간순간 끊겼음 → 용암 지대 문이 열릴 때만(edgeGate) 다시 만듦.
    설정 "장애물 그림자"로 끔 */
 var EDGE_C = 8,
   EDGE_N = 32,
-  EDGE_P = 3 /* 조각 둘레 여유 칸 (이음새가 안 보이게) */,
-  EDGE_A = 0.5 /* 진하기 */,
+  EDGE_A = 0.42 /* 진하기 */,
   edgeCh = new Map(),
   edgeGate = "";
 function edgeCv(n) {
@@ -16,101 +15,96 @@ function edgeCv(n) {
   c.width = c.height = n;
   return c;
 }
-/* 칸 배열(n×n) → 부드럽게 키운 그림 */
-function edgeUp(cells, n, px) {
-  var a = edgeCv(n),
-    q = a.getContext("2d"),
-    im = q.createImageData(n, n);
-  for (var i = 0; i < cells.length; i++) im.data[i * 4 + 3] = cells[i] ? 255 : 0;
-  q.putImageData(im, 0, 0);
-  var b = edgeCv(px),
-    r = b.getContext("2d");
-  r.imageSmoothingEnabled = true;
-  r.drawImage(a, 0, 0, px, px);
-  return b;
+/* 그림 밑동이 어디에 닿는지: [가운데 x(그림 왼쪽부터), 반 너비, 아래 빈 줄] — 그림마다 한 번 */
+var edgeFootC = new Map();
+function edgeFoot(im) {
+  var o = edgeFootC.get(im);
+  if (o) return o;
+  var w = im.width,
+    h = im.height;
+  o = [w / 2, w * 0.3, 0];
+  try {
+    var c = document.createElement("canvas"),
+      q = c.getContext("2d", { willReadFrequently: true });
+    c.width = w;
+    c.height = h;
+    q.drawImage(im, 0, 0);
+    var d = q.getImageData(0, 0, w, h).data,
+      bot = -1,
+      x0 = w,
+      x1 = 0,
+      x,
+      y;
+    for (y = h - 1; y >= 0 && bot < 0; y--) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 150) bot = y;
+    var up = Math.max(4, Math.min(16, h * 0.14)); /* 맨 아래 이만큼의 너비 = 밑동 */
+    for (y = Math.max(0, Math.floor(bot - up)); y <= bot; y++)
+      for (x = 0; x < w; x++)
+        if (d[(y * w + x) * 4 + 3] > 150) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+        }
+    if (bot >= 0 && x1 >= x0) o = [(x0 + x1 + 1) / 2, (x1 - x0 + 1) / 2, h - 1 - bot];
+  } catch (e) {} /* 그림을 못 읽으면 가운데로 */
+  edgeFootC.set(im, o);
+  return o;
 }
-/* → null(그림자 없음) · 0(장식 그림을 아직 받는 중, 나중에 다시) · {c 그림, x, y 조각 안 자리} */
+/* 부드러운 타원 하나 (한 번 그려 두고 늘려 씀) */
+var edgeBlob = null;
+function edgeBlobIm() {
+  if (edgeBlob) return edgeBlob;
+  edgeBlob = edgeCv(64);
+  var q = edgeBlob.getContext("2d"),
+    gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(10,6,20,1)");
+  gr.addColorStop(0.55, "rgba(10,6,20,.8)");
+  gr.addColorStop(1, "rgba(10,6,20,0)");
+  q.fillStyle = gr;
+  q.fillRect(0, 0, 64, 64);
+  return edgeBlob;
+}
+/* → null(그림자 없음) · 0(장식 그림을 아직 받는 중, 나중에 다시) · {c 그림, x, y 조각 안 자리}
+   예전엔 막힌 칸(blocked) 아래쪽 띠라서 그림보다 아래에 떨어져 보였음 (2026.12.24) → 그림 밑동 바로 밑 타원 */
 function edgeMake(cx, cy) {
-  var n = EDGE_N + EDGE_P * 2,
-    M = new Uint8Array(n * n) /* 1 뚫림 · 2 막힘 · 0 아직 안 물음 */,
-    D = new Uint8Array(n * n),
-    any = 0,
-    wait = false,
-    i,
-    j;
-  function hit(i, j) {
-    if (i < 0 || j < 0 || i >= n || j >= n) return false;
-    var k = j * n + i;
-    if (!M[k])
-      M[k] = blocked(
-        (cx * EDGE_N + i - EDGE_P) * EDGE_C + EDGE_C / 2,
-        (cy * EDGE_N + j - EDGE_P) * EDGE_C + EDGE_C / 2,
-        1,
-      )
-        ? 2
-        : 1;
-    return M[k] === 2;
-  }
-  /* 그림자는 물건 밑동 아래쪽으로만 (절벽·섬 끝에도 넣으니 점·띠가 생겨 이상했음) */
-  var B = new Uint8Array(n * n),
-    ox = (cx * EDGE_N - EDGE_P) * EDGE_C,
-    oy = (cy * EDGE_N - EDGE_P) * EDGE_C,
-    W2 = n * EDGE_C;
+  var S = EDGE_N * EDGE_C,
+    ox = cx * S,
+    oy = cy * S,
+    L = [],
+    x0 = S,
+    y0 = S,
+    x1 = 0,
+    y1 = 0,
+    wait = false;
   edgeTrees(cx, cy).forEach(function (t) {
-    if (t[0] < ox - 200 || t[0] > ox + W2 + 200 || t[1] < oy - 60 || t[1] > oy + W2 + 200) return;
     var im = IMG[typeof t[2] === "string" ? t[2] : "t" + t[2]];
     if (im && !im.complete) wait = true;
-    if (!im || !im.width) return;
-    var by = t[1] + (t[4] === undefined ? 14 : t[4]),
-      i0 = Math.max(0, Math.floor((t[0] - im.width / 2 - ox) / EDGE_C)),
-      i1 = Math.min(n - 1, Math.floor((t[0] + im.width / 2 - ox) / EDGE_C)),
-      j0 = Math.max(0, Math.floor((by - Math.min(60, im.height * 0.4) - oy) / EDGE_C)),
-      j1 = Math.min(n - 1, Math.floor((by + 4 - oy) / EDGE_C));
-    for (var q = j0; q <= j1; q++)
-      for (var p = i0; p <= i1; p++)
-        if (hit(p, q)) {
-          B[q * n + p] = 1;
-          any++;
-        }
+    if (!im || !im.width || !edgeSolid(t)) return;
+    var f = edgeFoot(im),
+      rx = f[1] * 1.12 + 5,
+      ry = Math.max(5, Math.min(20, rx * 0.34)),
+      by = Math.round(t[1] + (t[4] === undefined ? 14 : t[4])) - f[2] /* core.js dT와 같은 자리 */,
+      x = Math.round(t[0] - im.width / 2) + f[0] - ox,
+      y = by - ry * 0.35 - oy;
+    if (x + rx < 0 || x - rx > S || y + ry < 0 || y - ry > S) return;
+    L.push([x, y, rx, ry]);
+    x0 = Math.min(x0, x - rx);
+    x1 = Math.max(x1, x + rx);
+    y0 = Math.min(y0, y - ry);
+    y1 = Math.max(y1, y + ry);
   });
   if (wait) return 0;
-  if (!any) return null;
-  var a0 = n,
-    a1 = 0,
-    b0 = n,
-    b1 = 0,
-    di,
-    dj;
-  for (j = 0; j < n; j++)
-    for (i = 0; i < n; i++) {
-      var k = j * n + i;
-      if (!(D[k] = B[k] || (j && B[k - n]) ? 1 : 0)) continue;
-      if (i < a0) a0 = i;
-      if (i > a1) a1 = i;
-      if (j < b0) b0 = j;
-      if (j > b1) b1 = j;
-      /* 부드럽게 늘릴 때 이웃 칸까지 섞이므로 둘레도 물어 둠 */
-      for (dj = -2; dj <= 2; dj++) for (di = -2; di <= 2; di++) hit(i + di, j + dj);
-    }
-  for (i = 0; i < M.length; i++) M[i] = M[i] === 2 ? 1 : 0;
-  /* 한 칸 내린 모양 − 원래 모양 = 아래쪽 띠 */
-  var px = n * EDGE_C,
-    d = edgeUp(D, n, px),
-    q = d.getContext("2d");
-  q.globalCompositeOperation = "destination-out";
-  q.drawImage(edgeUp(M, n, px), 0, 0);
-  /* 그림자가 있는 네모만 남김 (빈 곳까지 붙이면 화면 전체를 한 번 더 칠하는 셈) */
-  var P0 = EDGE_P * EDGE_C,
-    S = EDGE_N * EDGE_C,
-    x0 = Math.max(0, (a0 - 1) * EDGE_C - P0),
-    y0 = Math.max(0, (b0 - 1) * EDGE_C - P0),
-    x1 = Math.min(S, (a1 + 2) * EDGE_C - P0),
-    y1 = Math.min(S, (b1 + 2) * EDGE_C - P0);
+  if (!L.length) return null;
+  x0 = Math.max(0, Math.floor(x0));
+  y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(S, Math.ceil(x1));
+  y1 = Math.min(S, Math.ceil(y1));
   if (x1 <= x0 || y1 <= y0) return null;
-  var o = document.createElement("canvas");
+  var o = document.createElement("canvas"),
+    q = o.getContext("2d");
   o.width = x1 - x0;
   o.height = y1 - y0;
-  o.getContext("2d").drawImage(d, -P0 - x0, -P0 - y0);
+  L.forEach(function (e) {
+    q.drawImage(edgeBlobIm(), e[0] - e[2] - x0, e[1] - e[3] - y0, e[2] * 2, e[3] * 2);
+  });
   return { c: o, x: x0, y: y0 };
 }
 /* 조각 둘레 장식만 (128px 격자 tgDraw, 순서는 상관없음) */

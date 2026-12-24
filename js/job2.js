@@ -413,7 +413,7 @@ function j2Hud() {
   var deg = P.sk2 > 0 ? Math.round((P.sk2 / skCdMax(2)) * 360) : 0;
   if (b._deg !== deg) {
     b._deg = deg;
-    b.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";
+    skRing(b, deg);
   }
 }
 function j2BuffTxt() {

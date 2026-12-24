@@ -6382,3 +6382,261 @@ body.touch :is(#atk, #skl, #skl2, #skl3, #necmode, #pq, #pq button) {
     font-size: 40px;
   }
 }
+/* ===== 편의 기능 (유저 2026.12.24): 장비 잠금 · 더 좋은 장비 ▲ · 물약 10개씩 · 연속 강화 ===== */
+.it2.lk::after,
+.eqs.lk::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: 14px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath fill='%233b2314' d='M2 0h3v1h1v2h1v5H0V3h1V1h1z'/%3E%3Cpath fill='%23f3dfae' d='M2 1h3v2H4V2H3v1H2z'/%3E%3Cpath fill='%23d9a432' d='M1 4h5v3H1z'/%3E%3Cpath fill='%233b2314' d='M3 5h1v1H3z'/%3E%3C/svg%3E")
+    center/100% 100% no-repeat;
+}
+.it2 .up {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  color: #2f8a1e;
+  text-shadow:
+    1px 1px 0 #fff8e1,
+    -1px -1px 0 #fff8e1,
+    1px -1px 0 #fff8e1,
+    -1px 1px 0 #fff8e1;
+}
+.potn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 4px 4px;
+  font-size: 13px;
+}
+.potn button {
+  height: 28px;
+  padding: 0 12px;
+  border: 2px solid #5a3208;
+  border-radius: 6px;
+  background: rgba(255, 248, 225, 0.6);
+  color: #3b1f08;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+  cursor: pointer;
+}
+.potn button.on {
+  background: linear-gradient(#f3c652, #d99a26);
+}
+.smau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.smau b {
+  min-width: 56px;
+  text-align: center;
+}
+.smau button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0 solid transparent;
+  border-image: url(../img/u2_pw.png) 8 fill / 6px stretch;
+  background: none;
+  color: #2a1408;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+  cursor: pointer;
+}
+.smau #smauto,
+.smau #smstop {
+  min-width: 72px;
+  border-image-source: url(../img/u2_pg.png);
+}
+.smau button:disabled {
+  border-image-source: url(../img/u2_pd.png);
+  color: #b8935c;
+  cursor: default;
+}
+.smau small {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.smau .coin {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+/* 연속 강화: 한 번만 빠르게 */
+#smfx.quick .smfh {
+  animation: smhit 1.05s ease-in both;
+  animation-duration: 1.5s;
+}
+#smfx.quick .smfs {
+  animation: smspk 1.5s linear both;
+}
+
+/* ===== 화면 다듬기 (유저 2026.12.24 "make visuals look better"): 하얗게 튀던 위쪽 줄 · 물약 칸 · 스킬 버튼을 체력 줄과 같은 어두운 쇠 느낌으로 ===== */
+#hud {
+  background: linear-gradient(#332a37, #211a26);
+  border-bottom: 2px solid #0e0a12;
+  box-shadow:
+    inset 0 1px 0 #54475a,
+    inset 0 -1px 0 #150f1a;
+  color: #efe3c8;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+}
+#hud #zone {
+  color: #ffe2a0;
+}
+#hud .hi {
+  filter: brightness(1.3);
+}
+/* 위쪽 줄 칸 사이 얇은 금 */
+#hud span:not(:empty):not(#wpn):not(#zone) {
+  padding-left: 11px;
+  border-left: 1px solid #51455a;
+}
+/* 화면 가장자리 어둠 (looks.js ambTick) */
+#vig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s;
+  background: radial-gradient(ellipse at center, rgba(8, 4, 16, 0) 58%, rgba(8, 4, 16, 0.42) 100%);
+}
+#vig.on {
+  opacity: 0.45;
+}
+#vig.on.dk {
+  opacity: 1;
+}
+/* 물약 칸 */
+#pq button {
+  border: 2px solid #120d17;
+  border-radius: 7px;
+  background: linear-gradient(#3b3340, #262029);
+  box-shadow:
+    inset 0 0 0 1px #645a6b,
+    inset 0 -4px 0 -1px var(--k, #645a6b);
+}
+#pq .k-hp {
+  --k: #c4493c;
+  border-color: #120d17;
+}
+#pq .k-at {
+  --k: #d98a35;
+  border-color: #120d17;
+}
+#pq .k-sp {
+  --k: #4a9be0;
+  border-color: #120d17;
+}
+#pq .k-mp {
+  --k: #4767d8;
+  border-color: #120d17;
+}
+#pq .k-mv {
+  --k: #45a850;
+  border-color: #120d17;
+}
+#pq button.e img {
+  opacity: 0.5;
+  filter: grayscale(1) brightness(1.7);
+}
+#pq small {
+  left: 4px;
+  top: 2px;
+  color: #d8cbb0;
+}
+#pq b {
+  right: 4px;
+  bottom: 3px;
+  color: #fff6da;
+}
+/* 스킬 버튼: 공격 버튼의 쇠 테두리 (tools/cut-ring.py) */
+#skl,
+#skl2,
+#skl3,
+#necmode {
+  border: 0;
+  image-rendering: pixelated;
+  background:
+    var(--cd, linear-gradient(transparent, transparent)),
+    url(../img/u3_ring.png) center/100% 100% no-repeat;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+  color: #f6ead0;
+}
+#skl2 {
+  background:
+    var(--cd, linear-gradient(transparent, transparent)),
+    url(../img/u3_ring_e.png) center/100% 100% no-repeat;
+}
+#skl3 {
+  background:
+    var(--cd, linear-gradient(transparent, transparent)),
+    url(../img/u3_ring_r.png) center/100% 100% no-repeat;
+}
+#necmode {
+  background: url(../img/u3_ring_n.png) center/100% 100% no-repeat;
+  color: #ecdcff;
+}
+:is(#skl, #skl2, #skl3) > span {
+  position: absolute;
+  right: 6px;
+  bottom: 3px;
+  font:
+    12px "DungGeunMo",
+    monospace;
+  text-shadow:
+    1px 1px 0 #000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000;
+}
+/* 쿨타임: 남은 초를 가운데 크게 */
+:is(#skl, #skl2, #skl3).cool > span {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+:is(#skl, #skl2, #skl3).cool > img:not(.rnpin) {
+  opacity: 0.4;
+}
+#skl3.ready {
+  box-shadow: 0 0 9px 1px rgba(255, 207, 74, 0.45);
+}
+#skl.nomp,
+#skl2.nomp,
+#skl3.nomp {
+  opacity: 1;
+  filter: grayscale(0.8) brightness(0.62);
+}
+/* 폰 전체 화면 단추가 어두운 줄에 묻히지 않게 */
+body.touch #fsbtn {
+  border-color: #7d7085;
+  color: #efe3c8;
+}
+body.touch #hud #qt {
+  padding-left: 0;
+  border-left: 0;
+}
+/* 설정 글자가 나무 틀에 걸치지 않게 */
+#setbody {
+  padding: 0 12px 0 10px;
+}
+#setp small {
+  margin-top: 2px;
+}

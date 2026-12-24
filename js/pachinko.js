@@ -510,10 +510,7 @@ function pcDrawWorld() {
   /* 반짝 */
   g.fillStyle = "rgba(255,240,170," + (0.4 + 0.4 * Math.sin(t * 4)) + ")";
   g.fillRect(PCX - 18 + ((t * 30) % 36), PCY - 72, 2, 2);
-  g.font = "11px DungGeunMo, sans-serif";
-  g.textAlign = "center";
-  g.fillStyle = "#ffe066";
-  g.fillText("빠칭코", PCX, PCY + 18);
+  lbl("빠칭코", PCX, PCY + 18, 11, "#ffe9a8");
 }
 function pcDrawLow() {
   if (P.y >= PCY) pcDrawWorld();

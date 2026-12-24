@@ -901,15 +901,7 @@ function lvDrawMob(m) {
   var bx = Math.round(m.x),
     by = Math.round(m.y + 12 - lift);
   glow(m.x, m.y - m.th * 0.4, 30 + m.th * 0.4, lvRGB(m), 0.16);
-  g.globalAlpha = m.flash > 0 ? 0.55 : 1;
-  if (face < 0) {
-    g.save();
-    g.translate(bx, 0);
-    g.scale(-1, 1);
-    g.drawImage(im, -Math.round(im.width / 2), by - im.height);
-    g.restore();
-  } else g.drawImage(im, Math.round(bx - im.width / 2), by - im.height);
-  g.globalAlpha = 1;
+  mobIm(m, im, bx, by, face < 0);
 }
 /* 발동 그림 (몬스터 위, 플레이어 아래) */
 function lvDrawFx(dt) {

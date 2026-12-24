@@ -543,10 +543,7 @@ function necDrawSkel(x, y, atk, left, emp, mv, al, tp) {
   }
   if (!im || !im.width) return;
   var sc = emp ? NEC_E.sc : 1;
-  g.fillStyle = "rgba(0,0,0,.2)";
-  g.beginPath();
-  g.ellipse(x, y + 11, 11 * sc, 4.5 * sc, 0, 0, 6.28);
-  g.fill();
+  footSha(x, y + 11, 12 * sc);
   g.save();
   g.globalAlpha = al;
   g.translate(Math.round(x), Math.round(y + 12));

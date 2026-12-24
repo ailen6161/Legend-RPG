@@ -468,7 +468,7 @@ function j3Hud() {
   var deg = P.sk3 > 0 ? Math.round((P.sk3 / skCdMax(3)) * 360) : 0;
   if (b._deg !== deg) {
     b._deg = deg;
-    b.style.background = "conic-gradient(rgba(20,20,20,.62) " + deg + "deg,var(--panel) 0)";
+    skRing(b, deg);
   }
 }
 (function () {
