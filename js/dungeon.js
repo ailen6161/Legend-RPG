@@ -7,7 +7,7 @@
    멀티: 판마다 지역 채널이 따로(netAreaKey → "d"+판 번호) → 다른 파티는 서로 안 보임. 서버는 그대로.
      몬스터는 사냥터와 같은 방식(SZ.dg 호스트), 방 진행(DG)도 그 호스트가 정해서 묶음 t에 dg 칸으로 실어 보냄 → 호스트가 나가면 다음 사람이 이어 감.
      모으기만 전체 채널 "dg": ask(파티장) → re(파티원) → go(파티장).
-   보상: 보스를 잡고 나온 상자를 각자 엶. 하루 DG_DAY번(P.dg), 깬 시간에 따라 S·A·B·C.
+   보상: 보스를 잡고 나온 상자를 각자 엶. 깬 시간에 따라 S·A·B·C.
    지도 = tools/build-dungeon.py(img/dg_bg.webp), 문·수정·보스 그림 = tools/cut-dungeon.py. rune.js 다음, mobile.js 앞에 로드 */
 var DGX = 91600,
   DG_W = 1200,
@@ -15,7 +15,7 @@ var DGX = 91600,
   DG_CX = DGX + 600,
   DG_MAX = 20 * 60 /* 한 판 제한 시간(초) */,
   DG_LIFE = 5 /* 파티 목숨 */,
-  DG_DAY = 2 /* 하루 보상 횟수 */,
+  DG_DAY = 3 /* 하루에 들어갈 수 있는 횟수 (유저 2026.12.24 "던전 하루 3번으로 제한") */,
   DG_LS = "legendrpg_dg_v1",
   DG_GR = [7 * 60, 9 * 60, 12 * 60] /* S · A · B 시간(초) */,
   /* 등급별 보상 S A B C: 경험치(레벨 몇 개) · 골드(사냥터 몬스터 몇 마리) · 룬 수 · 룬 등급표 · 강화 주문서 */
@@ -496,6 +496,11 @@ function dgEnter(R) {
   try {
     localStorage.setItem(DG_LS, JSON.stringify({ R: R, t: Date.now() }));
   } catch (e) {}
+  /* 들어갈 때 오늘 횟수 1번. 끊겨서 같은 판에 다시 들어온 것은 안 셈 */
+  if (!P.dg || P.dg.r !== R.id) {
+    P.dg = { d: dqDay(), n: DG_DAY - dgLeft() + 1, b: (P.dg && P.dg.b) || [0, 0, 0], r: R.id };
+    saveNow(true);
+  }
 }
 /* 판 끝내기. 던전 안이면 입구 앞 길로 내보냄 */
 function dgLeave(msg, c) {
@@ -1007,6 +1012,7 @@ $("dgquit").addEventListener("click", function () {
 });
 
 /* ---------- 던전 창 (유적 가는 길 옆 원판 · 파티 창 버튼) ---------- */
+/* 오늘 더 들어갈 수 있는 횟수 (한국 시각 자정에 다시 참) */
 function dgLeft() {
   return P.dg && P.dg.d === dqDay() ? Math.max(0, DG_DAY - (P.dg.n | 0)) : DG_DAY;
 }
@@ -1029,6 +1035,7 @@ function dgGrade(sec) {
 function dgRender() {
   var lead = PARTY.members.length < 2 || PARTY.leader === MY_ID,
     bk = dgBack(),
+    left = dgLeft(),
     h = '<p class="dgp">방 네 개를 차례로 깨고 보스를 잡아 책을 다시 봉인하세요. 1~5명 · 약 10분</p>';
   if (DG_ASK) {
     h += '<div class="dgm">';
@@ -1057,7 +1064,7 @@ function dgRender() {
       '" data-t="' +
       i +
       '"' +
-      (ok && lead ? "" : " disabled") +
+      (ok && lead && left ? "" : " disabled") +
       "><b>" +
       T.n +
       "</b><span>Lv." +
@@ -1074,11 +1081,11 @@ function dgRender() {
       "</small></button>";
   });
   h +=
-    '<p class="mt">오늘 보상 상자 ' +
-    dgLeft() +
-    "/" +
-    DG_DAY +
-    "번 남음 · 빨리 깰수록 좋아져요 (" +
+    '<p class="mt">' +
+    (left
+      ? "오늘 " + left + "/" + DG_DAY + "번 남음 (들어갈 때 1번 줄어요)"
+      : "오늘 던전은 " + DG_DAY + "번 다 갔어요. 내일 다시 갈 수 있어요") +
+    "<br>빨리 깰수록 보상이 좋아져요 (" +
     dgClock(DG_GR[0]) +
     " 안이면 S)<br>" +
     (lead
@@ -1103,7 +1110,7 @@ $("dgb").addEventListener("click", function (e) {
     dgRender();
   } else if (b.dataset.b) {
     var R = dgBack();
-    if (R && dgCan(R.tr)) dgEnter(R);
+    if (R && dgCan(R.tr, R.id)) dgEnter(R);
   } else dgBegin(+b.dataset.t);
 });
 /* 지금 들어갈 수 있나 (안 되면 까닭) */
@@ -1113,17 +1120,28 @@ var DG_WHY = {
   dd: "쓰러져 있어요",
   in: "다른 던전에 있어요",
   no: "거절했어요",
+  day: "오늘 " + DG_DAY + "번을 다 갔어요",
 };
-function dgNo(tr) {
+/* id = 다시 들어가려는 판 (이미 센 판이면 횟수가 없어도 됨) */
+function dgNo(tr, id) {
   if (P.lv < DG_T[tr].lo) return "lv";
   if (typeof duelOn === "function" && duelOn()) return "bz";
   if (P.dead) return "dd";
   if (DG.on) return "in";
+  if (!dgLeft() && !(id && P.dg.r === id)) return "day";
   return "";
 }
-function dgCan(tr) {
-  var w = dgNo(tr);
-  if (w) ptMsg(w === "lv" ? "Lv." + DG_T[tr].lo + "부터 갈 수 있어요" : "지금은 " + DG_WHY[w], "#ff9a8a");
+function dgCan(tr, id) {
+  var w = dgNo(tr, id);
+  if (w)
+    ptMsg(
+      w === "lv"
+        ? "Lv." + DG_T[tr].lo + "부터 갈 수 있어요"
+        : w === "day"
+          ? "오늘 던전은 " + DG_DAY + "번 다 갔어요"
+          : "지금은 " + DG_WHY[w],
+      "#ff9a8a",
+    );
   return !w;
 }
 /* 몬스터 레벨 = 들어가는 사람들 평균 (난이도 범위 안) */
@@ -1201,6 +1219,7 @@ NETH.dg = function (f, n, d) {
     var w = dgNo(d.tr);
     if (w) {
       if (w === "lv") ptMsg("파티 던전(" + DG_T[d.tr].n + ")은 Lv." + DG_T[d.tr].lo + "부터예요", "#ff9a8a");
+      if (w === "day") ptMsg("파티가 던전에 가지만, 오늘 " + DG_DAY + "번을 다 갔어요", "#ff9a8a");
       return NET.send("dg", { k: "re", to: f, id: d.id, ok: 0, why: w });
     }
     DG_INV = { f: f, id: d.id, end: performance.now() + 19000 };
@@ -1271,7 +1290,6 @@ function dgReward() {
     gr = dgGrade(sec),
     W_ = DG_RW[gr],
     T = DG_T[DG.tr],
-    has = dgLeft() > 0,
     L = [],
     old = P.dg && P.dg.b ? P.dg.b.slice() : [0, 0, 0];
   var best = !old[DG.tr] || sec < old[DG.tr];
@@ -1279,33 +1297,32 @@ function dgReward() {
   try {
     localStorage.removeItem(DG_LS); /* 상자를 연 판에는 다시 못 들어감 (같은 판에서 두 번 받던 것) */
   } catch (e) {}
-  P.dg = { d: dqDay(), n: DG_DAY - dgLeft() + (has ? 1 : 0), b: old };
+  if (!P.dg) P.dg = { d: dqDay(), n: 1, r: DG.id };
+  P.dg.b = old;
   pfx("lvup", DG_CHEST.x, DG_CHEST.y, {});
-  if (has) {
-    var lv = Math.min(P.lv, DG.ml),
-      x = 0;
-    for (var i = 0; i < W_.x; i++) x += xpNeed(Math.min(LV_MAX - 1, lv + i));
-    var gd = Math.round(dgBal(DG.ml)[1] * W_.g);
-    gainXp(x / XP_GAIN);
-    P.gold += gd;
-    L.push(
-      ["", "경험치", "+" + Math.round(x * xpMul()).toLocaleString()],
-      ["", "골드", "+" + gd.toLocaleString()],
-    );
-    for (i = 0; i < W_.rn; i++) {
-      var id = runePick(gr === 0 && DG.tr === 2 ? "hi" : T.w);
-      addItem(id, 1);
-      L.push([id, ITEMS[id].n, "[" + GN[ITEMS[id].r] + "]"]);
-    }
-    [
-      ["sm_scr10", W_.s10],
-      ["sm_scr5", W_.s5],
-    ].forEach(function (q) {
-      if (!q[1] || !ITEMS[q[0]]) return;
-      addItem(q[0], q[1]);
-      L.push([q[0], ITEMS[q[0]].n, "×" + q[1]]);
-    });
+  var lv = Math.min(P.lv, DG.ml),
+    x = 0;
+  for (var i = 0; i < W_.x; i++) x += xpNeed(Math.min(LV_MAX - 1, lv + i));
+  var gd = Math.round(dgBal(DG.ml)[1] * W_.g);
+  gainXp(x / XP_GAIN);
+  P.gold += gd;
+  L.push(
+    ["", "경험치", "+" + Math.round(x * xpMul()).toLocaleString()],
+    ["", "골드", "+" + gd.toLocaleString()],
+  );
+  for (i = 0; i < W_.rn; i++) {
+    var id = runePick(gr === 0 && DG.tr === 2 ? "hi" : T.w);
+    addItem(id, 1);
+    L.push([id, ITEMS[id].n, "[" + GN[ITEMS[id].r] + "]"]);
   }
+  [
+    ["sm_scr10", W_.s10],
+    ["sm_scr5", W_.s5],
+  ].forEach(function (q) {
+    if (!q[1] || !ITEMS[q[0]]) return;
+    addItem(q[0], q[1]);
+    L.push([q[0], ITEMS[q[0]].n, "×" + q[1]]);
+  });
   var h =
     '<div class="dgg g' +
     gr +
@@ -1317,20 +1334,18 @@ function dgReward() {
     dgClock(sec) +
     (best ? " · 내 최고 기록!" : "") +
     "</p>";
-  if (has) {
-    h += '<div class="dgl2">';
-    L.forEach(function (q) {
-      h +=
-        "<p>" +
-        (q[0] && SPR["ic_" + q[0]] ? '<img src="' + SPR["ic_" + q[0]] + '" alt="">' : "<i></i>") +
-        "<span>" +
-        q[1] +
-        "</span><b>" +
-        q[2] +
-        "</b></p>";
-    });
-    h += '</div><p class="mt">오늘 보상 상자 ' + dgLeft() + "번 남음</p>";
-  } else h += '<p class="mt">오늘 보상 상자는 다 열었어요. 내일 다시 받을 수 있어요.</p>';
+  h += '<div class="dgl2">';
+  L.forEach(function (q) {
+    h +=
+      "<p>" +
+      (q[0] && SPR["ic_" + q[0]] ? '<img src="' + SPR["ic_" + q[0]] + '" alt="">' : "<i></i>") +
+      "<span>" +
+      q[1] +
+      "</span><b>" +
+      q[2] +
+      "</b></p>";
+  });
+  h += '</div><p class="mt">오늘 던전 ' + dgLeft() + "번 남음</p>";
   setH("dgrb", h);
   setDisp(dgRw, "block");
   saveNow(true);
@@ -1356,6 +1371,7 @@ function dgReward() {
             b: [0, 1, 2].map(function (i) {
               return Math.max(0, (d.b && d.b[i]) | 0);
             }),
+            r: String(d.r || ""),
           }
         : null;
     return r;
