@@ -55,8 +55,18 @@ var SM_ZONE = [
   ["sangel", "an_m1", "an_m2", "gd_m1"],
   ["swyrm", "sy_m1", "sy_m2", "gd_m1"],
   ["sdr", "gd_m1", "gd_m2", "gd_m3", "swyrm"],
+  /* 거꾸로 된 숲 · 별빛 도서관 */
+  ["fspore", "fs_m1", "fs_m2", "yt_m1", "swyrm"],
+  ["fvine", "fv_m1", "fv_m2", "yt_m1"],
+  ["fmoth", "fm_m1", "fm_m2", "yt_m1"],
+  ["froot", "fg_m1", "fg_m2", "yt_m1"],
+  ["ftree", "yt_m1", "yt_m2", "yt_m3", "froot"],
+  ["wghost", "wg_m1", "wg_m2", "kb_m1", "froot"],
+  ["wgolem", "wo_m1", "wo_m2", "kb_m1"],
+  ["wlibr", "wl_m1", "wl_m2", "kb_m1"],
+  ["wbook", "kb_m1", "kb_m2", "kb_m3", "wlibr"],
 ],
-  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr", sdr: "sdr", migiant: "migiant", okraken: "okraken" },
+  SM_BOSSZ = { sking: "slime", gbk: "goblin", gbmin: "goblin", lich: "skel", skmin: "skel", boss: "golem2", ldr: "ldr", sdr: "sdr", migiant: "migiant", okraken: "okraken", ftree: "ftree", wbook: "wbook" },
   SM_GENZ = { 1: "slime", 2: "bslime", 3: "rslime", 4: "goblin", 5: "gknife" },
   smZCache = {};
 function smZoneIdx(id) {
