@@ -104,6 +104,8 @@ var DF_MT = {
 };
 Object.keys(DF_MT).forEach(function (t) {
   MOB_BAL[t] = skyBal(DF_MT[t].lv);
+  /* 숲·도서관은 체력 덤: 세트·레벨 공격력까지 합친 딜이 곧은 선보다 빨리 올라서 (Lv.1251 ×1.09 · 1590 ×1.5), 유저 "완만하게 증가" */
+  if (DF_MT[t].lv > 1180) MOB_BAL[t][0] = Math.round(MOB_BAL[t][0] * (1 + (DF_MT[t].lv - 1180) / 820));
   ZG[t] = [
     9, 9,
   ]; /* 전용 장비(core.js ZI)만 떨어뜨림 — 일반 장비 덤 없음(유저 2026.12.20 "다른 거 떨구지 말고") */
@@ -248,7 +250,11 @@ LV_KDIR.lv_ot_proj = Math.PI / 4; /* 물 창: 그림 끝이 ↗ */
 LV_KDIR.lv_oj_proj = 0; /* 전기 구슬: 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_my_proj = 0; /* 눈덩이: 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_ms_proj = (-3 * Math.PI) / 4; /* 얼음 파편: 머리가 ↙ */
-LV_KDIR.lv_fv_proj = LV_KDIR.lv_fm_proj = LV_KDIR.lv_wg_proj = LV_KDIR.lv_wo_proj = 0; /* 오른쪽으로 날아가는 그림 */
+LV_KDIR.lv_fv_proj =
+  LV_KDIR.lv_fm_proj =
+  LV_KDIR.lv_wg_proj =
+  LV_KDIR.lv_wo_proj =
+    0; /* 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_wl_proj = (-3 * Math.PI) / 4; /* 깃펜: 끝이 ↙ */
 DFG.forEach(function (q) {
   W = Math.max(W, q.o.x + DF_W + 100);

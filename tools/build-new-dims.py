@@ -1,7 +1,7 @@
 """새 차원 사냥터 바닥 (유저 그림 2026.12.24): 거꾸로 된 숲 fs·fv·fm·fg · 별빛 도서관 wg·wo·wl.
 build-dim-fields.py의 시트 읽기·타일 깔기·장식 놓기·걸을 곳 계산을 그대로 가져다 씀(그 파일의 ZONES는 안 건드림).
 출력: img/df_<구역>_bg.webp · img/df_o_<이름>.png · js/nd-data.js (DF_DATA에 더함)
-python3 tools/build-new-dims.py [구역…]   (구역을 주면 그것만 다시)"""
+python3 tools/build-new-dims.py [구역…]   (구역을 주면 그것만 다시, hubs = 입구 방, arenas = 보스 경기장)"""
 import importlib.util, os, sys, re, json
 import numpy as np
 from PIL import Image
@@ -291,6 +291,33 @@ def hubs():
     return out
 
 
+# ----- 보스 경기장 (build-df-arenas.py 틀): fb 세계수의 심장 = 이끼·붉은 잎 바닥, 둘레 뿌리 커튼 / wx 금서의 봉인고 = 별 지도 바닥, 둘레 책장 -----
+# prettier-ignore
+ARENAS = [
+    dict(k="fb", seed=81, base=[("mu", 0, 2), ("rc", 0, 2), ("ra", 0, 2)], mid=[("mu", 0, 1), ("mu", 0, 4)], out=[("rb", 0, 0), ("rb", 0, 2), ("mu", 0, 2)], outmul=(0.46, 0.52, 0.5), objs=["mu", "ra", "rb", "rc"], nopool={},
+         big=N("rb", 0, 2, 3, 4) + N("mu", 2, 5, 7, 2, 5, 7) + N("rc", 12, 14) + N("rb", 12, 14), sm=SM_RC + SM_RA, rings=((1.0, 0.15), (1.14, 0.17)), light=light(COCOON)),
+    dict(k="wx", seed=83, base=[("li", 0, 0)], mid=[("li", 0, 0)], out=[("li", 0, 3)], outmul=(0.4, 0.36, 0.42), objs=["li"], nopool={}, medal=("li", 0, 5, 384, 0.8),
+         big=SHELF + N("li", 11, 0, 1, 2, 4, 17), sm=kind("li", "S") + N("li", 23, 29), rings=((1.01, 0.135), (1.16, 0.15)), light=light(BOOKL)),
+]
+
+
+def arenas():
+    sp = importlib.util.spec_from_file_location("ar", os.path.join(ROOT, "tools", "build-df-arenas.py"))
+    ab = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(ab)
+    ab.bdf = bdf
+    out = {}
+    for Z in ARENAS:
+        out[Z["k"]] = ab.build(Z)
+        if os.environ.get("ND_PREV"):
+            im = Image.open(os.path.join(ROOT, "img", "dfa_%s_bg.webp" % Z["k"])).convert("RGB")
+            for x, y, nm in out[Z["k"]]["o"]:
+                o = OBJ[nm][0]
+                im.paste(o, (x - o.width // 2, y + 6 - o.height), o)
+            im.save(os.path.join(os.environ["ND_PREV"], "a_%s.png" % Z["k"]))
+    return out
+
+
 def save(name, d):
     """js/nd-data.js의 한 줄(변수 하나)만 바꿔 씀: NDH_DATA = 입구 방, NDA_DATA = 보스 경기장"""
     fn = os.path.join(ROOT, "js", "nd-data.js")
@@ -306,6 +333,11 @@ def main():
         for nm in sorted({o[2] for h in d.values() for o in h["o"]}):
             OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfh_o_%s.png" % nm), optimize=True)
         return save("NDH_DATA", d)
+    if sys.argv[1:] == ["arenas"]:
+        d = arenas()
+        for nm in sorted({o[2] for h in d.values() for o in h["o"]}):
+            OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfa_o_%s.png" % nm), optimize=True)
+        return save("NDA_DATA", d)
     only = sys.argv[1:]
     fn = os.path.join(ROOT, "js", "nd-data.js")
     data = {}

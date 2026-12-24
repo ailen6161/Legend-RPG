@@ -51,6 +51,14 @@ def build(Z):
     # 가운데 무늬 바닥 (보스 자리)
     mm = np.clip((0.42 - (e + nz)) / 0.06, 0, 1)[..., None]
     can = can * (1 - mm) + mid * mm
+    if Z.get("medal"):  # 가운데 큰 무늬 하나 (새 차원: 별 지도)
+        code, mr, mc, S, ma = Z["medal"]
+        t = np.asarray(bdf.tiles([(code, mr, mc)])[0].resize((S, S), Image.NEAREST)).astype(float)[..., :3]
+        gy, gx = np.mgrid[0:S, 0:S]
+        md = np.hypot(gx - S / 2 + 0.5, gy - S / 2 + 0.5) / (S / 2)
+        k = (np.clip((0.95 - md) / 0.06, 0, 1) * ma)[..., None]
+        sl = (slice(CY - S // 2, CY - S // 2 + S), slice(CX - S // 2, CX - S // 2 + S))
+        can[sl] = can[sl] * (1 - k) + t * k
     # 바깥: 어두운 땅으로 흐리게
     om = np.clip(((e + nz) - 0.97) / 0.07, 0, 1)[..., None]
     can = can * (1 - om) + out * om
@@ -61,6 +69,8 @@ def build(Z):
     pool = [k for k in pool if not any(k.startswith(c) and r[0] <= bdf.OBJ[k][3] <= r[2] and r[1] <= bdf.OBJ[k][4] <= r[3] for c, rr in nop.items() for r in rr)]
     BIG = [k for k in pool if bdf.OBJ[k][1] == "B"]
     SM = [k for k in pool if bdf.OBJ[k][1] in "SF"]
+    BIG = Z.get("big") or BIG
+    SM = Z.get("sm") or SM
 
     def block(nm, x, y):
         o = bdf.OBJ[nm][0]
@@ -79,7 +89,7 @@ def build(Z):
         walk[ys[ok], xs[ok]] = False
 
     # 둘레: 타원 끝을 따라 큰 장식 두 겹 (아래 가운데 들어오는 길은 비움)
-    for ring, step in ((1.0, 0.105), (1.13, 0.13)):
+    for ring, step in Z.get("rings", ((1.0, 0.105), (1.13, 0.13))):
         a = rs.rand() * step
         while a < 6.283:
             x = CX + math.cos(a) * RX * ring + rs.randint(-14, 15)
@@ -99,6 +109,8 @@ def build(Z):
             continue
         o = bdf.OBJ[SM[rs.randint(len(SM))]][0]
         paste(can, o, x - o.width // 2, y - o.height)
+    if Z.get("light"):
+        can = Z["light"](can, placed)
     # 가장자리 어둡게
     can *= (0.55 + 0.45 * np.clip((1.25 - e) / 0.4, 0, 1))[..., None]
     Image.fromarray(np.clip(can, 0, 255).astype(np.uint8)).save(os.path.join(ROOT, "img", "dfa_%s_bg.webp" % Z["k"]), quality=88, method=6)
@@ -110,9 +122,14 @@ def build(Z):
     return {"m": base64.b64encode(bits.tobytes()).decode(), "o": [[x, y, nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
 
 
-data = {Z["k"]: build(Z) for Z in ARENAS}
-for nm in sorted({o[2] for d in data.values() for o in d["o"]}):
-    bdf.OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfa_o_%s.png" % nm), optimize=True)
-with open(os.path.join(ROOT, "js", "dfa-data.js"), "w") as f:
-    f.write("/* tools/build-df-arenas.py가 만듦 — 직접 고치지 않음. 산·바다 보스 경기장 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
-    f.write("// prettier-ignore\nvar DFA_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+def main():
+    data = {Z["k"]: build(Z) for Z in ARENAS}
+    for nm in sorted({o[2] for d in data.values() for o in d["o"]}):
+        bdf.OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfa_o_%s.png" % nm), optimize=True)
+    with open(os.path.join(ROOT, "js", "dfa-data.js"), "w") as f:
+        f.write("/* tools/build-df-arenas.py가 만듦 — 직접 고치지 않음. 산·바다 보스 경기장 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
+        f.write("// prettier-ignore\nvar DFA_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+
+
+if __name__ == "__main__":
+    main()

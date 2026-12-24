@@ -138,5 +138,7 @@ spawn("ldr");
 spawn("sdr");
 spawn("migiant");
 spawn("okraken");
+spawn("ftree");
+spawn("wbook");
 
 requestAnimationFrame(loop);

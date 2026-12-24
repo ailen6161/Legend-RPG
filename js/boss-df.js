@@ -21,7 +21,7 @@ var DFA = [
     need: ["mg_m3", "my_m3", "mf_m3", "mw_m3", "mk_m3", "ms_m3"] },
   { k: "ob", d: "o", n: "크라켄의 심연", t: "okraken", src: "ot", p: "kr", o: { x: DFA_X + 2000, y: 0 }, fill: "#081530", rgb: "160,150,255",
     need: ["oc_m3", "op_m3", "oj_m3", "om_m3", "oa_m3", "ot_m3"] },
-];
+].concat(NDB); /* 숲 · 도서관 보스는 boss-nd.js */
 W = Math.max(W, DFA_X + 4000);
 /* 밸런스 (천상의 수호룡과 같은 방식): 그 레벨 사냥터 장비 공격(120 + 0.38 × (레벨 - 341))에 비례.
    Lv.750 = 수호룡을 Lv.750으로 맞췄던 숫자 그대로(체력 850000 · 피해 16500 · 골드 120000), Lv.1000 = ×1.35. main.js BOSS_UP ×1.1 전 */
@@ -232,7 +232,7 @@ DFA.forEach(function (A) {
     l: A.n + dfRo(A.n),
     t: A.n,
     lv: "보스 Lv." + MT[A.t].lv + " · 재료 " + A.need.length + "종 ×" + DFB_NEED,
-    c: A.d === "m" ? "g" : "b",
+    c: DF_DIM[A.d].c || (A.d === "m" ? "g" : "b"),
     dfk: A.k,
     off: DFB_OPEN ? 0 : 1,
     bt: A.t,
@@ -262,6 +262,8 @@ function dfbHzIn(A, h, x, y) {
     while (da < -Math.PI) da += 6.2832;
     return Math.abs(da) < h.w || dd < 40;
   }
+  if (h.k === "d")
+    return inEll(x, y + 12, h.x, h.y, h.r, h.r * 0.6) && !inEll(x, y + 12, h.x, h.y, h.r0, h.r0 * 0.6);
   if (h.k === "h") return x > h.x0 && x < h.x1 && y > h.y0 && y < h.y1;
   if (h.k === "s") {
     if (dfaAt(x, y) !== A) return false;
@@ -278,6 +280,7 @@ function dfbJudge(A, h) {
 function dfbFire(A, h) {
   if (!h.tk) dfbJudge(A, h);
   else h.tc = 0;
+  if (A.nd) return ndbFire(A, h);
   var p = A.p;
   if (h.k === "c") {
     rings.push({ x: h.x, y: h.y, r: h.r, t: 0.45, T: 0.45, c: A.rgb });
@@ -556,7 +559,7 @@ function dfbDie(m) {
     shk = Math.max(shk, 16);
   }
 }
-var DFB_KEEP = { migiant: 170, okraken: 260 }; /* 이만큼 가까우면 멈춤 */
+var DFB_KEEP = { migiant: 170, okraken: 260, ftree: 230, wbook: 190 }; /* 이만큼 가까우면 멈춤 */
 
 /* ===== 서리 거인왕 (산, Lv.750) =====
    망치 내려찍기(앞 부채꼴 + 앞으로 얼음 가시 줄) · 회전 휩쓸기(둘레 원, 분노면 두 번) · 얼음 돌진(경기장 끝까지, 기절) ·
@@ -597,6 +600,8 @@ var DFB_NAME = {
     abyss: "심해의 분노",
   },
 };
+Object.assign(DFB_P, NDB_P);
+Object.assign(DFB_NAME, NDB_NAME);
 var DFB_START = {
   migiant: function (m, k, S, A) {
     var em = m.enr ? 1.3 : 1,
@@ -904,6 +909,7 @@ var DFB_START = {
     }
   },
 };
+Object.assign(DFB_START, NDB_START);
 /* 패턴 중 움직임 (호스트) */
 var DFB_STEP = {
   migiant: function (m, dt, S) {
@@ -975,6 +981,7 @@ function dfbIm(k) {
   return im && im.complete && im.naturalWidth ? im : null;
 }
 function dfbPose(m) {
+  if (NDB_P[m.type]) return ndbPose(m);
   var t = performance.now(),
     w = m.tm > 0;
   if (m.type === "migiant") {
@@ -1042,10 +1049,13 @@ function dfbDraw(m) {
     f = dfbPose(m),
     face = m.st && m.st !== "idle" ? (Math.cos(m.la || 0) < 0 ? -1 : 1) : m.face || 1;
   if (A.p === "kr") face = 1; /* 크라켄은 정면 그림 */
+  if (A.front)
+    face = m.st === "claw" && Math.cos(m.la || 0) > 0 ? -1 : 1; /* 세계수도 정면, 휘두르는 팔만 목표 쪽으로 */
   if (f !== "shadow") {
     g.fillStyle = A.p === "kr" ? "rgba(10,20,60,.32)" : "rgba(20,30,70,.28)";
     g.beginPath();
-    g.ellipse(m.x, m.y + 8, A.p === "kr" ? 130 : 80, A.p === "kr" ? 30 : 22, 0, 0, 6.283);
+    var sh = A.sh || (A.p === "kr" ? [130, 30] : [80, 22]);
+    g.ellipse(m.x, m.y + 8, sh[0], sh[1], 0, 0, 6.283);
     g.fill();
     glow(m.x, m.y - 80, 170, m.enr ? "255,210,160" : A.rgb, 0.18);
   }
@@ -1059,7 +1069,10 @@ function dfbDrawFx() {
   var c = A.rgb;
   if (A.corpse) {
     var C = A.corpse;
-    if (A.p === "ig") {
+    if (A.nd) {
+      var f3 = "d" + Math.min(3, 1 + Math.floor((C.T - C.t) / 0.45));
+      dfbDrawIm(A.p, f3, C.x, C.y + 12, A.front ? 1 : C.face, Math.min(1, C.t / 1.2));
+    } else if (A.p === "ig") {
       var f = C.t > C.T * 0.6 ? "kneel" : "dead";
       dfbDrawIm("ig", f, C.x, C.y + 12, C.face, Math.min(1, C.t / 1.2));
     } else {
@@ -1082,6 +1095,22 @@ function dfbDrawFx() {
         g.lineTo(h.x + h.vx * 1.6, h.y + h.vy * 1.6);
         g.stroke();
         g.setLineDash([]);
+      }
+      if (h.pl && h.t <= 0) {
+        /* 타는 자리: 옅은 불빛 + 작은 불씨 (boss-nd.js) */
+        var pa = Math.min(1, (h.t + h.A) / 0.5),
+          pe = dfbIm(A.p + "_" + h.fk + (3 + (Math.floor(performance.now() / 140 + h.x) & 1)));
+        g.globalAlpha = pa;
+        g.fillStyle = "rgba(" + c + ",.2)";
+        g.beginPath();
+        g.ellipse(h.x, h.y, h.r, h.r * 0.55, 0, 0, 6.283);
+        g.fill();
+        if (pe && h.t < -0.35) {
+          g.globalAlpha = pa * 0.75;
+          g.drawImage(pe, h.x - pe.width * 0.35, h.y + 14 - pe.height * 0.7, pe.width * 0.7, pe.height * 0.7);
+        }
+        g.restore();
+        return;
       }
       if (h.ink && h.t <= 0) {
         var ik = dfbIm("kr_ink");
@@ -1142,6 +1171,19 @@ function dfbDrawFx() {
       g.strokeStyle = "rgba(" + c + ",.8)";
       g.lineWidth = 3;
       g.strokeRect(h.x0, h.y0, h.x1 - h.x0, h.y1 - h.y0);
+    } else if (h.k === "d") {
+      /* 도넛: 안쪽은 안전 */
+      g.beginPath();
+      g.ellipse(h.x, h.y, h.r, h.r * 0.6, 0, 0, 6.283);
+      g.moveTo(h.x + h.r0, h.y);
+      g.ellipse(h.x, h.y, h.r0, h.r0 * 0.6, 0, 0, 6.283, true);
+      g.fillStyle = "rgba(" + c + "," + (0.08 + 0.26 * p) + ")";
+      g.fill();
+      g.strokeStyle = "rgba(" + c + ",.85)";
+      g.lineWidth = 2.5;
+      g.stroke();
+    } else if (h.k === "s" && A.nd) {
+      ndbSafe(A, h, p);
     } else if (h.k === "s") {
       g.fillStyle = "rgba(80,60,200," + 0.16 * p + ")";
       g.fillRect(A.o.x, A.o.y, DFA_W, DFA_H);
@@ -1176,7 +1218,7 @@ function dfbDrawTop() {
   if (!A) return;
   A.Z.forEach(function (h) {
     if (h.k === "m" && h.t <= 0 && h.fk) {
-      var im = dfbIm(A.p + "_" + h.fk);
+      var im = dfbIm(A.p + "_" + h.fk + (h.fn ? Math.floor(performance.now() / 80) % h.fn : ""));
       if (!im) return;
       var s = (h.r * 2.1) / im.width,
         a = Math.min(1, (h.t + h.A) / 0.4, -h.t / 0.3);
@@ -1187,9 +1229,22 @@ function dfbDrawTop() {
     }
   });
   A.fx.forEach(function (f) {
-    var im = dfbIm(f.k);
+    var p = 1 - f.t / f.T,
+      ky = f.k + (f.n ? Math.min(f.n - 1, Math.floor(p * f.n)) : ""),
+      im = dfbIm(ky);
     if (!im) return;
-    var p = 1 - f.t / f.T;
+    if (f.w) {
+      /* 숲·도서관: 여섯 칸 이펙트. 칸마다 그림 크기가 달라도 같은 배율, 발 자리 맞춤 (boss-nd.js) */
+      var an = (DFB_ANC[ky.slice(0, 2)] || {})[ky.slice(3)] || [im.width / 2, im.height],
+        s1 = f.w / (ky.slice(0, 3) === "gm_" ? 209 : ky.slice(3) === "ring" ? 270 : 190);
+      g.save();
+      g.globalAlpha = Math.min(1, (f.t / f.T) * 3);
+      g.translate(Math.round(f.x), Math.round(f.y));
+      if (f.fl) g.scale(-1, 1);
+      g.drawImage(im, -an[0] * s1, -an[1] * s1, im.width * s1, im.height * s1);
+      g.restore();
+      return;
+    }
     g.save();
     if (f.fly) {
       /* 날아가는 얼음 창 */
