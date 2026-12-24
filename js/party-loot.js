@@ -147,13 +147,22 @@ function lowLvXp(m) {
   var l = Math.min(20, P.lv);
   return Math.max(1, xpNeed(l) / ((4 + ((l - 1) * 16) / 19) * XP_GAIN) / MT.slime.xp);
 }
+/* 차원 몬스터를 너무 낮은 레벨이 잡으면 한 마리에 최대 반 레벨 (유저 2026.12.24 차원 입장 레벨을 없앤 뒤:
+   Lv.50이 도서관 몬스터 한 마리에 91레벨, 주운 무기로 한 대만 때리고 친구가 잡아 줘도 5레벨이 올랐음).
+   예전 입장 레벨(241 · 500 · 750 · 1000 · 1250 · 1500)이 넘는 사람은 원래 한 마리에 0.2~0.49레벨이라 안 걸림 */
+var FAR_XP = 0.5;
+function farXp(m) {
+  var t = MT[m.type] || {};
+  if (t.boss || t.nor || !(t.lv > 240) || !(t.xp > 0)) return 1;
+  return Math.min(1, (FAR_XP * xpNeed(P.lv)) / (t.xp * XP_GAIN));
+}
 function lootReward(m) {
   var sh = lootShare(m),
     mt = MT[m.type] || {};
   if (sh <= 0) return;
   if (typeof LDM !== "undefined" && LDM[m.type])
     return; /* 드래곤 알·새끼: 경험치·골드 없음 (유저 2026.12.19) */
-  var xp = m.xp * lowLvXp(m) * sh,
+  var xp = m.xp * lowLvXp(m) * farXp(m) * sh,
     gd = m.g * sh,
     pb = mt.boss ? 0 : lootPartyBonus(m);
   xp *= 1 + pb; /* 파티 사냥 보너스: 같이 때린 파티원 1명당 +20% (유저 2026.12.19) */

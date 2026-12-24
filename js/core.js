@@ -5613,9 +5613,8 @@ var ZDEST = [
   { n: "푸른 균열 골렘 유적", r: "Lv.221~240", lv: 221, x: GLN.x + 120, y: GLN.y + 420 },
   {
     n: "용암 지대",
-    r: "사냥터 Lv.241~370 · 보스 Lv.400 · 입장 Lv.241",
+    r: "사냥터 Lv.241~370 · 보스 Lv.400",
     lv: 241,
-    need: 241,
     x: 2528,
     y: 3880,
   },
@@ -5678,11 +5677,9 @@ function renderTravel() {
       d.r +
       (d.off
         ? ' · <b class="dng">닫힘 (준비 중)</b>'
-        : d.need && P.lv < d.need
-          ? ' · <b class="dng">Lv.' + d.need + "부터</b>"
-          : P.lv < d.lv
-            ? ' · <b class="dng">위험!</b>'
-            : "") +
+        : P.lv < d.lv
+          ? ' · <b class="dng">위험!</b>'
+          : "") +
       '</span><button class="lore t-' +
       t +
       '" data-l="' +
@@ -5703,12 +5700,6 @@ function toggleTravel() {
   travel.style.display = travel.style.display === "block" ? "none" : "block";
   renderTravel();
 }
-/* 차원 입장 레벨 (유저 2026.12.20): 포탈 p.need · 여행 안내인 ZDEST d.need. 개발자는 통과 */
-function lvGateOK(need, nm) {
-  if (!need || P.lv >= need || DEV_OK) return true;
-  fx.push({ x: P.x, y: P.y - 30, t: 2, s: josa(nm, "은", "는") + " Lv." + need + "부터 들어갈 수 있어요", c: "#ff9a7a" });
-  return false;
-}
 /* 이름 뒤 조사: josa("고블린", "을", "를") → "고블린을". 숫자는 한국어로 읽을 때 기준, ㄹ 받침 뒤에는 "로" */
 function josa(s, a, b) {
   var t = String(s).replace(/[^가-힣0-9]+$/, ""),
@@ -5721,7 +5712,6 @@ function usePortal(p) {
     fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: josa(p.t, "은", "는") + " 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
     return;
   }
-  if (!lvGateOK(p.need, p.t)) return;
   teleport(p.to[0], p.to[1], p.to[2]);
 }
 function teleport(x, y, n) {
@@ -5745,7 +5735,6 @@ document.getElementById("tbody").addEventListener("click", function (e) {
       fx.push({ x: P.x, y: P.y - 30, t: 1.6, s: josa(d.n, "은", "는") + " 지금 닫혀 있어요 (준비 중)", c: "#ff9a7a" });
       return;
     }
-    if (!lvGateOK(d.need, d.n)) return;
     teleport(d.x, d.y, d.n);
     travel.style.display = "none";
     return;

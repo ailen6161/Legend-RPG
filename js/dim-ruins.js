@@ -77,8 +77,7 @@ PORTALS.push(
     to: [DR_PAD.x + 100, DR_PAD.y, "마을 광장"],
   },
 );
-/* 차원 입장 레벨 (유저 2026.12.20 "새로운 차원들은 레벨 241 · 500 · 750 · 1000 아니면 못 들어가게"): 용암 · 산 · 바다 · 천공의 섬 · 거꾸로 된 숲 · 별빛 도서관. core usePortal이 확인 */
-var DR_NEED = [241, 500, 750, 1000, 1250, 1500];
+/* 차원 입장 레벨은 없앰 (유저 2026.12.24 "차원 별 레벨 제한 없애자 어차피 딜 쌔잖아 레벨 차이 날수록"). 높은 곳은 core lvDiffMul이 더 아프게 함 */
 DR_GATES.forEach(function (G, k) {
   var I = drGate(k);
   PORTALS.push({
@@ -90,7 +89,6 @@ DR_GATES.forEach(function (G, k) {
     c: G.c,
     off: G.lava ? (ZONE_OFF && ZONE_OFF.l ? 1 : 0) : G.off,
     to: G.to || [DR_IN.x, DR_IN.y, "차원의 유적"],
-    need: DR_NEED[k] || 0,
   });
 });
 

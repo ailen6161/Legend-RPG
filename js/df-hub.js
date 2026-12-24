@@ -139,7 +139,7 @@ var DFH_BITS = {};
   });
 })();
 /* 여행 안내인 카드: 용암 지대와 천공의 섬 사이에 산 · 바다 (유저 그림 2026.12.20 travel-ui-dims-src, tools/cut-travel-dims.py).
-   입장 레벨 = 유적 차원문과 같음(DR_NEED 산 500 · 바다 750), 도착 = 입구 방 */
+   도착 = 입구 방 */
 (function () {
   var at = ZT.indexOf("sky");
   if (at < 0) at = ZT.length;
@@ -161,21 +161,12 @@ var DFH_BITS = {};
       }),
       A = DFA.filter(function (a) {
         return a.d === H.d;
-      })[0],
-      need = DR_NEED[DF_DIM[H.d].g] || 0;
+      })[0];
     (LR[H.d] ? add2 : add).push([
       {
         n: DF_DIM[H.d].n,
-        r:
-          "사냥터 Lv." +
-          L[0].lv +
-          "~" +
-          L[L.length - 1].to +
-          (A ? " · 보스 Lv." + MT[A.t].lv : "") +
-          " · 입장 Lv." +
-          need,
+        r: "사냥터 Lv." + L[0].lv + "~" + L[L.length - 1].to + (A ? " · 보스 Lv." + MT[A.t].lv : ""),
         lv: L[0].lv,
-        need: need,
         x: H.inPt.x,
         y: H.inPt.y,
         off: DF_OPEN ? 0 : 1,
