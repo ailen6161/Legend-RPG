@@ -547,26 +547,6 @@ lootCanHit = function (m) {
   }
   return dfCanHit0(m);
 };
-/* 막히면 옆으로 비껴 가기 (비탈진 절벽·장식 끝에 걸려 멈추지 않게) */
-var dfMove0 = move;
-move = function (o, dx, dy, mb) {
-  var x0 = o.x,
-    y0 = o.y;
-  dfMove0(o, dx, dy, mb);
-  if (o !== P || o.x !== x0 || o.y !== y0 || !(dx || dy) || !dfZoneAt(o.x, o.y)) return;
-  var A = [0.5, -0.5, 0.95, -0.95];
-  for (var i = 0; i < A.length; i++) {
-    var c = Math.cos(A[i]),
-      sn = Math.sin(A[i]),
-      nx = (dx * c - dy * sn) * 0.85,
-      ny = (dx * sn + dy * c) * 0.85;
-    if (!blocked(o.x + nx, o.y + ny, o.r)) {
-      o.x += nx;
-      o.y += ny;
-      return;
-    }
-  }
-};
 /* 걸을 곳 밖은 막힘: 발 가운데 + 좌우·위아래 몸 끝 */
 var dfBlocked0 = blocked;
 blocked = function (x, y, r) {

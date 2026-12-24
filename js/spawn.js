@@ -16,7 +16,7 @@ var SP_WAIT = 1.5,
 var SPQ = [] /* 다시 생길 차례 {t 종류, at 시각} */,
   SP_N = null /* 종류마다 원래 마릿수 */,
   SPG = {} /* 활동 범위 키 → 쓸 수 있는 칸 */,
-  SPJ = {} /* 재는 중 */,
+  SPJ = {} /* 걸을 수 있는 칸 표 (몬스터 길 찾기 steer.js도 씀) */,
   SPR_Q = [] /* 처음 배치를 골고루 할 활동 범위 */,
   spChk = 0;
 
@@ -79,7 +79,6 @@ function spGrid(k) {
     a,
     b,
     c;
-  delete SPJ[k];
   function at(x, y) {
     return x >= 0 && y >= 0 && x < nx && y < ny ? ok[y * nx + x] : 0;
   }

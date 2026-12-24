@@ -694,7 +694,7 @@ function lvAI(m, dt, tg, pin, d, dx, dy) {
         ny = m.y + Math.sin(m.la) * sp * dt;
       m.vx = Math.cos(m.la) * sp;
       m.vy = Math.sin(m.la) * sp;
-      if (nx > z.x && nx < z.x + z.w && ny > z.y && ny < z.y + z.h && !mobBlocked(nx, ny, m.r)) {
+      if (nx > z.x && nx < z.x + z.w && ny > z.y && ny < z.y + z.h && !mobBlocked(nx, ny, wyR(m))) {
         m.x = nx;
         m.y = ny;
       } else m.lt = Math.min(m.lt, -S.A + 0.05);

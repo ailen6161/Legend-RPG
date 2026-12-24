@@ -173,8 +173,8 @@ function grdPullStep(dt) {
     var k = Math.min(d, GRD_Q.sp * dt) / d,
       nx = m.x + dx * k,
       ny = m.y + dy * k;
-    if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, m.r)) m.x = nx;
-    if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, m.r)) m.y = ny;
+    if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, wyR(m))) m.x = nx;
+    if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, wyR(m))) m.y = ny;
   });
 }
 /* 보스를 도발 중인 사람 (net.js bossRun). cand = 방 안에 있는 사람들 */

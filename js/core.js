@@ -3737,7 +3737,8 @@ function update(dt) {
     iy /= l;
     P.face = { x: ix, y: iy };
     var sm = P.slow > 0 ? 0.5 : 1;
-    move(P, ix * 150 * sm * spdMul() * DEV.spd * dt, iy * 150 * sm * spdMul() * DEV.spd * dt);
+    var stp = 150 * sm * spdMul() * DEV.spd * dt;
+    walkP(ix * stp, iy * stp); /* 모서리에 걸리면 옆으로 비껴 감 (steer.js) */
   }
   P.safe = inCampXY(P.x, P.y);
   if (P.safe && !P.ws) fx.push({ x: P.x, y: P.y - 30, t: 1.3, s: "안전지대 (어그로 해제)", c: "#9fe3a0" });
@@ -3869,13 +3870,16 @@ function update(dt) {
     if (m.prov > 0) m.prov -= dt;
     if (pin && (d < m.ad || pv)) {
       m.ch = true;
+      /* 막혔을 때 돌아가는 방향, 곧장 가면 되면 null (steer.js) */
+      var way = wyDir(m, m.x + dx, m.y + dy, tg === P ? MY_ID : tg.id || "o");
       if (rg) {
-        if (d < 140) {
+        m.wyK = way ? 1.5 : (m.wyK || 0) - dt; /* 막 벽을 돌아 나왔으면 잠깐은 안 물러남 (모퉁이에서 들락날락하지 않게) */
+        if (d < 140 && !(m.wyK > 0)) {
           m.vx = (-dx / d) * m.sp;
           m.vy = (-dy / d) * m.sp;
-        } else if (d > 230) {
-          m.vx = (dx / d) * m.sp;
-          m.vy = (dy / d) * m.sp;
+        } else if (d > 230 || way) {
+          m.vx = (way ? way[0] : dx / d) * m.sp;
+          m.vy = (way ? way[1] : dy / d) * m.sp;
         } else {
           m.vx = 0;
           m.vy = 0;
@@ -3902,8 +3906,8 @@ function update(dt) {
             });
         }
       } else {
-        m.vx = (dx / d) * m.sp;
-        m.vy = (dy / d) * m.sp;
+        m.vx = (way ? way[0] : dx / d) * m.sp;
+        m.vy = (way ? way[1] : dy / d) * m.sp;
       }
     } else if (!m.ch && mobFar(m, eyes)) {
       m.vx = 0;
@@ -3924,10 +3928,13 @@ function update(dt) {
     var smul = mobSlowMul(m),
       nx = m.x + m.vx * dt * smul,
       ny = m.y + m.vy * dt * smul;
-    if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, m.r)) m.x = nx;
-    else m.vx *= -1;
-    if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, m.r)) m.y = ny;
-    else m.vy *= -1;
+    if (m.ch) wyStep(m, dt, smul);
+    else {
+      if (nx > z.x && nx < z.x + z.w && !mobBlocked(nx, m.y, wyR(m))) m.x = nx;
+      else m.vx *= -1;
+      if (ny > z.y && ny < z.y + z.h && !mobBlocked(m.x, ny, wyR(m))) m.y = ny;
+      else m.vy *= -1;
+    }
     if (gl) {
       if (pin && m.wind <= 0 && m.cd <= 0 && d < m.r + P.r + 22) {
         m.wind = 0.7;
