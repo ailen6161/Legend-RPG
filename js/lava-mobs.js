@@ -872,7 +872,12 @@ function lvDrawTele() {
     g.restore();
   });
 }
+/* 동작 그림: 글자 하나면 그대로, 목록이면 진행 정도(0~1)로 차례로 */
+function lvSeq(f, p) {
+  return typeof f === "string" ? f : f[Math.max(0, Math.min(f.length - 1, Math.floor(p * f.length)))];
+}
 function lvDrawMob(m) {
+  if (m.nid0 === undefined) m.nid0 = Math.floor(Math.random() * 6);
   var L = LVM[m.type],
     t = performance.now(),
     S = m.lk ? L.s[m.lk - 1] : null,
@@ -883,16 +888,18 @@ function lvDrawMob(m) {
   if (S && (S.k === "dash" || S.k === "breath" || S.k === "shot")) face = Math.cos(m.la || 0) < 0 ? -1 : 1;
   if (S && (S.k === "dive" || S.k === "rain" || S.k === "erupt")) face = m.lx < m.x ? -1 : 1;
   if (S && m.lt > 0) {
-    key = S.tf;
-    if (S.k === "dive") lift = Math.sin(Math.max(0, Math.min(1, 1 - m.lt / S.T)) * Math.PI) * 46;
-  } else if (S && m.lt > -S.A) key = S.af;
-  else if (m.atk > 0) key = L.mel;
+    key = lvSeq(S.tf, 1 - m.lt / S.T);
+    if (S.k === "dive" && !S.nl) lift = Math.sin(Math.max(0, Math.min(1, 1 - m.lt / S.T)) * Math.PI) * 46;
+  } else if (S && m.lt > -S.A) key = lvSeq(S.af, -m.lt / S.A);
+  else if (m.atk > 0) key = lvSeq(L.mel, 1 - m.atk / 0.4);
   else if (m.flash > 0) key = "hurt";
+  else if (mv && L.mv) key = L.mv[Math.floor(t / (L.mf || 95) + m.nid0) % L.mv.length];
   else if (mv) key = "m" + (Math.floor(t / 110 + m.x / 31) & 3);
-  else key = L.idle[Math.floor(t / 190 + m.x / 29) & 3];
+  else key = L.idle[Math.floor(t / (L.if || 190) + m.x / 29) % L.idle.length];
   var im = IMG["lv_" + L.p + "_" + key];
-  if (!im || !im.complete || !im.naturalWidth) im = IMG["lv_" + L.p + "_i0"];
+  if (!im || !im.complete || !im.naturalWidth) im = IMG["lv_" + L.p + "_" + (L.mv ? "m0" : "i0")];
   if (!im || !im.complete || !im.naturalWidth) return;
+  m.lface = face;
   var bx = Math.round(m.x),
     by = Math.round(m.y + 12 - lift);
   glow(m.x, m.y - m.th * 0.4, 30 + m.th * 0.4, lvRGB(m), 0.16);
@@ -909,9 +916,20 @@ function lvDrawMob(m) {
 /* 발동 그림 (몬스터 위, 플레이어 아래) */
 function lvDrawFx(dt) {
   lvFx.forEach(function (f) {
-    var im = IMG[f.k];
+    var im = IMG[f.sq ? f.k + lvSeq(f.sq, (1 - f.t / f.T) * 1.35) : f.k];
     if (!im || !im.complete || !im.naturalWidth) return;
     var p = 1 - f.t / f.T;
+    if (f.sq) {
+      /* 쓰러지는 모습 (크기 그대로) */
+      g.save();
+      g.globalAlpha = Math.min(1, (f.t / f.T) * 3.5);
+      g.translate(Math.round(f.x), Math.round(f.y));
+      if (f.fl) g.scale(-1, 1);
+      if (f.sc) g.scale(f.sc, f.sc);
+      g.drawImage(im, -Math.round(im.width / 2), -im.height);
+      g.restore();
+      return;
+    }
     g.save();
     g.globalAlpha = Math.min(1, (f.t / f.T) * 2.2);
     g.translate(f.x, f.y);
@@ -968,3 +986,27 @@ function lvCampFx(fl) {
     glow(q.o.x + 224, q.o.y + 490, 54 * fl, q.rgb, 0.3);
   });
 }
+
+/* 쓰러지는 그림이 있는 몬스터(d0~d3): 처치 때 연기 대신 쓰러지는 모습 (거꾸로 된 숲 · 별빛 도서관) */
+var lvPfx0 = pfx;
+pfx = function (k, x, y, o) {
+  if (LV_DEAD && k === "poof") {
+    var m = LV_DEAD;
+    LV_DEAD = null;
+    var L = LVM[m.type];
+    lvAddFx("lv_" + L.p + "_", m.x, m.y + 12, 0.75, {
+      sq: ["d0", "d1", "d2", "d3"],
+      fl: (m.lface || 1) < 0,
+      sc: m.elite ? 1.18 : 0,
+    });
+    return;
+  }
+  return lvPfx0(k, x, y, o);
+};
+var LV_DEAD = null,
+  lvMobDie0 = mobDie;
+mobDie = function (m, ext) {
+  LV_DEAD = LVM[m.type] && LVM[m.type].mv && !m.ghost ? m : null;
+  lvMobDie0(m, ext);
+  LV_DEAD = null;
+};

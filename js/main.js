@@ -119,6 +119,14 @@ for (i = 0; i < 15; i++) spawn("swyrm");
   "omaid",
   "oangler",
   "otrident",
+  /* 거꾸로 된 숲 · 별빛 도서관 */
+  "fspore",
+  "fvine",
+  "fmoth",
+  "froot",
+  "wghost",
+  "wgolem",
+  "wlibr",
 ].forEach(function (t) {
   for (var k = 0; k < 15; k++) spawn(t);
 });

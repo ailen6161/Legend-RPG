@@ -99,7 +99,9 @@ var ATT_BOSS = [
   [400, "dr_", "용암 드래곤"],
   [750, "fz_", "서리 거인왕"],
   [1000, "ab_", "크라켄"],
-  [1e9, "gd_", "천상의 수호룡"],
+  [1250, "gd_", "천상의 수호룡"],
+  [1500, "yt_", "세계수의 그림자"],
+  [1e9, "kb_", "금서의 수호자"],
 ];
 function attBoss() {
   for (var i = 0; i < ATT_BOSS.length; i++) if (P.lv <= ATT_BOSS[i][0]) return ATT_BOSS[i];

@@ -3637,8 +3637,9 @@ var XP_K = 10;
 function xpNeed(lv) {
   return Math.round(45 * lv * (1 + lv / XP_K));
 }
-/* 만렙 (유저 2026.12.19): 용암 500 → 산 750 → 바다 1000 → 하늘(천공의 섬, 1001~) 1250. 산·바다는 아직 없음 */
-var LV_MAX = 1250;
+/* 만렙 (유저 2026.12.19): 용암 500 → 산 750 → 바다 1000 → 하늘(천공의 섬, 1001~) 1250 → 거꾸로 된 숲 1500 → 별빛 도서관 1750.
+   서버(server/src/index.js 저장 검사)의 lv 상한도 같이 바꿀 것 */
+var LV_MAX = 1750;
 var XP_GAIN = 5; /* 모든 경험치 1.5배 (유저 "레벨이 너무 안 올라", 2026.12.16) → 3배 ("2배 늘려줘") → 5배 (2026.12.17 "기존의 5배") */
 function gainXp(n) {
   n = Math.round(n * xpMul() * XP_GAIN); /* 패시브: 힐러 1.2배 · 수호기사 1.3배 (party-loot.js) */
@@ -5569,7 +5570,7 @@ function renderTravel() {
     var t = ZT[i];
     if (t === "lava") h += '<div class="dimh"><span>새로운 차원</span></div>';
     /* 유저 2026.12.19: 용암 첫 번째 → 산 → 바다 → 천공의 섬 네 번째 */
-    var dim = { lava: "첫 번째 차원", mtn: "두 번째 차원", sea: "세 번째 차원", sky: "네 번째 차원" }[t];
+    var dim = { lava: "첫 번째 차원", mtn: "두 번째 차원", sea: "세 번째 차원", sky: "네 번째 차원", wood: "다섯 번째 차원", star: "여섯 번째 차원" }[t];
     h +=
       '<div class="dr' +
       (dim ? " d" + t : "") +

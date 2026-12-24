@@ -15,6 +15,7 @@ function dfRo(s) {
 var DF_OPEN = 1; /* 0이면 유적 차원문·사냥터 닫힘 */
 var DFX = 32600,
   DFX2 = 60400 /* 새 산 사냥터 (산 · 바다 · 하늘 입구 방 뒤) */,
+  DFX3 = 67000 /* 거꾸로 된 숲 · 별빛 도서관 (nd-data.js). 82400은 움직이는 마도서 자리로 비워 둠 */,
   DF_W = 2080,
   DF_H = 1664;
 // prettier-ignore
@@ -32,6 +33,14 @@ var DFG = [
   { k: "om", d: "o", mt: "omaid", n: "해초 숲 유적", lv: 841, rgb: "110,220,230" },
   { k: "oa", d: "o", mt: "oangler", n: "심해 협곡", lv: 871, rgb: "150,110,255" },
   { k: "ot", d: "o", mt: "otrident", n: "가라앉은 신전", lv: 901, rgb: "110,170,255" },
+  /* 거꾸로 된 숲 (다섯 번째 차원) · 별빛 도서관 (여섯 번째 차원), 유저 그림 2026.12.24 */
+  { k: "fs", d: "f", mt: "fspore", n: "포자 버섯 숲", lv: 1251, rgb: "255,110,90", x: DFX3 },
+  { k: "fv", d: "f", mt: "fvine", n: "덩굴 그늘", lv: 1281, rgb: "190,60,70", x: DFX3 + 2200 },
+  { k: "fm", d: "f", mt: "fmoth", n: "꿈나방 꽃밭", lv: 1311, rgb: "255,190,110", x: DFX3 + 4400 },
+  { k: "fg", d: "f", mt: "froot", n: "뿌리 절벽", lv: 1341, rgb: "255,170,60", x: DFX3 + 6600 },
+  { k: "wg", d: "w", mt: "wghost", n: "별빛 거리", lv: 1501, rgb: "160,200,255", x: DFX3 + 8800 },
+  { k: "wo", d: "w", mt: "wgolem", n: "천구의 전당", lv: 1531, rgb: "120,190,255", x: DFX3 + 11000 },
+  { k: "wl", d: "w", mt: "wlibr", n: "타락한 서고", lv: 1561, rgb: "255,90,90", x: DFX3 + 13200 },
 ];
 var DF_N0 = 0; /* x를 따로 안 준 사냥터 수 = 예전 9곳 (보스 경기장 DFA_X 자리) */
 DFG.forEach(function (q) {
@@ -57,10 +66,19 @@ var DF_BG = {
   om: "img/df_om_bg.webp?v=a1cc10ca",
   oa: "img/df_oa_bg.webp?v=442e9a07",
   ot: "img/df_ot_bg.webp?v=214f1de6",
+  fs: "img/df_fs_bg.webp?v=0",
+  fv: "img/df_fv_bg.webp?v=0",
+  fm: "img/df_fm_bg.webp?v=0",
+  fg: "img/df_fg_bg.webp?v=0",
+  wg: "img/df_wg_bg.webp?v=0",
+  wo: "img/df_wo_bg.webp?v=0",
+  wl: "img/df_wl_bg.webp?v=0",
 };
 var DF_DIM = {
-  m: { n: "산", g: 1, fill: "#2a2e3a" },
-  o: { n: "바다", g: 2, fill: "#0e2a4a" },
+  m: { n: "산", g: 1, fill: "#2a2e3a", c: "g" },
+  o: { n: "바다", g: 2, fill: "#0e2a4a", c: "b" },
+  f: { n: "거꾸로 된 숲", g: 4, fill: "#0c1712", c: "r" },
+  w: { n: "별빛 도서관", g: 5, fill: "#0b0f22", c: "b" },
 };
 // prettier-ignore
 var DF_MT = {
@@ -76,6 +94,13 @@ var DF_MT = {
   omaid: { name: "인어", lv: 841, hp: 17800, xp: 6400, g: 1070, dmg: 280, sp: 70, ad: 260, th: 70, r: 18, z: "om" },
   oangler: { name: "아귀", lv: 871, hp: 18400, xp: 6600, g: 1110, dmg: 290, sp: 72, ad: 250, th: 62, r: 22, z: "oa" },
   otrident: { name: "삼지창 기사", lv: 901, hp: 19000, xp: 6800, g: 1150, dmg: 300, sp: 80, ad: 260, th: 74, r: 18, z: "ot" },
+  fspore: { name: "포자 슬라임", lv: 1251, hp: 25000, xp: 9000, g: 1700, dmg: 400, sp: 74, ad: 250, th: 54, r: 18, z: "fs" },
+  fvine: { name: "덩굴 암살자", lv: 1281, hp: 25600, xp: 9200, g: 1760, dmg: 410, sp: 88, ad: 260, th: 72, r: 18, z: "fv" },
+  fmoth: { name: "꿈나방", lv: 1311, hp: 26200, xp: 9400, g: 1820, dmg: 420, sp: 80, ad: 260, th: 62, r: 20, z: "fm" },
+  froot: { name: "뿌리 거인", lv: 1341, hp: 26800, xp: 9600, g: 1880, dmg: 430, sp: 60, ad: 240, th: 84, r: 24, z: "fg" },
+  wghost: { name: "별빛 유령", lv: 1501, hp: 30000, xp: 10800, g: 2200, dmg: 480, sp: 78, ad: 260, th: 72, r: 18, z: "wg" },
+  wgolem: { name: "천구의 골렘", lv: 1531, hp: 30600, xp: 11000, g: 2260, dmg: 490, sp: 64, ad: 250, th: 82, r: 22, z: "wo" },
+  wlibr: { name: "타락한 사서", lv: 1561, hp: 31200, xp: 11200, g: 2320, dmg: 500, sp: 74, ad: 260, th: 80, r: 18, z: "wl" },
 };
 Object.keys(DF_MT).forEach(function (t) {
   MOB_BAL[t] = skyBal(DF_MT[t].lv);
@@ -95,7 +120,16 @@ Object.keys(DF_MT).forEach(function (t) {
    해파리 = 전기 구슬 세 갈래(shot) · 전기 소용돌이(slam, 기절) · 얼음 가시(rain, 둔화)
    인어 = 물 구슬(shot) · 물결(breath) · 매혹의 하트(rain, 기절) · 물기둥(erupt)
    아귀 = 어둠 구슬(shot) · 물어뜯기 돌진(dash) · 미끼 번개(rain 4곳, 기절) · 소용돌이(slam)
-   삼지창 기사 = 물 창 세 갈래(shot) · 찌르기 돌진(dash) · 물기둥(erupt) · 회전 베기(slam) */
+   삼지창 기사 = 물 창 세 갈래(shot) · 찌르기 돌진(dash) · 물기둥(erupt) · 회전 베기(slam)
+   (거꾸로 된 숲 · 별빛 도서관은 걷기 6장 · 때리는 동작 여러 장 · 쓰러지는 4장이 있어서 mv·idle·mel·tf·af에 그림 목록을 씀)
+   포자 슬라임 = 뛰어올라 덮치기(dive) · 포자 뿜기(slam, 둔화) · 버섯 던지기(shot)
+   덩굴 암살자 = 땅속 기습(dive, 높이 안 뜸, 기절) · 덩굴 베기 돌진(dash) · 가시 덩굴(erupt, 둔화) · 가시 창 세 갈래(shot)
+   꿈나방 = 꿈가루 세 갈래(shot) · 급강하 돌진(dash) · 졸린 꽃가루(rain, 기절) · 날갯바람(slam, 둔화)
+   뿌리 거인 = 내려찍기(slam) · 뿌리 솟음(erupt, 둔화) · 바위 던지기(shot) · 지진(rain)
+   별빛 유령 = 등불 휘두르기(slam) · 별 혜성 세 갈래(shot) · 별똥별(rain, 기절) · 사라졌다 나타나기(dive)
+   천구의 골렘 = 고리 돌진(dash) · 회전 고리(slam) · 행성 던지기(shot) · 톱니 솟음(erupt, 둔화)
+   타락한 사서 = 깃펜 세 자루(shot) · 잉크 획(dash) · 금서 열기(rain, 기절) · 책 내려치기(slam, 둔화) */
+var DF_M6 = ["m0", "m1", "m2", "m3", "m4", "m5"];
 // prettier-ignore
 Object.assign(LVM, {
   mminer: { p: "mg", bn: 0, mel: "smash", idle: ["i0", "i1", "i2", "i3"], s: [
@@ -163,6 +197,47 @@ Object.assign(LVM, {
     { k: "erupt", T: 0.85, A: 0.45, cd: 6, rmin: 0, rmax: 300, dm: 1.35, R: 66, tf: "smash", af: "smash", fk: "lv_ot_geyser" },
     { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 130, tf: "spin0", af: "spin", fk: "lv_ot_whirl" },
   ] },
+  fspore: { p: "fs", bn: 0, mel: ["crouch", "slam"], idle: ["i0", "i1"], if: 420, mv: DF_M6, s: [
+    { k: "dive", T: 0.75, A: 0.4, cd: 5, rmin: 0, rmax: 260, dm: 1.35, R: 78, tf: ["crouch", "jump", "jump", "fall"], af: ["slam", "land"], fk: "lv_fs_burst" },
+    { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.2, R: 128, tf: ["puff", "shout"], af: ["shout", "spit"], fk: "lv_fs_cloud", sl: 1.6 },
+    { k: "shot", T: 0.6, A: 0.35, cd: 4.5, rmin: 0, rmax: 330, dm: 0.8, tf: ["hold"], af: ["throw", "spit"], pk: "lv_fs_proj", ps: 290, hr: 14, n: 3, spr: 0.3, bk: "lv_fs_dust" },
+  ] },
+  fvine: { p: "fv", bn: 0, mel: ["slash", "slash2", "slash3"], idle: ["i0"], mv: DF_M6, s: [
+    { k: "dive", T: 0.85, A: 0.45, cd: 6, rmin: 60, rmax: 300, dm: 1.4, R: 80, nl: 1, tf: ["sink", "vine", "vine2", "vine"], af: ["rise", "rise2"], fk: "lv_fv_trap", su: 0.5 },
+    { k: "dash", T: 0.6, A: 0.4, cd: 5.5, rmin: 0, rmax: 250, dm: 1.3, L: 270, w: 58, tf: ["wind"], af: ["slash", "slash2", "slash3"] },
+    { k: "erupt", T: 0.85, A: 0.45, cd: 6, rmin: 0, rmax: 300, dm: 1.3, R: 68, tf: ["vine", "vine2"], af: ["rise2"], fk: "lv_fv_spike", sl: 1.4 },
+    { k: "shot", T: 0.55, A: 0.35, cd: 4.5, rmin: 0, rmax: 340, dm: 0.8, tf: ["aim"], af: ["throw", "throw2"], pk: "lv_fv_proj", ps: 360, hr: 13, n: 3, spr: 0.22 },
+  ] },
+  fmoth: { p: "fm", bn: 0, mel: ["bite0", "bite"], idle: DF_M6, if: 130, mv: DF_M6, s: [
+    { k: "shot", T: 0.55, A: 0.35, cd: 4.5, rmin: 0, rmax: 330, dm: 0.78, tf: ["wind0"], af: ["wind", "wind2"], pk: "lv_fm_proj", ps: 310, hr: 14, n: 3, spr: 0.28 },
+    { k: "dash", T: 0.6, A: 0.4, cd: 5.5, rmin: 0, rmax: 250, dm: 1.3, L: 280, w: 56, tf: ["dash0"], af: ["dash", "bite"] },
+    { k: "rain", T: 1.0, A: 0.5, cd: 7, rmin: 0, rmax: 300, dm: 1.15, R: 52, n: 4, d: 92, tf: ["dust0", "dust"], af: ["dust", "dust2"], fk: "lv_fm_cloud", su: 0.6 },
+    { k: "slam", T: 0.85, A: 0.5, cd: 6.5, rmin: 0, rmax: 120, dm: 1.25, R: 126, tf: ["wind0", "wind"], af: ["wind", "wind2"], fk: "lv_fm_whirl", sl: 1.4 },
+  ] },
+  froot: { p: "fg", bn: 0, mel: ["raise0", "slam2"], idle: ["m0"], mv: DF_M6, mf: 140, s: [
+    { k: "slam", T: 0.9, A: 0.5, cd: 5.5, rmin: 0, rmax: 125, dm: 1.4, R: 135, tf: ["raise0", "wind"], af: ["slam", "slam2"], fk: "lv_fg_ring", su: 0.5 },
+    { k: "erupt", T: 0.9, A: 0.5, cd: 6, rmin: 0, rmax: 310, dm: 1.35, R: 72, tf: ["root0", "root"], af: ["root", "root2"], fk: "lv_fg_spike", sl: 1.5 },
+    { k: "shot", T: 0.7, A: 0.4, cd: 5, rmin: 0, rmax: 340, dm: 1.05, tf: ["hold", "lift"], af: ["throw", "throw2"], pk: "lv_fg_rock", ps: 300, hr: 17, bk: "lv_fg_break" },
+    { k: "rain", T: 1.05, A: 0.5, cd: 7.5, rmin: 0, rmax: 300, dm: 1.2, R: 54, n: 4, d: 96, tf: ["root0", "root"], af: ["root2"], fk: "lv_fg_spike" },
+  ] },
+  wghost: { p: "wg", bn: 0, mel: ["swing0", "swing", "swing2"], idle: DF_M6, if: 170, mv: DF_M6, s: [
+    { k: "slam", T: 0.8, A: 0.45, cd: 5.5, rmin: 0, rmax: 115, dm: 1.3, R: 122, tf: ["swing0"], af: ["swing", "swing2"], fk: "lv_wg_ring" },
+    { k: "shot", T: 0.55, A: 0.35, cd: 4.5, rmin: 0, rmax: 340, dm: 0.8, tf: ["raise0"], af: ["swing", "swing2"], pk: "lv_wg_proj", ps: 330, hr: 14, n: 3, spr: 0.24 },
+    { k: "rain", T: 1.0, A: 0.5, cd: 7, rmin: 0, rmax: 310, dm: 1.2, R: 50, n: 4, d: 92, tf: ["raise0", "star"], af: ["star2", "star"], fk: "lv_wg_burst", su: 0.5 },
+    { k: "dive", T: 0.8, A: 0.4, cd: 6.5, rmin: 70, rmax: 290, dm: 1.3, R: 78, nl: 1, tf: ["fade", "fade2", "fade2"], af: ["back", "back"], fk: "lv_wg_puff" },
+  ] },
+  wgolem: { p: "wo", bn: 0, mel: ["wind", "punch0", "punch"], idle: ["i0"], mv: DF_M6, mf: 130, s: [
+    { k: "dash", T: 0.65, A: 0.4, cd: 5.5, rmin: 0, rmax: 240, dm: 1.35, L: 250, w: 62, tf: ["wind", "punch0"], af: ["punch"] },
+    { k: "slam", T: 0.85, A: 0.55, cd: 6, rmin: 0, rmax: 125, dm: 1.3, R: 130, tf: ["spin0"], af: ["spin", "spin2", "spin", "spin2"], fk: "lv_wo_blade" },
+    { k: "shot", T: 0.7, A: 0.4, cd: 4.8, rmin: 0, rmax: 340, dm: 1.05, tf: ["hold", "hold2"], af: ["throw", "throw2"], pk: "lv_wo_proj", ps: 320, hr: 17, bk: "lv_wo_boom" },
+    { k: "erupt", T: 0.9, A: 0.45, cd: 6, rmin: 0, rmax: 300, dm: 1.35, R: 70, tf: ["hold", "hold2"], af: ["hold2"], fk: "lv_wo_spike", sl: 1.4 },
+  ] },
+  wlibr: { p: "wl", bn: 0, mel: ["stab0", "stab"], idle: ["i0"], mv: DF_M6, s: [
+    { k: "shot", T: 0.55, A: 0.35, cd: 4.5, rmin: 0, rmax: 340, dm: 0.8, tf: ["stab0"], af: ["stab", "ink"], pk: "lv_wl_proj", ps: 360, hr: 13, n: 3, spr: 0.22 },
+    { k: "dash", T: 0.6, A: 0.4, cd: 5.5, rmin: 0, rmax: 250, dm: 1.3, L: 260, w: 56, tf: ["write0"], af: ["write", "write2"] },
+    { k: "rain", T: 1.05, A: 0.5, cd: 7, rmin: 0, rmax: 310, dm: 1.25, R: 52, n: 4, d: 94, tf: ["book0", "book"], af: ["book2"], fk: "lv_wl_burst", su: 0.6 },
+    { k: "slam", T: 0.85, A: 0.45, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 124, tf: ["slam0"], af: ["slam"], fk: "lv_wl_ink", sl: 1.5 },
+  ] },
 });
 var DFZ = {}; /* 구역 id → DFG 줄 */
 var DF_IN = { x: 156, y: 988 }; /* 도착 자리 (구역 왼쪽 위 기준, 야영지 안, 천공의 섬 SKY_IN과 같은 자리) */
@@ -173,6 +248,8 @@ LV_KDIR.lv_ot_proj = Math.PI / 4; /* 물 창: 그림 끝이 ↗ */
 LV_KDIR.lv_oj_proj = 0; /* 전기 구슬: 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_my_proj = 0; /* 눈덩이: 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_ms_proj = (-3 * Math.PI) / 4; /* 얼음 파편: 머리가 ↙ */
+LV_KDIR.lv_fv_proj = LV_KDIR.lv_fm_proj = LV_KDIR.lv_wg_proj = LV_KDIR.lv_wo_proj = 0; /* 오른쪽으로 날아가는 그림 */
+LV_KDIR.lv_wl_proj = (-3 * Math.PI) / 4; /* 깃펜: 끝이 ↙ */
 DFG.forEach(function (q) {
   W = Math.max(W, q.o.x + DF_W + 100);
 });
@@ -251,8 +328,22 @@ var DF_MW = DF_W / 8,
       "whirl",
     ],
   };
+  /* 거꾸로 된 숲 · 별빛 도서관 (tools/cut-nd-mobs.py) */
+  // prettier-ignore
+  var FR2 = {
+    fs: "bubble burst cloud crouch dust fall hold i0 i1 jump land proj puddle puff shout slam spit throw",
+    fv: "aim arc hit i0 leaf proj rise rise2 sink slash slash2 slash3 spike throw throw2 trap vine vine2 wind",
+    fm: "bite bite0 blade cloud dash dash0 dust dust0 dust2 hit proj ring whirl wind wind0 wind2",
+    fg: "break dust hold leaf lift raise0 ring rock root root0 root2 slam slam2 spike throw throw2 wind",
+    wg: "back burst fade fade2 hit proj puff raise0 ring star star2 stars swing swing0 swing2",
+    wo: "blade boom gears hit hold hold2 i0 proj punch punch0 spike spin spin0 spin2 throw throw2 wind",
+    wl: "book book0 book2 burst hit i0 ink proj slam slam0 stab stab0 stroke tome write write0 write2",
+  };
+  Object.keys(FR2).forEach(function (p) {
+    FR[p] = FR2[p].split(" ").concat(DF_M6, ["hurt", "hurt2", "d0", "d1", "d2", "d3"]);
+  });
   Object.keys(FR).forEach(function (p) {
-    FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3"]).forEach(function (f) {
+    (FR2[p] ? FR[p] : FR[p].concat(["i0", "i1", "i2", "i3", "m0", "m1", "m2", "m3"])).forEach(function (f) {
       var k = "lv_" + p + "_" + f,
         im = new Image();
       im.src = "img/" + k + ".png";
@@ -304,7 +395,7 @@ var DF_MW = DF_W / 8,
     if (!DF_OPEN) ZONE_OFF[q.k] = 1;
   });
   /* 야영지: 귀환 포탈 하나(df-hub.js가 입구 방으로 바꿈) · 퀘스트 NPC */
-  ["m", "o"].forEach(function (dk) {
+  Object.keys(DF_DIM).forEach(function (dk) {
     var I = drGate(DF_DIM[dk].g),
       back = {
         x: Math.round(DR_C.x + (DR_GR - 95) * Math.cos(I.a)),
@@ -341,6 +432,13 @@ var DF_MW = DF_W / 8,
     om: [["노래하는 바다", "인어 달래기", "해초 숲의 노래", "끝없는 해초 숲 (반복)"], "해초 숲 파수꾼 시엘", "ethan", "hue-rotate(150deg) saturate(.8)", "파수꾼 퀘스트"],
     oa: [["어둠 속의 빛", "아귀 사냥", "심해의 이빨", "끝없는 협곡 (반복)"], "심해 잠수부 오토", "gorman", "hue-rotate(240deg) saturate(.6) brightness(.9)", "잠수부 퀘스트"],
     ot: [["바다의 창", "삼지창 기사 토벌", "신전의 수호자", "끝없는 신전 (반복)"], "신전 사제 네레아", "ethan", "hue-rotate(200deg) saturate(.7) brightness(1.1)", "사제 퀘스트"],
+    fs: [["터지는 버섯", "포자 슬라임 사냥", "붉은 포자 구름", "끝없는 버섯 숲 (반복)"], "버섯 채집꾼 모루", "gorman", "hue-rotate(-20deg) saturate(1.2)", "채집꾼 퀘스트"],
+    fv: [["움직이는 덩굴", "덩굴 암살자 소탕", "땅속의 발소리", "끝없는 그늘 (반복)"], "숲 길잡이 리엔", "ethan", "hue-rotate(80deg) saturate(.7) brightness(.95)", "길잡이 퀘스트"],
+    fm: [["잠들지 않는 꽃", "꿈나방 사냥", "졸린 꽃가루", "끝없는 꽃밭 (반복)"], "꿈 기록자 소나", "ethan", "hue-rotate(290deg) saturate(.8) brightness(1.1)", "기록자 퀘스트"],
+    fg: [["걸어다니는 뿌리", "뿌리 거인 토벌", "세계수의 팔", "끝없는 절벽 (반복)"], "세계수 파수꾼 오르", "gorman", "hue-rotate(60deg) saturate(.6)", "파수꾼 퀘스트"],
+    wg: [["꺼지지 않는 등불", "별빛 유령 사냥", "유령의 거리", "끝없는 거리 (반복)"], "등불지기 벨", "ethan", "hue-rotate(200deg) saturate(.8) brightness(1.1)", "등불지기 퀘스트"],
+    wo: [["혼자 도는 톱니바퀴", "천구의 골렘 파괴", "떨어진 행성", "끝없는 전당 (반복)"], "별 관측자 티코", "gorman", "hue-rotate(190deg) saturate(.8)", "관측자 퀘스트"],
+    wl: [["번지는 잉크", "타락한 사서 토벌", "금서의 속삭임", "끝없는 서고 (반복)"], "마지막 사서 이리스", "ethan", "hue-rotate(320deg) saturate(.9)", "사서 퀘스트"],
   };
   DFG.forEach(function (q) {
     var m = DF_MT[q.mt],
@@ -373,9 +471,9 @@ var DF_MW = DF_W / 8,
     if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
   });
 })();
-/* 유적 1시 반 차원문 → 산 · 3시 → 바다 (그 차원 첫 사냥터 야영지) */
+/* 유적 1시 반 차원문 → 산 · 3시 → 바다 · 6시 → 거꾸로 된 숲 · 7시 반 → 별빛 도서관 (그 차원 첫 사냥터 야영지) */
 (function () {
-  ["m", "o"].forEach(function (dk) {
+  Object.keys(DF_DIM).forEach(function (dk) {
     var gi = DF_DIM[dk].g,
       G = DR_GATES[gi],
       L = DFG.filter(function (q) {
@@ -384,9 +482,9 @@ var DF_MW = DF_W / 8,
       q = L[0],
       I = drGate(gi);
     G.t = DF_DIM[dk].n;
-    G.l = DF_DIM[dk].n + "으로";
+    G.l = DF_DIM[dk].n + dfRo(DF_DIM[dk].n);
     G.lv = "Lv." + q.lv + "~" + L[L.length - 1].to;
-    G.c = dk === "m" ? "g" : "b";
+    G.c = DF_DIM[dk].c;
     G.off = DF_OPEN ? 0 : 1;
     G.to = [q.o.x + DF_IN.x, q.o.y + DF_IN.y, q.n];
     for (var i = 0; i < PORTALS.length; i++) {

@@ -181,7 +181,7 @@ def main():
         x, y = gate_pos(k)
         cc = sc(O["circ_c"], 0.66)
         im.alpha_composite(cc, (int(x - cc.width / 2), int(y - cc.height / 2)))
-        th = ["lava", "mtn", "sea", "sky"][k] if k < 4 else "seal"
+        th = ["lava", "mtn", "sea", "sky", "wood", "star", "seal", "seal"][k]
         a = np.array(O["arch"]).astype(np.float32)
         if th == "seal":
             a[..., :3] *= 0.7
@@ -189,6 +189,14 @@ def main():
             a[..., 0] *= 0.72
             a[..., 1] *= 0.95
             a[..., 2] = np.minimum(255, a[..., 2] * 1.18)
+        elif th == "wood":  # 거꾸로 된 숲 (2026.12.24): 이끼 낀 초록
+            a[..., 0] *= 0.86
+            a[..., 1] = np.minimum(255, a[..., 1] * 1.12)
+            a[..., 2] *= 0.78
+        elif th == "star":  # 별빛 도서관: 남빛 돌
+            a[..., 0] *= 0.82
+            a[..., 1] *= 0.88
+            a[..., 2] = np.minimum(255, a[..., 2] * 1.25)
         elif th == "lava":
             g_ = a[..., 1] > a[..., 0] + 8  # 이끼 → 그을음
             a[g_, 0], a[g_, 1], a[g_, 2] = a[g_, 1] * 0.75, a[g_, 1] * 0.5, a[g_, 2] * 0.5
@@ -210,6 +218,14 @@ def main():
             items.append((y + 36, "put", "boulder", x - 84, y + 36, 0.62, (24, 14)))
             items.append((y + 38, "put", "rockm1", x + 86, y + 38, 0.62, (30, 14)))
             lights += [(x, y, 110, (170, 220, 150), 0.35)]
+        elif th == "wood":
+            items.append((y + 36, "put", "mush", x - 84, y + 36, 1.0, (24, 14)))
+            items.append((y + 38, "put", "mossbig", x + 88, y + 38, 0.6, (30, 14)))
+            lights += [(x - 84, y + 16, 80, (255, 130, 100), 0.5), (x, y, 115, (150, 220, 110), 0.4)]
+        elif th == "star":
+            items.append((y + 36, "put", "stump", x - 86, y + 36, 0.55, (24, 14)))
+            items.append((y + 38, "put", "cry2", x + 86, y + 38, 0.55, (30, 14)))
+            lights += [(x - 84, y + 10, 80, (255, 220, 140), 0.55), (x + 86, y + 14, 80, (160, 170, 255), 0.55), (x, y, 120, (150, 150, 255), 0.45)]
         elif th == "sea":
             items.append((y + 38, "put", "cry2", x + 86, y + 38, 0.55, (30, 14)))
             lights += [(x - 84, y + 10, 85, (80, 200, 255), 0.55), (x + 86, y + 14, 85, (80, 200, 255), 0.55), (x, y, 120, (90, 180, 255), 0.45)]

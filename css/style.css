@@ -5794,3 +5794,82 @@ body.touch #kbbox {
 #mct {
   color: #ffd27a;
 }
+/* 숲 · 도서관 여행 카드: 간판 그림이 아직 없어 유저가 그린 단추 틀(u2_btn)에 글씨만. 그림이 오면 .t-wood · .t-star를 다른 차원처럼 그림으로 바꿀 것 */
+.dr.dwood,
+.dr.dstar {
+  border-top: 0;
+  margin: 6px -6px 0;
+  padding: 10px 6px 10px;
+  border-radius: 8px;
+  color: #eef3e6;
+}
+.dr.dwood {
+  background: linear-gradient(#2c4a38, #13211a);
+  box-shadow:
+    inset 0 0 0 2px #7d9a68,
+    inset 0 0 18px rgba(255, 120, 90, 0.22);
+}
+.dr.dstar {
+  background: linear-gradient(#2b3566, #10142c);
+  box-shadow:
+    inset 0 0 0 2px #b8a25e,
+    inset 0 0 18px rgba(140, 170, 255, 0.3);
+}
+.dr.dwood .dimt,
+.dr.dstar .dimt {
+  color: #ffe08a;
+}
+.dr.dwood .dng,
+.dr.dstar .dng {
+  color: #ffb0a0;
+}
+.dr.dwood .dd,
+.dr.dstar .dd {
+  color: #f2f6ea;
+}
+.sign.t-wood,
+.sign.t-star,
+.lore.t-wood,
+.lore.t-star,
+.ent.t-wood,
+.ent.t-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-image: url(../img/u2_btn.png) 18 fill / 12px stretch;
+  background: none;
+  color: #fff0c8;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
+}
+.sign.t-wood,
+.sign.t-star {
+  height: 64px;
+  font-size: 24px;
+  letter-spacing: 2px;
+}
+.lore.t-wood,
+.lore.t-star {
+  height: 36px;
+}
+.ent.t-wood,
+.ent.t-star {
+  height: 46px;
+}
+.sign.t-wood::after {
+  content: "거꾸로 된 숲";
+}
+.sign.t-star::after {
+  content: "별빛 도서관";
+}
+.lore.t-wood::after,
+.lore.t-star::after {
+  content: "설명";
+}
+.ent.t-wood::after,
+.ent.t-star::after {
+  content: "들어가기";
+}

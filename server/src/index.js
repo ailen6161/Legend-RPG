@@ -501,7 +501,7 @@ export class World extends DurableObject {
     const d = v.data,
       lv = v.lv,
       n = (x) => (x === undefined || x === null ? 0 : typeof x === "number" ? x : NaN);
-    if (!d || typeof d !== "object" || !Number.isInteger(lv) || lv < 1 || lv > 1250 || d.lv !== lv)
+    if (!d || typeof d !== "object" || !Number.isInteger(lv) || lv < 1 || lv > 1750 || d.lv !== lv)
       bad("bad save");
     const st = d.st || {},
       used = n(st.hp) + n(st.mp) + n(st.spd) + n(st.reg);

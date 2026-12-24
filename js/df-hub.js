@@ -24,8 +24,12 @@ var DFH = [
   { k: "mh", d: "m", n: "산 · 폐광 입구", bl: "폐광 입구로", o: { x: DFH_X, y: 0 }, fill: "#1c1712", c: "g" },
   { k: "oh", d: "o", n: "바다 · 산호 제단", bl: "산호 제단으로", o: { x: DFH_X + 1300, y: 0 }, fill: "#0b2a52", c: "b" },
   { k: "sk", d: "s", n: "천공의 섬 · 구름 제단", bl: "구름 제단으로", o: { x: DFH_X + 2600, y: 0 }, fill: "#5c86b8", c: "b", sky: 1 },
+  /* 거꾸로 된 숲 · 별빛 도서관 (tools/build-new-dims.py, 좌표는 사냥터 DFX3 뒤) */
+  { k: "fh", d: "f", n: "거꾸로 된 숲 · 뿌리 제단", bl: "뿌리 제단으로", o: { x: DFX3 + 17600, y: 0 }, fill: "#0c1712", c: "r" },
+  { k: "wh", d: "w", n: "별빛 도서관 · 천문 광장", bl: "천문 광장으로", o: { x: DFX3 + 18900, y: 0 }, fill: "#0b0f22", c: "b" },
 ];
-W = Math.max(W, DFH_X + 3900);
+Object.assign(DFH_DATA, NDH_DATA);
+W = Math.max(W, DFX3 + 20200);
 var DFH_BITS = {};
 (function () {
   var objIm = {};
@@ -142,7 +146,17 @@ var DFH_BITS = {};
 (function () {
   var at = ZT.indexOf("sky");
   if (at < 0) at = ZT.length;
-  var add = [];
+  var add = [],
+    add2 = [] /* 천공의 섬 다음 (숲 · 도서관) */,
+    TT = { m: "mtn", o: "sea", f: "wood", w: "star" },
+    LR = {
+      f:
+        "다섯 번째 차원. 세계수가 거꾸로 자라 뿌리가 하늘을 덮은 숲이에요. 뿌리 제단 방의 룬 타일로 사냥터 네 곳(포자 버섯 숲 · 덩굴 그늘 · 꿈나방 꽃밭 · 뿌리 절벽)에 가요. " +
+        "뿌리 절벽 동쪽 끝 차원문으로 세계수의 그림자에게 가요(숲 사냥터 네 곳의 셋째 재료 각 2개).",
+      w:
+        "여섯 번째 차원. 마법사들이 떠난 뒤 책과 별만 남은 도시예요. 천문 광장의 룬 타일로 사냥터 세 곳(별빛 거리 · 천구의 전당 · 타락한 서고)에 가요. " +
+        "타락한 서고 동쪽 끝 차원문으로 금서의 수호자에게 가요(도서관 사냥터 세 곳의 셋째 재료 각 2개).",
+    };
   DFH.forEach(function (H) {
     if (H.sky) return;
     var L = DFG.filter(function (q) {
@@ -152,7 +166,7 @@ var DFH_BITS = {};
         return a.d === H.d;
       })[0],
       need = DR_NEED[DF_DIM[H.d].g] || 0;
-    add.push([
+    (LR[H.d] ? add2 : add).push([
       {
         n: DF_DIM[H.d].n,
         r:
@@ -169,9 +183,11 @@ var DFH_BITS = {};
         y: H.inPt.y,
         off: DF_OPEN ? 0 : 1,
       },
-      H.d === "m" ? "mtn" : "sea",
+      TT[H.d],
       L[0].k,
-      H.d === "m"
+      LR[H.d]
+        ? LR[H.d]
+        : H.d === "m"
         ? "두 번째 차원. 눈 덮인 봉우리와 절벽이 이어진 산이에요. 폐광 입구 방의 룬 타일 차원문으로 사냥터 여섯 곳(고블린 광산 · 설인의 설원 · 천둥 그리핀 절벽 · 바위 멧돼지 숲 · 산양 수인 협곡 · 서리 거미 둥지)에 가요. " +
           "서리 거미 둥지 동쪽 끝 차원문으로 서리 거인왕에게 가요(산 사냥터 여섯 곳의 셋째 재료 각 2개)."
         : "세 번째 차원. 산호초와 난파선, 가라앉은 신전이 있는 바다예요. 산호 제단 방의 룬 타일 차원문으로 사냥터 여섯 곳에 가요. " +
@@ -183,6 +199,12 @@ var DFH_BITS = {};
     ZT.splice(at + k, 0, a[1]);
     ZQ.splice(at + k, 0, a[2]);
     LORE.splice(at + k, 0, a[3]);
+  });
+  add2.forEach(function (a) {
+    ZDEST.push(a[0]);
+    ZT.push(a[1]);
+    ZQ.push(a[2]);
+    LORE.push(a[3]);
   });
 })();
 function dfhAt(x, y) {
