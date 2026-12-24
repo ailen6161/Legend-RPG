@@ -5682,7 +5682,15 @@ body.touch #kbbox {
   text-shadow: none;
 }
 /* 시작 화면: 어두운 단추 · 계정 칸 · 소리 */
+#tapp {
+  display: none;
+  position: absolute;
+  left: 14px;
+  top: 62px;
+  cursor: pointer;
+}
 #treplay,
+#tapp,
 #tmove,
 #tout {
   border: 0 solid transparent;

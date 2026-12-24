@@ -76,6 +76,7 @@ js/nd-data.js · ndb-data.js  새 차원 걸을 곳·장식 · 보스 그림 발
 js/boss-nd.js       새 차원 보스: 세계수의 그림자 · 금서의 수호자 (boss-df.js 앞)
 js/gimmick.js       새 차원 기믹 (pets.js 다음) · js/evolve.js 직업 진화 (gimmick.js 다음) · js/rune.js 스킬 룬 (evolve.js 다음: 룬이 스킬 함수를 감싸서)
 js/dungeon.js       파티 던전 "금지된 서고" (rune.js 다음, mobile.js 앞)
+js/app.js           앱으로 설치: 앱 정보 · 아이콘 · 시작 화면 버튼 (version.js 다음, 링크로 열 때만)
 js/preload.js        구역에서 쓸 그림 미리 받기 (tips.js 다음, move.js 앞)
 js/mobile.js        모바일: 터치 조이스틱(JOY)·전체 화면·body.touch 버튼 배치 (main.js 바로 앞)
 js/main.js          몬스터 초기 배치 + 게임 루프 시작 (반드시 마지막)
@@ -1262,3 +1263,8 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   피하지 않는 봇이 혼자 돈 시간(그 레벨 장비 +5): 검사 Lv.150 8:21 · Lv.300 9:36 · Lv.800 7:20 · Lv.1500 7:21, 마법사 Lv.300 5:21, 암살자 Lv.800 6:09, 궁수 Lv.1500 7:43. 힐러 혼자는 11~15분. 다시 잴 때는 스크래치 dgs.js.
 - 보상 `DG_RW`: 경험치는 레벨 몇 개어치(같은 10분 사냥과 비슷한 S 20개) · 골드 · 룬 · 주문서. `P.dg` = {d 날짜, n 받은 횟수, b 최고 기록}(저장 칸 dg). 몬스터가 바닥에 떨어뜨리는 것은 없음(상자로만).
 - 시험: 스크래치 dgm.js(두 화면, miniflare — 처음 켜면 닫힘 상태라 관리 `close`에 `{"at":null}`을 보내 열어야 붙음) · dgl.js(횟수 · 저장 · 목숨) · dgp.js(휴대폰).
+
+## 앱으로 설치 (js/app.js · app/, 유저 2026.12.24 "앱처럼 만들어줄 수 있음? 크롬북에 하게")
+- `app/manifest.json` + 아이콘(`tools/build-app-icon.py`: 시작 화면의 Legend RPG 로고를 로딩 화면 도화지 위에, 유저가 정함. 시작 화면 자체는 그대로 둘 것). 설치할 수 있을 때만 시작 화면 `#tapp`이 보임. 앱도 링크를 여는 것이라 업데이트는 저절로 됨.
+- 서비스 워커는 일부러 안 씀(크롬 설치에 필요 없고, 옛 파일이 남는 문제가 생길 수 있음) → 인터넷 없이는 안 켜짐.
+- 한 파일 HTML은 브라우저가 앱으로 설치해 주지 않음. 앱 정보 링크는 js로 붙여서 HTML 파일에는 안 들어감.

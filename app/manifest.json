@@ -1,0 +1,18 @@
+{
+  "name": "Legend RPG",
+  "short_name": "Legend RPG",
+  "description": "친구들과 함께하는 픽셀 RPG",
+  "lang": "ko",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#3e230f",
+  "theme_color": "#3e230f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
