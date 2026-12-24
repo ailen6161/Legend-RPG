@@ -27,6 +27,7 @@ var KB_ACTS = [
   ["notice", "공지사항", "KeyN"],
   ["spec", "결투 관전", "KeyV"],
   ["necm", "소환수 공격 방식 (네크로맨서)", "KeyZ"],
+  ["book", "도감 · 칭호", "KeyB"],
 ];
 var KB_DEF = {},
   KB_NAME = {},
@@ -258,6 +259,7 @@ function kbLabels() {
     ["qlbtn", "qlog"],
     ["ntbtn", "notice"],
     ["partybtn", "party"],
+    ["dexbtn", "book"],
   ].forEach(function (r) {
     var sm = $(r[0]) && $(r[0]).querySelector("small");
     if (sm) sm.textContent = kbL(r[1]);

@@ -6657,3 +6657,782 @@ body.touch #hud #qt {
 #setp small {
   margin-top: 2px;
 }
+
+/* ===== 도감 · 칭호 (js/dex-ui.js, B) ===== 펼친 책: 표지 = 유저 도서관 시트의 금테 양탄자(tools/cut-dex.py) */
+#dexbtn {
+  position: absolute;
+  right: 11px;
+  top: calc(50% - 226px);
+  width: 54px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 6;
+}
+#dexbtn img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45));
+}
+#dexbtn small {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font:
+    700 11px "DungGeunMo",
+    monospace;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+#dexbtn em {
+  display: none;
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid #fff3cf;
+  border-radius: 9px;
+  background: #b5402a;
+  color: #fff;
+  font:
+    700 11px/14px "DungGeunMo",
+    monospace;
+  text-align: center;
+}
+#dexbtn.has em {
+  display: block;
+}
+#dex {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 12;
+  width: min(920px, 97%);
+  height: min(596px, 96%);
+  padding-top: 34px;
+  box-sizing: border-box;
+  color: #3b2314;
+  font:
+    14px/1.45 "DungGeunMo",
+    sans-serif;
+  word-break: keep-all;
+}
+#dex button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+/* 책갈피 */
+#dxtabs {
+  position: absolute;
+  left: 30px;
+  right: 60px;
+  top: 0;
+  height: 40px;
+  display: flex;
+  gap: 4px;
+}
+#dxtabs button {
+  position: relative;
+  min-width: 74px;
+  padding: 4px 12px 16px;
+  border: 2px solid #2a120c;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: #fbeccb;
+  background: #7b3b2c;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.16);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  transform: translateY(5px);
+}
+#dxtabs button.t_boss {
+  background: #7a2b3c;
+}
+#dxtabs button.t_wep {
+  background: #4d5a78;
+}
+#dxtabs button.t_arm {
+  background: #3f6a63;
+}
+#dxtabs button.t_mat {
+  background: #5d6b36;
+}
+#dxtabs button.t_pet {
+  background: #94602a;
+}
+#dxtabs button.t_ttl {
+  background: #6a4585;
+}
+#dxtabs button:hover,
+#dxtabs button.on {
+  transform: none;
+}
+#dxtabs button.on {
+  font-weight: 700;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px #e9c46a;
+}
+#dex u {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  background: #e8b63c;
+  box-shadow: 0 0 0 1px #5a2f10;
+}
+#dxx {
+  position: absolute;
+  right: 0;
+  top: 16px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 3px solid #3b1a0a;
+  border-radius: 8px;
+  background: linear-gradient(#e04a3a, #a32418);
+  color: #fff !important;
+  font:
+    22px/26px "DungGeunMo",
+    sans-serif !important;
+  z-index: 3;
+}
+/* 표지 + 두 쪽 */
+.dxbk {
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  border: 24px solid transparent;
+  border-image: url(../img/dx_cover.png) 27 fill / 27px round;
+  /* 창 전체에 filter 그림자를 걸면 안의 그림이 움직일 때마다 창을 통째로 다시 그려 느림 → box-shadow */
+  box-shadow:
+    0 0 0 2px #1d0a0c,
+    0 10px 18px rgba(0, 0, 0, 0.5);
+}
+.dxpg {
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  background-color: #efdcb2;
+  box-shadow:
+    inset 0 0 34px rgba(160, 112, 56, 0.28),
+    0 0 0 1px #3b1a12;
+  scrollbar-width: thin;
+  scrollbar-color: #a27a4c transparent;
+}
+/* 책장 옆면(종이가 겹친 줄)과 가운데 접힌 그늘 */
+.dxl {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 10px 16px;
+  background-image:
+    linear-gradient(90deg, transparent 88%, rgba(94, 56, 22, 0.16) 96%, rgba(60, 32, 10, 0.42)),
+    repeating-linear-gradient(90deg, #cdb27f 0 1px, #f3e3bd 1px 3px);
+  background-size:
+    100% 100%,
+    7px 100%;
+  background-repeat: no-repeat;
+  border-radius: 3px 0 0 3px;
+}
+.dxr {
+  overflow: auto;
+  padding: 14px 18px 12px 20px;
+  background-image:
+    linear-gradient(270deg, transparent 88%, rgba(94, 56, 22, 0.16) 96%, rgba(60, 32, 10, 0.42)),
+    repeating-linear-gradient(90deg, #cdb27f 0 1px, #f3e3bd 1px 3px);
+  background-size:
+    100% 100%,
+    7px 100%;
+  background-position:
+    0 0,
+    100% 0;
+  background-repeat: no-repeat;
+  border-radius: 0 3px 3px 0;
+}
+#dex h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #4a2412;
+}
+#dex h3 small {
+  font-size: 13px;
+  font-weight: 400;
+  color: #7c5630;
+}
+#dex h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b4420;
+  border-bottom: 1px solid rgba(107, 68, 32, 0.4);
+}
+#dxls > h4:first-child,
+#dxls > section:first-child h4 {
+  margin-top: 4px;
+}
+#dex h4 small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.dxbar {
+  flex: 1;
+  height: 8px;
+  border: 1px solid #6b4420;
+  border-radius: 2px;
+  background: rgba(107, 68, 32, 0.18);
+  overflow: hidden;
+}
+.dxbar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#e0b04a, #b97a22);
+}
+#dxhd {
+  flex: none;
+  padding-bottom: 6px;
+}
+.dxch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.dxch button {
+  padding: 2px 9px;
+  border: 1px solid #a27a4c;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 12px !important;
+}
+.dxch button.on {
+  background: #6b3a1e;
+  border-color: #6b3a1e;
+  color: #fbeccb !important;
+}
+#dxls {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 4px 4px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #a27a4c transparent;
+}
+#dxls section {
+  content-visibility: auto;
+}
+/* 몬스터 · 펫 칸 */
+.dxgm {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.dxgm.bs {
+  grid-template-columns: repeat(2, 1fr);
+}
+.dxm,
+.dxi,
+.dxt {
+  position: relative;
+  border: 1px solid rgba(107, 68, 32, 0.45);
+  border-radius: 4px;
+  background: rgba(255, 250, 232, 0.5);
+}
+.dxm {
+  padding: 2px 2px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.dxm canvas {
+  width: 100%;
+  max-width: 104px;
+  height: 78px;
+  object-fit: contain;
+}
+.dxgm.bs .dxm canvas {
+  max-width: 190px;
+  height: 124px;
+}
+.dxm b {
+  max-width: 100%;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.dxm small {
+  font-size: 11px;
+  color: #8a6338;
+}
+.dxm.no,
+.dxi.no,
+.dxt.no {
+  background: rgba(107, 68, 32, 0.1);
+}
+.dxm.no b,
+.dxt.no b {
+  color: #8a6e4c;
+}
+.dxm.no canvas {
+  opacity: 0.6;
+}
+.dxm:hover,
+.dxi:hover,
+.dxt:hover {
+  background: rgba(255, 252, 240, 0.9);
+}
+#dex .sel {
+  border-color: #6b3a1e;
+  box-shadow: 0 0 0 1px #6b3a1e;
+  background: #fff6dc;
+}
+/* 아이템 칸: 등급은 아래 가는 줄로만 */
+.dxgi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 5px;
+}
+.dxgi.sm {
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+}
+.dxi {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  border-bottom: 3px solid #a89474;
+}
+.dxi img {
+  max-width: 80%;
+  max-height: 80%;
+  image-rendering: pixelated;
+}
+.dxi img.wi {
+  max-width: none;
+  max-height: none;
+  width: 46px;
+  transform: rotate(-45deg);
+}
+.dxi.no img,
+.dxbig.no img {
+  filter: brightness(0);
+  opacity: 0.32;
+}
+#dex .g2 {
+  border-bottom-color: #4f8fd6;
+}
+#dex .g3 {
+  border-bottom-color: #dd8a2c;
+}
+#dex .g4 {
+  border-bottom-color: #9c55d8;
+}
+#dex .g5 {
+  border-bottom-color: #dcb021;
+}
+#dex .g6 {
+  border-bottom-color: #dc4f9a;
+}
+/* 오른쪽: 자세히 */
+#dxst {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 10px;
+  image-rendering: pixelated;
+  border: 3px solid #5a3418;
+  border-radius: 3px;
+  box-sizing: border-box;
+  box-shadow:
+    0 0 0 1px #d9b36a,
+    0 3px 6px rgba(60, 32, 10, 0.35);
+}
+.dxd {
+  margin: 0 0 8px;
+  color: #5a3a20;
+}
+.dxno,
+.dxty {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #8a6338;
+}
+.dxrw {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 18px;
+  margin-bottom: 8px;
+}
+.dxrw > div,
+.dxfr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px dotted rgba(107, 68, 32, 0.45);
+  padding: 2px 0;
+}
+.dxrw span,
+.dxfr span,
+.dxpt span {
+  color: #8a6338;
+  font-size: 13px;
+}
+.dxrw b,
+.dxfr b {
+  font-weight: 400;
+  text-align: right;
+}
+.dxpt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.dxpt span {
+  min-width: 48px;
+}
+.dxpt b {
+  font-weight: 400;
+  font-size: 12px;
+  min-width: 62px;
+  text-align: right;
+}
+.dxbig {
+  height: 150px;
+  margin-bottom: 10px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid #5a3418;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #d9b36a,
+    0 3px 6px rgba(60, 32, 10, 0.35);
+  background: radial-gradient(circle at 50% 46%, var(--gc, #b9a98a) 0, #4a3524 72%);
+}
+.dxbig.g2 {
+  --gc: #6ea2dd;
+}
+.dxbig.g3 {
+  --gc: #e2a35c;
+}
+.dxbig.g4 {
+  --gc: #ae7ce0;
+}
+.dxbig.g5 {
+  --gc: #e5c454;
+}
+.dxbig.g6 {
+  --gc: #e277b2;
+}
+.dxbig img {
+  height: 96px;
+  max-width: 200px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 5px 3px rgba(20, 10, 4, 0.5));
+}
+.dxbig img.wi {
+  width: 170px;
+  max-width: none;
+  height: auto;
+  transform: rotate(-45deg);
+}
+.dxst {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  background: rgba(107, 68, 32, 0.12);
+}
+.dxgo {
+  padding: 1px 8px;
+  border: 1px solid #a27a4c;
+  border-radius: 10px;
+  background: transparent;
+}
+.dxgo:hover {
+  background: #fff6dc;
+}
+.dxp2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.dxp2 button,
+.dxeq {
+  padding: 8px 10px;
+  border: 2px solid #8a6a44;
+  border-radius: 5px;
+  background: #fff6dc;
+}
+.dxp2 b,
+.dxp2 small {
+  display: block;
+}
+.dxp2 .a b {
+  color: #c4501a;
+}
+.dxp2 .s b {
+  color: #1f8a5e;
+}
+.dxp2 .on {
+  border-color: #d99a26;
+  background: #ffe7a6;
+}
+.dxeq {
+  display: block;
+  width: 100%;
+  margin: 4px 0 10px;
+  background: #6b3a1e;
+  border-color: #3b1f10;
+  color: #fbeccb !important;
+}
+.dxeq.on {
+  background: transparent;
+  border-color: #a27a4c;
+  color: #6b4420 !important;
+}
+.dxhm {
+  padding-top: 18px;
+}
+.dxpc b {
+  font-size: 30px;
+  color: #a4631a;
+}
+/* 칭호 */
+.dxt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 5px 10px;
+  text-align: left;
+}
+.dxt small {
+  grid-column: 1;
+  font-size: 12px;
+  color: #8a6338;
+}
+.dxt em {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font-style: normal;
+  font-size: 12px;
+  color: #a4631a;
+}
+#dex .tt1 {
+  color: #5f4a30;
+}
+#dex .tt2 {
+  color: #22609e;
+}
+#dex .tt3 {
+  color: #7a3bb0;
+}
+#dex .tt4 {
+  color: #b06a00;
+}
+#dex .dxt.no b {
+  color: #8a6e4c;
+}
+.dxme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 176px;
+  justify-content: flex-end;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+  box-sizing: border-box;
+  border: 3px solid #5a3418;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #d9b36a,
+    0 3px 6px rgba(60, 32, 10, 0.35);
+  background:
+    linear-gradient(rgba(24, 16, 34, 0.35), rgba(24, 16, 34, 0.1)),
+    url(../img/hubbg.webp) 47% 38%;
+  text-shadow:
+    1px 1px 0 #1b120c,
+    -1px 1px 0 #1b120c,
+    1px -1px 0 #1b120c,
+    -1px -1px 0 #1b120c;
+}
+.dxme span {
+  color: #fff;
+  font-size: 14px;
+}
+#dex .dxme .tt1 {
+  color: #efe3c4;
+}
+#dex .dxme .tt2 {
+  color: #a9d8ff;
+}
+#dex .dxme .tt3 {
+  color: #dcb8ff;
+}
+#dex .dxme .tt4 {
+  color: #ffd873;
+}
+.dxme img {
+  height: 100px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.4));
+}
+#cittl {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  color: #c9b48c;
+  cursor: pointer;
+}
+#cittl.tt2 {
+  color: #a9d8ff;
+}
+#cittl.tt3 {
+  color: #dcb8ff;
+}
+#cittl.tt4 {
+  color: #ffd873;
+}
+/* 새 칭호 알림: 위쪽에 잠깐 */
+#dxtoast {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  z-index: 9;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 16px;
+  border: 1px solid #d9b36a;
+  border-radius: 4px;
+  background: rgba(38, 24, 18, 0.86);
+  color: #fbeccb;
+  font:
+    15px "DungGeunMo",
+    sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+  pointer-events: none;
+}
+#dxtoast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#dxtoast small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+#dxtoast .tt2 {
+  color: #a9d8ff;
+}
+#dxtoast .tt3 {
+  color: #dcb8ff;
+}
+#dxtoast .tt4 {
+  color: #ffd873;
+}
+body.touch #dexbtn {
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  right: calc(max(4px, env(safe-area-inset-right, 0px)) + 220px);
+}
+/* 낮은 화면(휴대폰 가로) */
+@media (max-height: 460px) {
+  #dex {
+    height: 98%;
+    padding-top: 27px;
+    font-size: 13px;
+  }
+  #dxtabs {
+    left: 16px;
+    height: 32px;
+  }
+  #dxtabs button {
+    min-width: 0;
+    padding: 2px 10px 12px;
+    transform: translateY(3px);
+  }
+  .dxbk {
+    border-width: 13px;
+    border-image-width: 15px;
+  }
+  .dxl,
+  .dxr {
+    padding: 7px 12px;
+  }
+  .dxch {
+    margin-top: 5px;
+  }
+  .dxm canvas {
+    height: 60px;
+  }
+  #dxst {
+    height: 112px;
+    object-fit: cover;
+    object-position: 50% 80%;
+    margin-bottom: 6px;
+  }
+  .dxbig {
+    height: 100px;
+    margin-bottom: 6px;
+  }
+  .dxbig img {
+    height: 72px;
+  }
+  .dxbig img.wi {
+    width: 120px;
+  }
+  .dxme {
+    height: 132px;
+  }
+  .dxme img {
+    height: 72px;
+  }
+  .dxhm {
+    padding-top: 4px;
+  }
+}
+@media (max-width: 620px) {
+  #dxtabs button {
+    min-width: 0;
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .dxbk {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}

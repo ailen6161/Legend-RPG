@@ -4466,8 +4466,13 @@ window.addEventListener("keydown", function (e) {
     if (!e.repeat) runeToggle(); /* 스킬 룬 창 (rune.js) */
     return;
   }
+  if (e.code === "KeyB") {
+    if (!e.repeat) dexToggle(); /* 도감 · 칭호 (dex-ui.js) */
+    return;
+  }
   if (e.code === "Escape") {
     var anyOpen = [
+      "dex",
       "stat",
       "cinfo",
       "inv",
@@ -4491,6 +4496,7 @@ window.addEventListener("keydown", function (e) {
       toggleSet();
       return;
     }
+    dexToggle(false);
     $("setp").style.display = "none";
     $("stat").style.display = "none";
     $("cinfo").style.display = "none";

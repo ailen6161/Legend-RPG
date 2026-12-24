@@ -141,4 +141,5 @@ spawn("okraken");
 spawn("ftree");
 spawn("wbook");
 
+dxInit(); /* 도감에 넣을 아이템 목록 (dex.js): 옛 무기를 지운 뒤라 여기서 */
 requestAnimationFrame(loop);

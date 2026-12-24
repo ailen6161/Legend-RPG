@@ -883,6 +883,7 @@ var NETH = {
     }
     o.job = d.j || null;
     o.ev = d.ev ? 1 : 0;
+    o.tt = typeof d.tt === "string" ? d.tt : "";
     o.eqW = d.w || null;
     o.swing = d.sw || 0;
     o.aim = d.am || 0;
@@ -1180,6 +1181,7 @@ function netTick(dt) {
       gd: grdNet() /* 수호기사 막기 · 도발 · 성역 (guardian.js) */,
       pt: petNet() /* 펫 (pets.js) */,
       ev: P.ev ? 1 : 0 /* 직업 진화 (evolve.js) */,
+      tt: P.dex.t /* 단 칭호 (dex.js) */,
     },
     key = JSON.stringify(d);
   if (key !== netPosKey || now - netPosLast > 2000) {
@@ -1428,6 +1430,7 @@ function netDrawOthers() {
     P.sit = o.sit;
     P.hid3 = o.hid3T > now ? (o.hid3T - now) / 1000 : 0;
     myName = (inMyParty(id) ? "★ " : "") + "Lv." + (o.lv || 1) + " " + (o.name || "");
+    dxOth = o.tt || "";
     try {
       if (o.sit) {
         g.save();
@@ -1444,6 +1447,7 @@ function netDrawOthers() {
         P[k] = keep[k];
       });
       myName = nm;
+      dxOth = null;
     }
     /* 파티원은 체력 바 */
     if (inMyParty(id) && o.max) {
