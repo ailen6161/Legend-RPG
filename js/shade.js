@@ -40,9 +40,11 @@ var SUN_C = "#120a22",
   /* 시각: 곱하는 색 r,g,b · 등불 세기 · 햇빛 안 닿는 곳의 채도 */
   SUN_T = [
     [0, 126, 139, 204, 1, 0.8],
-    [4.8, 126, 139, 204, 1, 0.8],
-    [5.8, 186, 170, 204, 0.6, 0.86],
-    [6.8, 255, 224, 204, 0.15, 0.95],
+    [4, 126, 139, 204, 1, 0.8] /* 새벽 시작 */,
+    [4.9, 134, 164, 226, 0.85, 0.84] /* 푸른 새벽 */,
+    [5.6, 178, 186, 230, 0.6, 0.9],
+    [6.2, 240, 204, 210, 0.35, 0.95] /* 해 뜰 무렵 */,
+    [6.9, 255, 228, 208, 0.12, 0.98],
     [8, 255, 255, 255, 0, 1],
     [16.5, 255, 255, 255, 0, 1],
     [17.6, 255, 234, 208, 0.12, 1.08],
@@ -61,7 +63,7 @@ function sunHour() {
   return (Date.now() / 36e5 + 9) % 24; /* 한국 시각 */
 }
 /* 지금 빛: k 옆으로 눕는 만큼(+ 오른쪽) · q 뒤로 눕는 만큼 · a 그림자 진하기 · c 곱하는 색(없으면 null) · l 등불 · s 채도 */
-var SUN = { k: 0.6, q: 0.4, a: 0.36, c: null, l: 0, s: 1, z: "" };
+var SUN = { k: 0.6, q: 0.4, a: 0.36, c: null, l: 0, s: 1, z: "", m: 0 /* 새벽 안개 */ };
 function sunNow() {
   var z = zoneOf(P.x, P.y).id,
     sky = SUN_SKY[z] || 0,
@@ -78,7 +80,7 @@ function sunNow() {
     };
   SUN.z = z;
   SUN.c = null;
-  SUN.l = 0;
+  SUN.l = SUN.m = 0;
   SUN.s = sky || SUN_PLAIN.test(z) || bossHere() ? 1 : mix(5);
   if (!sky) {
     SUN.k = 0.42;
@@ -106,6 +108,7 @@ function sunNow() {
   });
   if (Math.min(c[0], c[1], c[2]) < 252) SUN.c = c;
   SUN.l = mix(4);
+  SUN.m = Math.max(0, Math.min(1, (h - 4.2) / 0.8, (7.4 - h) / 1.2)) * (0.5 + 0.5 * sky);
   return SUN;
 }
 
@@ -577,6 +580,41 @@ function sunBlob(k) {
   return c;
 }
 /* 몸들까지 다 그린 뒤, 스킬 · 피해 숫자 앞 */
+/* 새벽 안개: 이어 붙는 뿌연 무늬 한 장을 크기 · 속도를 달리해 두 겹 흘림 (빛 지도에 같이 그려서 거의 공짜) */
+var sunFogC = null;
+function sunFog(q, x, y, w, h, t) {
+  if (!sunFogC) {
+    sunFogC = document.createElement("canvas");
+    sunFogC.width = sunFogC.height = 128;
+    var p = sunFogC.getContext("2d");
+    for (var i = 0; i < 30; i++) {
+      var r = 16 + ((i * 37) % 22),
+        px = (i * 53.7) % 128,
+        py = (i * 91.3) % 128;
+      for (var a = -128; a <= 128; a += 128)
+        for (var b = -128; b <= 128; b += 128) {
+          var G = p.createRadialGradient(px + a, py + b, 0, px + a, py + b, r);
+          G.addColorStop(0, "rgba(220,230,246,.2)");
+          G.addColorStop(1, "rgba(220,230,246,0)");
+          p.fillStyle = G;
+          p.fillRect(px + a - r, py + b - r, r * 2, r * 2);
+        }
+    }
+  }
+  /* x, y: 도화지 왼쪽 위의 게임 자리. 도화지 한 도트 = 게임 두 도트 */
+  [
+    [620, 330, 9, 0.46],
+    [410, 230, -6, 0.3],
+  ].forEach(function (f) {
+    var W = f[0] / 2,
+      H = f[1] / 2,
+      ox = -((((x + (t / 1000) * f[2]) % f[0]) + f[0]) % f[0]) / 2,
+      oy = -(((y % f[1]) + f[1]) % f[1]) / 2;
+    q.globalAlpha = f[3] * SUN.m;
+    for (var i = ox; i < w; i += W) for (var j = oy; j < h; j += H) q.drawImage(sunFogC, i, j, W, H);
+  });
+  q.globalAlpha = 1;
+}
 /* 밤 · 노을 색은 "보통 덮기"(source-over)로만 입힘. "multiply"로 화면 전체를 덮으면 크롬북 그래픽카드에서
    화면 대각선에 하얀 점선이 남음(삼각형 두 장의 이음새 도트에 색이 안 입혀짐). 색 필터(g.filter)는 매우 느림.
    그래서 칸마다 "곱할 색 n"을 가장 비슷한 "덮는 색 + 투명도"로 바꿈: 화면 × n ≈ 화면 × b + (n - b) × m
@@ -680,6 +718,7 @@ function sunNight() {
     var b = (sunM2 = sunCv(sunM2, (w * Z) / 2, (h * Z) / 2));
     b.q.imageSmoothingEnabled = true;
     b.q.drawImage(o.c, 0, 0, b.c.width, b.c.height);
+    if (SUN.m > 0.02) sunFog(b.q, x0 * Z, y0 * Z, b.c.width, b.c.height, t);
     g.imageSmoothingEnabled = false;
     g.drawImage(b.c, x0 * Z, y0 * Z, w * Z, h * Z);
     g.imageSmoothingEnabled = s0;
