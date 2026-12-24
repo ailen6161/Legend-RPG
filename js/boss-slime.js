@@ -496,6 +496,7 @@ function drawSK(m) {
   else if (st === "t0") k = "roar";
   else if (st === "t1") k = Math.floor(t / 100) % 2 ? "roar" : "recover";
   else if (st === "t2") k = "recover";
+  sunFr(IMG.sk_atlas, SKF[k], m, m.fc < 0);
   skFr(k, m.x + ox, gy, m.fc < 0, sx, sy, al);
 }
 function skEll(x, y, R, ry, p, fill, line) {

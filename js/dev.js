@@ -589,6 +589,18 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
           "<h4>기타</h4>" +
           mk("story", "프롤로그 보기") +
           mk("mobs", "필드 몬스터 전부 처치") +
+          "<h4>시각 (내 화면만)</h4>" +
+          [
+            ["", "지금 시각"],
+            [6.6, "아침"],
+            [13, "낮"],
+            [18.7, "저녁"],
+            [22, "밤"],
+          ]
+            .map(function (t) {
+              return mk("sun:" + t[0], t[1]);
+            })
+            .join("") +
           "<small>단축키: F2 / ` 창 열기 · F3 쿨타임 초기화 · 모바일: 설정(⚙) → 개발자 창</small>",
       ) +
       tab("pl", '<h4>플레이어 관리</h4><div id="dvpl"></div>') +
@@ -654,7 +666,9 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
       sec("go", dvGoHtml());
       return;
     }
-    if (a === "cd") {
+    if (/^sun:/.test(a)) {
+      sunSet = a.length > 4 ? +a.slice(4) : null; /* shade.js */
+    } else if (a === "cd") {
       dvCd();
     } else if (a === "nocd") {
       DEV.nocd = !DEV.nocd;

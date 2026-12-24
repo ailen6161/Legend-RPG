@@ -1294,6 +1294,7 @@ function ldDrawMin(m) {
   if (!imgOn(im) || !im.complete || !im.width) return;
   var w = im.width * sc,
     h = im.height * sc;
+  sunAdd(im, m.x, m.y + 14, 0, face < 0, sc, null, m);
   g.save();
   g.translate(m.x, m.y + 14);
   g.scale(face, 1);

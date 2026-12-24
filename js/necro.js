@@ -544,6 +544,7 @@ function necDrawSkel(x, y, atk, left, emp, mv, al, tp) {
   if (!im || !im.width) return;
   var sc = emp ? NEC_E.sc : 1;
   footSha(x, y + 11, 12 * sc);
+  sunAdd(im, x, y + 12, 0, flip, sc);
   g.save();
   g.globalAlpha = al;
   g.translate(Math.round(x), Math.round(y + 12));
@@ -565,6 +566,7 @@ function necDrawGiant(x, y, atkP, left, emp, mv, al) {
   g.beginPath();
   g.ellipse(x, y + 11, 30 * sc, 10 * sc, 0, 0, 6.28);
   g.fill();
+  sunAdd(im, x, y + 12, 0, left, sc);
   g.save();
   g.globalAlpha = al;
   g.translate(Math.round(x), Math.round(y + 12));

@@ -1,11 +1,13 @@
 "use strict";
 /* ===== 설정 ===== */
-var OPT = { shake: true, help: true, edge: true, amb: true };
+var OPT = { shake: true, help: true, edge: true, amb: true, sha: true, day: true };
 try {
   var _o = JSON.parse(ls("legendrpg_opt") || "{}");
   if (typeof _o.shake === "boolean") OPT.shake = _o.shake;
   if (typeof _o.edge === "boolean") OPT.edge = _o.edge;
   if (typeof _o.amb === "boolean") OPT.amb = _o.amb;
+  if (typeof _o.sha === "boolean") OPT.sha = _o.sha;
+  if (typeof _o.day === "boolean") OPT.day = _o.day;
   if (typeof _o.help === "boolean") OPT.help = _o.help;
 } catch (e) {}
 var _v = parseFloat(ls("legendrpg_vol"));
@@ -34,6 +36,12 @@ function renderSet() {
     "></div>" +
     '<div class="row"><span>지역 분위기<small>꽃가루·낙엽·눈 같은 작은 효과 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_amb"' +
     (OPT.amb ? " checked" : "") +
+    "></div>" +
+    '<div class="row"><span>햇빛 그림자<small>나무·집·몬스터·사람 그림자가 바닥에 누워요 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_sha"' +
+    (OPT.sha ? " checked" : "") +
+    "></div>" +
+    '<div class="row"><span>낮과 밤<small>지금 시각에 맞춰 낮·저녁·밤이 돼요. 끄면 늘 낮이에요</small></span><input type="checkbox" id="o_day"' +
+    (OPT.day ? " checked" : "") +
     "></div>" +
     (typeof acctStatus === "function"
       ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
@@ -80,6 +88,12 @@ $("setbody").addEventListener("change", function (e) {
   } else if (t.id === "o_amb") {
     OPT.amb = t.checked;
     ambZ = "?";
+    saveOpt();
+  } else if (t.id === "o_sha") {
+    OPT.sha = t.checked;
+    saveOpt();
+  } else if (t.id === "o_day") {
+    OPT.day = t.checked;
     saveOpt();
   }
 });

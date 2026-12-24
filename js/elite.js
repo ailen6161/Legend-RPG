@@ -170,9 +170,11 @@ drawMob = function (m) {
   ELX.translate(-m.x, -(m.y + 10));
   var g0 = g;
   g = ELX;
+  sunEl = ELITE_SC; /* 그림자도 커진 몸만큼 (shade.js) */
   try {
     eliteDraw0(m);
   } finally {
+    sunEl = 0;
     g = g0;
   }
   ELX.setTransform(1, 0, 0, 1, 0, 0);

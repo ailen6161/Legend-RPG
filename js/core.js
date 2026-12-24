@@ -2582,13 +2582,9 @@ function drawCampNpcs() {
         : P.y < n.y
           ? "back"
           : "front";
-    g.drawImage(
-      n.tint ? tintImg(IMG[n.pre + "_" + nd], n.tint) : IMG[n.pre + "_" + nd],
-      n.x - 16,
-      n.y - 20,
-      32,
-      32,
-    );
+    var im = n.tint ? tintImg(IMG[n.pre + "_" + nd], n.tint) : IMG[n.pre + "_" + nd];
+    sunAdd(im, n.x, n.y + 12, 0, false, 32 / (im.width || 32));
+    g.drawImage(im, n.x - 16, n.y - 20, 32, 32);
     /* ! 받을 수 있음(다른 퀘스트 중이면 흐리게) · … 진행 중 · ? 완료 */
     var on = P.qon === n.k,
       done = on && qKills(n.k) >= QD[n.k].list[qIdx(n.k)].n;
@@ -3561,6 +3557,7 @@ function drawTownNpcs() {
   if (Math.abs(P.x - JOBX) > 560 || Math.abs(P.y - JOBY) > 380) return;
   footSha(JOBX, JOBY + 12, 14);
   var im = IMG.master;
+  sunAdd(im, JOBX, JOBY + 14, 0);
   g.drawImage(im, Math.round(JOBX - im.width / 2), Math.round(JOBY + 14 - im.height));
   if (P.lv >= 10 && !P.job) lbl("!", JOBX, JOBY + 14 - im.height - 4, 17, "#ffd84d");
   lbl("전직 교관", JOBX, JOBY + 30, 10.5, "#fff");
@@ -3584,21 +3581,19 @@ function drawPlayer(pd) {
       (Math.floor(t / 360) % 2 && IMG["ch_" + evCh() + "_" + pd + "3"]
         ? "3"
         : "2"); /* 반대쪽 발 그림이 있으면 번갈아 */
-  var tn = tnNow(), /* 16방향 그림 (turn.js) */
+  var tn = tnNow(), /* 8방향 그림 (turn.js) */
     ch = P.job && !tn && IMG["ch_" + evCh() + "_" + fk]; /* 진화했으면 진화 그림 (evolve.js) */
   if (tn) ty = tnDraw(tn, sh);
   else if (ch && ch.complete && ch.width) {
     /* 발끝을 P.y+12에 맞춤, 무기는 drawWeapon */
     ty = P.y + 12 - ch.height - bob;
+    if (!P.sit) sunAdd(ch, P.x, P.y + 12, bob);
     g.drawImage(ch, Math.round(P.x - ch.width / 2 + sh), Math.round(ty));
-  } else
-    g.drawImage(
-      IMG["leo_" + (P.job ? pd : fk)],
-      Math.round(P.x - 16 + sh),
-      Math.round(P.y - 20 - bob),
-      32,
-      32,
-    );
+  } else {
+    var leo = IMG["leo_" + (P.job ? pd : fk)];
+    if (!P.sit) sunAdd(leo, P.x, P.y + 12, bob, false, 32 / (leo.width || 32));
+    g.drawImage(leo, Math.round(P.x - 16 + sh), Math.round(P.y - 20 - bob), 32, 32);
+  }
   g.globalAlpha = 1;
   nameTag(myName, P.x, ty - 4);
 }
@@ -4221,6 +4216,8 @@ function draw() {
   g.setTransform(sc, 0, 0, sc, -camX * sc, -camY * sc);
   g.imageSmoothingEnabled = false;
   drawGround(camX, camY, cw / sc, ch / sc);
+  sunGround(camX, camY, cw / sc, ch / sc); /* 눕는 그림자 (shade.js) */
+  if (SUN.c) LBQ = []; /* 밤: 이름표는 어둠 위에 그리게 미뤄 둠 (looks.js) */
   BLD.forEach(function (b) {
     g.drawImage(IMG[b.k], b.x, b.y, b.w, b.h);
   });
@@ -4292,7 +4289,9 @@ function draw() {
     g.clip();
   }
   drawWeapon(0);
+  sunOwn = P; /* 내 그림자는 나를 바로 따라옴 (shade.js) */
   drawPlayer(pd);
+  sunOwn = null;
   drawWeapon(1);
   if (P.sit) g.restore();
   if (P.burn > 0 && !P.dead) lvDrawBurn(P.x, P.y); /* 화상: 몸 위에 불길 */
@@ -4311,6 +4310,7 @@ function draw() {
 
   if (Math.abs(P.x - 900) < 560 && Math.abs(P.y - 2200) < 380) {
     footSha(900, 2211, 13);
+    sunAdd(IMG[P.y < 2190 ? "tn_back" : "tn_front"], 900, 2212, 0);
     g.drawImage(IMG[P.y < 2190 ? "tn_back" : "tn_front"], 884, 2180, 32, 32);
     lbl("여행 안내인", 900, 2226, 10.5, "#fff");
   }
@@ -4323,6 +4323,7 @@ function draw() {
   drawGBTop();
   drawLZTop();
   drawSDTop();
+  sunNight(); /* 저녁 · 밤 색과 등불 (shade.js). 스킬 · 예고 숫자는 이 위에 그려 밝게 */
   drawJ2(); /* 상태 이상 · 2차 스킬 (job2.js) */
   drawSfx();
   drawPfx();
@@ -4570,7 +4571,7 @@ function drawWeapon(pass) {
     if (!bow && Math.cos(a0) < -0.01) fy = -1;
     behind = Math.sin(a0) < -0.5;
   } else {
-    var tn = tnNow(), /* 16방향으로 서 있으면 그 각도의 손 자리 (turn.js) */
+    var tn = tnNow(), /* 8방향으로 서 있으면 그 각도의 손 자리 (turn.js) */
       h = tn ? tnHold(tn, H) : H[d === "front" || d === "back" ? "f" : "r"];
     if (tn) fx = tn.f;
     x = P.x + h[0] * fx;
@@ -4578,7 +4579,7 @@ function drawWeapon(pass) {
     a = h[2];
     grip = h[3];
     if (w.cls === "nec") fy = -1; /* 낫의 날이 바깥을 보게 */
-    behind = tn ? tn.i > 5 : d === "back";
+    behind = tn ? tn.i > 2 : d === "back";
   }
   if (behind !== (pass === 0)) return;
   g.save();
@@ -4605,6 +4606,7 @@ function dT(t) {
     y = Math.round(t[1] + (t[4] === undefined ? 14 : t[4]) - im.height);
   edgeRim(t, im, x, y); /* 가까운 막는 장식 테두리 (edge.js) */
   g.drawImage(im, x, y);
+  if (SUN.c) sunWin(t[2], im, x, y); /* 밤에 켜지는 창문 (shade.js) */
 }
 var GP = ["g0", "g1", "g2", "g3", "g4", "g5", "g6", "g7"],
   GF = ["f0", "f1", "f2", "f3", "f4"];
@@ -5083,6 +5085,7 @@ function drawBoss(m) {
   }
   if (!A || !A.complete || !A.naturalWidth) return;
   g.globalAlpha = m.flash > 0 ? 0.7 : 1;
+  sunAdd(A, x, y, bob, false, 1, [fi * 224, 0, 224, 215, 112, 160], m);
   g.drawImage(A, fi * 224, 0, 224, 215, x - 112, Math.round(y - 160 - bob), 224, 215);
   g.globalAlpha = 1;
 }

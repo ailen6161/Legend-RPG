@@ -1056,6 +1056,11 @@ function dfbDraw(m) {
     g.fill();
     glow(m.x, m.y - 80, 170, m.enr ? "255,210,160" : A.rgb, 0.18);
   }
+  var sIm = A.p !== "kr" && f !== "shadow" && dfbIm(A.p + "_" + f); /* 크라켄은 물 위라 눕는 그림자 없음 */
+  if (sIm) {
+    var sA = DFB_ANC[A.p][f] || [sIm.width / 2, sIm.height];
+    sunAdd(sIm, m.x, m.y + 12, 0, face < 0, 1, [0, 0, sIm.width, sIm.height, sA[0], sA[1]], m);
+  }
   if (!dfbDrawIm(A.p, f, m.x, m.y + 12, face, m.flash > 0 ? 0.6 : 1))
     dfbDrawIm(A.p, "i0", m.x, m.y + 12, face);
 }

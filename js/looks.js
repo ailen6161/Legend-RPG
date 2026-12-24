@@ -49,6 +49,12 @@ function lblRuns(key, runs, x, y, k) {
     s = k || 1,
     px = T.a * x + T.e - (c.width * s) / 2,
     py = T.d * y + T.f - c.base * s;
+  if (LBQ && g.canvas === cv) return void LBQ.push([g.globalAlpha, lblPut.bind(null, c, T, px, py, s)]);
+  lblPut(c, T, px, py, s);
+}
+/* 저녁 · 밤에는 이름표 · 체력 줄을 모았다가 어둠 위에 그림 (shade.js sunNight). 낮에는 null = 바로 그림 */
+var LBQ = null;
+function lblPut(c, T, px, py, s) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (s === 1) g.drawImage(c, Math.round(px), Math.round(py));
   else g.drawImage(c, px, py, c.width * s, c.height * s);
@@ -68,6 +74,10 @@ if (document.fonts && document.fonts.ready)
 /* ----- 체력 줄: 도트 테두리 + 두 색 ----- */
 var HPB = { r: ["#ee6a58", "#b8342f"], g: ["#7fdc78", "#3f9a45"] };
 function hpBar(x, y, w, v, col) {
+  if (LBQ && g.canvas === cv) return void LBQ.push([g.globalAlpha, hpBarPut.bind(null, x, y, w, v, col)]);
+  hpBarPut(x, y, w, v, col);
+}
+function hpBarPut(x, y, w, v, col) {
   var c = HPB[col || "r"],
     n = Math.round(w * Math.max(0, Math.min(1, v)));
   x = Math.round(x - w / 2);
@@ -137,7 +147,9 @@ function hitIm(im) {
 function mobIm(m, im, bx, by, flip) {
   var a = g.globalAlpha,
     f = m.flash > 0 ? Math.min(1, m.flash / 0.12) * 0.7 : 0,
-    x = Math.round(-im.width / 2);
+    x = Math.round(-im.width / 2),
+    gy = m.y + 12; /* 땅 높이 (뛰거나 날면 그림은 위에, 그림자는 땅에) */
+  sunAdd(im, bx, Math.max(gy, by), Math.max(0, gy - by), flip, 1, null, m);
   g.save();
   g.translate(bx, by - im.height);
   if (flip) g.scale(-1, 1);
@@ -151,7 +163,7 @@ function mobIm(m, im, bx, by, flip) {
 
 /* ----- 발밑 그림자: 몸 크기에 맞춤 ----- */
 function footSha(x, y, r) {
-  var w = Math.max(11, r * 0.95);
+  var w = OPT.sha ? Math.max(9, r * 0.72) : Math.max(11, r * 0.95); /* 눕는 그림자가 있으면 발밑은 작게 */
   g.fillStyle = "rgba(14,8,24,.27)";
   g.beginPath();
   g.ellipse(x, y, w, Math.max(4, w * 0.36), 0, 0, 6.28);
@@ -228,12 +240,15 @@ var AMB_Z = {
   },
   AMB_DARK = /^(ember|dust|gold|red|fly|bub)$/,
   ambZ = "",
+  ambN = false,
   ambK = null;
 function ambTick() {
-  var z = started && OPT.amb ? zoneOf(P.x, P.y).id : "";
-  if (z !== ambZ) {
+  var z = started && OPT.amb ? zoneOf(P.x, P.y).id : "",
+    nt = SUN.l > 0.8 && AMB_Z[z] === "pollen"; /* 밤 풀밭은 꽃가루 대신 반딧불이 */
+  if (z !== ambZ || nt !== ambN) {
     ambZ = z;
-    ambK = AMB_K[AMB_Z[z]] || null;
+    ambN = nt;
+    ambK = AMB_K[nt ? "fly" : AMB_Z[z]] || null;
     $("vig").className = !z ? "" : AMB_DARK.test(AMB_Z[z] || "") ? "on dk" : "on";
   }
   return ambK && !bossHere() ? ambK : null;

@@ -378,6 +378,7 @@ function drawLK(m) {
   else if (st === "c0") k = "a4_0";
   else if (st === "c1" || st === "c2") k = Math.floor(t / 160) % 2 ? "a4_1" : "a4_2";
   else k = "a4_3";
+  sunFr(IMG.lk_atlas, LKF[k], m, m.fc < 0);
   lkFr(k, m.x, m.y + 12, m.fc < 0, m.flash > 0 ? 0.7 : 1);
 }
 function lkEll(x, y, R, ry, p, fill, line) {

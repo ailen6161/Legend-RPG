@@ -271,22 +271,22 @@ def poses(j):
 
 def sheet(j):
     ps, f = poses(j)
-    out = Image.new("RGBA", (CW * 9, CH * 3))
+    out = Image.new("RGBA", (CW * 5, CH * 3))
     for r, p in enumerate(ps):
-        for i in range(9):
+        for i in range(5):
             o = None
-            if i in (0, 4, 8) and not (i == 8 and CFG[j].get("nb")):
-                n = [("front", "front2", "front3"), ("right", "right_w1", "right_w2"), ("back", "back2", "back3")][i // 4][r]
+            if i in (0, 2, 4) and not (i == 4 and CFG[j].get("nb")):
+                n = [("front", "front2", "front3"), ("right", "right_w1", "right_w2"), ("back", "back2", "back3")][i // 2][r]
                 q = ROOT + "/img/ch_%s_%s.png" % (j, n)
                 if not os.path.exists(q):
                     q = ROOT + "/img/ch_%s_%s2.png" % (j, n[:-1])
                 o = np.array(Image.open(q).convert("RGBA"))
-                if CFG[j].get("mf" if i == 0 else "mb" if i == 8 else ""):
+                if CFG[j].get("mf" if i == 0 else "mb" if i == 4 else ""):
                     o = o[:, ::-1]
                 xs = [np.where(v)[0] for v in o[int(o.shape[0] * 0.1) : int(o.shape[0] * 0.42), :, 3] > 0]
                 cx = np.median([(x[0] + x[-1] + 1) / 2 for x in xs if len(x)])
             else:
-                o = small(hires(p, i * 22.5), j not in cc.F)
+                o = small(hires(p, i * 45), j not in cc.F)
                 cx = CW / 2
             im = Image.fromarray(o)
             out.paste(im, (i * CW + int(round(CW / 2 - cx)), r * CH + CH - im.size[1]))

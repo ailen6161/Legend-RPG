@@ -1232,6 +1232,8 @@ function evSkel(x, y, atk, left, emp, mv, al, tp) {
     bob = mv ? Math.abs(Math.sin(n / 90 + x)) * 2.5 : Math.sin(n / 300 + x) * 0.8,
     k = atk ? (left ? -4 : 4) : 0;
   footSha(x, y + 11, 12 * sc);
+  var im = evIm(tp === 1 ? "ev_nec_bow" : "ev_nec_shield");
+  if (im) sunAdd(im, x, y + 12, bob, left, ((tp === 1 ? 46 : 40) * sc) / im.width);
   evSide(
     tp === 1 ? "nec_bow" : "nec_shield",
     x + (tp === 1 ? -k : k),

@@ -603,6 +603,7 @@ function drawSD(m) {
   if (face < 0) g.scale(-1, 1);
   g.drawImage(im, -Math.round(im.width / 2), by - im.height);
   g.restore();
+  sunAdd(im, bx, m.y + 18, lift, face < 0, 1, null, m);
   g.globalAlpha = 1;
 }
 /* 바닥: 경고 표시 (플레이어 아래) */

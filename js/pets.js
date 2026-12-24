@@ -322,7 +322,10 @@ function petPic(s, sc) {
     q = MT[s.t],
     c = s.pc;
   if (c && s.pkey === key && now - s.pat < 90) return c;
-  if (!c) c = s.pc = document.createElement("canvas");
+  if (!c) {
+    c = s.pc = document.createElement("canvas");
+    c.sunLive = 1; /* 계속 다시 그리는 그림 (shade.js) */
+  }
   s.pkey = key;
   s.pat = now;
   c.hw = Math.max(70, (q.r || 14) * 4) * sc;
@@ -351,9 +354,20 @@ function petPaint(c, m, z, ox, oy, col) {
   x.setTransform(1, 0, 0, 1, 0, 0);
   petHue(x, 0, 0, c.width, c.height, col);
 }
-function petBody(s, x, y, sc, al) {
+function petBody(s, x, y, sc, al, gy) {
   var c = petPic(s, sc);
   g.globalAlpha = al;
+  /* 그림자: 발끝 = 도화지 가운데에서 12 × 크기 아래 */
+  if (gy === undefined) gy = y; /* 뛰는 중이면 땅 높이 */
+  if (c.width)
+    sunAdd(c, x, gy + 11, gy - y, false, 1 / c.z, [
+      0,
+      0,
+      c.width,
+      c.height,
+      c.hw * c.z,
+      (c.hh + 12 * sc) * c.z,
+    ]);
   g.drawImage(c, x - c.hw, y + 11 - 12 * sc - c.hh, c.width / c.z, c.height / c.z);
   g.globalAlpha = 1;
 }
@@ -374,6 +388,7 @@ function petDraw(s, al) {
     s.y - (s.hop > 0 ? Math.sin((s.hop / 0.35) * Math.PI) * 9 : 0),
     petSc(s.t),
     al,
+    s.y,
   );
 }
 /* 창 안 그림 칸 */
@@ -464,6 +479,7 @@ function ptmDraw() {
     else if (d < 170) k = "wave" + (Math.floor(t / 320) & 1);
     var im = IMG["ptm_" + k];
     footSha(p.x, p.y + 11, 14);
+    sunAdd(im, p.x + (k === "wave0" ? im.width / 2 - 17 : 0), p.y + 13, 0);
     if (im && im.complete && im.naturalWidth)
       g.drawImage(im, Math.round(p.x - (k === "wave0" ? 17 : im.width / 2)), p.y + 13 - im.height);
     /* 옆에 앉아 있는 이 지역 몬스터 새끼 (길들인 모습 = 지원형 색) */

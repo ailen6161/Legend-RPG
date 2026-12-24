@@ -494,6 +494,7 @@ function drawGB(m) {
     k = p < 0.15 ? "roar0" : p < 0.3 ? "roar1" : p < 0.88 ? "roar" + (2 + (Math.floor(t / 90) % 3)) : "roar5";
   else if (st === "a0") k = p < 0.5 ? "atk0" : "atk1";
   else k = "atk3";
+  sunFr(IMG.gb_atlas, GBF[k], m, m.fc < 0);
   gbFr(k, m.x, m.y + 12, m.fc < 0, m.flash > 0 ? 0.75 : 1);
 }
 function drawGBFx(t) {
