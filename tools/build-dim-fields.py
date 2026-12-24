@@ -361,6 +361,7 @@ def terrace(Z, rs, can, walk):
         masks.append(M)
     # 계단: 층 아래 끝(x에서)에 계단 그림 + 걸을 길
     # 계단: 절벽 면을 파내고 그 층 윗면(디딤판) + 절벽 바위(챌판)로 한 칸씩 새김 → 절벽과 같은 그림으로 이어짐
+    stamps = []
     for st in T["st"]:
         li, sx = st[:2]
         M = masks[li]
@@ -372,6 +373,12 @@ def terrace(Z, rs, can, walk):
         yb = cols.max()
         TL = tops[li]
         y0, y1 = yb - lip + 2, min(ZH - 2, yb + CH - lip + 12)
+        if T.get("stimg"):  # 시트의 계단 그림을 그대로 얹음 (뿌리 절벽)
+            o = OBJ[T["stimg"]][0]
+            o = o.resize((round(o.width * T.get("stw", 0.8)), int(y1 - y0) + 14), Image.LANCZOS)
+            q = np.asarray(o).copy()
+            q[..., 3] = np.where(q[..., 3] > 120, 255, 0)
+            stamps.append((Image.fromarray(q), sx - o.width // 2, int(y0) - 6))
         n = max(3, round((y1 - y0) / 19))
         h = (y1 - y0) / n
         rock = S[lip + (S.shape[0] - lip) // 3, :, :3]  # 바위 한 줄 색
@@ -408,6 +415,8 @@ def terrace(Z, rs, can, walk):
         hwm = 34 + (n - 1) * 3 + 14
         Z["_strect"].append((max(0, y0 - 40), min(ZH, y1 + 24), sx - max(40, hwm), sx + max(41, hwm + 1)))
         Z["_st"].append((sx, (y0 + y1) // 2))
+    for im, x, y in stamps:
+        paste(can, im, x, y)
     return masks, face
 
 
@@ -422,16 +431,20 @@ def build(Z):
         if c not in SRC:
             load_sheet(c)
     # 바닥
-    can = quilt(tiles(Z["base"]), rs)
+    # 새 차원(build-new-dims.py)이 쓰는 고리: floor(바닥 통째로) · big/med/sm(장식 이름 목록) · edge/fix(자리 직접) · nbig/nmed/nsm(수) · light(불빛). 없으면 예전 그대로
+    can = Z["floor"](Z, rs) if Z.get("floor") else quilt(tiles(Z["base"]), rs)
     n1 = noise(rs, 220) * 0.8 + noise(rs, 60) * 0.25 + noise(rs, 8) * 0.06
-    l1 = quilt(tiles(Z["p1"]), rs)
+    l1 = quilt(tiles(Z["p1"]), rs) if Z.get("p1") else can
     m1 = (n1 > (0.45 if Z.get("terr") else 0.28))[..., None]
     can = np.where(m1, l1, can)
     Z["_ramp"] = l1
     n2 = noise(rs, 160) * 0.8 + noise(rs, 40) * 0.25 + noise(rs, 8) * 0.06
-    l2 = quilt(tiles(Z["p2"]), rs)
+    l2 = quilt(tiles(Z["p2"]), rs) if Z.get("p2") else can
     m2 = ((n2 > 0.42) & ~m1[..., 0])[..., None]
     can = np.where(m2, l2, can)
+    if Z.get("calm"):  # 바닥 무늬를 잔잔하게 (막는 물건이 잘 보이게)
+        lo = np.dstack([ndimage.gaussian_filter(can[..., c], 26) for c in range(3)])
+        can = (lo + (can - lo) * Z["calm"][0]) * Z["calm"][1]
     # 야영지 바닥
     cx0, cy0, cx1, cy1 = CAMP
     lc = quilt(tiles(Z["camp"]), rs)
@@ -499,6 +512,11 @@ def build(Z):
     BIG = [k for k in pool if OBJ[k][1] == "B"]
     MED = [k for k in pool if OBJ[k][1] == "M"]
     SM = [k for k in pool if OBJ[k][1] == "S"]
+    BIG, MED, SM = Z.get("big", BIG), Z.get("med", MED), Z.get("sm", SM)
+    for x, y, nm in Z.get("fix", []):  # 자리를 직접 정한 장식 (책장 줄 · 가로등 길)
+        placed.append((x, y, nm))
+        used.append((x, y, max(60, OBJ[nm][0].width // 2 + 30)))
+        block(nm, x, y)
     # 둘레: 큰 장식을 가장자리를 따라 (야영지 왼쪽 가장자리도)
     edge = []
     for x in range(40, ZW, 95):
@@ -509,6 +527,12 @@ def build(Z):
         edge.append((ZW - 30 + rs.randint(-14, 10), y + rs.randint(-20, 20)))
         if not (cy0 - 20 < y < cy1 + 60):
             edge.append((34 + rs.randint(-10, 10), y + rs.randint(-20, 20)))
+    if "edge" in Z:
+        edge = []
+        for x, y, nm in Z["edge"](Z, rs):
+            placed.append((x, y, nm))
+            used.append((x, y, 70))
+            block(nm, x, y)
     rs.shuffle(edge)
     edge.sort(key=lambda p: p[1])
     for x, y in edge:
@@ -518,7 +542,7 @@ def build(Z):
     # 안쪽: 큰 장식(막힘) · 중간(지나감) · 작은 것(바닥)
     tries = 0
     nb = 0
-    while nb < 16 and tries < 4000:
+    while nb < Z.get("nbig", 16) and tries < 4000:
         tries += 1
         x, y = rs.randint(560, ZW - 140), rs.randint(220, ZH - 110)
         if free(x, y, 150):
@@ -529,7 +553,7 @@ def build(Z):
             nb += 1
     nm_ = 0
     tries = 0
-    while nm_ < 28 and tries < 4000 and MED:
+    while nm_ < Z.get("nmed", 28) and tries < 4000 and MED:
         tries += 1
         x, y = rs.randint(500, ZW - 110), rs.randint(160, ZH - 80)
         if free(x, y, 60):
@@ -540,8 +564,8 @@ def build(Z):
             nm_ += 1
     # 야영지 장식 (위·아래 가장자리, 포탈 자리 피함)
     cps = [(cx0 + 70, cy0 + 40), (cx1 - 60, cy0 + 40), (cx0 + 60, cy1 - 10), (cx1 - 70, cy1 - 10)]
-    for (code, sx, sy), (x, y) in zip(Z["cobj"], cps):
-        nm = by_pt(code, sx, sy)
+    for co, (x, y) in zip(Z["cobj"], cps):
+        nm = co if isinstance(co, str) else by_pt(*co)
         placed.append((x, y, nm))
         block(nm, x, y)
     # 바닥 작은 장식 (납작한 것 F 먼저)
@@ -555,7 +579,7 @@ def build(Z):
             continue
         o = OBJ[FL[rs.randint(len(FL))]][0]
         paste(flo, o, x - o.width // 2, y - o.height // 2)
-    for i in range(110 if SM else 0):
+    for i in range(Z.get("nsm", 110) if SM else 0):
         x, y = rs.randint(80, ZW - 80), rs.randint(110, ZH - 70)
         if cx0 - 10 < x < cx1 + 10 and cy0 - 20 < y < cy1 + 20:
             continue
@@ -566,6 +590,8 @@ def build(Z):
         o = OBJ[SM[rs.randint(len(SM))]][0]
         paste(flo, o, x - o.width // 2, y - o.height)
     can = flo
+    if Z.get("light"):  # 등불·고치 둘레 바닥 불빛
+        can = Z["light"](Z, can, placed)
     # 가장자리 어둡게
     vd = np.minimum(np.minimum(xx, ZW - 1 - xx), np.minimum(yy, ZH - 1 - yy)).astype(float)
     can *= (0.62 + 0.38 * np.clip(vd / 110, 0, 1))[..., None]

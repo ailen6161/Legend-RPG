@@ -109,12 +109,12 @@ def build(Z):
     band = (d + nz >= R0) & (d + nz < R1)
     t = np.clip((d - R0) / (R1 - R0), 0, 1)
     if Z["ring"] == "pit":  # 산: 바닥 없는 낭떠러지 — 안쪽 끝은 바위 면, 가운데로 갈수록 캄캄
-        dark = np.array([22, 18, 30], float) * (0.55 + 0.45 * np.abs(t - 0.45)[..., None] * 2)
+        dark = np.array(Z.get("dark", [22, 18, 30]), float) * (0.55 + 0.45 * np.abs(t - 0.45)[..., None] * 2)
         can[band] = dark[band]
         face = band & (d + nz < R0 + 22)
         can[face] = (floor[face] * 0.45 + np.array([40, 34, 50]) * 0.55)
-        glow = band & (bdf.noise(rs, 14, HW, HH) > 0.78)
-        can[glow] = can[glow] * 0.5 + np.array([150, 110, 60]) * 0.5  # 깊은 곳 광맥 불빛
+        glow = band & (bdf.noise(rs, Z.get("gs", 14), HW, HH) > Z.get("gt", 0.78))
+        can[glow] = can[glow] * 0.5 + np.array(Z.get("spark", [150, 110, 60])) * 0.5  # 깊은 곳 광맥 불빛
     elif Z["ring"] == "sky":  # 하늘: 바닥 끝 아래로 뚫린 하늘 — 구름 타일 + 가운데로 갈수록 짙은 하늘색, 안쪽 끝은 대리석 절벽 면
         wc = bdf.quilt(bdf.tiles(Z["water"]), rs, HW, HH)
         deep = np.array([96, 140, 205], float) * (0.75 + 0.25 * np.abs(t - 0.5)[..., None] * 2)
@@ -143,7 +143,8 @@ def build(Z):
             bdf.load_sheet(code)
         xs, ys = bdf.GRID[code]
         t = bdf.SRC[code].crop((xs[c][0] + 2, ys[r][0] + 2, xs[c][1] - 2, ys[r][1] - 2)).convert("RGB")
-        ca = np.asarray(t.resize((t.width * 3, t.height * 3), Image.NEAREST)).astype(float)
+        cs = Z.get("cs", 3)
+        ca = np.asarray(t.resize((round(t.width * cs), round(t.height * cs)), Image.NEAREST)).astype(float)
         hh, hw = ca.shape[0] // 2, ca.shape[1] // 2
         ly, lx = np.mgrid[0:ca.shape[0], 0:ca.shape[1]]
         cm = np.clip((hw - 2 - np.hypot(lx - hw + 0.5, ly - hh + 0.5)) / 6, 0, 1)[..., None]
@@ -183,18 +184,23 @@ def build(Z):
     BIG = [k for k in pool if bdf.OBJ[k][1] == "B"]
     MED = [k for k in pool if bdf.OBJ[k][1] == "M"]
     SM = [k for k in pool if bdf.OBJ[k][1] in "SF"]
+    BIG, MED, SM = Z.get("big", BIG), Z.get("med", MED), Z.get("sm", SM)
     placed = []
     for ring, step, P in ((R1 + 70, 0.2, BIG), (R1 + 200, 0.17, BIG + MED)):
         a = rs.rand() * step
         while a < 6.283:
             x = CX + math.cos(a) * ring + rs.randint(-16, 17)
             y = CY + math.sin(a) * ring * 0.95 + rs.randint(-12, 13)
+            nm = P[rs.randint(len(P))] if "stp" in Z else None
+            if nm:  # 새 차원: 간격 넓게 · 아래쪽은 그림 높이만큼 바깥으로 (룬 타일을 안 가리게)
+                a += step * (Z["stp"] - 1) * (0.8 + 0.4 * rs.rand())
+                y += int(max(0, math.sin(a) + 0.15) * bdf.OBJ[nm][0].height * 0.75)
             a += step * (0.8 + 0.4 * rs.rand())
             if abs(x - CX) < LANE + 110 and y > CY:
                 continue
             if not (40 < x < HW - 40 and 60 < y < HH - 10):
                 continue
-            placed.append((int(x), int(y), P[rs.randint(len(P))]))
+            placed.append((int(x), int(y), nm or P[rs.randint(len(P))]))
     for i in range(60):
         x, y = rs.randint(30, HW - 30), rs.randint(40, HH - 20)
         dd = math.hypot(x - CX, y - CY)
@@ -202,6 +208,8 @@ def build(Z):
             continue
         o = bdf.OBJ[SM[rs.randint(len(SM))]][0]
         paste(can, o, x - o.width // 2, y - o.height)
+    if Z.get("light"):
+        can = Z["light"](can, placed)
     # 가장자리 어둡게 (용암 지대처럼 바깥은 어둑하게)
     vd = np.minimum(np.minimum(xx, HW - 1 - xx), np.minimum(yy, HH - 1 - yy)).astype(float)
     can *= (0.55 + 0.45 * np.clip(vd / 140, 0, 1))[..., None]
@@ -212,9 +220,14 @@ def build(Z):
     return {"m": base64.b64encode(bits.tobytes()).decode(), "o": [[x, y, nm] for x, y, nm in sorted(placed, key=lambda p: p[1])]}
 
 
-data = {Z["k"]: build(Z) for Z in HUBS}
-for nm in sorted({o[2] for d in data.values() for o in d["o"]}):
-    bdf.OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfh_o_%s.png" % nm), optimize=True)
-with open(os.path.join(ROOT, "js", "dfh-data.js"), "w") as f:
-    f.write("/* tools/build-df-hubs.py가 만듦 — 직접 고치지 않음. 산·바다 입구 방 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
-    f.write("// prettier-ignore\nvar DFH_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+def main():
+    data = {Z["k"]: build(Z) for Z in HUBS}
+    for nm in sorted({o[2] for d in data.values() for o in d["o"]}):
+        bdf.OBJ[nm][0].quantize(colors=256, method=Image.FASTOCTREE).save(os.path.join(ROOT, "img", "dfh_o_%s.png" % nm), optimize=True)
+    with open(os.path.join(ROOT, "js", "dfh-data.js"), "w") as f:
+        f.write("/* tools/build-df-hubs.py가 만듦 — 직접 고치지 않음. 산·바다 입구 방 걸을 곳(8px 칸 비트) · 장식 자리 [x, y, 이름] */\n")
+        f.write("// prettier-ignore\nvar DFH_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")
+
+
+if __name__ == "__main__":  # build-new-dims.py가 build()만 빌려 씀
+    main()
