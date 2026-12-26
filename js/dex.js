@@ -348,28 +348,47 @@ nameTag = function (n, x, y) {
   var t = DXT[dxOth === null ? P.dex.t : dxOth];
   if (t && n) lbl(t[1], x, y - 13, 9.5, DX_TC[t[2]]);
 };
-/* 화면 위쪽에 잠깐 뜨는 알림 (작은 양피지 한 줄) */
+/* 새 칭호 알림 (유저 2026.12.26 "새칭호 얻으면 좀 더 티나게 · AI 티 안나게"):
+   유저 두루마리가 옆으로 펼쳐지고 급 색 도장이 찍힘. 그림 = tools/cut-title-scroll.py, 움직임 = style.css #dxtoast.
+   보여 주는 동안 또 얻으면 기다렸다가 이어서, 보스 체력 줄이 있으면 싸움이 끝난 뒤에 */
 var dxTo = document.createElement("div");
 dxTo.id = "dxtoast";
+/* 빈 두루마리를 미리 넣어 두면 그림을 먼저 받아 둠 (안 보임) */
+dxTo.innerHTML = '<div class="pp"></div><i class="rl"></i><i class="sl"></i>';
 $("shop").parentNode.appendChild(dxTo);
-var dxToT = 0;
+var dxToQ = [],
+  dxToOn = false;
 function dxToast(t, n) {
+  dxToQ.push([t, n]);
+  if (!dxToOn) dxToNext();
+}
+function dxToNext() {
+  dxToOn = dxToQ.length > 0;
+  if (!dxToOn) return;
+  if ($("bossbar").offsetHeight) return setTimeout(dxToNext, 700); /* 보스와 싸우는 동안은 안 가림 */
+  var q = dxToQ.shift();
+  var t = q[0],
+    n = q[1],
+    touch = document.body.classList.contains("touch");
   dxTo.innerHTML =
-    "<small>" +
-    (n > 1 ? "새 칭호 " + n + "개" : "새 칭호") +
-    '</small><b class="tt' +
-    t[2] +
-    '">' +
+    '<div class="pp"><div class="tx"><small>새 칭호를 ' +
+    (n > 1 ? n + "개 " : "") +
+    "얻었어요</small><b>" +
     t[1] +
     "</b><small>" +
     (n > 1 ? "외 " + (n - 1) + "개 · " : "") +
-    (document.body.classList.contains("touch") ? "도감" : kbL("book") + "키") +
-    "에서 달기</small>";
-  dxTo.classList.remove("on");
-  void dxTo.offsetWidth;
-  dxTo.classList.add("on");
-  clearTimeout(dxToT);
-  dxToT = setTimeout(function () {
-    dxTo.classList.remove("on");
-  }, 5200);
+    (touch ? "도감에서" : kbL("book") + "키로") +
+    ' 달 수 있어요</small></div></div><i class="rl"></i><i class="rr"></i><i class="sl"></i>';
+  /* 글자 길이만큼만 펼침. 도트가 흐려지지 않게 짝수 칸 · 딱 떨어지는 자리에 */
+  var w = Math.ceil(dxTo.querySelector(".tx").offsetWidth / 2) * 2 + 134;
+  dxTo.style.width = w + "px";
+  dxTo.style.left = Math.round((dxTo.parentNode.clientWidth - w) / 2) + "px";
+  dxTo.className = "on t" + t[2];
+  setTimeout(function () {
+    dxTo.classList.add("off");
+    setTimeout(function () {
+      dxTo.className = "";
+      dxToNext();
+    }, 700);
+  }, 5000);
 }

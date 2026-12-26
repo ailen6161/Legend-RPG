@@ -7380,46 +7380,200 @@ body.touch #hud #qt {
   color: #ffd873;
 }
 /* 새 칭호 알림: 위쪽에 잠깐 */
+/* 새 칭호: 두루마리가 가운데서 양옆으로 펼쳐지고 도장이 찍힘. 그림 1칸 = 2px, 글자도 같은 도트(32px) */
 #dxtoast {
   position: absolute;
-  left: 50%;
-  top: 58px;
+  top: 54px;
   z-index: 9;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 7px 16px;
-  border: 1px solid #d9b36a;
-  border-radius: 4px;
-  background: rgba(38, 24, 18, 0.86);
-  color: #fbeccb;
-  font:
-    15px "DungGeunMo",
-    sans-serif;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translate(-50%, -8px);
-  transition:
-    opacity 0.35s,
-    transform 0.35s;
+  height: 128px;
+  visibility: hidden;
   pointer-events: none;
+  color: #4a2a18;
+  transform-origin: 50% 0;
 }
-#dxtoast.on {
-  opacity: 1;
-  transform: translate(-50%, 0);
+#dxtoast .pp {
+  position: absolute;
+  inset: 0 20px;
+  background:
+    url(../img/dx_sc_r.png) right 0 / 30px 128px no-repeat,
+    url(../img/dx_sc_l.png) 0 0 / 388px 128px no-repeat;
+  image-rendering: pixelated;
+}
+#dxtoast .tx {
+  position: absolute;
+  left: 20px;
+  top: 23px;
+  white-space: nowrap;
+}
+#dxtoast b,
+#dxtoast small {
+  display: block;
+  font:
+    400 16px/18px "DungGeunMo",
+    sans-serif;
+}
+#dxtoast b {
+  margin: 3px 0 5px;
+  font-size: 32px;
+  line-height: 38px;
 }
 #dxtoast small {
-  font-size: 12px;
-  opacity: 0.8;
+  color: #7a5030;
 }
-#dxtoast .tt2 {
-  color: #a9d8ff;
+#dxtoast.t2 b {
+  color: #1f467c;
 }
-#dxtoast .tt3 {
-  color: #dcb8ff;
+#dxtoast.t3 b {
+  color: #5c2c80;
 }
-#dxtoast .tt4 {
-  color: #ffd873;
+#dxtoast.t4 b {
+  color: #96400c;
+}
+#dxtoast i {
+  position: absolute;
+  image-rendering: pixelated;
+}
+#dxtoast .rl,
+#dxtoast .rr {
+  top: 0;
+  width: 24px;
+  height: 128px;
+  background: url(../img/dx_sc_rod.png) 0 0 / 24px 128px no-repeat;
+}
+#dxtoast .rl {
+  left: 0;
+}
+#dxtoast .rr {
+  right: 0;
+}
+#dxtoast .sl {
+  right: 34px;
+  bottom: 14px;
+  width: 38px;
+  height: 38px;
+  background: url(../img/dx_seal.png) 0 0 / 152px 38px no-repeat;
+}
+#dxtoast.t2 .sl {
+  background-position-x: -38px;
+}
+#dxtoast.t3 .sl {
+  background-position-x: -76px;
+}
+#dxtoast.t4 .sl {
+  background-position-x: -114px;
+}
+#dxtoast.on {
+  visibility: visible;
+  animation:
+    dxdrop 0.24s steps(6) both,
+    dxhit 0.16s steps(1) 1.02s;
+}
+#dxtoast.on .pp {
+  animation: dxopen 0.5s steps(16) 0.32s both;
+}
+#dxtoast.on .rl {
+  animation: dxrl 0.5s steps(16) 0.32s both;
+}
+#dxtoast.on .rr {
+  animation: dxrr 0.5s steps(16) 0.32s both;
+}
+#dxtoast.on .sl {
+  animation:
+    dxseal 0.12s steps(3) 0.9s both,
+    dxhide 0.9s steps(1);
+}
+/* 다시 말려서 위로 */
+#dxtoast.off {
+  animation: dxgo 0.2s steps(5) 0.42s both;
+}
+#dxtoast.off .pp {
+  animation: dxshut 0.4s steps(13) both;
+}
+#dxtoast.off .rl {
+  animation: dxrl2 0.4s steps(13) both;
+}
+#dxtoast.off .rr {
+  animation: dxrr2 0.4s steps(13) both;
+}
+#dxtoast.off .sl {
+  visibility: hidden;
+}
+@keyframes dxdrop {
+  from {
+    transform: translateY(-190px);
+  }
+}
+@keyframes dxgo {
+  to {
+    transform: translateY(-250px);
+  }
+}
+@keyframes dxhit {
+  0% {
+    translate: 0 4px;
+  }
+  50% {
+    translate: 0 -2px;
+  }
+}
+@keyframes dxopen {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}
+@keyframes dxshut {
+  from {
+    clip-path: inset(0 0);
+  }
+  to {
+    clip-path: inset(0 50%);
+  }
+}
+@keyframes dxrl {
+  from {
+    left: calc(50% - 24px);
+  }
+  to {
+    left: 0;
+  }
+}
+@keyframes dxrr {
+  from {
+    right: calc(50% - 24px);
+  }
+  to {
+    right: 0;
+  }
+}
+@keyframes dxrl2 {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(50% - 24px);
+  }
+}
+@keyframes dxrr2 {
+  from {
+    right: 0;
+  }
+  to {
+    right: calc(50% - 24px);
+  }
+}
+@keyframes dxhide {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes dxseal {
+  from {
+    transform: scale(2);
+  }
 }
 body.touch #dexbtn {
   top: 4px;
@@ -7827,6 +7981,6 @@ body.touch :is(#acct, #chatbox, #party, #nick) input {
   right: max(14px, env(safe-area-inset-right, 0px));
 }
 body.touch #dxtoast {
-  top: 92px; /* 휴대폰: 경험치 줄 · 채팅 칸 아래 */
-  font-size: 13px;
+  top: 38px; /* 휴대폰: 체력 줄과 메뉴 단추 사이. 더 내리면 캐릭터를 가림 */
+  scale: 0.72;
 }
