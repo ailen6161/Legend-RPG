@@ -2,7 +2,7 @@
 """마을 광장 바닥을 1칸 도트로 새로 깔기 (유저 2026.12.26 참고 릴스 "이렇게 하려면 광장 같은 거 갈아 엎어야 할 것 같은데 · 픽셀도 통일하고").
   예전 바닥은 물 4칸 · 돌과 풀 2칸 도트라 건물 · 캐릭터(1칸)와 따로 놀았음.
   재료는 전부 유저 시트: 풀 · 흙길 · 물 = mtn-tiles-forest/fall, 돌결 = mtn-tiles-fall 자갈, 돌 배치와 색 = 원래 광장(hubbg-orig), 나무 · 꽃 · 가로등 = img/fd_o_* · df_o_*.
-  길 · 다리 · 원판 · 가게 자리는 예전과 똑같음 (js/core.js ZONES h, build-hub-forks.py의 숫자).
+  길 · 원판 · 가게 자리와 걸을 곳은 예전과 똑같음 (js/core.js ZONES h, build-hub-forks.py의 숫자). 다리는 tools/hub_bridge.py.
   결과: img/hubbg.webp (물 자리는 투명: 움직이는 물이 밑에 깔림) · img/hub_w.webp (물 8장면) · js/hub-data.js (나무 · 꽃 · 등불 자리)
 실행: python3 tools/build-hub.py [--fast 바닥만]"""
 import importlib.util, json, math, os, sys
@@ -15,6 +15,9 @@ A = lambda *p: os.path.join(ROOT, *p)
 _s = importlib.util.spec_from_file_location("bof", A("tools", "build-old-fields.py"))
 F = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(F)
+sys.path.insert(0, A("tools"))
+import hub_bridge as HB
+
 W, H, OY = 1800, 2100, 940
 F.W, F.H = W, H
 F.YY, F.XX = np.mgrid[0:H, 0:W]
@@ -137,7 +140,7 @@ WB1 = WB2 = None
 
 
 def main():
-    global WB1, WB2
+    global WB1, WB2, rs
     WB1 = noise(23, 1.6) + noise(7, .7)
     WB2 = noise(21, 1.6) + noise(7, .7)
     R0 = np.hypot(XX - CX, YY - CY)
@@ -282,37 +285,11 @@ def main():
     # 물가 풀 가장자리 1줄 어둡게
     e = land & ~disc & ndimage.binary_dilation(~land, iterations=1)
     can[e] = can[e] * .55 + np.array([30, 58, 34]) * .45
-    # 6) 다리
-    br = np.zeros((H, W), bool)
-
-    def bridge(c, core, x0, y0):
-        """원래 다리 그림에서 나무만. core = 색을 안 가리고 다 쓰는 곳"""
-        r, g, b = c[..., 0], c[..., 1], c[..., 2]
-        lum = c.mean(2)
-        bad = (b > r + 24) | (g > r + 4) | ((lum > 158) & (r - b > 40)) | ((abs(r - b) < 34) & (lum > 92))
-        bad = ndimage.binary_opening(bad, iterations=1) | (bad & ndimage.binary_dilation(ndimage.binary_opening(bad, iterations=1), iterations=2))
-        m = core[0] & (core[1] | ~bad)
-        q = slice(y0, y0 + c.shape[0]), slice(x0, x0 + c.shape[1])
-        can[q][m] = c[m]
-        br[q] |= m
-
-    def reg(h, w, L):
-        m = np.zeros((h, w), bool)
-        for x0, y0, x1, y1 in L:
-            m[y0:y1, x0:x1] = True
-        return m
-
-    c = old[1095:1220, 300:455].copy()  # 서쪽 다리(온전함) → 동쪽은 뒤집어서
-    may = reg(125, 155, [(8, 4, 27, 47), (114, 4, 132, 47), (22, 14, 118, 26), (40, 24, 50, 47), (67, 24, 77, 47), (92, 24, 102, 47), (3, 39, 150, 122), (8, 78, 27, 125), (112, 78, 131, 125)])
-    sure = reg(125, 155, [(4, 46, 148, 110), (10, 80, 24, 122), (114, 80, 128, 122), (24, 16, 116, 24)])
-    bridge(c, (may, sure), 300, 1095)
-    bridge(c[:, ::-1], (may[:, ::-1], sure[:, ::-1]), 1345, 1095)
-    for y0, y1, gap in ((550, 723, (633, 639)), (1598, 1772, (1681, 1687))):
-        c = old[y0:y1, 850:952].copy()
-        a, b = gap[0] - y0, gap[1] - y0
-        c[a:b] = c[a - 70 : b - 70]
-        h = y1 - y0
-        bridge(c, (np.ones((h, 102), bool), reg(h, 102, [(5, 0, 96, h)])), 850, y0)
+    # 6) 다리 (hub_bridge.py). 난수는 따로 써서 다른 자리 그림이 안 바뀌게
+    keep, rs = rs, np.random.RandomState(614)
+    joint = np.full((H, W, 3), (150, 116, 78), np.float32) * (1 + grain * .15)[..., None]
+    br, hole = HB.paint(can, dict(slabs=slabs, tone=tone, shade=shade), land, tex, grain, joint)
+    rs = keep
     solid |= br
     np.save("/tmp/hub_solid.npy", solid)
     # 7) 원판 (포탈 자리)
@@ -355,6 +332,9 @@ def main():
     fo = void & (near > 4.5 + WB2) & (near < 5.7 + WB2) & (noise(9) > .1)
     can[fo] = np.array([190, 232, 240], np.float32)
     al[fo] = 120
+    # 다리 밑 물길: 안쪽일수록 어둡게
+    can[hole] = np.array([8, 22, 44], np.float32)
+    al[hole] = 176
     al = al.astype(np.uint8)
     rgb = np.clip(can, 0, 255)
     im = Image.fromarray(np.dstack([rgb.astype(np.uint8), al]), "RGBA")
@@ -477,6 +457,15 @@ def plant(M):
         k = ["bsh", "bsh2", "gr", "gr2", "rk2", "fs", "stp", "fw", "fb"][rs.randint(9)]
         if clear(k, x, y):
             put(k, x, y, 46)
+    # 다리: 난간 · 기둥을 세우고, 그 자리에 걸친 꽃 · 갈대는 뺌
+    def save(k, a):
+        Image.fromarray(a).quantize(colors=64, method=Image.FASTOCTREE).save(A("img", "ho_%s.png" % k), optimize=True)
+
+    def hit(o):
+        w, h = sz[o[2]]
+        return o[2] != "lamp" and any(o[0] + w / 2 > x0 and o[0] - w / 2 < x1 and o[1] > y0 and o[1] - h < y1 for x0, y0, x1, y1 in HB.boxes())
+
+    out = [o for o in out if not hit(o)] + HB.sprites(save)
     out.sort(key=lambda o: o[1])
     return out
 
@@ -487,7 +476,7 @@ if __name__ == "__main__":
     water().save(A("img", "hub_w.webp"), quality=92, method=6)
     o = plant(M)
     with open(A("js", "hub-data.js"), "w") as fp:
-        fp.write("/* tools/build-hub.py가 만듦 — 직접 고치지 않음. 광장 바깥 나무 · 꽃 · 가로등 [x, y, 이름(img/ho_*)] (그림 좌표 = 월드 - (0, 940)) */\n// prettier-ignore\nvar HUB_OBJ = ")
+        fp.write("/* tools/build-hub.py가 만듦 — 직접 고치지 않음. 광장 바깥 나무 · 꽃 · 가로등 · 다리 난간 [x, y, 이름(img/ho_*), 아래로 내려 그리는 칸] (그림 좌표 = 월드 - (0, 940)) */\n// prettier-ignore\nvar HUB_OBJ = ")
         fp.write(json.dumps(o, separators=(",", ":")) + ";\n")
     from collections import Counter
     print(len(o), Counter(q[2] for q in o).most_common(40))

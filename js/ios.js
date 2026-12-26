@@ -17,8 +17,26 @@ function iosGuide() {
     null,
   );
 }
+/* 그림 위에서 두 손가락 누르기(크롬북) · 길게 누르기 · 오른쪽 단추 메뉴("이미지 복사 · 검사")와 그림 끌기 막기.
+   글자를 쓰는 칸은 붙여넣기 때문에 그대로 둠 (유저 2026.12.26) */
+["contextmenu", "dragstart"].forEach(function (ev) {
+  document.addEventListener(ev, function (e) {
+    if (!(e.target.closest && e.target.closest("input, textarea"))) e.preventDefault();
+  });
+});
 (function () {
   if (IOS) {
+    /* 두 번 탭 확대: css touch-action으로 막고, 안 듣는 판을 위해 한 번 더 */
+    document.addEventListener(
+      "dblclick",
+      function (e) {
+        e.preventDefault();
+      },
+      { passive: false },
+    );
+    document
+      .querySelector('meta[name="viewport"]')
+      .setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
     ["gesturestart", "gesturechange"].forEach(function (ev) {
       document.addEventListener(
         ev,

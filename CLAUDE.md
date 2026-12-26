@@ -273,7 +273,9 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 
 ## 광장 새 바닥 (tools/build-hub.py · js/scene.js, 유저 2026.12.26 참고 릴스와 함께 "광장 같은 거 갈아 엎어야 할 것 같은데 / 픽셀도 통일하고")
 - 예전 바닥은 도트 1개가 물 4칸 · 돌과 풀 2칸, 건물과 캐릭터는 1칸이라 따로 놀았음 → 바닥 · 물 · 풀만 1칸 도트로 새로 깖. 길 · 원판 · 다리 · 가게 · 포탈 자리는 그대로. 재료는 모두 유저 그림(`mtn-tiles-forest` · `mtn-tiles-fall` 시트).
-- **바꿀 때는 `python3 tools/build-hub.py` 하나만**(약 25초): `img/hubbg.webp`(물 자리는 반투명: 벽 그늘 · 얕은 물 · 거품만) · `img/hub_w.webp`(이어 붙는 물 128px 8장면) · `js/hub-data.js` · `img/ho_*.png`. 다리와 나침반은 예전 그림 `assets-src/hub-parts/hub-v1.webp`에서 떼어 씀. 예전 `build-hub-forks.py`를 돌리면 새 바닥이 덮이니 돌리지 말 것.
+- **바꿀 때는 `python3 tools/build-hub.py` 하나만**(약 30초): `img/hubbg.webp`(물 자리는 반투명: 벽 그늘 · 얕은 물 · 거품만) · `img/hub_w.webp`(이어 붙는 물 128px 8장면) · `js/hub-data.js` · `img/ho_*.png`. 나침반은 예전 그림 `assets-src/hub-parts/hub-v1.webp`에서 떼어 씀. 예전 `build-hub-forks.py`를 돌리면 새 바닥이 덮이니 돌리지 말 것.
+- **다리 네 개**(`tools/hub_bridge.py`, 유저 2026.12.26 "광장에서 사냥터로 가는 다리 개선 좀"): 예전 나무다리는 앞 난간이 바닥 그림에 있어 캐릭터가 밟고 섰음. 난간 · 기둥 = 유저 하늘섬 시트(sky-tiles-b)를 광장 돌 색으로, 바닥 = 십자 돌길과 같은 돌판, 동 · 서 다리는 아치 물길.
+  앞 난간(`ho_brr`)과 기둥(`ho_brp`)은 `HUB_OBJ`에 [x, y, 이름, 내려 그리는 칸]으로 따로 세움 → 캐릭터가 뒤로 지나감. 난간이 높으면 앞쪽에 선 캐릭터가 모자만 보이니 높이(`Q`)를 키우지 말 것. 걸을 곳은 그대로.
 - 길 · 원판 자리는 `assets-src/hub-parts/walk.json`(길 네모 = 월드 좌표, 원판 = 그림 좌표 + 돌 색). 포탈 원판을 새로 놓으면 여기에 넣고 다시 만들기.
 - 나무 · 꽃 · 가로등은 바닥에 안 그리고 `trees`에 넣음(`ho_*`) → 앞뒤 순서 · 햇빛 그림자 · 등불 빛(`SUN_LT.ho_lamp`)이 저절로 됨. 심는 규칙은 `plant()`(걷는 곳 · 원판 · 포탈 이름 자리를 피함). 막는 것은 가로등(반지름 5)뿐.
 - 물은 `drawHub` 앞에서 물이 보이는 64px 칸만 깖. 빛줄기 · 꽃잎 · 반딧불 · 물 반짝임은 `scnDraw`(설정 "지역 분위기"), 위아래 흐림은 `scnDepth`(설정 "광장 멀리 흐림" `OPT.depth`). 둘 다 `sunNight()` 끝, 이름표보다 먼저 → 광장에서는 낮에도 이름표를 미뤄 그림(`LBQ`).
@@ -290,6 +292,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 저장은 그대로 `P.inv`{id: 개수}. 장비(`invOne`: 무기·방어구·장신구)는 `renderInv`에서 개수만큼 칸을 따로 그림(`data-k` = 몇 번째, `invSelK`). 강화 단계는 여전히 id별(`P.enh`) — 같은 장비 여러 개는 강화도 같이 보임.
 - 일괄 판매(`invMulti`, `invPick` "id|칸"): 판매 가능할 때(여관·상점 근처, `sellOK`) "여러 개 골라 팔기" → 칸 누르면 고름(초록 ✓, `.pk`), 재료·물약은 묶음 전체. "이 탭 모두 고르기"는 물약·성화 열쇠(LZ_KEYS) 빼고. `sellPicked`가 확인 창(강화 장비·마지막 열쇠 경고) 후 판매·바로 저장.
 - 한 칸 팔기는 `sellSel(n)`(유저 2026.12.24 "쉬프트 눌러서 열대로"): 판매 버튼 1 · "10개 판매"나 Shift+판매 10 · 모두. 장비는 n > 1이면 같은 장비 중 강화 안 하고 안 잠근 것을 같이 골라 `sellPicked`로 물음.
+- 빠르게 두 번 누르면 장착 · 해제(`invTwice`, 유저 2026.12.26 "두번 탭해서 아이템 장착하게"): 0.45초 안에 같은 칸이면 오른쪽 설명의 [장착] · [장착 해제] 버튼을 대신 누름 → 못 끼는 무기 · 여관 앞 규칙이 그대로. 능력치 줄(`#ist`)은 이름 · 값 한 줄씩.
 - 키보드(js/bag-keys.js, 유저 "클릭 말고 화살표랑 키로도"): **상점 · 여관 옆에서만**(`sellOK`). 다른 곳의 방향키는 이동이라 뺏지 않음. ←→↑↓ · Tab 탭 · Enter 판매 · Shift+Enter 10개 · Space 여러 개. 고른 칸이 없으면 Enter는 채팅.
   Enter를 꾹 눌러 물음 창이 저절로 확인되지 않게 `askYes`가 `e.repeat`를 무시함. 시험: 스크래치 hub/sell.js.
 
@@ -1437,6 +1440,11 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 글자 칸은 `body.touch`에서 16px(더 작으면 누를 때 화면이 확대됨). 길게 눌러도 글자 고르기 · 메뉴 안 뜸. 끝에서 튕기지 않음(overscroll-behavior). 시작 화면 버튼은 노치를 비킴(safe-area).
 - **사파리는 도화지 `ctx.filter`가 없음** → 네크로 해골 · NPC 옷 색 · 힐러 빨간 스킬이 원래 색으로 나왔음. `tintImg(그림, "hue-rotate(…) …")`가 없으면 `tintPix`로 점마다 계산. `g.filter`를 직접 쓰지 말고 tintImg를 쓸 것.
 - `askYes(글, 확인 글자, null)` = 버튼 하나짜리 알림.
+- **노치 여백**(유저 아이폰 사진 2026.12.26: Q 버튼이 공격 버튼 밑에 깔림): 오른쪽에 붙는 것은 모두 `calc(숫자px + env(safe-area-inset-right, 0px))`. 공격 버튼만 비키고 Q · E · R · 물약은 안 비켜서 겹쳤음. 새 버튼도 똑같이. 도감 창도 여백 안쪽 너비.
+- 사파리는 단추 글자색을 안 정하면 파랗게 칠함 → `:where(button) { color: #000 }`.
+- 칸보다 큰 그림을 `place-items: center`로 놓으면 사파리는 왼쪽 끝부터 놓아 오른쪽이 잘림(가방 무기) → `position: absolute` + `translate(-50%, -50%)`. DungGeunMo는 줄 높이 1.4보다 낮은 칸에 `overflow: hidden`이면 밑이 잘림.
+- **두 번 탭 확대 · 그림 메뉴 막기**(유저 2026.12.26): `touch-action`은 물려받지 않아서 `:where(body, body *)`에 `pan-x pan-y`. `contextmenu` · `dragstart`는 글자 칸 말고 모두 막음(크롬북 두 손가락 누르기의 "이미지 복사 · 검사").
+- 시험(스크래치 hub): `isa.js` · `isw.js`(노치 여백에서 단추 겹침 · 창 넘침) · `wkb.py`(웹킷 가방 사진) · `dtap.js`(두 번 탭).
 - 시험: 진짜 아이폰은 없어서 리눅스 웹킷(`apt-get install webkit2gtk-driver`, MiniBrowser)과 크롬의 아이폰 흉내로 봄.
 
 ## 화창한 낮 (js/shade.js `SUN_DAY`, 유저 2026.12.26 "낮도 채도랑 조정해줘 낮의 화창한 느낌이 없어서 별로임")

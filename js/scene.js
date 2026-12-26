@@ -8,7 +8,7 @@ var SCN_R = { x: 900, y: 2100, r0: 476, r1: 575 }; /* 물 고리 (월드) */
   HUB_OBJ.forEach(function (o) {
     var k = "ho_" + o[2];
     if (!(k in IMG)) IMG[k] = lzIm("img/" + k + ".png");
-    trees.push([o[0], HUB.y + o[1], k, o[2] === "lamp" ? 5 : 0, 0]);
+    trees.push([o[0], HUB.y + o[1], k, o[2] === "lamp" ? 5 : 0, o[3] || 0]);
   });
   IMG.hub_w = lzIm("img/hub_w.webp");
   SUN_LT.ho_lamp = [[-1, 63, 112, "w"]];

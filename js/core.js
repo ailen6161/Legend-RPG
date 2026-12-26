@@ -924,7 +924,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=e6960a97";
+SPR.hubbg = "img/hubbg.webp?v=0c2c1d9b";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -6290,21 +6290,23 @@ function renderInv() {
     h += slotHtml(sl, SLOTN[sl], id ? ITEMS[id] : null, id);
   });
   $("ieq").innerHTML = h;
-  var ex = [];
-  if (accSum("ak")) ex.push("공격 +" + Math.round(accSum("ak") * 100) + "%");
-  if (accSum("hl")) ex.push("피회복 +" + Math.round(accSum("hl") * 100) + "%");
-  if (accSum("mr")) ex.push("마나재생 +" + Math.round(accSum("mr") * 100) + "%");
+  /* 한 줄에 하나씩: 이름 · 값 (예전엔 한 덩어리 글이라 휴대폰에서 밑이 잘렸음) */
+  var ex = [
+    ["공격", "+" + atkB()],
+    ["방어", "+" + defTot()],
+  ];
+  if (accSum("ak")) ex.push(["피해", "+" + Math.round(accSum("ak") * 100) + "%"]);
+  if (accSum("hl")) ex.push(["피 회복", "+" + Math.round(accSum("hl") * 100) + "%"]);
+  if (accSum("mr")) ex.push(["마나 재생", "+" + Math.round(accSum("mr") * 100) + "%"]);
   Object.keys(SETS).forEach(function (s) {
     var n = setCnt(s);
-    if (n >= 2) ex.push(SETS[s].n + " " + n + "/3");
+    if (n >= 2) ex.push([SETS[s].n.replace(/ 세트$/, ""), n + "/3"]);
   });
-  $("ist").textContent =
-    "공격 +" +
-    atkB() +
-    (lvAtk() || stAtk() ? " (레벨 +" + lvAtk() + (stAtk() ? " · 능력치 +" + stAtk() : "") + ")" : "") +
-    " · 방어 +" +
-    defTot() +
-    (ex.length ? " · " + ex.join(" · ") : "");
+  $("ist").innerHTML = ex
+    .map(function (q) {
+      return "<span>" + q[0] + " <b>" + q[1] + "</b></span>";
+    })
+    .join("");
   $("ig").innerHTML = '<i class="coin"></i>' + won(P.gold);
   var ids = Object.keys(P.inv),
     cnt = { w: 0, a: 0, x: 0, m: 0 };
@@ -6488,7 +6490,7 @@ function renderInv() {
     if (sellOK()) d += bagHint();
   } else
     d =
-      '<p class="mt">아이템을 눌러 자세히 보세요.</p>' +
+      '<p class="mt">아이템을 눌러 자세히 보세요. 빠르게 두 번 누르면 바로 장착해요.</p>' +
       (sellOK()
         ? '<div class="ib"><button class="ibtn" data-a="multi">여러 개 골라 팔기</button></div>' + bagHint()
         : "");
@@ -6509,6 +6511,29 @@ $("invbtn").addEventListener("click", toggleInv);
 $("iclose").addEventListener("click", function () {
   invEl.style.display = "none";
 });
+/* 같은 칸을 빠르게 두 번 누르면 장착 (장착 칸이면 해제). 유저 2026.12.26 "두번 탭해서 아이템 장착하게"
+   첫 번째 누름에 오른쪽에 나온 [장착] 버튼을 대신 눌러 줌 → 못 끼는 무기 · 여관 앞 같은 규칙이 그대로 지켜짐 */
+var invTapK = "",
+  invTapT = 0;
+function invTwice(b) {
+  var u = b.getAttribute("data-u"),
+    k = u ? "u" + u : b.getAttribute("data-id") ? b.getAttribute("data-id") + "|" + b.getAttribute("data-k") : "",
+    t = performance.now(),
+    two = k && k === invTapK && t - invTapT < 450;
+  invTapK = two ? "" : k;
+  invTapT = t;
+  var q = two && $("idet").querySelector(u ? '[data-a="uneq"]' : '[data-a="eq"], [data-a="peq"]');
+  if (!q) return false;
+  var it = u ? null : ITEMS[invSel];
+  q.click();
+  if (it && it.t !== "p") {
+    /* 방금 낀 장비를 오른쪽에 보여 줌 */
+    invEqSel = it.t === "w" ? "w" : it.slot;
+    invSel = null;
+    renderInv();
+  }
+  return true;
+}
 invEl.addEventListener("click", function (e) {
   var b = e.target.closest ? e.target.closest("button") : e.target;
   if (!b || b.id === "iclose") return;
@@ -6523,6 +6548,8 @@ invEl.addEventListener("click", function (e) {
     var pkey = b.getAttribute("data-id") + "|" + (b.getAttribute("data-k") | 0);
     if (invPick[pkey]) delete invPick[pkey];
     else if (!lockOn(b.getAttribute("data-id"), b.getAttribute("data-k"))) invPick[pkey] = true;
+  } else if (invTwice(b)) {
+    return;
   } else if (b.getAttribute("data-id")) {
     invSel = b.getAttribute("data-id");
     invSelK = b.getAttribute("data-k") | 0;

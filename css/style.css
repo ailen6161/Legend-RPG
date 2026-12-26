@@ -83,6 +83,10 @@ body {
   flex: 1;
   min-height: 0;
 }
+/* 아이폰은 색을 안 정한 단추 글자를 파랗게 칠함 → 다른 기기처럼 검게 (:where라 다른 규칙이 늘 이김) */
+:where(button) {
+  color: #000;
+}
 canvas {
   width: 100%;
   height: 100%;
@@ -460,7 +464,9 @@ canvas {
 }
 .eqs span {
   display: block;
+  flex: none;
   max-width: 100%;
+  line-height: 1.4; /* 이보다 낮으면 글자 밑이 잘림 */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -483,6 +489,14 @@ canvas {
   width: 68px;
   height: auto;
   transform: rotate(-45deg) scale(0.7);
+}
+/* 무기 그림은 칸보다 길어서 (돌려서 줄여 보임) 칸 가운데에 직접 맞춤. 사파리는 넘치는 그림을 왼쪽 끝부터 놓아 오른쪽이 잘렸음 */
+.it2 img.wi {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(-45deg) scale(0.7);
 }
 .bag {
   display: grid;
@@ -525,9 +539,14 @@ canvas {
   border-color: #c46a00;
 }
 .ist {
-  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
   font-size: 13px;
   margin: 2px 0;
+}
+.ist b {
+  color: #8a3b12;
 }
 .idet {
   min-height: 70px;
@@ -766,7 +785,7 @@ canvas {
 #skl {
   display: none;
   position: absolute;
-  right: 104px;
+  right: calc(104px + env(safe-area-inset-right, 0px));
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   width: 60px;
   height: 60px;
@@ -787,7 +806,7 @@ canvas {
 #skl2 {
   display: none;
   position: absolute;
-  right: 107px;
+  right: calc(107px + env(safe-area-inset-right, 0px));
   bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   width: 54px;
   height: 54px;
@@ -818,7 +837,7 @@ canvas {
 #skl3 {
   display: none;
   position: absolute;
-  right: 30px;
+  right: calc(30px + env(safe-area-inset-right, 0px));
   bottom: calc(112px + env(safe-area-inset-bottom, 0px));
   width: 56px;
   height: 56px;
@@ -1064,7 +1083,7 @@ canvas {
 }
 #ieq .eqs {
   width: 56px;
-  height: 56px;
+  height: 60px;
   aspect-ratio: auto;
   font-size: 9px;
 }
@@ -1218,7 +1237,7 @@ canvas {
 }
 #pq {
   position: absolute;
-  right: 176px;
+  right: calc(176px + env(safe-area-inset-right, 0px));
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   display: grid;
   grid-template-columns: repeat(5, 40px);
@@ -1226,7 +1245,7 @@ canvas {
   z-index: 6;
 }
 #pq.nosk {
-  right: 104px;
+  right: calc(104px + env(safe-area-inset-right, 0px));
 }
 #pq button {
   position: relative;
@@ -1298,14 +1317,14 @@ canvas {
 @media (max-width: 420px) {
   #pq {
     grid-template-columns: repeat(5, 36px);
-    right: 170px;
+    right: calc(170px + env(safe-area-inset-right, 0px));
   }
   #pq button {
     width: 36px;
     height: 36px;
   }
   #pq.nosk {
-    right: 100px;
+    right: calc(100px + env(safe-area-inset-right, 0px));
   }
 }
 
@@ -5097,7 +5116,7 @@ body.touch #kbbox {
 #necmode {
   display: none;
   position: absolute;
-  right: 112px;
+  right: calc(112px + env(safe-area-inset-right, 0px));
   bottom: calc(154px + env(safe-area-inset-bottom, 0px));
   width: 44px;
   height: 44px;
@@ -6762,7 +6781,8 @@ body.touch #hud #qt {
   inset: 0;
   margin: auto;
   z-index: 12;
-  width: min(920px, 97%);
+  /* 아이폰: 카메라 구멍 · 둥근 모서리 안쪽으로 */
+  width: min(920px, 97%, 100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
   height: min(596px, 96%);
   padding-top: 34px;
   box-sizing: border-box;
@@ -7721,13 +7741,13 @@ body.touch #dexbtn {
     width: auto;
     display: grid;
     grid-template-columns: 50px 50px;
-    grid-auto-rows: 50px;
+    grid-auto-rows: 55px;
     align-content: start;
     overflow: auto;
   }
   #ieq .eqs {
     width: 50px;
-    height: 50px;
+    height: 55px;
   }
   #ieq .eqs img {
     width: 26px;
@@ -7738,11 +7758,20 @@ body.touch #dexbtn {
   }
   #ist {
     grid-area: 4 / 1;
-    max-height: 88px;
+    max-height: 132px;
     margin: 0;
     overflow: auto;
+    display: block;
     font-size: 11px;
-    line-height: 1.3;
+    line-height: 1.4;
+  }
+  #ist span {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #ist b {
+    flex: none;
   }
   #itabs {
     grid-area: 1 / 2;
@@ -7951,13 +7980,20 @@ html,
 body {
   overscroll-behavior: none; /* 끝에서 화면이 고무줄처럼 튕기지 않게 */
 }
-body.touch {
-  -webkit-touch-callout: none; /* 길게 누를 때 글자 고르기 · 메뉴가 뜨지 않게 (공격 버튼을 누르고 있을 때) */
+body {
+  -webkit-touch-callout: none; /* 길게 누를 때 글자 고르기 · 그림 복사 메뉴가 뜨지 않게 (공격 버튼을 누르고 있을 때) */
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-body.touch :is(input, textarea) {
+img {
+  -webkit-user-drag: none;
+}
+/* 두 번 탭 확대 막기: touch-action은 물려받지 않아서 모든 칸에 (:where라 더 좁은 규칙이 늘 이김) */
+:where(body, body *) {
+  touch-action: pan-x pan-y;
+}
+body :is(input, textarea) {
   -webkit-user-select: text;
   user-select: text;
 }
@@ -7981,6 +8017,5 @@ body.touch :is(#acct, #chatbox, #party, #nick) input {
   right: max(14px, env(safe-area-inset-right, 0px));
 }
 body.touch #dxtoast {
-  top: 38px; /* 휴대폰: 체력 줄과 메뉴 단추 사이. 더 내리면 캐릭터를 가림 */
-  scale: 0.72;
+  top: 38px; /* 휴대폰: 골드와 도감 단추 사이 빈자리에 맞춰 줄임 (dex.js). 더 내리면 캐릭터를 가림 */
 }

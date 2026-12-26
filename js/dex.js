@@ -382,7 +382,22 @@ function dxToNext() {
   /* 글자 길이만큼만 펼침. 도트가 흐려지지 않게 짝수 칸 · 딱 떨어지는 자리에 */
   var w = Math.ceil(dxTo.querySelector(".tx").offsetWidth / 2) * 2 + 134;
   dxTo.style.width = w + "px";
-  dxTo.style.left = Math.round((dxTo.parentNode.clientWidth - w) / 2) + "px";
+  var mid = dxTo.parentNode.clientWidth / 2,
+    k = 1;
+  if (touch) {
+    /* 휴대폰: 골드와 도감 단추 사이 (아이폰은 카메라 여백 때문에 더 좁음) */
+    var x0 = dxTo.parentNode.getBoundingClientRect().left,
+      a = $("goldw").getBoundingClientRect().right - x0 + 4,
+      b = $("dexbtn").getBoundingClientRect().left - x0 - 4;
+    k = 0.72;
+    if (b - a > 120 && b > mid) {
+      k = Math.max(0.55, Math.min(k, (b - a) / w));
+      mid = Math.max(a + (w * k) / 2, Math.min(mid, b - (w * k) / 2));
+      if (w * k > b - a) mid = (a + b) / 2;
+    }
+  }
+  dxTo.style.scale = k === 1 ? "" : k.toFixed(3);
+  dxTo.style.left = Math.round(mid - w / 2) + "px";
   dxTo.className = "on t" + t[2];
   setTimeout(function () {
     dxTo.classList.add("off");
