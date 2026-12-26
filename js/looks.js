@@ -163,7 +163,8 @@ function mobIm(m, im, bx, by, flip) {
 
 /* ----- 발밑 그림자: 몸 크기에 맞춤 ----- */
 function footSha(x, y, r) {
-  var w = OPT.sha ? Math.max(9, r * 0.72) : Math.max(11, r * 0.95); /* 눕는 그림자가 있으면 발밑은 작게 */
+  /* 눕는 그림자가 있으면 발밑은 작게 */
+  var w = OPT.sha && liteN() < 2 ? Math.max(9, r * 0.72) : Math.max(11, r * 0.95);
   g.fillStyle = "rgba(14,8,24,.27)";
   g.beginPath();
   g.ellipse(x, y, w, Math.max(4, w * 0.36), 0, 0, 6.28);
@@ -244,7 +245,7 @@ var AMB_Z = {
   ambS = false,
   ambK = null;
 function ambTick() {
-  var z = started && OPT.amb ? zoneOf(P.x, P.y).id : "",
+  var z = started && OPT.amb && !liteN() ? zoneOf(P.x, P.y).id : "",
     nt = SUN.l > 0.8 && AMB_Z[z] === "pollen" /* 밤 풀밭은 꽃가루 대신 반딧불이 */,
     sn = SUN.d > 0.4 && SUN_SKY[z] > 0.55 && z !== "mf"; /* 화창한 낮: 어두운 테두리 대신 왼쪽 위 햇살 */
   if (z !== ambZ || nt !== ambN || sn !== ambS) {

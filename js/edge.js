@@ -121,6 +121,7 @@ function edgeTrees(cx, cy) {
 }
 function edgeDraw() {
   if (!OPT.edge || !started) return;
+  if (gsOn) return; /* 바닥 한 장에 이미 있음 (ground.js) */
   var S = EDGE_N * EDGE_C,
     x0 = Math.floor((CCX - 500) / S),
     x1 = Math.floor((CCX + 500) / S),
@@ -138,7 +139,7 @@ function edgeDraw() {
   for (var y = y0; y <= y1; y++)
     for (var x = x0; x <= x1; x++) {
       var k = x + "," + y,
-        c = edgeCh.get(k);
+        c = GS && GS.e.has(k) ? { im: GS.e.get(k) } : edgeCh.get(k);
       if (!made && (!c || (c.im === 0 && now > c.t))) {
         made = 1;
         c = { im: edgeMake(x, y), t: now + 400 };

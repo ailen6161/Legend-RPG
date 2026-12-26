@@ -1,6 +1,22 @@
 "use strict";
 /* ===== 설정 ===== */
-var OPT = { shake: true, help: true, edge: true, amb: true, sha: true, day: true, depth: true };
+var OPT = {
+  shake: true,
+  help: true,
+  edge: true,
+  amb: true,
+  sha: true,
+  day: true,
+  depth: true,
+  sun: true,
+  gfx: "auto" /* 화질: auto · high · mid · low (ground.js liteN) */,
+};
+var GFX = [
+  ["auto", "자동"],
+  ["high", "높음"],
+  ["mid", "보통"],
+  ["low", "낮음"],
+];
 try {
   var _o = JSON.parse(ls("legendrpg_opt") || "{}");
   if (typeof _o.shake === "boolean") OPT.shake = _o.shake;
@@ -9,6 +25,8 @@ try {
   if (typeof _o.sha === "boolean") OPT.sha = _o.sha;
   if (typeof _o.day === "boolean") OPT.day = _o.day;
   if (typeof _o.depth === "boolean") OPT.depth = _o.depth;
+  if (typeof _o.sun === "boolean") OPT.sun = _o.sun;
+  if (/^(auto|high|mid|low)$/.test(_o.gfx)) OPT.gfx = _o.gfx;
   if (typeof _o.help === "boolean") OPT.help = _o.help;
 } catch (e) {}
 var _v = parseFloat(ls("legendrpg_vol"));
@@ -19,8 +37,53 @@ function saveOpt() {
 function applyOpt() {
   /* 왼쪽 위 조작 안내 글(#help)은 지움(유저 요청). 조작법은 공지사항(N) 조작법 탭에 있다 */
 }
+/* 켜고 끄는 줄. n = 이 화질 단계부터는 저절로 꺼지는 것 (ground.js liteN) */
+function setRow(k, name, txt, n) {
+  var off = n && liteN() >= n;
+  return (
+    '<div class="row' +
+    (off ? " off" : "") +
+    '"><span>' +
+    name +
+    "<small>" +
+    (off ? "화질 [" + GFX[liteN() + 1][1] + "]에서는 꺼져요" : txt) +
+    '</small></span><input type="checkbox" id="o_' +
+    k +
+    '"' +
+    (OPT[k] && !off ? " checked" : "") +
+    (off ? " disabled" : "") +
+    "></div>"
+  );
+}
+/* 화질 고르기 (유저 2026.12.26 "그래픽 설정할 수 있게도") */
+function setGfx() {
+  var T = {
+    auto: "기기가 느리면 저절로 낮춰요 · 지금은 [" + GFX[liteN() + 1][1] + "]",
+    high: "모든 효과를 다 보여 줘요",
+    mid: "떠다니는 작은 효과와 광장 흐림을 빼요",
+    low: "화창한 색과 움직이는 그림자까지 빼서 가장 가벼워요",
+  };
+  return (
+    '<div class="row gfx"><span>화질<small>' +
+    T[OPT.gfx] +
+    '</small></span><div class="gseg">' +
+    GFX.map(function (q) {
+      return (
+        '<button class="sbtn' +
+        (q[0] === OPT.gfx ? " on" : "") +
+        '" data-gfx="' +
+        q[0] +
+        '">' +
+        q[1] +
+        "</button>"
+      );
+    }).join("") +
+    "</div></div>"
+  );
+}
 function renderSet() {
   $("setbody").innerHTML =
+    '<div class="seth">소리</div>' +
     (MUS_ONE
       ? '<div class="row"><span>배경음악 음량<small>아이폰은 옆의 음량 버튼으로 바꿔요. 무음 모드면 소리가 안 나요</small></span></div>'
       : '<div class="row"><span>배경음악 음량<small>' +
@@ -31,24 +94,20 @@ function renderSet() {
     '<div class="row"><span>소리 끄기</span><input type="checkbox" id="o_mute"' +
     (muted ? " checked" : "") +
     "></div>" +
-    '<div class="row"><span>화면 흔들림<small>보스 공격·충격 때 화면이 흔들려요</small></span><input type="checkbox" id="o_shake"' +
-    (OPT.shake ? " checked" : "") +
-    "></div>" +
-    '<div class="row"><span>장애물 그림자<small>못 지나가는 물건 밑에 그림자를 깔아 줘요</small></span><input type="checkbox" id="o_edge"' +
-    (OPT.edge ? " checked" : "") +
-    "></div>" +
-    '<div class="row"><span>지역 분위기<small>꽃가루·낙엽·눈·바다 밑 물결 빛 같은 작은 효과 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_amb"' +
-    (OPT.amb ? " checked" : "") +
-    "></div>" +
-    '<div class="row"><span>햇빛 그림자<small>나무·집·몬스터·사람 그림자가 바닥에 누워요 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_sha"' +
-    (OPT.sha ? " checked" : "") +
-    "></div>" +
-    '<div class="row"><span>낮과 밤 · 어둠<small>지금 시각에 맞춰 낮·저녁·밤이 되고, 유적·던전은 불빛 둘레만 밝아요. 끄면 늘 밝아요</small></span><input type="checkbox" id="o_day"' +
-    (OPT.day ? " checked" : "") +
-    "></div>" +
-    '<div class="row"><span>광장 멀리 흐림<small>광장에서 화면 위아래 끝이 사진처럼 살짝 흐려져요</small></span><input type="checkbox" id="o_depth"' +
-    (OPT.depth ? " checked" : "") +
-    "></div>" +
+    '<div class="seth">그래픽</div>' +
+    setGfx() +
+    setRow("sha", "햇빛 그림자", "나무·집·몬스터·사람 그림자가 바닥에 누워요") +
+    setRow("edge", "장애물 그림자", "못 지나가는 물건 밑에 그림자를 깔아 줘요") +
+    setRow(
+      "day",
+      "낮과 밤 · 어둠",
+      "지금 시각에 맞춰 낮·저녁·밤이 되고, 유적·던전은 불빛 둘레만 밝아요. 끄면 늘 밝아요",
+    ) +
+    setRow("sun", "화창한 낮 색", "낮에 색이 더 밝고 진해져요", 2) +
+    setRow("amb", "지역 분위기", "꽃가루·낙엽·눈·바다 밑 물결 빛 같은 작은 효과", 1) +
+    setRow("depth", "광장 멀리 흐림", "광장에서 화면 위아래 끝이 사진처럼 살짝 흐려져요", 1) +
+    setRow("shake", "화면 흔들림", "보스 공격·충격 때 화면이 흔들려요") +
+    '<div class="seth">그 밖에</div>' +
     (typeof acctStatus === "function"
       ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
       : "") +
@@ -85,30 +144,23 @@ $("setbody").addEventListener("change", function (e) {
     ls("legendrpg_mute", muted ? "1" : "0");
     muteIcon();
     unlockMus();
-  } else if (t.id === "o_shake") {
-    OPT.shake = t.checked;
-    saveOpt();
-  } else if (t.id === "o_edge") {
-    OPT.edge = t.checked;
-    saveOpt();
-  } else if (t.id === "o_amb") {
-    OPT.amb = t.checked;
-    ambZ = "?";
-    saveOpt();
-  } else if (t.id === "o_sha") {
-    OPT.sha = t.checked;
-    saveOpt();
-  } else if (t.id === "o_day") {
-    OPT.day = t.checked;
-    saveOpt();
-  } else if (t.id === "o_depth") {
-    OPT.depth = t.checked;
+  } else if (/^o_(shake|edge|amb|sha|day|depth|sun)$/.test(t.id)) {
+    OPT[t.id.slice(2)] = t.checked;
+    if (t.id === "o_amb") ambZ = "?";
     saveOpt();
   }
 });
 $("setbody").addEventListener("click", function (e) {
   var t = e.target;
-  if (t.id === "o_dev") {
+  if (t.dataset.gfx) {
+    t.blur();
+    OPT.gfx = t.dataset.gfx;
+    saveOpt();
+    liteReset();
+    var y = this.scrollTop;
+    renderSet();
+    this.scrollTop = y;
+  } else if (t.id === "o_dev") {
     $("setp").style.display = "none";
     if (typeof devToggle === "function") devToggle();
   } else if (t.id === "o_story") {

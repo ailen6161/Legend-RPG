@@ -4281,12 +4281,17 @@ function draw() {
     camX += rnd(-1, 1) * shk;
     camY += rnd(-1, 1) * shk;
   }
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = "#0b0b10";
-  g.fillRect(0, 0, cw, ch);
+  liteTick();
   g.setTransform(sc, 0, 0, sc, -camX * sc, -camY * sc);
   g.imageSmoothingEnabled = false;
-  drawGround(camX, camY, cw / sc, ch / sc);
+  /* 바닥 · 그늘 · 가만히 있는 그림자를 합친 한 장 (ground.js). 아직 못 쓰면 예전처럼 하나씩 */
+  if (!gsDraw(camX, camY, cw / sc, ch / sc)) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = "#0b0b10";
+    g.fillRect(0, 0, cw, ch);
+    g.setTransform(sc, 0, 0, sc, -camX * sc, -camY * sc);
+    drawGround(camX, camY, cw / sc, ch / sc);
+  }
   sunGround(camX, camY, cw / sc, ch / sc); /* 눕는 그림자 (shade.js) */
   if (SUN.c || SUN.z === "h") LBQ = []; /* 밤: 이름표는 어둠 위에 그리게 미뤄 둠 (looks.js) */
   BLD.forEach(function (b) {
@@ -4411,7 +4416,7 @@ function draw() {
 }
 /* 화면 배율: 픽셀 그림이라 2배면 충분. 3배 폰에서 그리는 양을 2.25배 줄인다 (끊김 방지) */
 function cvDPR() {
-  return Math.min(2, window.devicePixelRatio || 1);
+  return Math.min(typeof liteN === "function" && liteN() ? 1 : 2, window.devicePixelRatio || 1);
 }
 function resize() {
   var r = cv.getBoundingClientRect(),

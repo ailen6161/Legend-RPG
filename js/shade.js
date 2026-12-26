@@ -304,9 +304,8 @@ function sunInk(o) {
   o.q.globalCompositeOperation = "source-over";
 }
 /* 안 움직이는 것 (장식 · 분수) + 둘레의 빛 목록 */
-function sunStill(x0, y0, w, h) {
-  var M = 110,
-    o = (sunS = sunCv(sunS, w + M * 2, h + M * 2)),
+function sunStill(x0, y0, w, h, M) {
+  var o = (sunS = sunCv(sunS, w + M * 2, h + M * 2)),
     q = o.q,
     k = SUN.k,
     Q = SUN.q,
@@ -314,6 +313,9 @@ function sunStill(x0, y0, w, h) {
   o.x = x0 - M;
   o.y = y0 - M;
   o.t = performance.now();
+  o.w = o.c.width;
+  o.h = o.c.height;
+  o.free = false;
   o.wait = false;
   o.k = k;
   o.zq = Q;
@@ -405,6 +407,37 @@ function sunStill(x0, y0, w, h) {
     }
   }
 }
+/* 가만히 있는 그림자 도화지가 화면을 덮게 (아니면 다시 만듦). 그림자도 빛도 없으면 null */
+function sunFit(x0, y0, w, h) {
+  var s = sunS,
+    B = gsBox() /* 사냥터 통째로 (ground.js 바닥 한 장): 걸어도 다시 안 만듦 */,
+    u = B ? 2 : 1;
+  if (!OPT.sha && !SUN.c) return null;
+  if (
+    !s ||
+    (B
+      ? s.x !== B.x || s.y !== B.y || s.w !== B.w || s.h !== B.h
+      : s.free ||
+        x0 < s.x ||
+        y0 < s.y ||
+        x0 + w > s.x + s.w ||
+        y0 + h > s.y + s.h ||
+        s.w < w + 220 ||
+        s.w > w + 900) ||
+    Math.abs(s.k - SUN.k) > 0.015 * u ||
+    (s.zq !== SUN.q && Math.abs(s.zq - SUN.q) > 0.01 * u) ||
+    s.n !== trees.length + DEC.length ||
+    s.sha !== OPT.sha ||
+    (s.wait && !B && performance.now() - s.t > 500)
+  ) {
+    if (B) sunStill(B.x, B.y, B.w, B.h, 0);
+    else sunStill(x0, y0, w, h, 110);
+    sunS.n = trees.length + DEC.length;
+    sunS.sha = OPT.sha;
+    s = sunS;
+  }
+  return s;
+}
 function sunGround(cx, cy, vw, vh) {
   sunNow();
   sunSat();
@@ -412,28 +445,9 @@ function sunGround(cx, cy, vw, vh) {
     y0 = Math.floor(cy) - 1,
     w = Math.ceil(vw) + 3,
     h = Math.ceil(vh) + 3,
-    s = sunS,
-    L = sunQ;
+    L = sunQ,
+    s = sunFit(x0, y0, w, h);
   sunQ = [];
-  if (!OPT.sha && !SUN.c) return;
-  if (
-    !s ||
-    x0 < s.x ||
-    y0 < s.y ||
-    x0 + w > s.x + s.c.width ||
-    y0 + h > s.y + s.c.height ||
-    s.c.width < w + 220 ||
-    Math.abs(s.k - SUN.k) > 0.015 ||
-    (s.zq !== SUN.q && Math.abs(s.zq - SUN.q) > 0.01) ||
-    s.n !== trees.length + DEC.length ||
-    s.sha !== OPT.sha ||
-    (s.wait && performance.now() - s.t > 500)
-  ) {
-    sunStill(x0, y0, w, h);
-    sunS.n = trees.length + DEC.length;
-    sunS.sha = OPT.sha;
-    s = sunS;
-  }
   if (!OPT.sha || SUN.a < 0.01) return;
   var a0 = g.globalAlpha,
     T = g.getTransform(),
@@ -448,7 +462,9 @@ function sunGround(cx, cy, vw, vh) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   var i0 = Math.floor((x0 - s.x) / SUN_G),
     i1 = Math.min(s.gw - 1, Math.floor((x0 + w - s.x) / SUN_G)),
-    j1 = Math.floor((y0 + h - s.y) / SUN_G);
+    j1 = gsOn
+      ? -1
+      : Math.floor((y0 + h - s.y) / SUN_G); /* 바닥 한 장(ground.js)에 이미 들어 있으면 안 그림 */
   for (var j = Math.floor((y0 - s.y) / SUN_G); j <= j1; j++)
     for (var i = i0; i <= i1; i++) {
       if (!s.on[j * s.gw + i]) continue;
@@ -462,7 +478,7 @@ function sunGround(cx, cy, vw, vh) {
       i = e;
     }
   /* 움직이는 몸들 */
-  if (L.length) {
+  if (L.length && liteN() < 2) {
     g.imageSmoothingEnabled = true;
     L.forEach(function (e) {
       var x = e.o ? e.o.x + e.x : e.x,
@@ -932,7 +948,8 @@ var sunFl = "";
 function sunSat() {
   var v = "",
     d = SUN.d;
-  if (started && d > 0.01 && !bossHere()) {
+  if (liteN() > 1 || !OPT.sun) v = ""; /* 느린 기기: 화면 전체를 한 번 더 칠하는 색 바꾸기를 안 함 */
+  else if (started && d > 0.01 && !bossHere()) {
     var D = SUN_DAY[SUN.z] || SUN_DAY[""],
       f = function (i) {
         return (1 + (D[i] - 1) * d).toFixed(2);

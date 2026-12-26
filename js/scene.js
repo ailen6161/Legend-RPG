@@ -152,7 +152,7 @@ function scnDraw() {
       g.fillRect(x, y, 2, 2);
     }
   /* 빛줄기: 세계에 붙어 있어 걸으면 지나감 */
-  if (day > 0.05 && scnSl.k < 2) {
+  if (day > 0.05 && !liteN()) {
     var T = g.getTransform(),
       s0 = g.imageSmoothingEnabled,
       B = scnBeam();
@@ -170,26 +170,9 @@ function scnDraw() {
 }
 
 /* ----- 화면 위아래 흐림: 작게 줄였다가 부드럽게 늘려 덮음. 이름표를 그리기 전에 (shade.js sunNight) ----- */
-var scnD = [null, null],
-  scnSl = { t: 0, s: 0, n: 0, k: 0 };
-/* 느린 기기: 광장에서 2초씩 두 번 이어서 1초에 37장도 못 그리면 이번 접속에는 흐림 · 빛줄기를 끔 */
-function scnSlow() {
-  var q = scnSl,
-    t = performance.now(),
-    d = t - q.t;
-  q.t = t;
-  if (q.k > 1) return true;
-  if (d < 250) {
-    q.s += d;
-    if (++q.n >= 60 && q.s > 2000) {
-      q.k = q.s / q.n > 27 ? q.k + 1 : 0;
-      q.s = q.n = 0;
-    }
-  }
-  return false;
-}
+var scnD = [null, null];
 function scnDepth() {
-  if (SUN.z !== "h" || !started || scnSlow() || !OPT.depth) return;
+  if (SUN.z !== "h" || !started || liteN() || !OPT.depth) return;
   var T = g.getTransform(),
     s0 = g.imageSmoothingEnabled,
     W = cv.width,

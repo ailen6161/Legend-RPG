@@ -2037,6 +2037,7 @@ canvas {
   accent-color: #d9a432;
 }
 #setp input[type="checkbox"] {
+  flex: none;
   width: 22px;
   height: 22px;
   accent-color: #5cb85c;
@@ -6663,6 +6664,40 @@ body.touch #hud #qt {
   padding-left: 0;
   border-left: 0;
 }
+/* 설정: 묶음 제목 · 화질 단추 */
+#setp .seth {
+  grid-column: 1 / -1;
+  padding: 12px 0 4px;
+  color: #ffd873;
+  font-size: 14px;
+  font-weight: 700;
+}
+#setp .seth:first-child {
+  padding-top: 2px;
+}
+#setp .seth + .row {
+  border-top: 0;
+}
+#setp .row.gfx {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+}
+#setp .gseg {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+#setp .gseg .sbtn {
+  flex: 1;
+  padding: 8px 0;
+}
+#setp .gseg .sbtn.on {
+  background: #d9a432;
+  color: #2a150a;
+}
+#setp .row.off {
+  opacity: 0.5;
+}
 /* 설정 글자가 나무 틀에 걸치지 않게 */
 #setbody {
   padding: 0 12px 0 10px;
@@ -7693,6 +7728,9 @@ body.touch #dexbtn {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 18px;
+  }
+  #setp .seth + .row:not(.gfx) + .row {
+    border-top: 0;
   }
   #stbody .stp,
   #stbody .stf,
