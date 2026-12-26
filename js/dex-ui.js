@@ -276,7 +276,7 @@ function dxStage(cvs, t, k, tm) {
   if (MT[t].boss && t !== "boss") z = Math.min(z, (W * 0.86) / (dxBossIm(t, 0)[3] || 1));
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.imageSmoothingEnabled = false;
-  x.fillStyle = "#2c2620";
+  x.fillStyle = terTint(PET_Z[t]) || "#2c2620"; /* 새 지형은 물 · 허공 자리가 뚫려 있음 */
   x.fillRect(0, 0, W, H);
   if (im && imgOn(im) && im.complete && im.naturalWidth) {
     var w = W / bz,

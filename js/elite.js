@@ -263,7 +263,12 @@ var eliteGround0 = drawGround,
   dfgBk = [];
 drawGround = function (cx, cy, vw, vh) {
   var q = typeof DSPEC !== "undefined" && DSPEC.on ? null : dfZoneAt(P.x, P.y),
-    im = q && DF_HGT[q.k] && imgOn(q.img);
+    im =
+      q &&
+      DF_HGT[q.k] &&
+      !DF_DATA[q.k].u &&
+      !DF_DATA[q.k].n &&
+      imgOn(q.img); /* 새 지형(n)은 그림에 높이가 그려져 있음 */
   if (!im || !im.complete || !im.naturalWidth) return eliteGround0(cx, cy, vw, vh);
   g.fillStyle = DF_DIM[q.d].fill;
   g.fillRect(cx, cy, vw, vh);

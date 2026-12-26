@@ -54,18 +54,18 @@ DFG.sort(function (a, b) {
   return a.lv - b.lv;
 });
 var DF_BG = {
-  mg: "img/df_mg_bg.webp?v=8fdb06c1",
-  my: "img/df_my_bg.webp?v=6e5fd289",
-  mf: "img/df_mf_bg.webp?v=762b402c",
-  mw: "img/df_mw_bg.webp?v=d494bda9",
-  mk: "img/df_mk_bg.webp?v=c03742c2",
-  ms: "img/df_ms_bg.webp?v=466d6a8e",
-  oc: "img/df_oc_bg.webp?v=3935830e",
-  op: "img/df_op_bg.webp?v=0d368f24",
-  oj: "img/df_oj_bg.webp?v=d03b94f8",
-  om: "img/df_om_bg.webp?v=a1cc10ca",
-  oa: "img/df_oa_bg.webp?v=442e9a07",
-  ot: "img/df_ot_bg.webp?v=214f1de6",
+  mg: "img/df_mg_bg.webp?v=2b2dea89",
+  my: "img/df_my_bg.webp?v=bb23398e",
+  mf: "img/df_mf_bg.webp?v=e1a2a1ba",
+  mw: "img/df_mw_bg.webp?v=27dbe8a3",
+  mk: "img/df_mk_bg.webp?v=e23abb16",
+  ms: "img/df_ms_bg.webp?v=bc6f9069",
+  oc: "img/df_oc_bg.webp?v=e6d8f82b",
+  op: "img/df_op_bg.webp?v=4e7fc404",
+  oj: "img/df_oj_bg.webp?v=5e99df33",
+  om: "img/df_om_bg.webp?v=507bd33c",
+  oa: "img/df_oa_bg.webp?v=56ba7344",
+  ot: "img/df_ot_bg.webp?v=680f927b",
   fs: "img/df_fs_bg.webp?v=2d2d9c77",
   fv: "img/df_fv_bg.webp?v=8f2b83ee",
   fm: "img/df_fm_bg.webp?v=b7e72de9",
@@ -571,6 +571,7 @@ drawGround = function (cx, cy, vw, vh) {
   if (!q || (typeof DSPEC !== "undefined" && DSPEC.on)) return dfGround0(cx, cy, vw, vh);
   g.fillStyle = DF_DIM[q.d].fill;
   g.fillRect(cx, cy, vw, vh);
+  terUnder(q, cx, cy, vw, vh);
   var im = imgOn(q.img);
   if (im.complete && im.naturalWidth) {
     var x0 = Math.max(q.o.x, Math.floor(cx)),
@@ -580,6 +581,7 @@ drawGround = function (cx, cy, vw, vh) {
     if (x1 > x0 && y1 > y0)
       g.drawImage(im, x0 - q.o.x, y0 - q.o.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
   }
+  terOver(q, cx, cy, vw, vh);
 };
 var dfLabel0 = hubLabel;
 hubLabel = function () {

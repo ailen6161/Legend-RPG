@@ -230,6 +230,21 @@ var SUN_CUT = {
   dfa_o_tp1: "0,0,47,64",
   dfa_o_cn31: "0,0,31,38 34,6,76,30 28,14,19,40",
   dfa_o_cn27: "0,0,186,56",
+  /* 새 지형 장식 (tools/build-far-fields.py) */
+  df_o_tcn0: "23,0,15,23 0,11,10,12",
+  df_o_tcn20: "15,0,15,23",
+  df_o_tcn23: "0,5,22,52",
+  df_o_tcn37: "0,15,19,36 240,25,44,35 99,113,17,13",
+  df_o_tcn90: "0,68,13,12",
+  df_o_tgr47: "62,0,128,74",
+  df_o_tjfarch: "123,100,14,29",
+  df_o_tro40: "0,0,65,43",
+  df_o_tru59: "147,108,12,37",
+  df_o_tru77: "0,3,31,58",
+  df_o_ttp44: "39,0,33,52",
+  df_o_ttp66: "48,1,8,16",
+  df_o_ttp83: "0,45,21,18",
+  df_o_twe66: "84,0,22,22",
 };
 /* 바닥에 붙은 것 · 빛나는 것은 그림자 없음 */
 var SUN_NO = /^(lv_l|fd_o_l(pit|vol|arc|wal)|gy_bones|bn|gate|df_o_(na45|ro8|mi26|le56|tp15|tp76|jf54))/;
@@ -371,7 +386,24 @@ function sunStill(x0, y0, w, h) {
     one("fountain", IMG.fountain, fountain.x, fountain.y + 34);
     one("pachin", pcSprImg, PCX, PCY + 2);
   }
-  if (OPT.sha) sunInk(o);
+  if (OPT.sha) {
+    sunInk(o);
+    /* 하늘섬 · 구름 절벽: 땅이 없는 허공에는 그림자가 안 짐 (바닥 그림의 뚫린 자리를 지움) */
+    var Z1 =
+      typeof TER_Z !== "undefined" &&
+      TER_Z[SUN.z] &&
+      TER_Z[SUN.z].c &&
+      (skyZoneAt(P.x, P.y) || dfZoneAt(P.x, P.y));
+    if (Z1) {
+      var im1 = imgOn(Z1.img);
+      if (!im1.complete || !im1.naturalWidth) o.wait = true;
+      else {
+        q.globalCompositeOperation = "destination-in";
+        q.drawImage(im1, Z1.o.x - o.x, Z1.o.y - o.y);
+        q.globalCompositeOperation = "source-over";
+      }
+    }
+  }
 }
 function sunGround(cx, cy, vw, vh) {
   sunNow();
@@ -579,6 +611,50 @@ var SUN_LC = {
     dfa_o_na52: [[0, 45, 75, "c", 0.6]],
     df_o_nc39: [[0, 45, 65, "c", 0.6]],
     df_o_nc10: [[0, 32, 60, "c", 0.6]],
+    /* 새 지형 장식 (tools/build-far-fields.py) */
+    df_o_tfire: [[-1, 41, 125, "w"]],
+    df_o_tfo10: [[16, 31, 105, "w"]],
+    df_o_tgr17: [[18, 143, 120, "w", 0.6]],
+    df_o_tgr22: [[0, 16, 55, "b", 0.6]],
+    df_o_tgr42: [[-49, 167, 110, "w"]],
+    df_o_tmc0: [[0, 49, 80, "w", 0.7]],
+    df_o_tmc1: [[3, 48, 85, "v", 0.9]],
+    df_o_tmc2: [[0, 45, 85, "c", 0.9]],
+    df_o_tmi10: [[-6, 65, 55, "v", 0.6]],
+    df_o_tmc3: [[0, 38, 80, "c", 0.8]],
+    df_o_tmi28: [[5, 42, 75, "w", 0.5]],
+    df_o_tmi32: [[23, 128, 120, "w"]],
+    df_o_tmi35: [[17, 32, 110, "w"]],
+    df_o_tna34: [[-17, 60, 105, "w"]],
+    df_o_tna49: [[0, 24, 115, "w"]],
+    df_o_tna5: [[-7, 46, 90, "c", 0.6]],
+    df_o_tna6: [[-2, 66, 75, "c", 0.6]],
+    df_o_tnb29: [[0, 25, 115, "w"]],
+    df_o_tnc30: [[-1, 19, 100, "w"]],
+    df_o_tnc34: [[-10, 63, 110, "c", 0.7]],
+    df_o_tnc45: [[-2, 35, 115, "c"]],
+    df_o_tnc46: [[4, 40, 55, "c", 0.4]],
+    df_o_tnc7: [[7, 41, 60, "c", 0.4]],
+    df_o_tnc9: [[1, 29, 60, "c", 0.6]],
+    df_o_tro28: [[10, 55, 105, "w"]],
+    sky_o_tcn3: [[-1, 33, 70, "b", 0.8]],
+    sky_o_tsb102: [[0, 90, 80, "c", 0.9]],
+    sky_o_tsb103: [[0, 63, 85, "c"]],
+    sky_o_tsb105: [[0, 92, 95, "w", 0.8]],
+    sky_o_tsb110: [[0, 33, 85, "c", 0.8]],
+    sky_o_tsb111: [[-1, 16, 65, "c", 0.7]],
+    sky_o_tsb114: [[0, 23, 62, "c", 0.8]],
+    sky_o_tsb18: [[2, 41, 65, "c", 0.6]],
+    sky_o_tsb25: [[1, 23, 60, "c", 0.7]],
+    sky_o_tsb35: [[-2, 35, 55, "c", 0.6]],
+    sky_o_tsb45: [[3, 37, 75, "c", 0.8]],
+    sky_o_tsb51: [[3, 27, 60, "v", 0.6]],
+    sky_o_tsb54: [[0, 25, 50, "c", 0.5]],
+    sky_o_tsb95: [[0, 18, 95, "w", 0.9]],
+    sky_o_tsb97: [[0, 56, 110, "c", 0.9]],
+    sky_o_ttp18: [[0, 29, 70, "v", 0.8]],
+    sky_o_ttp19: [[-1, 28, 65, "b", 0.8]],
+    sky_o_ttp90: [[-1, 29, 70, "v", 0.8]],
   };
 /* 집 창문: 어두운 유리에 불빛 [왼쪽, 아래에서 위, 너비, 높이] (그림 칸) */
 var SUN_WIN = {

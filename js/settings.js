@@ -37,7 +37,7 @@ function renderSet() {
     '<div class="row"><span>장애물 그림자<small>못 지나가는 물건 밑에 그림자를 깔아 줘요</small></span><input type="checkbox" id="o_edge"' +
     (OPT.edge ? " checked" : "") +
     "></div>" +
-    '<div class="row"><span>지역 분위기<small>꽃가루·낙엽·눈 같은 작은 효과 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_amb"' +
+    '<div class="row"><span>지역 분위기<small>꽃가루·낙엽·눈·바다 밑 물결 빛 같은 작은 효과 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_amb"' +
     (OPT.amb ? " checked" : "") +
     "></div>" +
     '<div class="row"><span>햇빛 그림자<small>나무·집·몬스터·사람 그림자가 바닥에 누워요 (렉이 있으면 끄세요)</small></span><input type="checkbox" id="o_sha"' +

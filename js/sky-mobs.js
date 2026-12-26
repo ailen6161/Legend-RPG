@@ -22,12 +22,12 @@ function skS(v) {
    마지막 아기 수정 용 섬 동쪽 끝 = 천상의 제단(보스 천상의 용, js/boss-sky.js) 가는 차원문 */
 // prettier-ignore
 var SKYG = [
-  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 1031, to: 1060, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=d0c09455" },
-  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 1061, to: 1090, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=c7b0abc7" },
-  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 1001, to: 1030, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=34523672" },
-  { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 1091, to: 1120, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=61c7314e" },
-  { k: "sn", mt: "sangel", o: { x: SKYX + 8800, y: 0 }, n: "천사 석상 섬", lv: 1121, to: 1150, rgb: "245,225,170", bg: "img/sky_sn_bg.webp?v=517b2120" },
-  { k: "sy", mt: "swyrm", o: { x: SKYX + 11000, y: 0 }, n: "수정 용의 둥지", lv: 1151, to: 1180, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=819873d1" },
+  { k: "sh", mt: "sharpy", o: { x: SKYX, y: 0 }, n: "수정 하피 섬", lv: 1031, to: 1060, rgb: "150,190,255", bg: "img/sky_sh_bg.webp?v=74755f8e" },
+  { k: "st", mt: "streant", o: { x: SKYX + 2200, y: 0 }, n: "수정 트렌트 섬", lv: 1061, to: 1090, rgb: "140,230,170", bg: "img/sky_st_bg.webp?v=53173752" },
+  { k: "sc", mt: "scloud", o: { x: SKYX + 4400, y: 0 }, n: "구름 정령 섬", lv: 1001, to: 1030, rgb: "110,160,255", bg: "img/sky_sc_bg.webp?v=e83f05d9" },
+  { k: "sv", mt: "swind", o: { x: SKYX + 6600, y: 0 }, n: "바람 정령 섬", lv: 1091, to: 1120, rgb: "150,220,235", bg: "img/sky_sv_bg.webp?v=57c38b4d" },
+  { k: "sn", mt: "sangel", o: { x: SKYX + 8800, y: 0 }, n: "천사 석상 섬", lv: 1121, to: 1150, rgb: "245,225,170", bg: "img/sky_sn_bg.webp?v=3b2bb731" },
+  { k: "sy", mt: "swyrm", o: { x: SKYX + 11000, y: 0 }, n: "수정 용의 둥지", lv: 1151, to: 1180, rgb: "170,190,255", bg: "img/sky_sy_bg.webp?v=957e5fac" },
 ];
 /* 레벨 순서로 (유저 2026.12.20: 구름 정령 · 하피 · 트렌트 · 바람 정령 · 천사 석상 · 아기 수정 용). 자리(o.x)는 그대로 */
 SKYG.sort(function (a, b) {
@@ -304,6 +304,7 @@ drawGround = function (cx, cy, vw, vh) {
   if (!q || (typeof DSPEC !== "undefined" && DSPEC.on)) return skyGround0(cx, cy, vw, vh);
   g.fillStyle = "#a8c8ee";
   g.fillRect(cx, cy, vw, vh);
+  terUnder(q, cx, cy, vw, vh);
   var im = imgOn(q.img);
   if (im.complete && im.naturalWidth) {
     var x0 = Math.max(q.o.x, Math.floor(cx)),
