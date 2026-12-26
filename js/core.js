@@ -924,7 +924,7 @@ SPR.hb_hedge = "img/hb_hedge.png";
 SPR.hb_tree = "img/hb_tree.png";
 SPR.hb_sapl = "img/hb_sapl.png";
 SPR.hb_post = "img/hb_post.png";
-SPR.hubbg = "img/hubbg.webp?v=3d8de5c8";
+SPR.hubbg = "img/hubbg.webp?v=e6960a97";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
@@ -4238,7 +4238,7 @@ function draw() {
   g.imageSmoothingEnabled = false;
   drawGround(camX, camY, cw / sc, ch / sc);
   sunGround(camX, camY, cw / sc, ch / sc); /* 눕는 그림자 (shade.js) */
-  if (SUN.c) LBQ = []; /* 밤: 이름표는 어둠 위에 그리게 미뤄 둠 (looks.js) */
+  if (SUN.c || SUN.z === "h") LBQ = []; /* 밤: 이름표는 어둠 위에 그리게 미뤄 둠 (looks.js) */
   BLD.forEach(function (b) {
     g.drawImage(IMG[b.k], b.x, b.y, b.w, b.h);
   });
@@ -4788,7 +4788,7 @@ function drawHubFx(t) {
   if (z.id === "h") {
     HB.forEach(function (b) {
       if (Math.abs(b.x - P.x) > 560 || Math.abs(b.y - P.y) > 380) return;
-      lbl(b.l, b.x, b.y + 16, 12, "#fff");
+      if (b.k !== "hb_tav") lbl(b.l, b.x, b.y + 16, 12, "#fff"); /* 음식점은 문 앞 포탈에 이름이 있음 */
     });
     lbl("광장", HUB.cx, HUB.cy - 92, 12, "#ffe9a8");
   } else if (z.id.charAt(0) === "e" && z.id.length === 2) {
@@ -5520,7 +5520,7 @@ function drawExtras() {
       if ("filter" in g) g.filter = "grayscale(1)";
     }
     if (im && im.complete) {
-      var sc = 0.64 + 0.03 * Math.sin(t / 260);
+      var sc = 1 + 0.045 * Math.sin(t / 260);
       g.save();
       g.translate(p.x, p.y);
       g.rotate(t / 1100);

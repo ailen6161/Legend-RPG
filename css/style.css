@@ -6983,6 +6983,11 @@ body.touch #hud #qt {
   font-size: 11px;
   color: #8a6338;
 }
+/* 그림 칸 바탕은 종이보다 조금 진하게 (흰 테두리가 보이게) */
+.dxm,
+.dxi {
+  background: rgba(176, 126, 68, 0.26);
+}
 .dxm.no,
 .dxi.no,
 .dxt.no {
@@ -6993,12 +6998,12 @@ body.touch #hud #qt {
   color: #8a6e4c;
 }
 .dxm.no canvas {
-  opacity: 0.6;
+  opacity: 0.72;
 }
 .dxm:hover,
 .dxi:hover,
 .dxt:hover {
-  background: rgba(255, 252, 240, 0.9);
+  background: rgba(255, 246, 214, 0.75);
 }
 #dex .sel {
   border-color: #6b3a1e;
@@ -7033,10 +7038,15 @@ body.touch #hud #qt {
   width: 46px;
   transform: rotate(-45deg);
 }
+/* 얻은 것 = 흰 테두리, 못 얻은 것 = 갈색 한 가지 그림자 */
+.dxi img {
+  filter: drop-shadow(1px 0 #fffdf2) drop-shadow(-1px 0 #fffdf2) drop-shadow(0 1px #fffdf2)
+    drop-shadow(0 -1px #fffdf2);
+}
 .dxi.no img,
 .dxbig.no img {
-  filter: brightness(0);
-  opacity: 0.32;
+  filter: brightness(0) invert(0.27) sepia(1) saturate(1.7) hue-rotate(-14deg);
+  opacity: 0.72;
 }
 #dex .g2 {
   border-bottom-color: #4f8fd6;

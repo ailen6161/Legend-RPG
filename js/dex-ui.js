@@ -221,6 +221,28 @@ function dxDark(cvs) {
   x.fillRect(0, 0, cvs.width, cvs.height);
   x.globalCompositeOperation = "source-over";
 }
+/* 만난 것: 그림 둘레에 흰 테두리 2칸 (유저 참고 사진 2026.12.26) */
+var DXR = null;
+function dxRim(cvs) {
+  var W = cvs.width,
+    H = cvs.height,
+    x = cvs.getContext("2d"),
+    q,
+    i;
+  if (!DXR) DXR = [document.createElement("canvas"), document.createElement("canvas")];
+  DXR.forEach(function (c) {
+    c.width = W;
+    c.height = H;
+    c.getContext("2d").drawImage(cvs, 0, 0);
+  });
+  q = DXR[1].getContext("2d");
+  q.globalCompositeOperation = "source-in";
+  q.fillStyle = "#fffdf2";
+  q.fillRect(0, 0, W, H);
+  x.clearRect(0, 0, W, H);
+  for (i = 0; i < 8; i++) x.drawImage(DXR[1], [2, -2, 0, 0, 1, 1, -1, -1][i], [0, 0, 2, -2, 1, -1, 1, -1][i]);
+  x.drawImage(DXR[0], 0, 0);
+}
 function dxLoad(t) {
   if (!MT[t].boss || t === "boss") plMob(t);
 }
@@ -235,7 +257,8 @@ function dxThumb(cvs, t) {
   if (MT[t].boss && t !== "boss") z = Math.min(z, (W - 6) / (dxBossIm(t, 0)[3] || 1));
   cvs.width = W;
   dxPaint(cvs, t, z, W / 2, H - 6);
-  if (!dxK(t)) dxDark(cvs);
+  if (dxK(t)) dxRim(cvs);
+  else dxDark(cvs);
 }
 /* 오른쪽 그림 칸: 사는 곳 바닥 + 그림자 + 몬스터 */
 var DXS = null; // 그림자(검은 것)용 도화지

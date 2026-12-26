@@ -1,6 +1,6 @@
 "use strict";
 /* ===== 설정 ===== */
-var OPT = { shake: true, help: true, edge: true, amb: true, sha: true, day: true };
+var OPT = { shake: true, help: true, edge: true, amb: true, sha: true, day: true, depth: true };
 try {
   var _o = JSON.parse(ls("legendrpg_opt") || "{}");
   if (typeof _o.shake === "boolean") OPT.shake = _o.shake;
@@ -8,6 +8,7 @@ try {
   if (typeof _o.amb === "boolean") OPT.amb = _o.amb;
   if (typeof _o.sha === "boolean") OPT.sha = _o.sha;
   if (typeof _o.day === "boolean") OPT.day = _o.day;
+  if (typeof _o.depth === "boolean") OPT.depth = _o.depth;
   if (typeof _o.help === "boolean") OPT.help = _o.help;
 } catch (e) {}
 var _v = parseFloat(ls("legendrpg_vol"));
@@ -42,6 +43,9 @@ function renderSet() {
     "></div>" +
     '<div class="row"><span>낮과 밤 · 어둠<small>지금 시각에 맞춰 낮·저녁·밤이 되고, 유적·던전은 불빛 둘레만 밝아요. 끄면 늘 밝아요</small></span><input type="checkbox" id="o_day"' +
     (OPT.day ? " checked" : "") +
+    "></div>" +
+    '<div class="row"><span>광장 멀리 흐림<small>광장에서 화면 위아래 끝이 사진처럼 살짝 흐려져요</small></span><input type="checkbox" id="o_depth"' +
+    (OPT.depth ? " checked" : "") +
     "></div>" +
     (typeof acctStatus === "function"
       ? '<div class="row"><span>서버 저장<small>' + acctStatus() + "</small></span></div>"
@@ -94,6 +98,9 @@ $("setbody").addEventListener("change", function (e) {
     saveOpt();
   } else if (t.id === "o_day") {
     OPT.day = t.checked;
+    saveOpt();
+  } else if (t.id === "o_depth") {
+    OPT.depth = t.checked;
     saveOpt();
   }
 });

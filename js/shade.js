@@ -811,6 +811,8 @@ function sunNight() {
         if (L[3] === "w" && L[2] < 140) glow(L[0], L[1], 44, "255,196,110", 0.34 * SUN.l);
       });
   }
+  scnDraw(); /* 광장 빛줄기 · 꽃잎 · 물 반짝임 (scene.js) */
+  scnDepth(); /* 화면 위아래 흐림 */
   /* 미뤄 둔 이름표 · 체력 줄 (looks.js) */
   var Q = LBQ;
   LBQ = null;
