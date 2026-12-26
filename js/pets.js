@@ -650,7 +650,7 @@ petEl.addEventListener("click", function (e) {
     var b = document.createElement("button");
     b.id = "invpet";
     invEl.querySelector("h2").insertBefore(b, $("ig"));
-    b.textContent = "🐾 펫";
+    b.textContent = "펫";
     b.addEventListener("click", function () {
       b.blur();
       toggleInv();

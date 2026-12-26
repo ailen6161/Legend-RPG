@@ -139,6 +139,9 @@ function dxB1(t, name, tier) {
     10,
   ];
 }
+function dxSec() {
+  return Object.keys(P.sec || {}).length; /* 숨은 방 (secret.js) */
+}
 function dxLv() {
   return P.lv;
 }
@@ -231,6 +234,8 @@ var DX_T = [
     ["du10", "결투사", 2, "결투 10번 이기기", dxC("du"), 10],
     ["du50", "결투장의 왕", 3, "결투 50번 이기기", dxC("du"), 50],
     ["dq30", "성실한 모험가", 2, "일일 퀘스트 30개 하기", dxC("dq"), 30],
+    ["sec1", "문틈을 본 자", 2, "숨은 방 하나 찾기", dxSec, 1],
+    ["sec7", "비밀을 모은 자", 4, "숨은 방 일곱 곳 모두 찾기", dxSec, 7],
   ]],
 ], // prettier-ignore
   DXT = {}; // 열쇠 → 칭호

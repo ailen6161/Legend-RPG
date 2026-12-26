@@ -194,6 +194,7 @@ canvas {
 #runew,
 #dgw,
 #dgrw,
+#secw,
 #job {
   display: none;
   position: absolute;
@@ -219,6 +220,7 @@ canvas {
 #runew h2,
 #dgw h2,
 #dgrw h2,
+#secw h2,
 #job h2 {
   margin: 0 0 6px;
   min-height: 46px;
@@ -1221,6 +1223,7 @@ canvas {
 #runew,
 #dgw,
 #dgrw,
+#secw,
 #job,
 #travel,
 #quest {
@@ -2056,10 +2059,33 @@ canvas {
   accent-color: #d9a432;
 }
 #setp input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
   flex: none;
-  width: 22px;
-  height: 22px;
-  accent-color: #5cb85c;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 2px solid #1c0e06;
+  background: #3a2213;
+  box-shadow: inset 0 0 0 1px #6b4425;
+  cursor: pointer;
+}
+#setp input[type="checkbox"]:checked {
+  background: #4f9d4a;
+}
+#setp input[type="checkbox"]:checked::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: #f4ffe9;
+  clip-path: polygon(
+    10% 45%, 25% 45%, 25% 60%, 40% 60%, 40% 50%, 55% 50%, 55% 35%, 70% 35%, 70% 20%, 90% 20%, 90% 40%, 75% 40%, 75% 55%,
+    60% 55%, 60% 70%, 45% 70%, 45% 85%, 25% 85%, 25% 70%, 10% 70%
+  );
+}
+#setp input[type="checkbox"]:disabled {
+  opacity: 0.45;
 }
 #setp .sbtn {
   padding: 6px 12px;
@@ -4515,6 +4541,11 @@ canvas {
   font-size: 18px;
   color: #ffe28a;
 }
+.dvs img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
 .dvs small {
   font-size: 11px;
   color: #fff;
@@ -4906,6 +4937,7 @@ body.touch #innbtn {
 #runew > .wx,
 #dgw > .wx,
 #dgrw > .wx,
+#secw > .wx,
 #job > .wx,
 #shop > .wx {
   position: sticky;
@@ -4990,6 +5022,7 @@ body.touch #innbtn {
 #runew > h2,
 #dgw > h2,
 #dgrw > h2,
+#secw > h2,
 #job > h2 {
   margin-right: 40px;
 }
@@ -5710,6 +5743,7 @@ body.touch #kbbox {
 #runew > .wx,
 #dgw > .wx,
 #dgrw > .wx,
+#secw > .wx,
 #job > .wx,
 #shop > .wx,
 #pcx,
@@ -6381,24 +6415,160 @@ body.touch :is(#atk, #skl, #skl2, #skl3, #necmode, #pq, #pq button) {
   font-weight: 400;
   color: #8a4b12;
 }
+/* 숨은 상자 (secret.js): 장비 여섯 가운데 둘 고르기 */
+.scs {
+  margin: 4px 4px 2px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.scn {
+  margin: 0 4px 8px;
+  font-size: 13px;
+  color: #7a5a38;
+}
+.scg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.scg button {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 2px solid #b08a5a;
+  border-radius: 6px;
+  background: #f0dcb4;
+  color: #3b2314;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scg button.on {
+  border-color: #6b2f18;
+  background: #ffeec4;
+  box-shadow: inset 0 0 0 2px #c9862c;
+}
+.scg i {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  width: 46px;
+  height: 46px;
+  border: 2px solid #3b2412;
+  border-radius: 5px;
+  background: #4a3424;
+}
+.scg img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.scg img.wi {
+  flex: none;
+  max-width: none;
+  width: 58px;
+  height: auto;
+  transform: rotate(-45deg) scale(0.75);
+}
+.scg small {
+  word-break: keep-all;
+}
+.scg b {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.scg small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #7a4a20;
+}
+#secok {
+  display: block;
+  width: 100%;
+  margin: 10px 0 4px;
+  padding: 10px;
+  border: 2px solid #3b1e10;
+  border-radius: 7px;
+  background: #7c2a22;
+  box-shadow: inset 0 0 0 1px #c98f3c;
+  color: #ffe9b8;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+#secok:disabled {
+  background: #6d5a49;
+  box-shadow: none;
+  color: #d9c7a8;
+  cursor: default;
+}
+@media (max-height: 480px) {
+  .scs {
+    margin: 0 4px;
+    line-height: 1.35;
+  }
+  .scn {
+    margin-bottom: 4px;
+  }
+  .scg {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .scg button {
+    grid-template-columns: 38px 1fr;
+    gap: 6px;
+    padding: 4px;
+  }
+  .scg i {
+    width: 38px;
+    height: 38px;
+  }
+  .scg img {
+    width: 30px;
+    height: 30px;
+  }
+  .scg img.wi {
+    width: 48px;
+    height: auto;
+  }
+  .scg b {
+    font-size: 13px;
+  }
+  #secw {
+    width: min(660px, 96%);
+  }
+  #secok {
+    margin-top: 6px;
+    padding: 7px;
+  }
+}
 /* 파티 창: 파티원 칸 위 빈 자리 */
 #ptdg {
   position: absolute;
-  left: 407px;
-  top: 30px;
-  width: 140px;
-  height: 34px;
-  border: 2px solid #3b2412;
-  border-radius: 6px;
-  background: #4d4180;
-  color: #f1e8ff;
+  left: 24px; /* 파티 창 안, 초대 버튼 왼쪽 (예전엔 창 밖에 따로 떠 있었음) */
+  top: 383px;
+  width: 162px;
+  height: 39px;
+  border: 2px solid #3b1e10;
+  border-radius: 7px;
+  background: #7c2a22;
+  box-shadow: inset 0 0 0 1px #c98f3c;
+  color: #ffe9bf;
   font:
     13px "DungGeunMo",
     sans-serif;
   cursor: pointer;
 }
 #ptdg:hover {
-  background: #62549c;
+  background: #93362b;
 }
 @media (max-height: 460px) {
   #dghud {
@@ -7680,6 +7850,7 @@ body.touch #dexbtn {
   #runew,
   #dgw,
   #dgrw,
+  #secw,
   #job {
     position: fixed;
     left: env(safe-area-inset-left, 0px);
@@ -7699,6 +7870,7 @@ body.touch #dexbtn {
   #runew h2,
   #dgw h2,
   #dgrw h2,
+  #secw h2,
   #job h2 {
     min-height: 34px;
     padding: 2px 14px;

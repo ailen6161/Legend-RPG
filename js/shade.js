@@ -886,7 +886,7 @@ function sunNight() {
         put(L[0], L[1], L[2], L[3], L[4] * (L[3] === "w" ? 0.94 + 0.06 * Math.sin(t / 170 + L[0]) : 0.95));
       });
       PORTALS.forEach(function (p) {
-        if (!p.off) put(p.x, p.y, 80, { g: "g", r: "r", p: "v" }[p.c] || "b", 0.9);
+        if (!p.off && !p.sec) put(p.x, p.y, 80, { g: "g", r: "r", p: "v" }[p.c] || "b", 0.9);
       });
       /* 사람 둘레 빛은 밤에만 (노을에 켜면 그 둘레만 푸르스름해 보임) */
       var ma = Math.max(0, SUN.l - 0.6) * 2.5;

@@ -253,6 +253,9 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
       DFH.map(function (H) {
         return [H.inPt.x, H.inPt.y, H.n.split(" · ")[0].replace("천공의 섬", "천공") + " 입구"];
       }),
+      SEC_R.map(function (R) {
+        return [R.x + 400, R.y + 536, R.n];
+      }),
     );
   }
   function dvHere() {

@@ -34,7 +34,7 @@ function plZone(z) {
       return q.k === id;
     })[0];
   }
-  var q = DFZ[id] || SKYZ[id] || FDZ[id] || at(DFA) || at(DFH);
+  var q = DFZ[id] || SKYZ[id] || FDZ[id] || at(DFA) || at(DFH) || at(SEC_R);
   if (q) imgOn(q.img);
   if (id === "dr") imgOn(DR_IMG);
   if (id === "du" || id === "dw") plAll(AR_IMG);

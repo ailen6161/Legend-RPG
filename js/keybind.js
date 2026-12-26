@@ -98,6 +98,11 @@ function kbL(a) {
 }
 /* 버튼 글자의 "(F)" · "(V)" · "(F · 이동키)"를 지금 키로 */
 function kbTxt(s) {
+  /* 손가락으로 할 때는 키 글자가 필요 없음 */
+  if (document.body.classList.contains("touch"))
+    return String(s)
+      .replace(/ ?\([FV]\)/g, "")
+      .replace("(F · ", "(");
   if (KB.act === "KeyF" && KB.spec === "KeyV") return s;
   return String(s)
     .replace(/\(F( ·|\))/g, "(" + kbL("act") + "$1")
@@ -268,3 +273,14 @@ function kbLabels() {
 }
 kbLoad();
 kbLabels();
+/* 손가락 ↔ 키보드로 바뀌면(mobile.js body.touch) 버튼의 "(F)"도 숨기거나 다시 보임 */
+(function () {
+  var was = null;
+  new MutationObserver(function () {
+    var on = document.body.classList.contains("touch");
+    if (on !== was) {
+      was = on;
+      kbLabels();
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+})();

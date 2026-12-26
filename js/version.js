@@ -39,7 +39,7 @@
     if (bar) return;
     bar = document.createElement("button");
     bar.id = "verbar";
-    bar.textContent = "✨ 새 버전이 나왔어요! 눌러서 새로고침";
+    bar.textContent = "새 버전이 나왔어요! 눌러서 새로고침";
     bar.onclick = function () {
       try {
         if (started) saveNow(true);

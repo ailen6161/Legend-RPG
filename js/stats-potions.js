@@ -230,7 +230,7 @@ var MP_LV = [
     war: ["적게", 10],
   };
 function jobMpTxt(j) {
-  return " · 💧 마나 " + MP_TIER[j][0] + " 씀 (능력치 포인트의 약 " + MP_TIER[j][1] + "%를 마나에 추천)";
+  return " · 마나 " + MP_TIER[j][0] + " 씀 (능력치 포인트의 약 " + MP_TIER[j][1] + "%를 마나에 추천)";
 }
 function mpLv(lv) {
   for (var i = 1; i < MP_LV.length; i++) {

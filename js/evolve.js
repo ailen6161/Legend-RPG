@@ -1411,12 +1411,12 @@ function evDrawTop() {
   };
   j2BuffTxt = function () {
     var t = bt();
-    if (P.evh) t += "🎵 천사의 노래 " + Math.ceil(P.evh.t) + "초  ";
+    if (P.evh) t += "천사의 노래 " + Math.ceil(P.evh.t) + "초  ";
     evp.forEach(function (p) {
       if (p.rm) return;
-      if (p.k === "rain") t += "🌠 별의 비 " + Math.ceil(p.t) + "초  ";
-      if (p.k === "drake") t += "🐉 해골 용 " + Math.ceil(p.t) + "초  ";
-      if (p.k === "clone" && !p.i) t += "👥 분신 " + Math.ceil(p.t) + "초  ";
+      if (p.k === "rain") t += "별의 비 " + Math.ceil(p.t) + "초  ";
+      if (p.k === "drake") t += "해골 용 " + Math.ceil(p.t) + "초  ";
+      if (p.k === "clone" && !p.i) t += "분신 " + Math.ceil(p.t) + "초  ";
     });
     return P.ev && P.job === "war" ? t.replace("광분화", "무아지경") : t;
   };
@@ -1483,7 +1483,7 @@ function evHtml() {
       "</b><small>";
   if (P.ev)
     return (
-      h + '</small><small class="j2ok">✔ 진화했어요</small>' + (EV_SK[j] ? "" : evGrdTxt()) + "</div></div>"
+      h + '</small><small class="j2ok">✓ 진화했어요</small>' + (EV_SK[j] ? "" : evGrdTxt()) + "</div></div>"
     );
   h +=
     "겉모습이 바뀌고 " +
@@ -1498,7 +1498,7 @@ function evHtml() {
     ok = true;
   W.forEach(function (w) {
     ok = ok && w[1];
-    h += '<small class="' + (w[1] ? "j2ok" : "j2no") + '">' + (w[1] ? "✔ " : "✘ ") + w[0] + "</small>";
+    h += '<small class="' + (w[1] ? "j2ok" : "j2no") + '">' + (w[1] ? "✓ " : "✗ ") + w[0] + "</small>";
   });
   return (
     h +
@@ -1529,7 +1529,7 @@ function evDo() {
     x: P.x,
     y: P.y - 56,
     t: 3,
-    s: "✦ " + EV_N[P.job] + dfRo(EV_N[P.job]) + " 진화! ✦",
+    s: "★ " + EV_N[P.job] + dfRo(EV_N[P.job]) + " 진화! ★",
     c: "#ffe066",
     big: 1,
   });

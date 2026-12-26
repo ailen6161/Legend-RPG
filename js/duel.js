@@ -398,7 +398,7 @@ NETH.duel = function (f, n, d) {
       return;
     }
     DUEL.inv = { id: f, name: n, t: DUEL_ASK };
-    $("dinvtx").innerHTML = "<b>" + duelEsc(n) + "</b>님이<br>결투를 신청했어요 ⚔";
+    $("dinvtx").innerHTML = "<b>" + duelEsc(n) + "</b>님이<br>결투를 신청했어요";
     $("dinv").style.display = "block";
     $("dinvt").style.width = "100%";
   } else if (d.op === "ans") {
@@ -514,10 +514,10 @@ function duelUI(o) {
   var busy = near ? duelBusyArena() : false;
   setDisp("duelbtn", near && !busy && !nearPortal ? "block" : "none");
   setDisp("dspecbtn", (DSPEC.on || duelSpecCan()) && !nearPortal ? "block" : "none");
-  var st = kbTxt(DSPEC.on ? "👁 관전 그만하기 (V)" : "👁 결투 관전하기 (V)");
+  var st = kbTxt(DSPEC.on ? "관전 그만하기 (V)" : "결투 관전하기 (V)");
   if ($("dspecbtn").textContent !== st) $("dspecbtn").textContent = st;
   if (near) {
-    var bt = kbTxt("⚔ " + (near.name || "상대") + "에게 결투 신청 (F)");
+    var bt = kbTxt((near.name || "상대") + "에게 결투 신청 (F)");
     if ($("duelbtn").textContent !== bt) $("duelbtn").textContent = bt;
   }
   /* 위쪽 결투 막대: 내 결투 · 또는 구경 중인 결투 */
@@ -559,7 +559,9 @@ function duelUI(o) {
   };
   $("duelhud").innerHTML =
     bar(a, "dhl") +
-    '<div class="dvs">⚔<small>' +
+    '<div class="dvs"><img src="' +
+    HI.weap +
+    '" alt=""><small>' +
     (tm >= 0 ? Math.floor(tm / 60) + ":" + ("0" + (tm % 60)).slice(-2) : "구경 중") +
     "</small></div>" +
     bar(b, "dhr");
@@ -609,7 +611,7 @@ drawExtras = function () {
     g.fillStyle = "#ffe28a";
     var busy = duelBusyArena(),
       tx = busy
-        ? "⚔ 결투 중 · V로 관전 · 끝나면 신청할 수 있어요"
+        ? "결투 중 · V로 관전 · 끝나면 신청할 수 있어요"
         : "가까이 가서 결투 신청 (F) → 수락하면 결투장으로";
     g.strokeText(tx, DWX + 544, DWY + 250);
     g.fillText(tx, DWX + 544, DWY + 250);

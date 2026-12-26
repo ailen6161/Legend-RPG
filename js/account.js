@@ -348,7 +348,7 @@ function acctBoostLoad(first) {
       if (now > 1 && (first || now !== was))
         (function show() {
           if (!started) return setTimeout(show, 1000); /* 시작 화면에서 불러왔으면 시작한 뒤에 알림 */
-          fx.push({ x: P.x, y: P.y - 46, t: 3, s: "📈 경험치 ×" + now + " 버프 받는 중!", c: "#8affc1" });
+          fx.push({ x: P.x, y: P.y - 46, t: 3, s: "경험치 ×" + now + " 버프 받는 중!", c: "#8affc1" });
         })();
     });
 }
@@ -486,8 +486,8 @@ function acctNote(t) {
 /* 설정 창에 보여 줄 서버 저장 상태 */
 function acctStatus() {
   if (!ACCT.user) return "로그인 안 함 (이 기기에만 저장)";
-  if (ACCT.off) return "⚠ 지금은 서버에 저장하지 않아요";
-  if (ACCT.net) return "⚠ 인터넷 끊김: 연결되면 올려요";
+  if (ACCT.off) return "지금은 서버에 저장하지 않아요";
+  if (ACCT.net) return "인터넷 끊김: 연결되면 올려요";
   if (!ACCT.ok) return "아직 올리는 중…";
   var s = Math.round((Date.now() - ACCT.ok) / 1000);
   return "☁ " + (s < 60 ? s + "초 전" : Math.floor(s / 60) + "분 전") + " 저장됨 (Lv." + ACCT.okLv + ")";

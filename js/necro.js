@@ -28,7 +28,7 @@ JOBS.nec = {
     "초 동안 불러내요. 스켈레톤이 적을 따라다니며 대신 싸워요",
   ic: "nec_ic_q",
   p:
-    "💀 기본 공격(J)은 낫으로 앞쪽 반원 베기 · 내가 때린 적만 소환수가 공격해요 · Z = 다중(나눠서)/단일(한 놈만) · 무기는 전용 낫 · 스켈레톤 " +
+    "기본 공격(J)은 낫으로 앞쪽 반원 베기 · 내가 때린 적만 소환수가 공격해요 · Z = 다중(나눠서)/단일(한 놈만) · 무기는 전용 낫 · 스켈레톤 " +
     NEC.life +
     "초(쿨 " +
     NEC_CD[1] +
@@ -136,7 +136,7 @@ function necToggle() {
   ls("legendrpg_necmode_v1", String(necMode));
   fx.push({
     x: P.x, y: P.y - 40, t: 1.2, c: "#d6a8ff",
-    s: necMode ? "💀 단일 공격: 모두 한 놈만" : "💀 다중 공격: 때린 적들에게 나눠서",
+    s: necMode ? "단일 공격: 모두 한 놈만" : "다중 공격: 때린 적들에게 나눠서",
   }); // prettier-ignore
 }
 /* 소환수들이 노릴 적(s.aim) 정하기. 다중이면 때린 적들에게 고르게 나누되, 이미 노리던 적은 되도록 그대로 둠 */
@@ -689,7 +689,8 @@ function necDrawBodies() {
           mv,
           1,
         );
-      else necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1, o.ev ? necTp(s.st >> 5) : 0);
+      else
+        necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1, o.ev ? necTp(s.st >> 5) : 0);
     });
   });
   /* 소환 기둥 · 거대 해골 분출 (몸 위) */
@@ -716,10 +717,10 @@ function necDrawBodies() {
   j2BuffTxt = function () {
     var t = bt();
     if (P.job === "nec") {
-      if (necS.length) t += "💀 스켈레톤 " + necS.length + " · " + Math.ceil(necS[0].t) + "초  ";
-      if (necGs.length) t += "☠ 거대 해골 " + necGs.length + " · " + Math.ceil(necGs[0].t) + "초  ";
-      if (P.ne2 > 0) t += "⬆ 강화 " + Math.ceil(P.ne2) + "초  ";
-      if (necAny()) t += necMode ? "🎯 단일 공격(Z)  " : "🔀 다중 공격(Z)  ";
+      if (necS.length) t += "스켈레톤 " + necS.length + " · " + Math.ceil(necS[0].t) + "초  ";
+      if (necGs.length) t += "거대 해골 " + necGs.length + " · " + Math.ceil(necGs[0].t) + "초  ";
+      if (P.ne2 > 0) t += "강화 " + Math.ceil(P.ne2) + "초  ";
+      if (necAny()) t += necMode ? "단일 공격(Z)  " : "다중 공격(Z)  ";
     }
     return t;
   };

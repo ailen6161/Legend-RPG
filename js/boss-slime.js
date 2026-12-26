@@ -521,8 +521,8 @@ function drawSKFx(t) {
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
     g.fillStyle = "#e6b8ff";
-    g.strokeText("⚠ 킹 슬라임의 둥지", 1038 + ox, 350 + oy);
-    g.fillText("⚠ 킹 슬라임의 둥지", 1038 + ox, 350 + oy);
+    g.strokeText("킹 슬라임의 둥지", 1038 + ox, 350 + oy);
+    g.fillText("킹 슬라임의 둥지", 1038 + ox, 350 + oy);
   }
   skDead.forEach(function (c) {
     var i = Math.min(7, Math.floor(c.t / 0.28)),

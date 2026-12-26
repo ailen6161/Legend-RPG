@@ -285,7 +285,7 @@ function rnW(k) {
     if (c && Math.random() < c[0]) dropLoot(m, runePick(c[1]), cnt.n++);
   };
   j2BuffTxt = function () {
-    return bt() + (P.rnl > 0 ? "⚡ 번개 룬 +" + rnP(P.rnv) + "% " + Math.ceil(P.rnl) + "초  " : "");
+    return bt() + (P.rnl > 0 ? "번개 룬 +" + rnP(P.rnv) + "% " + Math.ceil(P.rnl) + "초  " : "");
   };
   snapSave = function () {
     var s = ss();

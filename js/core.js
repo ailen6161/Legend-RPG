@@ -1278,7 +1278,7 @@ var HI = {
 /* 등급: 6 신화 = 용암 드래곤(Lv.400) 고유 장비용 종결 등급 (유저 요청 "신화 등급 만들기"). 칸 테두리는 무지개 빛(css .r6) */
 var GN = ["", "일반", "희귀", "초희귀", "영웅", "전설", "신화"];
 // prettier-ignore
-var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'⚔ 한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사, 화살마다 적 5마리까지 꿰뚫어요 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'🏹 멀리서 자동 조준 · 화살이 적 5마리까지 꿰뚫어요 · 가만히 서서 쏘면 치명타 50% (패시브)'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 34% 회복 · 같은 범위 안 적에게는 2.4배 피해 (결투 중에는 10%만 회복)',ic:'fx_heal',p:'✚ 기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 경험치 1.2배 (패시브) · 체력 물약 회복량은 절반 · 파티 사냥 때 피해가 적어도 아이템을 따로 받아요 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져요. 단검마다 한 번은 꼭 튕기고, 40% 확률로 한 번 더 튕겨요 (1.5배 피해 · 치명타 확률 +3%)',ic:'fx_shadow',p:'🗡 한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'🔥 원거리 · 공격 속도가 가장 빠르고, 가장 가까운 적을 노려요 · 마법 구슬이 맞은 자리 주변 적에게도 70% 피해로 터져요 · 대신 한 방 피해가 낮아요'}};
+var JOBS={war:{n:'검사',s:'전 방향 베기',d:'주변 모든 적에게 2배 피해',ic:'fx_spin',p:'한 방이 강하고, 기본 공격이 앞쪽 여러 적을 한꺼번에 베요 · 받는 피해 -20% (패시브) · 대신 공격 속도가 느려요'},arc:{n:'궁수',s:'화살 난사',d:'부채꼴로 화살 7발 발사, 화살마다 적 5마리까지 꿰뚫어요 (기본 공격 사거리도 길어요)',ic:'fx_fan',p:'멀리서 자동 조준 · 화살이 적 5마리까지 꿰뚫어요 · 가만히 서서 쏘면 치명타 50% (패시브)'},hea:{n:'힐러',s:'치유의 빛',d:'나와 주변 동료 모두 최대 체력의 34% 회복 · 같은 범위 안 적에게는 2.4배 피해 (결투 중에는 10%만 회복)',ic:'fx_heal',p:'기본 공격은 내 주변 원형 마법(범위 안 모든 적) · 경험치 1.2배 (패시브) · 체력 물약 회복량은 절반 · 파티 사냥 때 피해가 적어도 아이템을 따로 받아요 · 대신 피해가 낮아요'},ass:{n:'암살자',s:'단검 난사',d:'사방으로 단검 12개를 던져요. 단검마다 한 번은 꼭 튕기고, 40% 확률로 한 번 더 튕겨요 (1.5배 피해 · 치명타 확률 +3%)',ic:'fx_shadow',p:'한 마리에게 주는 피해가 가장 높아요 · 이동 속도 +15% · 공격 15% 회피 (패시브) · 대신 근접이라 붙어서 싸워야 해요'},mag:{n:'마법사',s:'화염 폭발',d:'가까운 적 하나를 지정해 불꽃 마법진을 펼치고, 폭발로 주변 모든 적에게 광역 피해 (원거리)',ic:'fx_mag',p:'원거리 · 공격 속도가 가장 빠르고, 가장 가까운 적을 노려요 · 마법 구슬이 맞은 자리 주변 적에게도 70% 피해로 터져요 · 대신 한 방 피해가 낮아요'}};
 var WN = {
   war: ["녹슨 검", "강철 검", "흑철 톱날검", "독사 송곳니 검", "심연의 불꽃검"],
   arc: ["사냥꾼의 활", "보강된 활", "은빛 수정 활", "푸른 날개 활", "황금 용의 활"],
@@ -3716,7 +3716,7 @@ function hudUpdate() {
     var b = P.buf[k],
       sec = Math.ceil(b.t);
     bt +=
-      (k === "at" ? "⚔ 공격력 +" : k === "mv" ? "👟 이동 +" : "⚡ 공속 +") +
+      (k === "at" ? "공격력 +" : k === "mv" ? "이동 +" : "공속 +") +
       Math.round((b.m - 1) * 100) +
       "% " +
       Math.floor(sec / 60) +
@@ -3724,12 +3724,12 @@ function hudUpdate() {
       ("0" + (sec % 60)).slice(-2) +
       "  ";
   });
-  if (P.slow > 0) bt += "🐌 이동속도 -50% " + Math.ceil(P.slow) + "초  ";
-  if (P.stun > 0) bt += "💫 기절 " + Math.ceil(P.stun) + "초  ";
-  if (P.burn > 0) bt += "🔥 화상 " + Math.ceil(P.burn) + "초  ";
+  if (P.slow > 0) bt += "이동속도 -50% " + Math.ceil(P.slow) + "초  ";
+  if (P.stun > 0) bt += "기절 " + Math.ceil(P.stun) + "초  ";
+  if (P.burn > 0) bt += "화상 " + Math.ceil(P.burn) + "초  ";
   bt += j2BuffTxt();
   if (typeof acctBoostXp === "function" && acctBoostXp() > 1)
-    bt += "📈 경험치 ×" + acctBoostXp() + " " + acctBoostLeft() + "  "; /* 경험치 버프 (account.js) */
+    bt += "경험치 ×" + acctBoostXp() + " " + acctBoostLeft() + "  "; /* 경험치 버프 (account.js) */
   setH("buffs", bt);
   var sk = $("skl");
   setDisp(sk, P.job ? "flex" : "none");
@@ -4544,6 +4544,7 @@ window.addEventListener("keydown", function (e) {
       "runew",
       "dgw",
       "dgrw",
+      "secw",
     ].some(function (id) {
       return $(id).style.display === "block";
     });
@@ -4559,6 +4560,7 @@ window.addEventListener("keydown", function (e) {
     $("runew").style.display = "none";
     $("dgw").style.display = "none";
     $("dgrw").style.display = "none";
+    $("secw").style.display = "none";
     invEl.style.display = "none";
     $("smith").style.display = "none";
     $("job").style.display = "none";
@@ -5268,8 +5270,8 @@ function drawBossFx(t) {
     g.lineWidth = 3;
     g.strokeStyle = "rgba(0,0,0,.7)";
     g.fillStyle = "#ff9d8c";
-    g.strokeText("⚠ 보스방", 4845, 340);
-    g.fillText("⚠ 보스방", 4845, 340);
+    g.strokeText("보스방", 4845, 340);
+    g.fillText("보스방", 4845, 340);
   }
   quakes.forEach(function (q) {
     var p = 1 - Math.max(0, q.t) / q.T;
@@ -5566,6 +5568,7 @@ function drawExtras() {
   });
   lvDrawTele(); /* 용암 몬스터 바닥 경고 */
   PORTALS.forEach(function (p) {
+    if (p.sec) return; /* 숨은 방 (secret.js): 표시 없음 */
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
     if (!p.off) glow(p.x, p.y, 46, PT_GLOW[p.c] || "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
     var im = IMG[p.c ? "portal_" + p.c : "portal"] || IMG.portal;
@@ -6036,9 +6039,9 @@ function sellPicked() {
     var all = o[id] >= P.inv[id];
     ks[id] = invPickKs(id);
     ks[id].forEach(function (k) {
-      if (enbLv(id, k)) warn.push("⚠ " + ITEMS[id].n + " +" + enbLv(id, k) + ": 강화된 장비예요");
+      if (enbLv(id, k)) warn.push(ITEMS[id].n + " +" + enbLv(id, k) + ": 강화된 장비예요");
     });
-    if (all && LZ_KEYS.indexOf(id) >= 0) warn.push("⚠ " + ITEMS[id].n + ": 용암 지대 성화 제단 열쇠예요");
+    if (all && LZ_KEYS.indexOf(id) >= 0) warn.push(ITEMS[id].n + ": 용암 지대 성화 제단 열쇠예요");
   });
   return askYes(
     (ids.length === 1 ? ITEMS[ids[0]].n + " " : "고른 아이템 ") + n + "개를 " + won(g) + " G에 팔까요?" + (warn.length ? "\n\n" + warn.join("\n") : ""),
@@ -6625,7 +6628,7 @@ function sellSel(n) {
       }
     }
     msg = (en ? josa(si.n + " +" + en, "을", "를") : josa(si.n, "을", "를")) + " 판매할까요?";
-    if (en) msg += "\n\n⚠ 강화된 장비예요. 팔면 강화 단계가 사라져요!";
+    if (en) msg += "\n\n강화된 장비예요. 팔면 강화 단계가 사라져요!";
   }
   /* 성화 제단 열쇠(보스 전리품)를 마지막 하나까지 팔려고 하면 한 번 더 묻기 */
   if (LZ_KEYS.indexOf(id) >= 0 && P.inv[id] <= n)

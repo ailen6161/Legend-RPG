@@ -186,7 +186,7 @@ function attClaim() {
     if (!id) return;
     addItem(id, 1);
     txt = ITEMS[id].n;
-    fx.push({ x: P.x, y: P.y - 52, t: 2.2, s: "✦ 신화 등급 획득! ✦", c: "#ff7ad6" });
+    fx.push({ x: P.x, y: P.y - 52, t: 2.2, s: "★ 신화 등급 획득! ★", c: "#ff7ad6" });
     if (typeof pfx === "function") pfx("lvup", P.x, P.y);
   } else day.f();
   a.d = dqDay();

@@ -53,7 +53,7 @@ function moveApply(code) {
       "\n\n지금 이 링크의 기록(Lv." +
       cur.lv +
       ")은 지워지고 예전 기록으로 바뀌어요." +
-      (cur.lv > o.lv ? "\n⚠ 지금 기록이 더 높아요!" : "");
+      (cur.lv > o.lv ? "\n지금 기록이 더 높아요!" : "");
   if (!confirm(msg)) return;
   ls(SK, o.s);
   if (o.n && !isDevName(o.n)) ls(NK, o.n);

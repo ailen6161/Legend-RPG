@@ -495,8 +495,8 @@ function gmDrawTop() {
   };
   j2BuffTxt = function () {
     var t = bt();
-    if (gmBuf.t > 0) t += ["🔴 붉은", "🔵 푸른", "🟡 금빛"][gmBuf.c] + " 마법진 ×" + gmMul(gmBuf.c) + "  ";
-    if (P.gmB > Date.now()) t += "🌟 축복 " + Math.ceil((P.gmB - Date.now()) / 60000) + "분  ";
+    if (gmBuf.t > 0) t += ["붉은", "푸른", "금빛"][gmBuf.c] + " 마법진 ×" + gmMul(gmBuf.c) + "  ";
+    if (P.gmB > Date.now()) t += "축복 " + Math.ceil((P.gmB - Date.now()) / 60000) + "분  ";
     return t;
   };
   setBon = function (k) {

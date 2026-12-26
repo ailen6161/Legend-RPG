@@ -481,8 +481,8 @@ function j3Hud() {
   };
   j2BuffTxt = function () {
     var t = bt();
-    if (P.hb3 > 0) t += "🪽 축복 " + Math.ceil(P.hb3) + "초  ";
-    if (P.hid3 > 0) t += "🌑 은신 " + Math.ceil(P.hid3) + "초  ";
+    if (P.hb3 > 0) t += "축복 " + Math.ceil(P.hb3) + "초  ";
+    if (P.hid3 > 0) t += "은신 " + Math.ceil(P.hid3) + "초  ";
     return t;
   };
   j2JobHtml = function () {
@@ -501,7 +501,7 @@ function j3Hud() {
       " · 쿨타임 " +
       skCdMax(3) +
       "초</small>";
-    if (P.j3) h += '<small class="j2ok">✔ 배웠어요 · ' + kbL("sk3") + " 키로 사용</small>";
+    if (P.j3) h += '<small class="j2ok">✓ 배웠어요 · ' + kbL("sk3") + " 키로 사용</small>";
     else if (P.lv < J3_LV)
       h += '<small class="j2no">Lv.' + J3_LV + "부터 배울 수 있어요 (지금 Lv." + P.lv + ")</small>";
     else if (!P.j2) h += '<small class="j2no">2차 전직 스킬을 먼저 배워야 해요</small>';
@@ -591,7 +591,7 @@ function newbieXp() {
     if (l > 0) {
       var m = Math.ceil(l / 60000);
       t +=
-        "🎉 신규 유저 경험치 ×" +
+        "신규 유저 경험치 ×" +
         NEW_XP_MUL +
         " " +
         (m >= 60 ? Math.floor(m / 60) + "시간 " : "") +

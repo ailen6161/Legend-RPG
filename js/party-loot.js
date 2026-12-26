@@ -188,7 +188,7 @@ function lootReward(m) {
       " EXP" +
       pct +
       (pb > 0 ? " 파티+" + Math.round(pb * 100) + "%" : "") +
-      (xpMul() > 1 ? (P.job === "hea" ? " ✚×" : " ×") + xpMul() : ""),
+      (xpMul() > 1 ? " ×" + xpMul() : ""),
     c: "#f2c94c",
   });
   if (gd > 0) fx.push({ x: m.x, y: m.y - 42, t: 1, s: "+" + gd + "G", c: "#ffd84d" });
@@ -286,7 +286,7 @@ function lootTake(l) {
   lootTake.t = now;
   fx.push({ x: P.x, y: P.y - 40 - (lootTake.n % 6) * 14, t: 1.6, s: "+ " + it.n, c: FXC[it.r] });
   if (it.r >= 6) {
-    fx.push({ x: P.x, y: P.y - 70, t: 3, s: "✦ 신화 등급 획득! ✦", c: FXC[6] });
+    fx.push({ x: P.x, y: P.y - 70, t: 3, s: "★ 신화 등급 획득! ★", c: FXC[6] });
     pfx("lvup", P.x, P.y + 12, { follow: 1 });
   }
   if (!l.own) LOOT_GOT[l.k] = { id: l.id, t: now };

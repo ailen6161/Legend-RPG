@@ -35,7 +35,7 @@ JOBS.grd = {
     GRD_E.max +
     "까지)",
   ic: "grd_ic_e",
-  p: "🛡 가장 튼튼한 탱커 · 받는 피해 -30% · 경험치 1.3배 (패시브) · 기본 공격은 앞쪽 여러 적을 밀어내지 않고 때려요 · 검사 무기를 같이 써요 · 대신 한 마리에게 주는 피해가 낮아요",
+  p: "가장 튼튼한 탱커 · 받는 피해 -30% · 경험치 1.3배 (패시브) · 기본 공격은 앞쪽 여러 적을 밀어내지 않고 때려요 · 검사 무기를 같이 써요 · 대신 한 마리에게 주는 피해가 낮아요",
 };
 CLS.grd = { dm: 0.85, cd: 0.62, R: 84, n: 6, cone: 0.1 };
 J2_INFO.grd = [
@@ -452,9 +452,9 @@ function grdDrawHigh() {
   };
   j2BuffTxt = function () {
     var t = bt();
-    if (P.gb > 0) t += "🛡 막기 " + Math.ceil(P.gb) + "초 · 모은 힘 " + Math.round(grdCharge() * 100) + "%  ";
-    if (P.gs) t += "✨ 성역 " + Math.ceil(P.gs.t) + "초  ";
-    else if (grdSafeZone()) t += "✨ 수호의 성역 안  ";
+    if (P.gb > 0) t += "막기 " + Math.ceil(P.gb) + "초 · 모은 힘 " + Math.round(grdCharge() * 100) + "%  ";
+    if (P.gs) t += "성역 " + Math.ceil(P.gs.t) + "초  ";
+    else if (grdSafeZone()) t += "수호의 성역 안  ";
     return t;
   };
 })();

@@ -137,7 +137,9 @@ $("ciclose").addEventListener("click", function () {
     r0();
     $("stbody").insertAdjacentHTML(
       "beforeend",
-      '<button id="stinfo">📋 내 정보 자세히 (' + kbL("info") + ")</button>",
+      '<button id="stinfo">내 정보 자세히' +
+        (document.body.classList.contains("touch") ? "" : " (" + kbL("info") + ")") +
+        "</button>",
     );
   };
   $("stbody").addEventListener("click", function (e) {

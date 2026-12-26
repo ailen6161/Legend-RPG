@@ -418,7 +418,7 @@ function j2Hud() {
 }
 function j2BuffTxt() {
   var t = "";
-  if (P.bz > 0) t += "🔥 광분화 " + Math.ceil(P.bz) + "초  ";
+  if (P.bz > 0) t += "광분화 " + Math.ceil(P.bz) + "초  ";
   return t;
 }
 /* 전직 교관 창 아래쪽: 2차 스킬 배우기 */
@@ -435,7 +435,7 @@ function j2JobHtml() {
       ")</b><small>" +
       I[1] +
       "</small>";
-  if (P.j2) h += '<small class="j2ok">✔ 배웠어요 · ' + kbL("sk2") + " 키로 사용</small>";
+  if (P.j2) h += '<small class="j2ok">✓ 배웠어요 · ' + kbL("sk2") + " 키로 사용</small>";
   else if (P.lv < J2_LV)
     h += '<small class="j2no">Lv.' + J2_LV + "부터 배울 수 있어요 (지금 Lv." + P.lv + ")</small>";
   else

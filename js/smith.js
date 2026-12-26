@@ -350,11 +350,11 @@ function smApply(q, win) {
   if (win) {
     if (P.eqW === q.id || eqIds().indexOf(q.id) >= 0) P.enh[q.id] = q.n; /* 장착 중인 그 한 개만 */
     delete P.smp[q.id];
-    smMsg = "✨ " + nm + " +" + q.n + " 강화 성공!";
+    smMsg = nm + " +" + q.n + " 강화 성공!";
     fx.push({ x: P.x, y: P.y - 30, t: 1.4, s: "강화 성공! +" + q.n, c: "#ffe066" });
   } else {
     P.smp[q.id] = smPity(q.id) + SM_PITY;
-    smMsg = "💥 강화 실패… 골드와 재료가 사라졌어요. 다음 확률 +" + P.smp[q.id] + "%";
+    smMsg = "강화 실패… 골드와 재료가 사라졌어요. 다음 확률 +" + P.smp[q.id] + "%";
     if (!smAuto) fx.push({ x: P.x, y: P.y - 30, t: 1.2, s: "강화 실패", c: "#ff8a7a" });
   }
 }
@@ -434,7 +434,6 @@ function smAutoGo() {
     smAuto = null;
     smBusy = false;
     smMsg =
-      (q.l >= a.to && q.id === a.id ? "✨ " : "") +
       why +
       " · 지금 +" +
       (P.enh[a.id] | 0) +
