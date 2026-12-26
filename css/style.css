@@ -1663,6 +1663,7 @@ canvas {
 
 /* 프롤로그 · 보스 */
 .mutebtn {
+  position: relative;
   padding: 2px 8px;
   border: 2px solid var(--ink, #555);
   border-radius: 6px;
@@ -1674,6 +1675,9 @@ canvas {
   margin-left: 6px;
 }
 #mute2 {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   background: rgba(30, 18, 16, 0.8);
   border-color: #7a5642;
   color: #fff;
@@ -5760,7 +5764,6 @@ body.touch #kbbox {
   border-image: url(../img/u2_btn.png) 18 fill / 10px stretch;
   border-radius: 0;
   background: none;
-  position: relative;
 }
 .mutebtn::before {
   content: "";
@@ -6538,6 +6541,16 @@ body.touch :is(#atk, #skl, #skl2, #skl3, #necmode, #pq, #pq button) {
 }
 #vig.on.dk {
   opacity: 1;
+}
+/* 화창한 낮: 왼쪽 위에서 드는 햇살 (looks.js ambS) */
+#vig.sun {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse 95% 105% at 6% -14%,
+    rgba(255, 246, 205, 0.42),
+    rgba(255, 238, 180, 0.16) 42%,
+    rgba(255, 236, 170, 0) 74%
+  );
 }
 /* 물약 칸 */
 #pq button {
@@ -7445,4 +7458,337 @@ body.touch #dexbtn {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr 1fr;
   }
+}
+
+/* ===== 가로 휴대폰 (유저 2026.12.26 "인벤토리에서 아이템 장착이 안 돼 안 내려가져서, 능력치도 못 보고 모바일") =====
+   창을 화면 전체 높이까지 쓰고(위쪽 상태 줄도 덮음) 나무·양피지 테두리를 얇게, 중요한 버튼은 스크롤 없이 보이게 */
+@media (max-height: 480px) {
+  #shop,
+  #travel,
+  #inv,
+  #smith,
+  #petw,
+  #runew,
+  #dgw,
+  #dgrw,
+  #job {
+    position: fixed;
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+    max-width: calc(100% - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-height: calc(100% - 6px);
+    padding: 0 2px;
+    border-width: 16px;
+    border-image-width: 16px;
+    overscroll-behavior: contain;
+  }
+  #shop h2,
+  #travel h2,
+  #inv h2,
+  #smith h2,
+  #petw h2,
+  #runew h2,
+  #dgw h2,
+  #dgrw h2,
+  #job h2 {
+    min-height: 34px;
+    padding: 2px 14px;
+    margin-bottom: 5px;
+    font-size: 15px;
+  }
+  /* 가방: [장착 칸 · 능력치] [탭 · 정리 · 아이템] [고른 아이템 설명 + 버튼] 세 칸. 버튼은 늘 보임 */
+  #inv {
+    width: 760px;
+    height: calc(100% - 6px);
+    overflow: hidden;
+  }
+  #inv[style*="block"] {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #inv > .wx {
+    position: relative;
+    flex: none;
+    align-self: flex-end;
+    margin: 0 0 -34px;
+  }
+  #inv > h2 {
+    flex: none;
+  }
+  .ibody {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr) minmax(176px, 35%);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    align-items: stretch;
+  }
+  .ipane {
+    display: contents;
+  }
+  #ieq {
+    grid-area: 1 / 1 / 4 / 2;
+    width: auto;
+    display: grid;
+    grid-template-columns: 50px 50px;
+    grid-auto-rows: 50px;
+    align-content: start;
+    overflow: auto;
+  }
+  #ieq .eqs {
+    width: 50px;
+    height: 50px;
+  }
+  #ieq .eqs img {
+    width: 26px;
+    height: 26px;
+  }
+  #ieq .eqs img.wi {
+    width: 42px;
+  }
+  #ist {
+    grid-area: 4 / 1;
+    max-height: 88px;
+    margin: 0;
+    overflow: auto;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  #itabs {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  #itabs button {
+    height: 34px;
+    font-size: 11px;
+    gap: 2px;
+  }
+  #itabs img {
+    width: 20px;
+    height: 20px;
+  }
+  #isort {
+    grid-area: 2 / 2;
+    margin: 0;
+  }
+  #ibag {
+    grid-area: 3 / 2 / 5 / 3;
+    max-height: none;
+    margin: 0;
+    align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+    gap: 5px;
+    overscroll-behavior: contain;
+  }
+  #ibag .it2 {
+    height: 52px;
+    aspect-ratio: auto;
+    overflow: hidden;
+  }
+  #idet {
+    grid-area: 1 / 3 / 5 / 4;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0 0 0 8px;
+    border-top: 0;
+    border-left: 2px dashed rgba(90, 60, 30, 0.35);
+  }
+  #idet > * {
+    flex: none;
+  }
+  #idet .ib {
+    position: sticky;
+    bottom: 0;
+    gap: 5px;
+    margin-top: auto;
+    padding-top: 6px;
+    background: #e5c593;
+  }
+  #idet .ibtn {
+    flex: 1 1 auto;
+    min-height: 34px;
+  }
+  body.touch .bkh {
+    display: none; /* 키보드 안내 */
+  }
+  /* 대장간: 화로 그림을 빼고 [장비 설명] [강화 버튼] 나란히 */
+  #smith {
+    width: 700px;
+  }
+  #smbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 252px;
+    column-gap: 14px;
+    align-items: start;
+  }
+  .smh {
+    display: none;
+  }
+  .smtabs,
+  .smscr,
+  .smm,
+  #smbody > .mt {
+    grid-column: 1 / -1;
+  }
+  .smw {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    align-items: flex-start;
+  }
+  .upb,
+  .smau {
+    grid-column: 2;
+    margin-top: 4px;
+  }
+  /* 여행 · 전직: 두 줄로 나란히 */
+  #travel,
+  #job {
+    width: 740px;
+  }
+  #tbody,
+  #jbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .dimh,
+  #jbody > :not(.jb) {
+    grid-column: 1 / -1;
+  }
+  /* 능력치 · 설정: 두 줄로 나란히 */
+  #stat,
+  #setp,
+  #cinfo {
+    position: fixed;
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+    width: min(680px, calc(100% - 12px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    border-width: 42px 26px 24px;
+    border-image-width: 42px 26px 24px;
+  }
+  #stat .stt,
+  #cinfo .stt,
+  #setp .stt {
+    top: -35px;
+  }
+  #stclose,
+  #ciclose,
+  #setclose {
+    right: -24px;
+    top: -40px;
+  }
+  #setbody,
+  #cibody,
+  #stbody {
+    max-height: calc(100vh - 74px);
+    max-height: calc(100dvh - 74px);
+    overscroll-behavior: contain;
+  }
+  #stbody,
+  #setbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 18px;
+  }
+  #stbody .stp,
+  #stbody .stf,
+  #stinfo {
+    grid-column: 1 / -1;
+  }
+  .str {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    padding: 5px 0;
+  }
+  .str img {
+    width: 30px;
+    height: 30px;
+  }
+  .str .vl {
+    font-size: 11px;
+  }
+  .sbs {
+    flex-direction: row;
+  }
+  .sb {
+    width: 46px;
+    height: 30px;
+  }
+  #cibody {
+    padding: 0 10px 8px;
+  }
+  /* 퀘스트 두루마리: 옆으로 넓게 */
+  #qlog {
+    position: fixed;
+    height: calc(100% - 6px);
+    width: 500px;
+    aspect-ratio: auto;
+  }
+  #qlog .qlin {
+    left: 15%;
+    right: 18%;
+    top: 19%;
+    bottom: 19%;
+    padding: 2px 8px;
+  }
+  /* 공지 · 파티 */
+  #notice {
+    position: fixed;
+    height: calc(100% - 8px);
+  }
+  .ntbox {
+    padding: 6px 12px 6px;
+  }
+  #ntlist {
+    margin: 2px 0;
+  }
+  .ntr {
+    padding: 7px 6px;
+  }
+  #party {
+    position: fixed;
+    inset: 0;
+  }
+}
+
+/* ===== 아이폰 (js/ios.js) ===== */
+html,
+body {
+  overscroll-behavior: none; /* 끝에서 화면이 고무줄처럼 튕기지 않게 */
+}
+body.touch {
+  -webkit-touch-callout: none; /* 길게 누를 때 글자 고르기 · 메뉴가 뜨지 않게 (공격 버튼을 누르고 있을 때) */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body.touch :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* 16px보다 작은 글자 칸은 누르면 아이폰이 화면을 확대함 */
+body.touch :is(#acct, #chatbox, #party, #nick) input {
+  font-size: 16px;
+}
+#acct .acb button {
+  padding-left: 4px;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+/* 시작 화면 버튼: 노치 · 아래 막대에 닿지 않게 */
+#treplay,
+#tapp {
+  left: max(14px, env(safe-area-inset-left, 0px));
+}
+#tout,
+#tmove,
+#acct {
+  right: max(14px, env(safe-area-inset-right, 0px));
+}
+body.touch #dxtoast {
+  top: 92px; /* 휴대폰: 경험치 줄 · 채팅 칸 아래 */
+  font-size: 13px;
 }

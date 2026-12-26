@@ -21,11 +21,13 @@ function applyOpt() {
 }
 function renderSet() {
   $("setbody").innerHTML =
-    '<div class="row"><span>배경음악 음량<small>' +
-    Math.round(VOL * 100) +
-    '%</small></span><input type="range" id="o_vol" min="0" max="100" value="' +
-    Math.round(VOL * 100) +
-    '"></div>' +
+    (MUS_ONE
+      ? '<div class="row"><span>배경음악 음량<small>아이폰은 옆의 음량 버튼으로 바꿔요. 무음 모드면 소리가 안 나요</small></span></div>'
+      : '<div class="row"><span>배경음악 음량<small>' +
+        Math.round(VOL * 100) +
+        '%</small></span><input type="range" id="o_vol" min="0" max="100" value="' +
+        Math.round(VOL * 100) +
+        '"></div>') +
     '<div class="row"><span>소리 끄기</span><input type="checkbox" id="o_mute"' +
     (muted ? " checked" : "") +
     "></div>" +

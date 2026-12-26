@@ -60,6 +60,31 @@ var SUN_C = "#120a22",
       [1023, 1135, 60, "c", 0.7], [1192, 1146, 65, "c", 0.7], [478, 1149, 60, "c", 0.7], [678, 1276, 50, "c", 0.6],
     ],
   },
+  /* 화창한 낮 (유저 2026.12.26 "낮도 채도랑 조정해줘 낮의 화창한 느낌이 없어서 별로임"): 채도 · 밝기 · 대비.
+     하늘섬 · 눈밭은 이미 밝아서 밝기를 거의 안 올림(하얗게 날아감), 어두운 고블린 숲은 더 올림, 폭풍 산은 조금만 */
+  SUN_DAY = {
+    "": [1.36, 1.12, 1.03],
+    a: [1.18, 1.08, 1.02],
+    na: [1.25, 1.1, 1.02],
+    sb: [1.28, 1.1, 1.02],
+    b: [1.18, 1.05, 1],
+    nb: [1.4, 1.24, 1.02],
+    go: [1.36, 1.2, 1.02],
+    gk: [1.3, 1.15, 1.02],
+    sc: [1.4, 1, 1.03],
+    sh: [1.32, 1.01, 1.03],
+    st: [1.32, 1.01, 1.03],
+    sv: [1.32, 1.01, 1.03],
+    sn: [1.32, 1.01, 1.03],
+    sy: [1.32, 1.01, 1.03],
+    sk: [1.32, 1.01, 1.03],
+    sd: [1.15, 1, 1.02],
+    ms: [1.3, 1.01, 1.03],
+    my: [1.3, 1.01, 1.03],
+    mb: [1.15, 1, 1.02],
+    mk: [1.36, 1.14, 1.02],
+    mf: [1.16, 1.06, 1.02],
+  },
   /* 예고 색이 그대로 보여야 하는 곳은 채도도 안 바꿈 */
   SUN_PLAIN = /^(d|c|r|du|dw|dg|ob|fb|wx)$/,
   /* 시각: 곱하는 색 r,g,b · 등불 세기 · 햇빛 안 닿는 곳의 채도 */
@@ -88,7 +113,7 @@ function sunHour() {
   return (Date.now() / 36e5 + 9) % 24; /* 한국 시각 */
 }
 /* 지금 빛: k 옆으로 눕는 만큼(+ 오른쪽) · q 뒤로 눕는 만큼 · a 그림자 진하기 · c 곱하는 색(없으면 null) · l 등불 · s 채도 */
-var SUN = { k: 0.6, q: 0.4, a: 0.36, c: null, l: 0, s: 1, z: "", m: 0 /* 새벽 안개 */ };
+var SUN = { k: 0.6, q: 0.4, a: 0.36, c: null, l: 0, s: 1, z: "", m: 0 /* 새벽 안개 */, d: 0 /* 화창한 낮 */ };
 function sunNow() {
   var z = zoneOf(P.x, P.y).id,
     sky = SUN_SKY[z] || 0,
@@ -105,7 +130,7 @@ function sunNow() {
     };
   SUN.z = z;
   SUN.c = null;
-  SUN.l = SUN.m = 0;
+  SUN.l = SUN.m = SUN.d = 0;
   SUN.s = sky || SUN_PLAIN.test(z) || bossHere() ? 1 : mix(5);
   if (!sky) {
     SUN.k = 0.42;
@@ -138,6 +163,8 @@ function sunNow() {
   });
   if (Math.min(c[0], c[1], c[2]) < 252) SUN.c = c;
   SUN.l = mix(4);
+  SUN.d = Math.max(0, Math.min(1, (h - 6.9) / 1.6, (18.4 - h) / 2.2));
+  SUN.a += 0.05 * SUN.d;
   SUN.m = Math.max(0, Math.min(1, (h - 4.2) / 0.8, (7.4 - h) / 1.2)) * (0.5 + 0.5 * sky);
   return SUN;
 }
@@ -823,9 +850,18 @@ function sunNight() {
     }
   g.globalAlpha = 1;
 }
-/* 햇빛이 안 닿는 곳: 시간에 따라 채도만 */
+/* 화면 색: 햇빛이 닿는 곳은 낮에 또렷하고 밝게(SUN_DAY), 안 닿는 곳은 시간에 따라 채도만.
+   도화지 섞기가 아니라 다 그린 화면에 css filter 한 번 (크롬북 하얀 대각선 없음) */
 var sunFl = "";
 function sunSat() {
-  var v = OPT.day && started && Math.abs(SUN.s - 1) > 0.015 ? "saturate(" + SUN.s.toFixed(2) + ")" : "";
+  var v = "",
+    d = SUN.d;
+  if (started && d > 0.01 && !bossHere()) {
+    var D = SUN_DAY[SUN.z] || SUN_DAY[""],
+      f = function (i) {
+        return (1 + (D[i] - 1) * d).toFixed(2);
+      };
+    v = "saturate(" + f(0) + ") brightness(" + f(1) + ") contrast(" + f(2) + ")";
+  } else if (OPT.day && started && Math.abs(SUN.s - 1) > 0.015) v = "saturate(" + SUN.s.toFixed(2) + ")";
   if (v !== sunFl) cv.style.filter = sunFl = v;
 }

@@ -2554,22 +2554,74 @@ function drawCampFx(t) {
     }
   });
 }
-/* 색 바꾼 그림은 한 번만 만들어 둠 (매 프레임 g.filter는 느림) */
+/* 색 바꾼 그림은 한 번만 만들어 둠 (매 프레임 g.filter는 느림).
+   사파리(아이폰)는 도화지 filter가 없어서 점마다 직접 계산 (tintPix) */
 var TINTC = {};
 function tintImg(im, f) {
-  if (!im || !im.complete || !im.naturalWidth || !("filter" in g)) return im;
+  if (!im || !im.complete || !im.naturalWidth) return im;
   var key = im.src + "|" + f,
     c = TINTC[key];
   if (!c) {
     c = document.createElement("canvas");
     c.width = im.naturalWidth;
     c.height = im.naturalHeight;
-    var cx = c.getContext("2d");
-    cx.filter = f;
+    var cx = c.getContext("2d"),
+      ok = "filter" in cx;
+    if (ok) cx.filter = f;
     cx.drawImage(im, 0, 0);
+    try {
+      if (!ok) tintPix(cx, c.width, c.height, f);
+    } catch (e) {
+      c = im; /* 점을 못 읽는 그림 */
+    }
+    if (c !== im) c.complete = true; /* 그림인 줄 알고 다 받았는지 묻는 곳(포탈)이 있음 */
     TINTC[key] = c;
   }
   return c;
+}
+/* css filter 글(hue-rotate · saturate · sepia · brightness · grayscale)을 색 계산으로 */
+function tintPix(cx, w, h, f) {
+  var d = cx.getImageData(0, 0, w, h),
+    D = d.data,
+    M = [];
+  f.replace(/([a-z-]+)\(([-.\d]+)(deg)?\)/g, function (_, n, v) {
+    v = +v;
+    var c = Math.cos((v * Math.PI) / 180),
+      s = Math.sin((v * Math.PI) / 180),
+      k = 1 - v;
+    if (n === "grayscale") {
+      n = "saturate";
+      v = k;
+    }
+    if (n === "brightness") M.push([v, 0, 0, 0, v, 0, 0, 0, v]);
+    else if (n === "saturate")
+      M.push([0.213 + 0.787 * v, 0.715 - 0.715 * v, 0.072 - 0.072 * v, 0.213 - 0.213 * v, 0.715 + 0.285 * v, 0.072 - 0.072 * v, 0.213 - 0.213 * v, 0.715 - 0.715 * v, 0.072 + 0.928 * v]);
+    else if (n === "sepia")
+      M.push([0.393 + 0.607 * k, 0.769 - 0.769 * k, 0.189 - 0.189 * k, 0.349 - 0.349 * k, 0.686 + 0.314 * k, 0.168 - 0.168 * k, 0.272 - 0.272 * k, 0.534 - 0.534 * k, 0.131 + 0.869 * k]);
+    else if (n === "hue-rotate")
+      M.push([0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928, 0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.14, 0.072 - c * 0.072 - s * 0.283, 0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072]);
+  });
+  function lim(x) {
+    return x < 0 ? 0 : x > 255 ? 255 : x;
+  }
+  for (var i = 0; i < D.length; i += 4) {
+    if (!D[i + 3]) continue;
+    var r = D[i],
+      e = D[i + 1],
+      b = D[i + 2];
+    for (var j = 0; j < M.length; j++) {
+      var m = M[j],
+        r1 = lim(r * m[0] + e * m[1] + b * m[2]),
+        e1 = lim(r * m[3] + e * m[4] + b * m[5]);
+      b = lim(r * m[6] + e * m[7] + b * m[8]);
+      r = r1;
+      e = e1;
+    }
+    D[i] = r;
+    D[i + 1] = e;
+    D[i + 2] = b;
+  }
+  cx.putImageData(d, 0, 0);
 }
 function drawCampNpcs() {
   NPCS.forEach(function (n) {
@@ -3511,10 +3563,8 @@ function drawSfx() {
     g.translate(f.x, f.y);
     g.rotate((f.a || 0) + (f.spin ? p * 6.28 : 0));
     if (f.fy) g.scale(1, -1);
-    if (f.red && "filter" in g)
-      g.filter = "hue-rotate(250deg) saturate(2.2)"; /* 힐러 스킬이 적에게: 빨간 빛 */
+    if (f.red) im = tintImg(im, "hue-rotate(250deg) saturate(2.2)"); /* 힐러 스킬이 적에게: 빨간 빛 */
     g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
-    if (f.red && "filter" in g) g.filter = "none";
     g.restore();
   });
   parr.forEach(function (a) {
@@ -5517,7 +5567,7 @@ function drawExtras() {
     if (p.off) {
       g.save();
       g.globalAlpha = 0.35;
-      if ("filter" in g) g.filter = "grayscale(1)";
+      im = tintImg(im, "grayscale(1)");
     }
     if (im && im.complete) {
       var sc = 1 + 0.045 * Math.sin(t / 260);
@@ -5527,10 +5577,7 @@ function drawExtras() {
       g.drawImage(im, (-im.width * sc) / 2, (-im.height * sc) / 2, im.width * sc, im.height * sc);
       g.restore();
     }
-    if (p.off) {
-      if ("filter" in g) g.filter = "none";
-      g.restore();
-    }
+    if (p.off) g.restore();
     lbl(p.t || "귀환", p.x, p.y - 38, 11, "#fff");
     if (p.off) lbl("닫힘 (준비 중)", p.x, p.y - 26, 9.5, "#ff9a7a"); else if (p.bt && bossLeft(p.bt) > 0) {
       /* 보스방 포탈: 다음 등장까지 남은 시간 */

@@ -45,6 +45,7 @@ function askYes(msg, yes, no) {
   document.getElementById("askm").textContent = msg;
   document.getElementById("asky").textContent = yes || "확인";
   document.getElementById("askn").textContent = no || "취소";
+  document.getElementById("askn").style.display = no === null ? "none" : ""; /* null = 알려 주기만 */
   w.style.display = "flex";
   return new Promise(function (res) {
     ASK_RES = function (v) {

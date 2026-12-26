@@ -102,7 +102,11 @@ function ptCanInvite(id) {
 }
 /* 창 크기(디자인 591×444)를 화면에 맞춤: 넓은 화면은 조금 크게(최대 1.3배), 좁으면 작게 */
 function ptFit() {
-  var s = Math.min(1.3, (innerWidth * 0.96) / 591, ((innerHeight - 40) * 0.96) / 444);
+  var s = Math.min(
+    1.3,
+    (innerWidth * 0.96) / 591,
+    ((innerHeight > 480 ? innerHeight - 40 : innerHeight) * 0.96) / 444,
+  );
   ptEl.style.setProperty("--pts", s.toFixed(3));
 }
 addEventListener("resize", ptFit);

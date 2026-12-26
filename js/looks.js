@@ -241,15 +241,18 @@ var AMB_Z = {
   AMB_DARK = /^(ember|dust|gold|red|fly|bub)$/,
   ambZ = "",
   ambN = false,
+  ambS = false,
   ambK = null;
 function ambTick() {
   var z = started && OPT.amb ? zoneOf(P.x, P.y).id : "",
-    nt = SUN.l > 0.8 && AMB_Z[z] === "pollen"; /* 밤 풀밭은 꽃가루 대신 반딧불이 */
-  if (z !== ambZ || nt !== ambN) {
+    nt = SUN.l > 0.8 && AMB_Z[z] === "pollen" /* 밤 풀밭은 꽃가루 대신 반딧불이 */,
+    sn = SUN.d > 0.4 && SUN_SKY[z] > 0.55 && z !== "mf"; /* 화창한 낮: 어두운 테두리 대신 왼쪽 위 햇살 */
+  if (z !== ambZ || nt !== ambN || sn !== ambS) {
     ambZ = z;
     ambN = nt;
+    ambS = sn;
     ambK = AMB_K[nt ? "fly" : AMB_Z[z]] || null;
-    $("vig").className = !z ? "" : AMB_DARK.test(AMB_Z[z] || "") ? "on dk" : "on";
+    $("vig").className = !z ? "" : sn ? "sun" : AMB_DARK.test(AMB_Z[z] || "") ? "on dk" : "on";
   }
   return ambK && !bossHere() ? ambK : null;
 }
