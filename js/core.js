@@ -4788,7 +4788,7 @@ function drawHubFx(t) {
   if (z.id === "h") {
     HB.forEach(function (b) {
       if (Math.abs(b.x - P.x) > 560 || Math.abs(b.y - P.y) > 380) return;
-      if (b.k !== "hb_tav") lbl(b.l, b.x, b.y + 16, 12, "#fff"); /* 음식점은 문 앞 포탈에 이름이 있음 */
+      if (b.k !== "hb_food") lbl(b.l, b.x, b.y + 16, 12, "#fff"); /* 음식점은 문 앞 포탈에 이름이 있음 */
     });
     lbl("광장", HUB.cx, HUB.cy - 92, 12, "#ffe9a8");
   } else if (z.id.charAt(0) === "e" && z.id.length === 2) {
