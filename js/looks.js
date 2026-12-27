@@ -200,6 +200,9 @@ var AMB_Z = {
     wg: "gold",
     wo: "gold",
     wl: "gold",
+    wb: "gold",
+    wi: "dust",
+    wk: "gold",
     wh: "gold",
     /* 용암: 불씨 */ l: "ember",
     ls: "ember",
@@ -224,6 +227,8 @@ var AMB_Z = {
     fv: "red",
     fm: "fly",
     fg: "red",
+    fd: "red",
+    fa: "fly",
     fh: "red",
   },
   /* n 개수 · vx,vy 속도(초당) · sw 흔들림 · c 색 · a 진하기 · s 크기 · b 깜빡임 */

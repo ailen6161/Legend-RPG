@@ -4,7 +4,7 @@ build-dim-fields.py의 시트 읽기·타일 깔기·장식 놓기·걸을 곳 �
 python3 tools/build-new-dims.py [구역…]   (구역을 주면 그것만 다시, hubs = 입구 방, arenas = 보스 경기장)"""
 import importlib.util, os, sys, re, json
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location("bdf", os.path.join(ROOT, "tools", "build-dim-fields.py"))
@@ -163,11 +163,14 @@ def pave(main, rare, S=128, p=0.12, flat=0.7, mul=1.0, inset=0):
     return f
 
 
-def medal(code, r, c, spots, S, a=0.85, ell=True):
-    """둥근 별 지도·광장 무늬를 크게 찍음 (바닥, 지나다님)"""
+def medal(code, r, c, spots, S, a=0.85, ell=True, hard=0):
+    """둥근 별 지도·광장 무늬를 크게 찍음 (바닥, 지나다님). hard = 색 수: 키우면서 번진 가장자리를 또렷한 도트로"""
 
     def f(Z, rs, can):
         t = cell(code, r, c, S, S)
+        if hard:
+            im = Image.fromarray(np.uint8(np.clip(t, 0, 255))).filter(ImageFilter.UnsharpMask(2, 160, 0))
+            t = np.asarray(im.quantize(colors=hard, method=Image.MAXCOVERAGE, kmeans=3, dither=Image.NONE).convert("RGB")).astype(float)
         yy, xx = np.mgrid[0:S, 0:S]
         d = np.hypot(xx - S / 2 + 0.5, yy - S / 2 + 0.5) / (S / 2)
         m = (np.clip((0.97 - d) / 0.05, 0, 1) if ell else np.ones((S, S)))[..., None] * a
@@ -279,20 +282,41 @@ def spill(n, sep=210, a=0.94):
     return f
 
 
-def clock(cx, cy, S):
-    """멈춘 큰 시계: 별 지도 테두리 + 열두 자리에 시곗바늘 조각 + 가운데 긴 바늘 둘"""
+def clock(cx, cy, R):
+    """멈춘 큰 시계판 (1칸 도트로 그림): 푸른 돌 원판 + 금테 두 줄 + 분 눈금 + 열두 자리에 시곗바늘 조각 + 가운데 긴 바늘 둘"""
 
     def f(Z, rs, can):
-        can = medal("li", 0, 5, [(cx, cy)], S, 0.55)(Z, rs, can)
-        nd = part("items-z34-nd3-gear2", (926, 818, 1080, 942), 0.34)  # 끝이 ↗
+        y, x = np.mgrid[0:ZH, 0:ZW]
+        d, t = np.hypot(x - cx, y - cy), np.arctan2(x - cx, cy - y) % (2 * np.pi)
+        lum = can.mean(2, keepdims=True) / 60  # 밑의 돌바닥 무늬는 비치게
+        gold, dark, rim, sea = (np.array(c, float) for c in ((196, 150, 78), (24, 20, 26), (86, 66, 44), (34, 42, 70)))
+
+        def put(m, col, a):
+            can[m] = can[m] * (1 - a) + (col * lum[m].clip(0.6, 1.5) if col is not gold else col) * a
+
+        put(d < R, sea, 0.86)
+        put((d >= R - 24) & (d < R), rim, 0.9)
+        worn = rs.rand(ZH // 6 + 1, ZW // 6 + 1).repeat(6, 0).repeat(6, 1)[:ZH, :ZW]  # 군데군데 닳은 자리
+        line = np.zeros(d.shape, bool)
+        for r in (R, R - 24, R * 0.62, R * 0.6 - 4, R * 0.2):
+            put(np.abs(d - r) < 2.6, dark, 0.8)
+            line |= np.abs(d - r) < 1.2
+        for i in range(60):  # 분 눈금
+            a = np.pi / 30 * i
+            u, v = (x - cx) * np.sin(a) - (y - cy) * np.cos(a), (x - cx) * np.cos(a) + (y - cy) * np.sin(a)
+            line |= (np.abs(v) < (2.2 if i % 5 == 0 else 0.8)) & (u > R - 19) & (u < R - 5)
+            if i % 5 == 0:
+                line |= (np.abs(v) < 0.8) & (u > R * 0.2) & (u < R * 0.6 - 4) & ((u.astype(int) // 7) % 2 == 0)  # 가운데에서 뻗는 점선
+        put(line & (worn > 0.16), gold, 0.82)
+        nd = part("items-z34-nd3-gear2", (926, 818, 1080, 942), 0.36)  # 끝이 ↗
         for i in range(12):
-            t = np.pi / 6 * i
-            lay(can, nd.rotate(-30 * i + 45, expand=True, resample=Image.NEAREST), cx + np.sin(t) * S * 0.37, cy - np.cos(t) * S * 0.37, 0.85)
-        hand = part("lb-m-knight", (398, 640, 558, 714), 0.95)  # 끝이 ↖
-        for ang, r in ((-8, 0.17), (-62, 0.13)):  # 자정 오 분 전
-            t = np.radians(ang)
-            h = hand if r > 0.15 else hand.resize((round(hand.width * 0.75), round(hand.height * 0.75)), Image.NEAREST)
-            lay(can, h.rotate(-65 - ang, expand=True, resample=Image.NEAREST), cx + np.sin(t) * S * r, cy - np.cos(t) * S * r, 0.95)
+            a = np.pi / 6 * i
+            lay(can, nd.rotate(-30 * i + 45, expand=True, resample=Image.NEAREST), cx + np.sin(a) * R * 0.78, cy - np.cos(a) * R * 0.78, 0.92)
+        hand = part("lb-m-knight", (398, 640, 558, 714), 1.0)  # 끝이 ↖
+        for ang, r, k in ((-8, 0.33, 1.0), (-62, 0.24, 0.72)):  # 자정 오 분 전
+            h = hand.resize((round(hand.width * k), round(hand.height * k)), Image.NEAREST).rotate(-65 - ang, expand=True, resample=Image.NEAREST)
+            lay(can, h, cx + np.sin(np.radians(ang)) * R * r, cy - np.cos(np.radians(ang)) * R * r, 1)
+        lay(can, GEAR(0.42)(), cx, cy, 1)
         return can
 
     return f
@@ -377,7 +401,7 @@ ZONES = [
          camp=None, cobj=["ra12", "rc14", "ra13", "rc12"]),
     # 떠다니는 서가 (움직이는 마도서): 금 간 별 바닥 · 바위째 떠오른 책장 · 쌓인 책
     dict(k="wb", seed=64, floor=pave([("li", 1, 3), ("li", 0, 0)], [("li", 1, 1)], S=130, p=0.1, flat=0.6, mul=1.0),
-         deco=[rug([(620, 770, 1010, 880), (1470, 770, 1860, 880), (1185, 250, 1295, 560), (1185, 1090, 1295, 1420)]), medal("li", 0, 6, [(1240, 825)], 330, 0.9), medal("li", 0, 6, [(222, 832)], 250, 0.7)], objs=["li"],
+         deco=[rug([(620, 770, 1010, 880), (1470, 770, 1860, 880), (1185, 250, 1295, 560), (1185, 1090, 1295, 1420)]), medal("li", 0, 6, [(1240, 825)], 330, 0.92, hard=24), medal("li", 0, 6, [(222, 832)], 250, 0.75, hard=24)], objs=["li"],
          clear=[(620, 770, 1010, 880), (1470, 770, 1860, 880), (1185, 250, 1295, 560), (1185, 1090, 1295, 1420), (1080, 680, 1400, 980)],
          fix=[(x, y, k) for x, y, k in ((760, 560, "li3"), (980, 420, "li5"), (1500, 420, "li3"), (1730, 560, "li5"), (760, 1130, "li5"), (980, 1290, "li3"), (1500, 1290, "li5"), (1730, 1130, "li3"))]
              + [(1240, 640, "li19"), (1040, 700, "li18"), (1440, 1010, "li17"), (1040, 1010, "li19"), (1440, 700, "li18")],
@@ -391,7 +415,7 @@ ZONES = [
          edge=edge_ring(SHELF + N("li", 17, 19, 16), top=SHELF, topstep=108, step=124, ty=160), light=light(BOOKL), camp=None, cobj=["li26", "li7", "li21", "li18"]),
     # 멈춘 시계탑 전당 (모래시계 기사): 모랫빛 돌바닥 · 자정 오 분 전에 멈춘 큰 시계 · 톱니바퀴와 모래 더미
     dict(k="wk", seed=66, floor=pave([("sr", 0, 0), ("sr", 0, 0), ("sr", 1, 3)], [("sr", 0, 1)], S=130, p=0.1, flat=0.66, mul=1.0, inset=8),
-         clear=[(950, 540, 1530, 1120)], deco=[tone((1.62, 1.3, 0.86)), medal("li", 0, 6, [(222, 832)], 250, 0.6), clock(1240, 830, 560), strew([GEAR(0.9), GEAR(0.55), SAND(0.62), SAND(0.42)],
+         clear=[(950, 540, 1530, 1120)], deco=[tone((1.62, 1.3, 0.86)), medal("li", 0, 6, [(222, 832)], 250, 0.85, hard=24), clock(1240, 830, 270), strew([GEAR(0.9), GEAR(0.55), SAND(0.62), SAND(0.42)],
                [(0, 700, 470, 10), (1, 772, 520, 0), (0, 1790, 1240, 20), (1, 1716, 1290, 8), (1, 1800, 430, 0), (0, 690, 1300, 5), (2, 900, 640, 0), (3, 1560, 560, 0), (2, 1590, 1130, 0), (3, 860, 1090, 0), (3, 1240, 420, 0), (2, 1240, 1360, 0), (3, 1900, 860, 0), (3, 560, 780, 0)])],
          objs=["li", "sr"], fix=[(x, y, "li11") for x in (600, 860, 1620, 1880) for y in (600, 1160)] + [(1080, 380, "li11"), (1400, 380, "li11"), (1080, 1400, "li11"), (1400, 1400, "li11"), (740, 860, "li27"), (1740, 860, "li20")],
          big=N("sr", 15, 16), med=N("li", 20, 27, 26) + N("sr", 12), sm=N("sr", 21, 25, 26, 30, 31, 32, 34, 35, 36, 47, 49, 50) + N("li", 45, 50, 62, 23), nbig=4, nmed=9, nsm=100,
@@ -488,7 +512,7 @@ def main():
         part = None
         ZONES.clear()
         only = ["merge"]  # 이미 있는 장식 그림은 다시 안 씀
-    if only and not part and os.path.exists(fn):
+    if only and only != ["merge"] and not part and os.path.exists(fn):
         data = json.loads(re.search(r"Object\.assign\(DF_DATA, (\{.*\})\);", open(fn).read()).group(1))
     for Z in ZONES:
         if not only or Z["k"] in only:

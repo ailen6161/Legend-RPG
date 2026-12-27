@@ -883,8 +883,9 @@ function lvDrawMob(m) {
     face = m.vx < -2 ? -1 : m.vx > 2 ? 1 : P.x < m.x ? -1 : 1,
     key,
     lift = 0;
-  if (S && (S.k === "dash" || S.k === "breath" || S.k === "shot")) face = Math.cos(m.la || 0) < 0 ? -1 : 1;
-  if (S && (S.k === "dive" || S.k === "rain" || S.k === "erupt")) face = m.lx < m.x ? -1 : 1;
+  if (S && /^(dash|breath|shot|ram|fan|sweep)$/.test(S.k)) face = Math.cos(m.la || 0) < 0 ? -1 : 1;
+  if (S && /^(dive|rain|erupt|lob)$/.test(S.k)) face = m.lx < m.x ? -1 : 1;
+  if (S && /^(stn|shell|rew)$/.test(S.k)) face = m.lface || face; /* nd2-mobs.js */
   if (S && m.lt > 0) {
     key = lvSeq(S.tf, 1 - m.lt / S.T);
     if (S.k === "dive" && !S.nl) lift = Math.sin(Math.max(0, Math.min(1, 1 - m.lt / S.T)) * Math.PI) * 46;

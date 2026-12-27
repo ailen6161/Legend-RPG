@@ -15,7 +15,8 @@ function dfRo(s) {
 var DF_OPEN = 1; /* 0이면 유적 차원문·사냥터 닫힘 */
 var DFX = 32600,
   DFX2 = 60400 /* 새 산 사냥터 (산 · 바다 · 하늘 입구 방 뒤) */,
-  DFX3 = 67000 /* 거꾸로 된 숲 · 별빛 도서관 (nd-data.js). 82400은 움직이는 마도서 자리로 비워 둠 */,
+  DFX3 = 67000 /* 거꾸로 된 숲 · 별빛 도서관 (nd-data.js). 보스 경기장 앞 82400은 떠다니는 서가 */,
+  DFX4 = 100000 /* 2026.12.27 숲 · 도서관 새 사냥터 네 곳 (숨은 방 secret.js 뒤) */,
   DF_W = 2080,
   DF_H = 1664;
 // prettier-ignore
@@ -41,6 +42,12 @@ var DFG = [
   { k: "wg", d: "w", mt: "wghost", n: "별빛 거리", lv: 1501, rgb: "160,200,255", x: DFX3 + 8800 },
   { k: "wo", d: "w", mt: "wgolem", n: "천구의 전당", lv: 1531, rgb: "120,190,255", x: DFX3 + 11000 },
   { k: "wl", d: "w", mt: "wlibr", n: "타락한 서고", lv: 1561, rgb: "255,90,90", x: DFX3 + 13200 },
+  /* 2026.12.27 숲 · 도서관 남은 자리 다섯 곳 */
+  { k: "fd", d: "f", mt: "fstag", n: "붉은 잎 초원", lv: 1371, rgb: "255,190,90", x: DFX4 },
+  { k: "fa", d: "f", mt: "fscorp", n: "호박 고치 굴", lv: 1401, rgb: "255,160,40", x: DFX4 + 2200 },
+  { k: "wb", d: "w", mt: "wgrim", n: "떠다니는 서가", lv: 1591, rgb: "190,120,255", x: DFX3 + 15400 },
+  { k: "wi", d: "w", mt: "wpanther", n: "잉크 서고", lv: 1621, rgb: "255,80,90", x: DFX4 + 4400 },
+  { k: "wk", d: "w", mt: "wknight", n: "멈춘 시계탑", lv: 1651, rgb: "255,215,110", x: DFX4 + 6600 },
 ];
 var DF_N0 = 0; /* x를 따로 안 준 사냥터 수 = 예전 9곳 (보스 경기장 DFA_X 자리) */
 DFG.forEach(function (q) {
@@ -73,6 +80,11 @@ var DF_BG = {
   wg: "img/df_wg_bg.webp?v=d417fa37",
   wo: "img/df_wo_bg.webp?v=9c95e1a7",
   wl: "img/df_wl_bg.webp?v=cd475204",
+  fd: "img/df_fd_bg.webp?v=48c10212",
+  fa: "img/df_fa_bg.webp?v=832af0f5",
+  wb: "img/df_wb_bg.webp?v=65e6200e",
+  wi: "img/df_wi_bg.webp?v=cc2b05fc",
+  wk: "img/df_wk_bg.webp?v=615dc606",
 };
 var DF_DIM = {
   m: { n: "산", g: 1, fill: "#2a2e3a", c: "g" },
@@ -101,6 +113,11 @@ var DF_MT = {
   wghost: { name: "별빛 유령", lv: 1501, hp: 30000, xp: 10800, g: 2200, dmg: 480, sp: 78, ad: 260, th: 72, r: 18, z: "wg" },
   wgolem: { name: "천구의 골렘", lv: 1531, hp: 30600, xp: 11000, g: 2260, dmg: 490, sp: 64, ad: 250, th: 82, r: 22, z: "wo" },
   wlibr: { name: "타락한 사서", lv: 1561, hp: 31200, xp: 11200, g: 2320, dmg: 500, sp: 74, ad: 260, th: 80, r: 18, z: "wl" },
+  fstag: { name: "버섯뿔 사슴", lv: 1371, hp: 27400, xp: 9800, g: 1940, dmg: 440, sp: 90, ad: 270, th: 96, r: 24, z: "fd" },
+  fscorp: { name: "호박 전갈", lv: 1401, hp: 28000, xp: 10000, g: 2000, dmg: 450, sp: 66, ad: 260, th: 80, r: 24, z: "fa" },
+  wgrim: { name: "움직이는 마도서", lv: 1591, hp: 31800, xp: 11400, g: 2380, dmg: 510, sp: 80, ad: 260, th: 74, r: 18, z: "wb" },
+  wpanther: { name: "잉크 표범", lv: 1621, hp: 32400, xp: 11600, g: 2440, dmg: 520, sp: 94, ad: 270, th: 66, r: 22, z: "wi" },
+  wknight: { name: "모래시계 기사", lv: 1651, hp: 33000, xp: 11800, g: 2500, dmg: 530, sp: 68, ad: 260, th: 94, r: 20, z: "wk" },
 };
 Object.keys(DF_MT).forEach(function (t) {
   MOB_BAL[t] = skyBal(DF_MT[t].lv);
@@ -128,6 +145,11 @@ Object.keys(DF_MT).forEach(function (t) {
    덩굴 암살자 = 땅속 기습(dive, 높이 안 뜸, 기절) · 덩굴 베기 돌진(dash) · 가시 덩굴(erupt, 둔화) · 가시 창 세 갈래(shot)
    꿈나방 = 꿈가루 세 갈래(shot) · 급강하 돌진(dash) · 졸린 꽃가루(rain, 기절) · 날갯바람(slam, 둔화)
    뿌리 거인 = 내려찍기(slam) · 뿌리 솟음(erupt, 둔화) · 바위 던지기(shot) · 지진(rain)
+   버섯뿔 사슴 = 뿔 돌진(ram: 나무 · 벽에 박으면 2초 기절) · 포자 울음(slam, 둔화) · 포자 비(rain)
+   호박 전갈 = 호박 침(lob: 맞으면 1초 갇힘 + 끈적한 웅덩이) · 집게 돌진(dash) · 체력 절반에 호박 껍질(shell)
+   움직이는 마도서 = 도는 광선(sweep) · 종이 날리기(shot 5장) · 물기(dash) · 잉크 비(rain, 둔화)
+   잉크 표범 = 잉크 숨기(sink: 부글거리는 웅덩이에서 튀어나옴) · 꼬리 붓질(fan, 둔화) · 할퀴기 돌진(dash)
+   모래시계 기사 = 느린 시간(slam, 공격 속도 느려짐) · 시곗바늘(shot) · 찌르기 돌진(dash) · 모래 기둥(rain) · 체력 절반에 되감기(rew)
    별빛 유령 = 등불 휘두르기(slam) · 별 혜성 세 갈래(shot) · 별똥별(rain, 기절) · 사라졌다 나타나기(dive)
    천구의 골렘 = 고리 돌진(dash) · 회전 고리(slam) · 행성 던지기(shot) · 톱니 솟음(erupt, 둔화)
    타락한 사서 = 깃펜 세 자루(shot) · 잉크 획(dash) · 금서 열기(rain, 기절) · 책 내려치기(slam, 둔화) */
@@ -240,6 +262,38 @@ Object.assign(LVM, {
     { k: "rain", T: 1.05, A: 0.5, cd: 7, rmin: 0, rmax: 310, dm: 1.25, R: 52, n: 4, d: 94, tf: ["book0", "book"], af: ["book2"], fk: "lv_wl_burst", su: 0.6 },
     { k: "slam", T: 0.85, A: 0.45, cd: 6.5, rmin: 0, rmax: 120, dm: 1.3, R: 124, tf: ["slam0"], af: ["slam"], fk: "lv_wl_ink", sl: 1.5 },
   ] },
+  /* 2026.12.27 다섯 (새 종류 ram · stn · lob · shell · sweep · sink · fan · rew는 nd2-mobs.js). brk 깨질 때 그림 · bt 글 · half 체력 비율 아래에서 half1을 한 번 */
+  fstag: { p: "fd", bn: 0, mel: ["gore0", "gore1", "gore2", "gore3"], idle: ["i0"], mv: DF_M6, brk: ["shard", "hit"], s: [
+    { k: "ram", T: 1.0, A: 0.45, cd: 5.5, rmin: 60, rmax: 320, dm: 1.55, L: 380, w: 62, su: 0.6, tf: ["stomp2", "stomp", "stomp3", "stomp", "stomp3", "stomp"], af: ["run", "run2", "run", "run2"] },
+    { k: "slam", T: 1.0, A: 0.55, cd: 7, rmin: 0, rmax: 130, dm: 1.2, R: 150, tf: ["cry0", "cry1", "cry2", "cry3"], af: ["cry4", "cry5"], fk: "lv_fd_ring", sl: 2 },
+    { k: "rain", T: 1.0, A: 0.5, cd: 7, rmin: 0, rmax: 310, dm: 1.15, R: 50, n: 4, d: 94, tf: ["cry0", "cry2", "cry3"], af: ["cry4", "cry5"], fk: "lv_fd_burst" },
+    { k: "stn", T: 0, A: 2.2, cd: 99, rmin: 1e9, rmax: 0, af: ["hurt", "hurt2"] },
+  ] },
+  fscorp: { p: "fa", bn: 0, mel: ["claw0", "claw1", "claw2", "claw3"], idle: ["i0"], mv: DF_M6, brk: ["shard"], bt: "껍질이 깨졌다", half: 0.5, half1: "shell", s: [
+    { k: "lob", T: 1.0, A: 0.4, cd: 5, rmin: 0, rmax: 330, dm: 1.05, R: 62, su: 1, fly: 0.5, pt: 4, tf: ["spit0", "spit1", "spit2", "spit3"], af: ["spit4", "spit1"], pk: "lv_fa_proj", fk: "lv_fa_puddle" },
+    { k: "dash", T: 0.6, A: 0.4, cd: 5.5, rmin: 0, rmax: 210, dm: 1.35, L: 220, w: 62, tf: ["claw0"], af: ["claw1", "claw2", "claw3"] },
+    { k: "shell", T: 5, A: 0.5, cd: 99, rmin: 1e9, rmax: 0, dm: 1.8, R: 150, cut: 0.3, brk: 0.4, tf: ["sh0", "sh1", "sh2", "sh1", "sh2", "sh1", "sh2", "sh1", "sh2", "sh1"], af: ["sh3", "sh4"], fk: "lv_fa_shard" },
+    { k: "stn", T: 0, A: 2.4, cd: 99, rmin: 1e9, rmax: 0, af: ["sh3", "sh4", "hurt2", "hurt2", "hurt2", "hurt2"] },
+  ] },
+  wgrim: { p: "wb", bn: 0, mel: ["bite0", "bite1", "bite2", "bite3"], idle: ["i0"], mv: DF_M6, s: [
+    { k: "sweep", T: 1.0, A: 0.9, cd: 6.5, rmin: 0, rmax: 300, dm: 1.4, L: 320, w: 40, sw: 1.7, fs: 1.2, tf: ["ray0", "ray1"], af: ["ray2"], fk: "lv_wb_beam" },
+    { k: "shot", T: 0.6, A: 0.4, cd: 4.5, rmin: 0, rmax: 340, dm: 0.75, tf: ["page0", "page1"], af: ["page2", "page3", "page4"], pk: "lv_wb_proj", ps: 340, hr: 13, n: 5, spr: 0.24 },
+    { k: "dash", T: 0.5, A: 0.35, cd: 5, rmin: 0, rmax: 190, dm: 1.3, L: 200, w: 52, tf: ["bite0"], af: ["bite1", "bite2", "bite3"] },
+    { k: "rain", T: 1.05, A: 0.5, cd: 7.5, rmin: 0, rmax: 310, dm: 1.2, R: 52, n: 4, d: 94, tf: ["ray0", "ray1"], af: ["ray2"], fk: "lv_wb_ink", sl: 1.5 },
+  ] },
+  wpanther: { p: "wi", bn: 0, mel: ["claw0", "claw1", "claw2", "claw3"], idle: ["i0"], mv: DF_M6, s: [
+    { k: "sink", T: 2.4, A: 0.45, cd: 8, rmin: 0, rmax: 330, dm: 1.6, R: 82, n: 4, d: 130, dn: 0.4, hot: 1.15, tf: ["low", "sink", "pool", "pool", "pool", "pool", "pool", "pool"], af: ["leap", "land"], fk: "lv_wi_splash" },
+    { k: "fan", T: 0.7, A: 0.4, cd: 5, rmin: 0, rmax: 120, dm: 1.25, R: 140, h: 1.15, sl: 2, tf: ["tail0"], af: ["tail1", "tail2", "tail3", "tail4"], fk: "lv_wi_swirl" },
+    { k: "dash", T: 0.5, A: 0.35, cd: 4.5, rmin: 0, rmax: 260, dm: 1.3, L: 280, w: 54, tf: ["low", "claw0"], af: ["claw1", "claw2", "claw3"] },
+  ] },
+  wknight: { p: "wk", bn: 0, mel: ["stab1", "stab2", "stab3", "stab4"], idle: ["i0"], mv: DF_M6, mf: 125, brk: ["gears", "hit"], bt: "되감기가 끊겼다", half: 0.5, half1: "rew", s: [
+    { k: "slam", T: 1.0, A: 0.6, cd: 7, rmin: 0, rmax: 140, dm: 1.15, R: 150, tf: ["ring0", "ring1", "ring2"], af: ["ring3", "ring4", "ring5"], fk: "lv_wk_ring", sl: 103.5 },
+    { k: "shot", T: 0.6, A: 0.4, cd: 4.5, rmin: 0, rmax: 360, dm: 0.95, tf: ["stab0", "stab1"], af: ["stab2", "stab3", "stab4"], pk: "lv_wk_proj", ps: 420, hr: 13, n: 3, spr: 0.24 },
+    { k: "dash", T: 0.6, A: 0.4, cd: 5.5, rmin: 0, rmax: 240, dm: 1.4, L: 260, w: 48, tf: ["stab0", "stab1"], af: ["stab2", "stab3", "stab4"] },
+    { k: "rain", T: 1.05, A: 0.5, cd: 7.5, rmin: 0, rmax: 320, dm: 1.25, R: 52, n: 5, d: 100, tf: ["ring0", "ring1", "ring2"], af: ["ring3", "ring4"], fk: "lv_wk_sand" },
+    { k: "rew", T: 1.8, A: 0.4, cd: 99, rmin: 1e9, rmax: 0, brk: 0.12, tf: ["rw0", "rw1", "rw2", "rw3", "rw4", "rw3", "rw2", "rw3", "rw4"], af: ["rw4", "rw0"], fk: "lv_wk_clock" },
+    { k: "stn", T: 0, A: 1.6, cd: 99, rmin: 1e9, rmax: 0, af: ["hurt", "hurt2", "hurt2"] },
+  ] },
 });
 var DFZ = {}; /* 구역 id → DFG 줄 */
 var DF_IN = { x: 156, y: 988 }; /* 도착 자리 (구역 왼쪽 위 기준, 야영지 안, 천공의 섬 SKY_IN과 같은 자리) */
@@ -256,6 +310,8 @@ LV_KDIR.lv_fv_proj =
   LV_KDIR.lv_wo_proj =
     0; /* 오른쪽으로 날아가는 그림 */
 LV_KDIR.lv_wl_proj = (-3 * Math.PI) / 4; /* 깃펜: 끝이 ↙ */
+LV_KDIR.lv_wb_proj = 0; /* 종이: 오른쪽으로 날아가는 그림 */
+LV_KDIR.lv_wk_proj = -0.41; /* 시곗바늘: 끝이 ↘ */
 DFG.forEach(function (q) {
   W = Math.max(W, q.o.x + DF_W + 100);
 });
@@ -344,6 +400,11 @@ var DF_MW = DF_W / 8,
     wg: "back burst fade fade2 hit proj puff raise0 ring star star2 stars swing swing0 swing2",
     wo: "blade boom gears hit hold hold2 i0 proj punch punch0 spike spin spin0 spin2 throw throw2 wind",
     wl: "book book0 book2 burst hit i0 ink proj slam slam0 stab stab0 stroke tome write write0 write2",
+    fd: "burst cry0 cry1 cry2 cry3 cry4 cry5 dust gore0 gore1 gore2 gore3 hit i0 ring run run2 shard stars stomp stomp2 stomp3",
+    fa: "amber claw0 claw1 claw2 claw3 drop hit i0 proj puddle sh0 sh1 sh2 sh3 sh4 shard spit0 spit1 spit2 spit3 spit4",
+    wb: "beam bite0 bite1 bite2 bite3 circle hit i0 ink page0 page1 page2 page3 page4 pages proj ray0 ray1 ray2",
+    wi: "bubble claw claw0 claw1 claw2 claw3 hit i0 land leap low pool puddle sink splash swirl tail0 tail1 tail2 tail3 tail4",
+    wk: "clock gears hit i0 proj ring ring0 ring1 ring2 ring3 ring4 ring5 rw0 rw1 rw2 rw3 rw4 sand stab0 stab1 stab2 stab3 stab4",
   };
   Object.keys(FR2).forEach(function (p) {
     FR[p] = FR2[p].split(" ").concat(DF_M6, ["hurt", "hurt2", "d0", "d1", "d2", "d3"]);
@@ -440,6 +501,11 @@ var DF_MW = DF_W / 8,
     wg: [["꺼지지 않는 등불", "별빛 유령 사냥", "유령의 거리", "끝없는 거리 (반복)"], "등불지기 벨", "ethan", "hue-rotate(200deg) saturate(.8) brightness(1.1)", "등불지기 퀘스트"],
     wo: [["혼자 도는 톱니바퀴", "천구의 골렘 파괴", "떨어진 행성", "끝없는 전당 (반복)"], "별 관측자 티코", "gorman", "hue-rotate(190deg) saturate(.8)", "관측자 퀘스트"],
     wl: [["번지는 잉크", "타락한 사서 토벌", "금서의 속삭임", "끝없는 서고 (반복)"], "마지막 사서 이리스", "ethan", "hue-rotate(320deg) saturate(.9)", "사서 퀘스트"],
+    fd: [["뿔에 핀 버섯", "버섯뿔 사슴 사냥", "나무에 박힌 뿔", "끝없는 초원 (반복)"], "사슴지기 노아", "ethan", "hue-rotate(20deg) saturate(.8)", "사슴지기 퀘스트"],
+    fa: [["끈적한 발자국", "호박 전갈 퇴치", "굳어 버린 시간", "끝없는 굴 (반복)"], "호박 세공사 두린", "gorman", "hue-rotate(10deg) saturate(1.2)", "세공사 퀘스트"],
+    wb: [["날아다니는 책", "마도서 길들이기", "스스로 읽는 책", "끝없는 서가 (반복)"], "책 수선공 하무", "gorman", "hue-rotate(250deg) saturate(.7)", "수선공 퀘스트"],
+    wi: [["젖은 발자국", "잉크 표범 추적", "웅덩이 속의 눈", "끝없는 잉크 (반복)"], "잉크 장수 메이", "ethan", "saturate(.35) brightness(.9)", "잉크 장수 퀘스트"],
+    wk: [["멈춘 초침", "모래시계 기사 토벌", "자정 오 분 전", "끝없는 시계탑 (반복)"], "시계공 볼프", "gorman", "hue-rotate(15deg) saturate(.9) brightness(1.1)", "시계공 퀘스트"],
   };
   DFG.forEach(function (q) {
     var m = DF_MT[q.mt],

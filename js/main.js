@@ -127,6 +127,11 @@ for (i = 0; i < 15; i++) spawn("swyrm");
   "wghost",
   "wgolem",
   "wlibr",
+  "fstag",
+  "fscorp",
+  "wgrim",
+  "wpanther",
+  "wknight",
 ].forEach(function (t) {
   for (var k = 0; k < 15; k++) spawn(t);
 });

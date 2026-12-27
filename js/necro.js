@@ -740,7 +740,7 @@ var NEC_W = {},
     omaid: "인어 비늘", oangler: "심해 아귀", otrident: "신전 기사", okraken: "심연 지배자", scloud: "뭉게구름", sharpy: "수정 깃",
     streant: "고목", swind: "회오리", sangel: "천사 석상", swyrm: "석룡 비늘", sdr: "천공 수호자",
     fspore: "붉은 포자", fvine: "가시 덩굴", fmoth: "꿈나방", froot: "뿌리 거인", ftree: "세계수", wghost: "별빛", wgolem: "천구",
-    wlibr: "붉은 사서", wbook: "금서 수호자",
+    wlibr: "붉은 사서", wbook: "금서 수호자", fstag: "버섯뿔", fscorp: "호박 전갈", wgrim: "마도서", wpanther: "잉크 표범", wknight: "시간의 기사",
   }; // prettier-ignore
 Object.keys(NEC_WN).forEach(function (mob) {
   var z = ZI[mob];
