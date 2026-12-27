@@ -83,7 +83,8 @@ function smZoneIdx(id) {
     for (var i = 0; i < SM_ZONE.length; i++) if (SM_ZONE[i][0] === k) return i;
     return -1;
   }
-  if (it.pz) return (smZCache[id] = Math.max(0, zi(it.pz))); /* 빠칭코 "행운의 …" = 원래 장비와 같은 재료 */
+  if (it.pz || it.hid)
+    return (smZCache[id] = Math.max(0, zi(it.pz || it.hid))); /* 빠칭코 "행운의 …" · 합성 히든 무기 = 원래 장비와 같은 재료 */
   for (var mob in DROPS)
     DROPS[mob].forEach(function (d) {
       if (d[0] !== id) return;

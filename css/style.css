@@ -8072,9 +8072,12 @@ body.touch #dexbtn {
   #smbody > .mt {
     grid-column: 1 / -1;
   }
+  .smtabs {
+    grid-row: 2; /* 1줄 = [강화] [합성] (js/fuse.js) */
+  }
   .smw {
     grid-column: 1;
-    grid-row: 2 / span 2;
+    grid-row: 3 / span 2;
     align-items: flex-start;
   }
   .upb,
@@ -9435,4 +9438,420 @@ body.touch #dexbtn {
 .it2.unu img {
   opacity: 0.6;
   filter: grayscale(0.7) brightness(1.35);
+}
+
+/* ===== 무기 합성 (js/fuse.js, 유저 2026.12.27) : 대장간 창 [강화] [합성] ===== */
+.futab {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.futab button {
+  flex: 1;
+  height: 36px;
+  padding: 3px 6px 0;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_tab0.png) 8 11 fill / 16px 22px stretch;
+  background: none;
+  color: #f6e3b4;
+  text-shadow: 1px 1px 0 #2a150a;
+  font:
+    14px "DungGeunMo",
+    sans-serif;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.futab button.on {
+  border-image-source: url(../img/u4_tab1.png);
+  color: #4a220c;
+  text-shadow: none;
+}
+#smbody.fuse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+  align-content: start;
+}
+#smbody.fuse .smm {
+  margin: 0;
+  min-height: 34px;
+  font-size: 12px;
+  line-height: 17px;
+  display: grid;
+  place-items: center;
+}
+.fus {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.fus .it2 {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  aspect-ratio: auto;
+}
+.fus .it2.fur {
+  cursor: default;
+}
+.fus .it2.emp {
+  opacity: 0.55;
+  cursor: default;
+}
+.fuar {
+  color: #7a4a20;
+  font-size: 16px;
+}
+.it2.fuq img {
+  filter: brightness(0.12);
+}
+/* 두드리는 동안: 두 무기가 가운데로 모이며 떨림 */
+.fus.go .fup img.wi {
+  animation: fumerge0 1.05s ease-in both;
+}
+.fus.go .fup + .fup img.wi {
+  animation-name: fumerge1;
+}
+.fus.go .fur {
+  opacity: 0.55;
+}
+@keyframes fumerge0 {
+  60% {
+    transform: translate(calc(-50% + 24px), -50%) rotate(-45deg) scale(0.7);
+  }
+  70% {
+    transform: translate(calc(-50% + 30px), calc(-50% - 2px)) rotate(-41deg) scale(0.7);
+  }
+  80% {
+    transform: translate(calc(-50% + 30px), calc(-50% + 2px)) rotate(-49deg) scale(0.7);
+  }
+  90%,
+  99% {
+    transform: translate(calc(-50% + 34px), -50%) rotate(-45deg) scale(0.7);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + 34px), -50%) rotate(-45deg) scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes fumerge1 {
+  60% {
+    transform: translate(calc(-50% - 24px), -50%) rotate(-45deg) scale(0.7);
+  }
+  70% {
+    transform: translate(calc(-50% - 30px), calc(-50% + 2px)) rotate(-49deg) scale(0.7);
+  }
+  80% {
+    transform: translate(calc(-50% - 30px), calc(-50% - 2px)) rotate(-41deg) scale(0.7);
+  }
+  90%,
+  99% {
+    transform: translate(calc(-50% - 34px), -50%) rotate(-45deg) scale(0.7);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% - 34px), -50%) rotate(-45deg) scale(0.7);
+    opacity: 0;
+  }
+}
+#smfx .fusp {
+  width: 90px;
+}
+#smfx.go .fusp {
+  animation: fuspk 0.3s linear both;
+}
+@keyframes fuspk {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+/* 터짐: 무기 그림을 네 조각으로 나눠 튀었다가 떨어짐 */
+#smfx .fubit {
+  width: 48px;
+}
+#smfx .fubit.q0 {
+  clip-path: inset(0 50% 50% 0);
+}
+#smfx .fubit.q1 {
+  clip-path: inset(0 0 50% 50%);
+}
+#smfx .fubit.q2 {
+  clip-path: inset(50% 50% 0 0);
+}
+#smfx .fubit.q3 {
+  clip-path: inset(50% 0 0 50%);
+}
+#smfx.go .fubit {
+  animation: fubit 0.9s 1.02s cubic-bezier(0.2, 0.7, 0.5, 1) both;
+}
+@keyframes fubit {
+  0% {
+    opacity: 1;
+    transform: rotate(-45deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(60deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 70px)) rotate(150deg);
+  }
+}
+#smfx .fures {
+  width: min(170px, 46%);
+}
+.fud {
+  text-align: center;
+  line-height: 18px;
+  min-height: 36px;
+}
+#smbody.fuse .fud {
+  margin: 0;
+}
+.fud em {
+  font-style: normal;
+}
+.fud small {
+  opacity: 0.75;
+}
+.fut {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.fut button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 2px 4px 0;
+}
+.fut button,
+.fupr,
+#fuweak {
+  border: 0 solid transparent;
+  border-image: url(../img/u4_bgs2.png) 5 fill / 10px stretch;
+  background: none;
+  color: #3b2314;
+  font:
+    13px "DungGeunMo",
+    sans-serif;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.fut button.on,
+.fupr.on,
+#fuweak:hover {
+  border-image-source: url(../img/u4_bgs1.png);
+}
+.fut button.on {
+  color: #7a2f08;
+}
+.fut button:disabled,
+#fuweak:disabled {
+  border-image-source: url(../img/u4_bgs3.png);
+  color: #e2dcd2;
+  cursor: default;
+}
+.fupr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  text-align: left;
+}
+.fupr:disabled {
+  cursor: default;
+  color: #7d6a55;
+}
+.fupr:disabled:not(.on) img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.fupr img {
+  width: 28px;
+  height: 28px;
+}
+.fupr small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+}
+#smbody.fuse .upb {
+  width: 100%;
+  margin: 0;
+}
+#smbody.fuse .upb .coin {
+  width: 15px;
+  height: 15px;
+  margin: 0 2px 0 6px;
+  vertical-align: -2px;
+}
+.fuless {
+  color: #ffb3a6;
+}
+.fuh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+#fuweak {
+  min-height: 28px;
+  padding: 3px 12px;
+  font-size: 12px;
+}
+.fug {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  align-content: start;
+  gap: 5px;
+  max-height: 172px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: #a06a35 transparent;
+}
+.fug .it2 {
+  aspect-ratio: auto;
+  height: 52px;
+  overflow: hidden;
+}
+.fug .it2.fuoff {
+  opacity: 0.4;
+}
+.fubg .mt {
+  font-size: 11px;
+  text-align: center;
+}
+/* 오늘의 퀘스트를 모두 끝낸 보상 (터짐 방지권) */
+.qlall {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qlall > img {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+}
+.qlall > div {
+  flex: 1;
+  min-width: 0;
+}
+/* 넓은 화면: 왼쪽 = 가방, 오른쪽 = 재료 · 위험 · 단추. 단추가 늘 보이게 가방만 굴러감 (크롬북 · 가로 휴대폰은 화면이 낮음) */
+@media (min-width: 640px) {
+  #smith.wide {
+    width: min(700px, 96vw);
+  }
+  #smbody.fuse {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  #smbody.fuse > * {
+    grid-column: 2;
+  }
+  #smbody.fuse > .futab {
+    grid-column: 1 / -1;
+  }
+  #smbody.fuse > .fubg {
+    grid-column: 1;
+    grid-row: 2 / -1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .fug {
+    max-height: none;
+    height: 236px;
+  }
+}
+@media (max-height: 480px) {
+  .futab {
+    grid-column: 1 / -1;
+    margin-bottom: 4px;
+  }
+  .futab button {
+    height: 30px;
+    font-size: 13px;
+  }
+  #smbody.fuse {
+    row-gap: 4px;
+  }
+  .fug {
+    height: 178px;
+  }
+  .fus .it2 {
+    width: 48px;
+    height: 48px;
+  }
+  .fut button {
+    min-height: 30px;
+  }
+  .fupr {
+    padding: 2px 8px;
+  }
+  .fupr img {
+    width: 22px;
+    height: 22px;
+  }
+  .fupr small {
+    display: inline;
+    margin-left: 8px;
+  }
+}
+/* 낮은 컴퓨터 화면(크롬북): 강화 화면의 화로를 작게 */
+@media (min-height: 481px) and (max-height: 700px) {
+  .smh img:not(.anv) {
+    height: 58px;
+    width: auto;
+  }
+}
+@media (max-height: 350px) {
+  .futab {
+    margin-bottom: 2px;
+  }
+  .futab button {
+    height: 26px;
+  }
+  #smbody.fuse {
+    row-gap: 3px;
+  }
+  .fug {
+    height: 158px;
+  }
+  .fus .it2 {
+    width: 42px;
+    height: 42px;
+  }
+  .fud {
+    line-height: 16px;
+    min-height: 32px;
+  }
+  #smbody.fuse .upb {
+    min-height: 32px;
+    padding: 2px 14px;
+  }
+  #smbody.fuse .smm {
+    min-height: 16px;
+    font-size: 11px;
+    line-height: 14px;
+  }
 }

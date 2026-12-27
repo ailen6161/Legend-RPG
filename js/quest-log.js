@@ -135,13 +135,14 @@ $("qltabs").addEventListener("click", function (e) {
   qlRender();
 });
 $("qlbody").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-dq],[data-att],[data-qg]");
+  var b = e.target.closest("[data-dq],[data-dqb],[data-att],[data-qg]");
   if (!b) return;
   if (b.hasAttribute("data-qg")) {
     qGiveUp();
     return;
   }
   if (b.hasAttribute("data-dq")) dqClaim(+b.getAttribute("data-dq"));
+  else if (b.hasAttribute("data-dqb")) dqBonus();
   else attClaim();
   qlLastH = "";
   qlRender();

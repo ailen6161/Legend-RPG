@@ -21,6 +21,17 @@ DQ_SCR.forEach(function (p, i) {
   };
   SPR["ic_" + id] = "img/ic_" + id + ".png";
 });
+/* 터짐 방지권 (유저 2026.12.27 "퀘스트에 터짐 방지권 만들어서"): 하루의 일일 퀘스트 셋을 모두 받으면 1장. 대장간 합성(js/fuse.js)에서 씀 */
+ITEMS.sm_prot = {
+  n: "터짐 방지권",
+  t: "m",
+  r: 5,
+  v: 1000,
+  i: "ic_sm_prot",
+  from: "일일 퀘스트를 모두 끝낸 보상",
+  d: "대장간에서 무기를 합성할 때 쓰면, 실패해도 무기가 터지지 않아요. (실패했을 때만 1장 사라져요)",
+};
+SPR.ic_sm_prot = "img/ic_sm_prot.png";
 function dqDay() {
   return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 }
@@ -90,6 +101,21 @@ function dqClaim(i) {
     s: "일일 퀘스트 완료! +" + r.g + "G · " + ITEMS[r.it[0]].n + " ×" + r.it[1],
     c: "#ffe066",
   });
+  pfx("lvup", P.x, P.y + 12, { follow: 1 });
+  saveNow(true);
+}
+
+/* 오늘 퀘스트 셋을 모두 받으면 한 번 더: 터짐 방지권 (P.dq.b = 받음) */
+function dqAll() {
+  return dqGet().q.every(function (q) {
+    return q.ok;
+  });
+}
+function dqBonus() {
+  if (!dqAll() || P.dq.b) return;
+  P.dq.b = 1;
+  addItem("sm_prot", 1);
+  fx.push({ x: P.x, y: P.y - 34, t: 1.8, s: "터짐 방지권 1장을 받았어요", c: "#8fe6ff" });
   pfx("lvup", P.x, P.y + 12, { follow: 1 });
   saveNow(true);
 }
@@ -235,6 +261,25 @@ function dqHtml() {
           : "") +
       "</div>";
   });
+  var n = dqGet().q.filter(function (q) {
+    return q.ok;
+  }).length;
+  h +=
+    '<div class="qlq qlall' +
+    (n >= DQ_N.length ? " ok" : "") +
+    '"><img src="' +
+    SPR.ic_sm_prot +
+    '" alt=""><div><div class="qlt"><b>오늘의 퀘스트 모두 끝내기</b><small>' +
+    n +
+    " / " +
+    DQ_N.length +
+    '</small></div><p class="qlr">보상 터짐 방지권 1장 · 무기를 합성하다 실패해도 안 터져요</p>' +
+    (P.dq.b
+      ? '<p class="qldone">받았어요 ✓</p>'
+      : n >= DQ_N.length
+        ? '<button class="qlbtn2" data-dqb="1">방지권 받기</button>'
+        : "") +
+    "</div></div>";
   return h;
 }
 function attHtml() {
@@ -274,6 +319,7 @@ function dqReady() {
   dqGet().q.forEach(function (q) {
     if (!q.ok && q.c >= q.n) n++;
   });
+  if (dqAll() && !P.dq.b) n++;
   return n;
 }
 

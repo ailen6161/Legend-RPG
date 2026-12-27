@@ -19,6 +19,7 @@ function dxInit() {
   Object.keys(ITEMS).forEach(function (id) {
     var it = ITEMS[id];
     if (it.from === "예전 재료") return; /* 이제 안 나오는 것 */
+    if (it.hid) return; /* 합성으로만 얻는 히든 무기: 도감에 없음 (fuse.js) */
     (it.t === "m" || it.t === "p" ? DX_MAT : DX_GEAR).push(id);
     if (it.r === 6 && it.t !== "m") DX_MY.push(id);
   });
@@ -115,7 +116,7 @@ function dxKills(L) {
 var DX_NEW = {}; // 이번에 새로 얻은 것 (도감에서 보기 전까지 작은 점)
 function dxSee(id, quiet) {
   id = HEA2MAG[id] || id;
-  if (!ITEMS[id] || P.dex.i[id]) return;
+  if (!ITEMS[id] || ITEMS[id].hid || P.dex.i[id]) return;
   P.dex.i[id] = 1;
   if (!quiet) DX_NEW[id] = 1;
 }

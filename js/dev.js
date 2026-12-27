@@ -519,7 +519,7 @@ var DV_BEXT = []; /* 나중 파일이 붙이는 보스 줄 (boss-df.js) — DV_B
                 '"' +
                 (i ? "" : " selected") +
                 ">[" +
-                GN[it.r] +
+                grN(it) +
                 "] " +
                 (dvT ? "" : tn[it.t] + " · ") +
                 it.n +

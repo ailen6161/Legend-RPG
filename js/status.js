@@ -21,9 +21,13 @@ function ciAps() {
     clsOf().cd
   );
 }
-/* 맞을 때 실제로 받는 비율 = core hurt (레벨 차이 빼고). k = 방어 계수(일반 DEF_K · 보스 DEF_K_BOSS) */
+/* 맞을 때 실제로 받는 비율 = core hurt (레벨 차이 빼고). k = 방어 계수(일반 DEF_K · 보스 DEF_K_BOSS).
+   보스는 내 레벨과 같은 보스 기준 (넘치는 방어는 덜 셈, core.js bossDef) */
 function ciTake(k) {
-  return ((P.job === "war" ? WAR_DR : 1) * grdDr() * (1 - setBon("dr")) * 100) / (100 + defTot() * k);
+  return (
+    ((P.job === "war" ? WAR_DR : 1) * grdDr() * (1 - setBon("dr")) * 100) /
+    (100 + (k === DEF_K_BOSS ? bossDef(defTot(), P.lv) : defTot()) * k)
+  );
 }
 function ciRow(n, v, sub) {
   return "<div><span>" + n + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div>";
@@ -70,7 +74,7 @@ function ciHtml() {
   h += ciRow("체력", N(P.hp) + " / " + N(P.max));
   h += ciRow("방어력", N(defTot()));
   h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K), 1), "사냥터 · 결투");
-  h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K_BOSS), 1), "보스");
+  h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K_BOSS), 1), "내 레벨 보스");
   if (P.job === "ass") h += ciRow("회피", ciPct(ASS_EV));
   h += ciRow("체력 재생", "초당 " + ciPct(regenRate(), 1), regenWait().toFixed(1) + "초 뒤부터");
   if (setBon("bi")) h += ciRow("화상", "면역");

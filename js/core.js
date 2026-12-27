@@ -4963,6 +4963,20 @@ function defK() {
     return DEF_K; /* 결투 = 사냥터와 같게 (duel.js DUEL_JOB과 같이 맞춤) */
   return bossHere() ? DEF_K_BOSS : DEF_K;
 }
+/* 보스방에서 넘치는 방어 (유저 2026.12.27 "보스 넘 약해짐 체력만 많지 공격은 방어구 좀 맞추면 딱히 안아픔"):
+   방어가 두 배면 피해가 반이라 장비를 맞추면 한 대에 3~5%만 닳았음 → 그 보스 레벨의 기준 방어(BOSS_D0, 그 레벨 사냥터 장비 +5쯤)까지는
+   그대로, 그 위로는 BOSS_OVER만큼만 셈. 보스마다 공격력 배율은 main.js BOSS_DMG */
+var BOSS_OVER = 0.35;
+function bossDef(d, lv) {
+  var d0 = 8 + 0.3 * lv; /* BOSS_D0 */
+  return d <= d0 ? d : d0 + (d - d0) * BOSS_OVER;
+}
+/* 받는 피해 식의 방어 × K */
+function defEff() {
+  var k = defK(),
+    B = k === DEF_K_BOSS && bossHere();
+  return (B ? bossDef(defTot(), B.lv) : defTot()) * k;
+}
 /* 내가 서 있는 보스방의 보스(MT 줄). 보스방이 아니면 null */
 function bossHere() {
   if (typeof lzInRoom === "function" && lzInRoom(P.x, P.y)) return MT.ldr;
@@ -5013,7 +5027,7 @@ function hurt(n) {
   if (P.job === "war") n *= WAR_DR;
   n *= grdDr(); /* 수호기사 패시브 · 방패 막기 · 성역 (guardian.js) */
   n *= 1 - setBon("dr"); /* 세트 효과: 받는 피해 감소 */
-  n = Math.max(1, Math.round((n * 100) / (100 + defTot() * defK())));
+  n = Math.max(1, Math.round((n * 100) / (100 + defEff())));
   grdTook(n);
   P.hp -= n;
   P.hit = 0.15;
@@ -6150,6 +6164,10 @@ function sellPickedGo(ids, o, g, ks) {
 function rcol(r) {
   return RARC[r] || "#6b5a45";
 }
+/* 등급 이름 (합성으로만 얻는 무기는 "히든", js/fuse.js) */
+function grN(it) {
+  return it.hid ? "히든" : GN[it.r];
+}
 /* 그림이 아직 없는 아이템(산·바다 장비 등)은 등급 색 칸으로 (유저 "그림 없으면 초희귀면 주황 바탕만") */
 function noArtSrc(r) {
   var c = rcol(r);
@@ -6497,7 +6515,7 @@ function renderInv() {
       '<p><b style="color:' +
       rcol(eit.r) +
       '">[' +
-      GN[eit.r] +
+      grN(eit) +
       "] " +
       eit.n +
       (P.enh[eid] ? " +" + P.enh[eid] : "") +
@@ -6523,7 +6541,7 @@ function renderInv() {
       '<p><b style="color:' +
       rcol(it.r) +
       '">[' +
-      GN[it.r] +
+      grN(it) +
       "] " +
       it.n +
       (enbLv(invSel, invSelK) ? " +" + enbLv(invSel, invSelK) : "") +
