@@ -180,13 +180,14 @@ usePortal = function (p) {
 DFA.forEach(function (A) {
   /* 차원문 자리: 그 사냥터 오른쪽 끝에서 가운데 높이 근처의 걸을 수 있는 곳 */
   var q = DFZ[A.src],
-    gx = q.o.x + DF_W - 160,
-    gy = q.o.y + 832;
+    ed = A.nd ? 190 : 160 /* 숲 · 도서관은 벽 장식이 문 글자 끝을 가려서 조금 안쪽 */,
+    gx = q.o.x + DF_W - ed,
+    gy = q.o.y + (A.gy || 832); /* gy: 문 앞자리가 장식에 가리면 따로 정함 */
   for (var dx = 0; dx < 900; dx += 16) {
     var hit = null;
     for (var dy = 0; dy < 500 && !hit; dy += 16)
       [gy + dy, gy - dy].forEach(function (y) {
-        var x = q.o.x + DF_W - 160 - dx;
+        var x = q.o.x + DF_W - ed - dx;
         if (!hit && dfCell(q, x, y) && dfCell(q, x, y + 100) && dfCell(q, x - 40, y) && dfCell(q, x + 40, y))
           hit = [x, y];
       });
