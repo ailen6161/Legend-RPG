@@ -11,7 +11,7 @@ var SCN_R = { x: 900, y: 2100, r0: 476, r1: 575 }; /* 물 고리 (월드) */
     trees.push([o[0], HUB.y + o[1], k, o[2] === "lamp" ? 5 : 0, o[3] || 0]);
   });
   IMG.hub_w = lzIm("img/hub_w.webp");
-  SUN_LT.ho_lamp = [[-1, 63, 112, "w"]];
+  SUN_LT.ho_lamp = [[0, 71, 112, "w"]];
 })();
 
 /* ----- 물: 128px 무늬 8장면 ----- */

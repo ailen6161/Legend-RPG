@@ -12,7 +12,7 @@ var ARX = 13800,
   ARY = 0,
   AR_W = 1536,
   AR_H = 1024,
-  AR_PAD = { x: 568, y: 2262 }, // 광장 입구 원판: 예전 "집" 자리 (2026.12.18 유저 "결투장 집 위치로, 집은 없애"), 처음엔 1182,2398
+  AR_PAD = { x: 610, y: 2308 }, // 광장 입구 원판: 예전 "집" 자리 (2026.12.18 유저 "결투장 집 위치로, 집은 없애"), 처음엔 1182,2398
   DWX = 13800, // 대기실 (결투장 아래)
   DWY = 1100,
   DW_W = 1088,
@@ -108,6 +108,7 @@ PORTALS.push(
     l: "결투장으로",
     t: "결투장 (1 대 1)",
     c: "r",
+    dr: 1 /* 문 안쪽에 그림 (town.js) */,
     to: [AR_IN.x, AR_IN.y, "결투장 대기실"],
   },
   {
@@ -126,8 +127,8 @@ PORTALS.push(
   },
 );
 var AR_IMG = {};
-["arena_bg", "arena_pad", "arena_lobby"].forEach(function (k) {
-  AR_IMG[k] = lzIm("img/" + k + (k === "arena_pad" ? ".png" : ".webp"));
+["arena_bg", "arena_lobby"].forEach(function (k) {
+  AR_IMG[k] = lzIm("img/" + k + ".webp");
 });
 
 var DUEL = {
@@ -598,9 +599,6 @@ drawGround = function (cx, cy, vw, vh) {
 };
 var duelExtras0 = drawExtras;
 drawExtras = function () {
-  var im = imgOn(AR_IMG.arena_pad);
-  if (im.complete && im.naturalWidth && Math.abs(P.x - AR_PAD.x) < 700 && Math.abs(P.y - AR_PAD.y) < 500)
-    g.drawImage(im, AR_PAD.x - im.width / 2, AR_PAD.y - im.height / 2 + 4);
   duelExtras0();
   if (!DSPEC.on && zoneOf(P.x, P.y).id === "dw") {
     /* 대기실 안내 글 (위 계단 앞) */

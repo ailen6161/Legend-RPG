@@ -7,8 +7,8 @@
 var PC_COST = 5000, // 한 번 가격 (유저 요청 300 → 5000)
   PC_GOLD = 4000, // 골드 칸 상품 (2500 → 6000 "보상 5000골드에 맞춰서" → 4000 유저 요청)
   PC_JACK = 20000, // 전설 칸: 전설 무기 + 이만큼 골드
-  PCX = 1112,
-  PCY = 2196; /* 기계 발밑 (월드 좌표) */
+  PCX = 555,
+  PCY = 1504; /* 가게 문 앞 (월드 좌표, 북쪽 다리 건너 골목) */
 /* 빠칭코 전용 장비 (유저 "빠칭코 전설은 고블린(61) 사냥터 정도에서 버틸 수치로", 보스·몬스터가 주는 일반 4·5등급은 그대로).
    일반 장비를 그림·등급 그대로 복사해 "pc_" + id, 이름 앞에 "행운의". 수치 = 고블린 사냥터 장비(무기 25×직업 계수 · 방어 6/9/5 · 주술사 목걸이 17%)
    4등급은 그보다 조금 낮게. 이미 뽑은 예전 장비(w_war5 등)는 바뀌지 않음 */
@@ -149,8 +149,6 @@ var pcEl = $("pach"),
   pcNearNow = false,
   pcSprImg = new Image();
 pcSprImg.src = "img/pc_machine_sm.webp";
-/* 기계 충돌 */
-HSOL.push({ x: PCX - 24, y: PCY - 22, w: 48, h: 26 });
 
 function pcBinOf(kind) {
   var b = PC_PRIZE[kind].bins;
@@ -498,25 +496,24 @@ function pcPanel() {
 function pcNear() {
   return !P.dead && Math.hypot(P.x - PCX, P.y - PCY) < 70;
 }
-function pcDrawWorld() {
+/* 가게(img/tw_tent.png) 안에 놓인 기계. 가게를 그린 바로 뒤에 (town.js dT) */
+function pcMachine() {
   var im = pcSprImg;
   if (!im.complete || !im.naturalWidth || Math.abs(PCX - CCX) > 600 || Math.abs(PCY - CCY) > 420) return;
-  g.fillStyle = "rgba(0,0,0,.25)";
+  var t = performance.now() / 1000,
+    y = PCY - 6;
+  g.fillStyle = "rgba(0,0,0,.35)";
   g.beginPath();
-  g.ellipse(PCX, PCY, 28, 8, 0, 0, 6.28);
+  g.ellipse(PCX, y - 1, 24, 5, 0, 0, 6.28);
   g.fill();
-  var t = performance.now() / 1000;
-  g.drawImage(im, Math.round(PCX - im.width / 2), Math.round(PCY + 4 - im.height));
+  g.drawImage(im, Math.round(PCX - im.width / 2), Math.round(y - im.height));
   /* 반짝 */
   g.fillStyle = "rgba(255,240,170," + (0.4 + 0.4 * Math.sin(t * 4)) + ")";
-  g.fillRect(PCX - 18 + ((t * 30) % 36), PCY - 72, 2, 2);
-  lbl("빠칭코", PCX, PCY + 18, 11, "#ffe9a8");
+  g.fillRect(PCX - 14 + ((t * 30) % 28), y - 54, 2, 2);
 }
-function pcDrawLow() {
-  if (P.y >= PCY) pcDrawWorld();
-}
+function pcDrawLow() {}
 function pcDrawTop() {
-  if (P.y < PCY) pcDrawWorld();
+  if (Math.abs(PCX - CCX) < 600 && Math.abs(PCY - CCY) < 420) lbl("빠칭코", PCX, PCY + 16, 11, "#ffe9a8");
 }
 function pcTick() {
   var n = pcNear();

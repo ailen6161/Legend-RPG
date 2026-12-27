@@ -444,6 +444,7 @@ function ptmPlace() {
     });
     if (best) PTM.push(best);
   });
+  PTM.push({ k: "h", t: "slime", x: 769, y: 1492 }); /* 광장: 펫 조련사의 집 앞 (길들인 펫 바꾸기) */
 }
 /* bd = 지금 가장 가까운 NPC · 포탈까지 (없으면 70). 조련사가 그보다 가까우면 true (core.js) */
 function petNearTick(bd) {
@@ -569,7 +570,7 @@ function petRender() {
       return petOk(t) && t !== here;
     }).reverse(),
     h = "";
-  petEl.querySelector("h2 span").textContent = here ? "펫 조련사" : "내 펫";
+  petEl.querySelector("h2 span").textContent = here || petFrom === "h" ? "펫 조련사" : "내 펫";
   if (here)
     h +=
       '<div class="ptop"><img src="' +

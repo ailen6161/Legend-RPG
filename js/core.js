@@ -111,18 +111,20 @@ var DEC=[[1521,50,3],[1160,65,6],[888,67,8],[1115,80,1],[880,86,3],[1034,103,7],
 
 /* ===== 허브 광장 (4방향 다리) ===== */
 // prettier-ignore
-var HUB={x:0,y:940,w:1800,h:2100,cx:900,cy:2100},HB=[{"k": "hb_shop", "x": 753, "y": 1850, "l": "상점"}, {"k": "hb_tav", "x": 591, "y": 2033, "l": "여관"}, {"k": "hb_pot", "x": 1047, "y": 1858, "l": "물약 상점"}, {"k": "hb_arm", "x": 1216, "y": 2041, "l": "방어구 상점"}, {"k": "hb_food", "x": 721, "y": 2469, "l": "음식점"}, {"k": "smithy", "x": 1243, "y": 2313, "l": "대장간"}],HSOL=[{"x": 688, "y": 1713, "w": 130, "h": 137}, {"x": 526, "y": 1868, "w": 130, "h": 165}, {"x": 993, "y": 1708, "w": 108, "h": 150}, {"x": 1153, "y": 1879, "w": 126, "h": 162}, {"x": 660, "y": 2329, "w": 122, "h": 140}, {"x": 1197, "y": 2257, "w": 92, "h": 56}, {"x": 210, "y": 3291, "w": 213, "h": 101}, {"x": 85, "y": 3373, "w": 106, "h": 42}, {"x": 442, "y": 3373, "w": 106, "h": 42}, {"x": 85, "y": 3477, "w": 106, "h": 42}, {"x": 442, "y": 3477, "w": 106, "h": 42}, {"x": 37, "y": 3290, "w": 24, "h": 29}, {"x": 571, "y": 3290, "w": 24, "h": 29}, {"x": 65, "y": 3301, "w": 24, "h": 28}, {"x": 543, "y": 3304, "w": 24, "h": 28}],HDEC=[];
-var SMX = 1243,
-  SMY = 2339,
-  INNX = 591,
-  INNY = 2061,
-  JOBX = 1067,
-  JOBY = 2459,
-  ARMX = 1216,
+var HUB={x:0,y:940,w:1800,h:2100,cx:900,cy:2100},HB=[{"k": "hb_shop", "x": 742, "y": 1852, "l": "상점"}, {"k": "hb_tav", "x": 572, "y": 2036, "l": "여관"}, {"k": "hb_pot", "x": 1058, "y": 1858, "l": "물약 상점"}, {"k": "hb_arm", "x": 1228, "y": 2041, "l": "방어구 상점"}, {"k": "hb_food", "x": 725, "y": 2490, "l": "음식점"}, {"k": "smithy", "x": 1222, "y": 2305, "l": "대장간"}, {"k": "tw_arena", "x": 610, "y": 2300, "l": "결투장"}, {"k": "tw_travel", "x": 1040, "y": 2290, "l": "여행 안내소"}, {"k": "tw_tower", "x": 1118, "y": 2478, "l": "전직 교관의 탑"}, {"k": "tw_pet", "x": 766, "y": 1470, "l": "펫 조련사의 집"}, {"k": "tw_tent", "x": 555, "y": 1502, "l": "빠칭코 가게"}],HSOL=[{"x": 670, "y": 1730, "w": 144, "h": 122}, {"x": 503, "y": 1902, "w": 138, "h": 134}, {"x": 990, "y": 1718, "w": 136, "h": 140}, {"x": 1159, "y": 1906, "w": 138, "h": 135}, {"x": 656, "y": 2357, "w": 138, "h": 133}, {"x": 1151, "y": 2169, "w": 142, "h": 136}, {"x": 502, "y": 2196, "w": 216, "h": 104}, {"x": 978, "y": 2180, "w": 124, "h": 110}, {"x": 1077, "y": 2382, "w": 82, "h": 96}, {"x": 700, "y": 1344, "w": 132, "h": 126}, {"x": 481, "y": 1362, "w": 148, "h": 140}, {"x": 210, "y": 3291, "w": 213, "h": 101}, {"x": 85, "y": 3373, "w": 106, "h": 42}, {"x": 442, "y": 3373, "w": 106, "h": 42}, {"x": 85, "y": 3477, "w": 106, "h": 42}, {"x": 442, "y": 3477, "w": 106, "h": 42}, {"x": 37, "y": 3290, "w": 24, "h": 29}, {"x": 571, "y": 3290, "w": 24, "h": 29}, {"x": 65, "y": 3301, "w": 24, "h": 28}, {"x": 543, "y": 3304, "w": 24, "h": 28}],HDEC=[];
+/* 말을 거는 자리 (문 앞) · TRX,TRY = 여행 안내인. 건물 그림 = tools/cut-town.py, 소품과 결투장 문 = js/town.js */
+var SMX = 1229,
+  SMY = 2331,
+  INNX = 572,
+  INNY = 2064,
+  JOBX = 1118,
+  JOBY = 2492,
+  ARMX = 1228,
   ARMY = 2069,
-  POTX = 1047,
-  POTY = 1886;
-HDEC.push([1021, 2467, "hb_pltr", 10, 6], [1113, 2467, "hb_pltr", 10, 6]);
+  POTX = 1075,
+  POTY = 1886,
+  TRX = 1021,
+  TRY = 2310;
 function HUBINIT() {
   trees = trees.filter(function (t) {
     return t[0] > 760;
@@ -494,6 +496,8 @@ ZONES.push(
 /* 광장 서쪽 갈림길: 세로 흙길 + 위(궁수)·아래(거대 스켈레톤) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 146, y: 1912, w: 108, h: 374 });
 ZONES[4].disc.push({ x: 200, y: 1912, r: 64 }, { x: 200, y: 2286, r: 64 });
+/* 북쪽 다리 건너 왼쪽 골목: 펫 조련사의 집 · 빠칭코 가게 앞 (유저 새 건물 2026.12.27, 길 그림 = hub-parts/walk.json) */
+ZONES[4].walk.push({ x: 600, y: 1468, w: 300, h: 74 }, { x: 462, y: 1502, w: 188, h: 76 });
 /* 광장 남쪽 갈림길: 가로 흙길 + 왼쪽(칼 고블린)·오른쪽(오크) 포탈 원판 (그림 tools/build-hub-forks.py) */
 ZONES[4].walk.push({ x: 740, y: 2772, w: 320, h: 96 });
 ZONES[4].disc.push({ x: 740, y: 2820, r: 64 }, { x: 1060, y: 2820, r: 64 });
@@ -657,7 +661,7 @@ var nearShop = false,
   nearTravel = false,
   nearPortal = false;
 // prettier-ignore
-var NEWSPR={"w_arc1": "img/w_arc1.png", "w_arc2": "img/w_arc2.png", "w_arc3": "img/w_arc3.png", "w_arc4": "img/w_arc4.png", "w_arc5": "img/w_arc5.png", "w_hea1": "img/w_hea1.png", "w_hea2": "img/w_hea2.png", "w_hea3": "img/w_hea3.png", "w_hea4": "img/w_hea4.png", "w_hea5": "img/w_hea5.png", "w_war1": "img/w_war1.png", "w_war2": "img/w_war2.png", "w_war3": "img/w_war3.png", "w_war4": "img/w_war4.png", "w_war5": "img/w_war5.png", "w_ass1": "img/w_ass1.png", "w_ass2": "img/w_ass2.png", "w_ass3": "img/w_war3.png", "w_ass4": "img/w_war4.png", "w_ass5": "img/w_war5.png", "i_head1": "img/i_head1.png", "i_head2": "img/i_head2.png", "i_head3": "img/i_head3.png", "i_head4": "img/i_head4.png", "i_head5": "img/i_head5.png", "i_body1": "img/i_body1.png", "i_body2": "img/i_body2.png", "i_body3": "img/i_body3.png", "i_body4": "img/i_body4.png", "i_body5": "img/i_body5.png", "i_feet1": "img/i_feet1.png", "i_feet2": "img/i_feet2.png", "i_feet3": "img/i_feet3.png", "i_feet4": "img/i_feet4.png", "i_feet5": "img/i_feet5.png", "i_ring1": "img/i_ring1.png", "i_ring2": "img/i_ring2.png", "i_ring3": "img/i_ring3.png", "i_ring4": "img/i_ring4.png", "i_ring5": "img/i_ring5.png", "i_neck1": "img/i_neck1.png", "i_neck2": "img/i_neck2.png", "i_neck3": "img/i_neck3.png", "i_neck4": "img/i_neck4.png", "i_neck5": "img/i_neck5.png", "smithy": "img/smithy.png", "p_hp1": "img/p_hp1.png", "p_hp2": "img/p_hp2.png", "p_hp3": "img/p_hp3.png", "p_at1": "img/p_at1.png", "p_at2": "img/p_at2.png", "p_at3": "img/p_at3.png", "p_sp1": "img/p_sp1.png", "p_sp2": "img/p_sp2.png", "p_sp3": "img/p_sp3.png", "anvil": "img/anvil.png", "btn_up": "img/btn_up.png", "btn_resp": "img/asset4.png", "fire": "img/fire.png", "master": "img/master.png", "fx_spin": "img/fx_spin.png", "fx_fan": "img/fx_fan.png", "fx_heal": "img/fx_heal.png", "fx_shadow": "img/fx_shadow.png", "fx_dbl": "img/fx_dbl.png", }; // prettier-ignore
+var NEWSPR={"w_arc1": "img/w_arc1.png", "w_arc2": "img/w_arc2.png", "w_arc3": "img/w_arc3.png", "w_arc4": "img/w_arc4.png", "w_arc5": "img/w_arc5.png", "w_hea1": "img/w_hea1.png", "w_hea2": "img/w_hea2.png", "w_hea3": "img/w_hea3.png", "w_hea4": "img/w_hea4.png", "w_hea5": "img/w_hea5.png", "w_war1": "img/w_war1.png", "w_war2": "img/w_war2.png", "w_war3": "img/w_war3.png", "w_war4": "img/w_war4.png", "w_war5": "img/w_war5.png", "w_ass1": "img/w_ass1.png", "w_ass2": "img/w_ass2.png", "w_ass3": "img/w_war3.png", "w_ass4": "img/w_war4.png", "w_ass5": "img/w_war5.png", "i_head1": "img/i_head1.png", "i_head2": "img/i_head2.png", "i_head3": "img/i_head3.png", "i_head4": "img/i_head4.png", "i_head5": "img/i_head5.png", "i_body1": "img/i_body1.png", "i_body2": "img/i_body2.png", "i_body3": "img/i_body3.png", "i_body4": "img/i_body4.png", "i_body5": "img/i_body5.png", "i_feet1": "img/i_feet1.png", "i_feet2": "img/i_feet2.png", "i_feet3": "img/i_feet3.png", "i_feet4": "img/i_feet4.png", "i_feet5": "img/i_feet5.png", "i_ring1": "img/i_ring1.png", "i_ring2": "img/i_ring2.png", "i_ring3": "img/i_ring3.png", "i_ring4": "img/i_ring4.png", "i_ring5": "img/i_ring5.png", "i_neck1": "img/i_neck1.png", "i_neck2": "img/i_neck2.png", "i_neck3": "img/i_neck3.png", "i_neck4": "img/i_neck4.png", "i_neck5": "img/i_neck5.png", "smithy": "img/tw_smithy.png", "p_hp1": "img/p_hp1.png", "p_hp2": "img/p_hp2.png", "p_hp3": "img/p_hp3.png", "p_at1": "img/p_at1.png", "p_at2": "img/p_at2.png", "p_at3": "img/p_at3.png", "p_sp1": "img/p_sp1.png", "p_sp2": "img/p_sp2.png", "p_sp3": "img/p_sp3.png", "anvil": "img/anvil.png", "btn_up": "img/btn_up.png", "btn_resp": "img/asset4.png", "fire": "img/fire.png", "master": "img/master.png", "fx_spin": "img/fx_spin.png", "fx_fan": "img/fx_fan.png", "fx_heal": "img/fx_heal.png", "fx_shadow": "img/fx_shadow.png", "fx_dbl": "img/fx_dbl.png", }; // prettier-ignore
 var SPR = {
   leo_front: "img/leo_front.png",
   leo_back: "img/leo_back.png",
@@ -869,8 +873,8 @@ Object.assign(SPR, NEWSPR);
   SPR["p_mv" + i] = "img/p_mv" + i + ".png";
 });
 var BLD = [],
-  SHOPX = 753,
-  SHOPY = 1878;
+  SHOPX = 751,
+  SHOPY = 1880;
 /* 그림은 처음 쓸 때 받는다 (예전엔 켤 때 3천 장 · 67MB를 한꺼번에 받아서 켤 때도 느리고 게임하는 동안에도 끊겼음, 유저 2026.12.24 "슬슬 렉 걸리던데").
    lzIm(주소) = 아직 안 받은 그림, imgOn(그림) = 받기 시작. IMG[이름]으로 꺼내면 저절로 받음.
    구역마다 쓸 그림은 들어가기 조금 전에 미리 받음(preload.js) */
@@ -910,20 +914,16 @@ SPR.sm_hammer = "img/sm_hammer.webp";
 SPR.sm_spark = "img/sm_spark.webp";
 SPR.sm_ok = "img/sm_ok.webp";
 SPR.sm_fail = "img/sm_fail.webp";
-SPR.hb_tav = "img/hb_tav.png";
-SPR.hb_food = "img/hb_food.png";
-SPR.hb_pot = "img/hb_pot.png";
-SPR.hb_arm = "img/hb_arm.png";
-SPR.hb_shop = "img/hb_shop.png";
-SPR.hb_house = "img/hb_house.png";
-SPR.hb_bushy = "img/hb_bushy.png";
-SPR.hb_bushr = "img/hb_bushr.png";
-SPR.hb_tuft = "img/hb_tuft.png";
-SPR.hb_pltr = "img/hb_pltr.png";
-SPR.hb_hedge = "img/hb_hedge.png";
-SPR.hb_tree = "img/hb_tree.png";
-SPR.hb_sapl = "img/hb_sapl.png";
-SPR.hb_post = "img/hb_post.png";
+SPR.hb_tav = "img/tw_inn.png";
+SPR.hb_food = "img/tw_food.png";
+SPR.hb_pot = "img/tw_potion.png";
+SPR.hb_arm = "img/tw_armor.png";
+SPR.hb_shop = "img/tw_shop.png";
+SPR.tw_arena = "img/tw_arena.png";
+SPR.tw_travel = "img/tw_travel.png";
+SPR.tw_tower = "img/tw_tower.png";
+SPR.tw_pet = "img/tw_pet.png";
+SPR.tw_tent = "img/tw_tent.png";
 SPR.hubbg = "img/hubbg.webp?v=0c2c1d9b";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
@@ -1023,7 +1023,7 @@ var STORY = ["img/story0.webp", "img/story1.webp", "img/story2.webp", "img/story
 IMG.brzA = IMG.gy_brz0;
 IMG.brzB = IMG.gy_brz1;
 // prettier-ignore
-var XS={"gol_sign":"img/ui_sign_s_gol.png","gol_enter":"img/ui_e_gol.png","gol_quest":"img/ui_qbt_gq.png","q_banner":"img/ui_qban.png","q_btn_ok":"img/ui_qdone.png","q_btn_close":"img/ui_qclose.png","q_scroll":"img/q_scroll.png","q_coin":"img/q_coin.png","q_star":"img/q_star.png","q_medal":"img/q_medal.png","fountain":"img/fountain.png","gm_idle":"img/gm_idle.png","g3_wind":"img/g3_wind.png","g3_slam":"img/g3_slam.png","g3_hit":"img/g3_hit.png","gm_wind":"img/gm_wind.png","gm_up":"img/gm_up.png","gm_slam":"img/gm_slam.png","go_idle":"img/go_idle.png","go_idle2":"img/go_idle2.png","go_slam":"img/go_slam.png","rf0":"img/rf0.png","rf1":"img/rf1.png","rf2":"img/rf2.png","rf3":"img/rf3.png","rf4":"img/rf4.png","rf5":"img/rf5.png","rf6":"img/rf6.png","rw":"img/rw.png","rn_pil":"img/rn_pil.png","rn_pil2":"img/rn_pil2.png","rn_arch":"img/rn_arch.png","rn_crys":"img/rn_crys.png?v=530050f8","rn_torch":"img/rn_torch.png","rn_rock":"img/rn_rock.png","rn_rock2":"img/rn_rock2.png","rn_stal":"img/rn_stal.png"};
+var XS={"gol_sign":"img/ui_sign_s_gol.png","gol_enter":"img/ui_e_gol.png","gol_quest":"img/ui_qbt_gq.png","q_banner":"img/ui_qban.png","q_btn_ok":"img/ui_qdone.png","q_btn_close":"img/ui_qclose.png","q_scroll":"img/q_scroll.png","q_coin":"img/q_coin.png","q_star":"img/q_star.png","q_medal":"img/q_medal.png","fountain":"img/tw_ft0.png","gm_idle":"img/gm_idle.png","g3_wind":"img/g3_wind.png","g3_slam":"img/g3_slam.png","g3_hit":"img/g3_hit.png","gm_wind":"img/gm_wind.png","gm_up":"img/gm_up.png","gm_slam":"img/gm_slam.png","go_idle":"img/go_idle.png","go_idle2":"img/go_idle2.png","go_slam":"img/go_slam.png","rf0":"img/rf0.png","rf1":"img/rf1.png","rf2":"img/rf2.png","rf3":"img/rf3.png","rf4":"img/rf4.png","rf5":"img/rf5.png","rf6":"img/rf6.png","rw":"img/rw.png","rn_pil":"img/rn_pil.png","rn_pil2":"img/rn_pil2.png","rn_arch":"img/rn_arch.png","rn_crys":"img/rn_crys.png?v=530050f8","rn_torch":"img/rn_torch.png","rn_rock":"img/rn_rock.png","rn_rock2":"img/rn_rock2.png","rn_stal":"img/rn_stal.png"};
 /* 새 골렘(golem3) 가만히 0~6 · 걷기 0~7 (tools/cut-golem3.py) */
 for (var g3i = 0; g3i < 8; g3i++) {
   if (g3i < 7) XS["g3_0_" + g3i] = "img/g3_0_" + g3i + ".png";
@@ -4209,7 +4209,7 @@ function update(dt) {
     setDisp("quest", "none");
     qtShow(false);
   }
-  nearTravel = Math.hypot(P.x - 900, P.y - 2198) < 80;
+  nearTravel = Math.hypot(P.x - TRX, P.y - TRY) < 80;
   setDisp("trbtn", nearTravel ? "block" : "none");
   if (!nearTravel) setDisp(travel, "none");
   setDisp("ptbtn", nearPortal ? "block" : "none");
@@ -4384,11 +4384,12 @@ function draw() {
   }
   if (P.y < fountain.y - 6) drawFountain();
 
-  if (Math.abs(P.x - 900) < 560 && Math.abs(P.y - 2200) < 380) {
-    footSha(900, 2211, 13);
-    sunAdd(IMG[P.y < 2190 ? "tn_back" : "tn_front"], 900, 2212, 0);
-    g.drawImage(IMG[P.y < 2190 ? "tn_back" : "tn_front"], 884, 2180, 32, 32);
-    lbl("여행 안내인", 900, 2226, 10.5, "#fff");
+  if (Math.abs(P.x - TRX) < 560 && Math.abs(P.y - TRY) < 380) {
+    var trI = IMG[P.y < TRY - 10 ? "tn_back" : "tn_front"];
+    footSha(TRX, TRY + 11, 13);
+    sunAdd(trI, TRX, TRY + 12, 0);
+    g.drawImage(trI, TRX - 16, TRY - 20, 32, 32);
+    lbl("여행 안내인", TRX, TRY + 26, 10.5, "#fff");
   }
   drawCampNpcs();
   drawTownNpcs();
@@ -4724,7 +4725,6 @@ function dT(t) {
     y = Math.round(t[1] + (t[4] === undefined ? 14 : t[4]) - im.height);
   edgeRim(t, im, x, y); /* 가까운 막는 장식 테두리 (edge.js) */
   g.drawImage(im, x, y);
-  if (SUN.c) sunWin(t[2], im, x, y); /* 밤에 켜지는 창문 (shade.js) */
 }
 var GP = ["g0", "g1", "g2", "g3", "g4", "g5", "g6", "g7"],
   GF = ["f0", "f1", "f2", "f3", "f4"];
@@ -4845,7 +4845,7 @@ function drawHubFx(t) {
   if (z.id === "h") {
     HB.forEach(function (b) {
       if (Math.abs(b.x - P.x) > 560 || Math.abs(b.y - P.y) > 380) return;
-      if (b.k !== "hb_food") lbl(b.l, b.x, b.y + 16, 12, "#fff"); /* 음식점은 문 앞 포탈에 이름이 있음 */
+      if (HB_NL.indexOf(b.k) < 0) lbl(b.l, b.x, b.y + 16, 12, "#fff"); /* 문 앞에 사람 · 포탈 이름이 있는 집은 빼고 (town.js) */
     });
     lbl("광장", HUB.cx, HUB.cy - 92, 12, "#ffe9a8");
   } else if (z.id.charAt(0) === "e" && z.id.length === 2) {
@@ -5407,7 +5407,7 @@ function drawMob(m) {
 }
 
 // prettier-ignore
-var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"초록 슬라임 초원으로","t":"초록 슬라임 초원","lv":"Lv.1~20","c":"g","to":[0,0,"초록 슬라임 초원"]},{"x":1136,"y":1400,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","lv":"Lv.61~80","c":"g","to":[0,0,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","lv":"Lv.121~140","to":[0,0,"스켈레톤 던전"]},{"x":721,"y":2483,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[816,2493,"마을 광장"]}];
+var PORTALS=[{"x":30,"y":330,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1868,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":2860,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":3852,"y":400,"l":"마을 광장으로","t":"귀환","to":[900,2300,"마을 광장"]},{"x":1710,"y":2100,"l":"초록 슬라임 초원으로","t":"초록 슬라임 초원","lv":"Lv.1~20","c":"g","to":[0,0,"초록 슬라임 초원"]},{"x":1136,"y":1400,"l":"골렘 유적으로","t":"골렘 유적","to":[3896,420,"골렘 유적"]},{"x":900,"y":2930,"l":"고블린 숲으로","t":"고블린 숲","lv":"Lv.61~80","c":"g","to":[0,0,"고블린 숲"]},{"x":90,"y":2100,"l":"스켈레톤 던전으로","t":"스켈레톤 던전","lv":"Lv.121~140","to":[0,0,"스켈레톤 던전"]},{"x":759,"y":2508,"l":"음식점 들어가기","t":"음식점","to":[317,3563,"음식점 · 만남의 광장"]},{"x":317,"y":3638,"l":"광장으로 나가기","t":"출구","to":[690,2508,"마을 광장"]}];
 /* 슬라임 초원 갈림길 포탈 (위 파랑 · 아래 빨강) + 두 초원의 귀환 포탈 */
 PORTALS.forEach(function (p) {
   if (p.t === "골렘 유적") {
@@ -5568,7 +5568,7 @@ function drawExtras() {
   });
   lvDrawTele(); /* 용암 몬스터 바닥 경고 */
   PORTALS.forEach(function (p) {
-    if (p.sec) return; /* 숨은 방 (secret.js): 표시 없음 */
+    if (p.sec || p.dr) return; /* 숨은 방 (secret.js): 표시 없음 · 결투장: 문 안쪽에 (town.js) */
     if (Math.abs(p.x - CCX) > 560 || Math.abs(p.y - CCY) > 400) return;
     if (!p.off) glow(p.x, p.y, 46, PT_GLOW[p.c] || "80,140,255", 0.28 + 0.06 * Math.sin(t / 300));
     var im = IMG[p.c ? "portal_" + p.c : "portal"] || IMG.portal;

@@ -386,7 +386,6 @@ function sunStill(x0, y0, w, h, M) {
   });
   if (SUN.z === "h") {
     one("fountain", IMG.fountain, fountain.x, fountain.y + 34);
-    one("pachin", pcSprImg, PCX, PCY + 2);
   }
   if (OPT.sha) {
     sunInk(o);
@@ -534,14 +533,7 @@ var SUN_LC = {
   },
   /* 장식 → 빛 자리 [가운데에서 옆, 발끝에서 위, 반지름, 색, 세기] */
   SUN_LT = {
-    hb_shop: [[0, 48, 165, "w"]],
-    hb_tav: [[0, 48, 175, "w"]],
-    hb_arm: [[-15, 40, 170, "w"]],
-    hb_pot: [[10, 45, 145, "w"]],
-    hb_food: [[0, 40, 175, "w"]],
-    smithy: [[0, 24, 150, "w"]],
     fountain: [[0, 40, 95, "c", 0.7]],
-    pachin: [[0, 40, 85, "v", 0.8]],
     dg_candle: [[0, 52, 70, "w"]],
     oc_fire: [[0, 16, 125, "w"]],
     fd_o_spit: [[0, 12, 115, "w"]],
@@ -672,70 +664,6 @@ var SUN_LC = {
     sky_o_ttp19: [[-1, 28, 65, "b", 0.8]],
     sky_o_ttp90: [[-1, 29, 70, "v", 0.8]],
   };
-/* 집 창문: 어두운 유리에 불빛 [왼쪽, 아래에서 위, 너비, 높이] (그림 칸) */
-var SUN_WIN = {
-    hb_shop: [
-      [36, 54, 15, 17],
-      [111, 54, 16, 17],
-      [77, 52, 8, 10],
-    ],
-    hb_tav: [
-      [39, 55, 17, 18],
-      [103, 55, 17, 18],
-      [70, 116, 16, 17],
-    ],
-    hb_pot: [[34, 57, 14, 18]],
-    hb_food: [
-      [38, 91, 17, 17],
-      [70, 91, 17, 17],
-      [101, 91, 17, 17],
-      [38, 36, 17, 17],
-      [101, 36, 17, 17],
-      [71, 119, 14, 14],
-    ],
-  },
-  sunWinC = {};
-/* 장식 그림 위에 켜진 창문 (core.js dT). 밤 색보다 먼저 그려서 앞에 선 사람은 안 가림 */
-function sunWin(id, im, x, y) {
-  if (!SUN.c || SUN.l < 0.05 || !SUN_WIN[id] || !im.complete || !im.width) return;
-  var c = sunWinC[id];
-  if (!c) {
-    c = sunWinC[id] = document.createElement("canvas");
-    c.width = im.width;
-    c.height = im.height;
-    var q = c.getContext("2d");
-    q.drawImage(im, 0, 0);
-    try {
-      SUN_WIN[id].forEach(function (r) {
-        var ty = im.height - r[1] - r[3],
-          D = q.getImageData(r[0], ty, r[2], r[3]),
-          d = D.data;
-        for (var i = 0; i < d.length; i += 4) {
-          var on = d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] < 165 && d[i] < 72;
-          d[i] = 255;
-          d[i + 1] = 206;
-          d[i + 2] = 112;
-          d[i + 3] = on ? 255 : 0;
-        }
-        q.clearRect(r[0], ty, r[2], r[3]);
-        q.putImageData(D, r[0], ty);
-      });
-      /* 창문만 남김 */
-      q.globalCompositeOperation = "destination-in";
-      q.beginPath();
-      SUN_WIN[id].forEach(function (r) {
-        q.rect(r[0], im.height - r[1] - r[3], r[2], r[3]);
-      });
-      q.fill();
-    } catch (e) {
-      c.width = c.height = 1; /* 그림을 못 읽으면 창문 불은 없이 */
-    }
-  }
-  var a = g.globalAlpha;
-  g.globalAlpha = a * Math.min(1, SUN.l * 1.2);
-  g.drawImage(c, x, y);
-  g.globalAlpha = a;
-}
 var sunM = null,
   sunM2 = null,
   sunB = {},

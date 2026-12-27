@@ -373,7 +373,7 @@ OB = dict(
     fir=("df_o_fo0", .92), pin=("df_o_fa0", .9), fir2=("df_o_fo2", 1.0), fir3=("df_o_fo16", 1.0), oak=("fd_o_oak", 1.3), oak3=("fd_o_oak", 1.12), bir=("fd_o_birch2", 1.25), bir2=("fd_o_birch", 1.2),
     bsh=("df_o_fa17", .6), bsh2=("df_o_fa23", .55), bsh3=("df_o_fa7", .62), gr=("df_o_fa36", .56), gr2=("df_o_fa36", .42),
     fw=("df_o_fo40", .62), fv=("df_o_fo41", .62), fp=("df_o_fa9", .6), fb=("df_o_fa4", .56), fc=("df_o_fa3", .56), fy=("df_o_fo36", .6), fs=("df_o_fo5", .85), fl=("df_o_fa21", .5),
-    rk=("df_o_fa6", .5), rk2=("df_o_fa15", .5), rd=("fd_o_reed", 1.0), rd2=("fd_o_reed2", 1.0), rd3=("fd_o_reed3", 1.0), lamp=("df_o_fo32", .95), fen=("df_o_fo6", .55), stp=("df_o_fo21", .7),
+    rk=("df_o_fa6", .5), rk2=("df_o_fa15", .5), rd=("fd_o_reed", 1.0), rd2=("fd_o_reed2", 1.0), rd3=("fd_o_reed3", 1.0), lamp=("tw_lamp", 1.0), fen=("df_o_fo6", .55), stp=("df_o_fo21", .7),
 )
 
 
@@ -396,6 +396,8 @@ def plant(M):
     for px, py, *_ in data["pads"].values():
         pd = np.minimum(pd, np.hypot(XX - px, YY - py) - 64)
         nm |= (abs(XX - px) < 80) & (YY > py - 130) & (YY < py + 92)
+    for x0, y0, x1, y1 in ((676, 366, 856, 610), (462, 366, 650, 640)):  # 골목 집 두 채 (js/core.js HB tw_pet · tw_tent)
+        nm |= (XX > x0) & (XX < x1) & (YY > y0) & (YY < y1)
     far = np.minimum(np.minimum(M["pn"], pd), R0 - RW)  # 길 · 원판 · 물까지의 거리
     out, cells = [], {}
 
@@ -420,9 +422,9 @@ def plant(M):
         return not (M["pn"][q] < -2).any() and not (pd[q] < 4).any() and not nm[q].any()
 
     # 가로등: 광장 둘레와 다리 앞, 길가
-    for a in (12, 78, 102, 168, 192, 258, 282, 348, 45, 135, 225, 315):
+    for a in (12, 78, 102, 168, 192, 258, 282, 348, 45, 135, 218, 322):
         put("lamp", CX + math.cos(math.radians(a)) * 446, CY + math.sin(math.radians(a)) * 446 + 6, 30)
-    for x, y in ((1570, 1100), (1570, 1236), (130, 1100), (130, 1236), (836, 1900 - 80), (964, 1900 - 80), (836, 1980), (964, 1980), (836, 520), (964, 548), (1082, 330), (836, 100), (964, 100), (1576, 700), (1500, 580)):
+    for x, y in ((1570, 1100), (1570, 1236), (130, 1100), (130, 1236), (836, 1900 - 80), (964, 1900 - 80), (836, 1980), (964, 1980), (964, 548), (1082, 330), (836, 100), (964, 100), (1576, 700), (1500, 580)):
         put("lamp", x, y, 30)
     # 물가: 갈대 · 바위 · 꽃
     for i in range(420):
