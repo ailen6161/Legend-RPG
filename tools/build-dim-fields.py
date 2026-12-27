@@ -433,7 +433,7 @@ def build(Z):
         if c not in SRC:
             load_sheet(c)
     # 바닥
-    # 새 차원(build-new-dims.py)이 쓰는 고리: floor(바닥 통째로) · big/med/sm(장식 이름 목록) · edge/fix(자리 직접) · nbig/nmed/nsm(수) · light(불빛). 없으면 예전 그대로
+    # 새 차원(build-new-dims.py)이 쓰는 고리: floor(바닥 통째로) · big/med/sm(장식 이름 목록) · edge/fix(자리 직접) · nbig/nmed/nsm(수) · light(불빛) · clear(장식을 안 놓을 네모). 없으면 예전 그대로
     can = Z["floor"](Z, rs) if Z.get("floor") else quilt(tiles(Z["base"]), rs)
     n1 = noise(rs, 220) * 0.8 + noise(rs, 60) * 0.25 + noise(rs, 8) * 0.06
     l1 = quilt(tiles(Z["p1"]), rs) if Z.get("p1") else can
@@ -449,7 +449,7 @@ def build(Z):
         can = (lo + (can - lo) * Z["calm"][0]) * Z["calm"][1]
     # 야영지 바닥
     cx0, cy0, cx1, cy1 = CAMP
-    lc = quilt(tiles(Z["camp"]), rs)
+    lc = quilt(tiles(Z["camp"]), rs) if Z.get("camp") else can  # camp이 비었으면 사냥터 바닥 그대로 (색이 다른 네모가 안 생기게)
     yy, xx = np.mgrid[0:ZH, 0:ZW]
     dx = np.maximum(0, np.maximum(cx0 + 40 - xx, xx - (cx1 - 40)))
     dy = np.maximum(0, np.maximum(cy0 + 40 - yy, yy - (cy1 - 40)))
@@ -478,6 +478,8 @@ def build(Z):
         if cx0 - 30 < x < cx1 + 50 and cy0 - 40 < y < cy1 + 90:
             return False
         if face is not None and not walk[max(0, y - 30):y + 12, max(0, x - 40):x + 40].all():
+            return False
+        if any(a0 - rad * 0.4 < x < a1 + rad * 0.4 and b0 < y < b1 + rad * 0.9 for a0, b0, a1, b1 in Z.get("clear", [])):  # 양탄자 · 시계판 위는 비움
             return False
         if any(abs(x - sx) < 90 + rad and sy - 130 < y < sy + 210 for sx, sy in Z["_st"]):  # 계단 앞뒤는 비움
             return False

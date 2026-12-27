@@ -1,4 +1,4 @@
-"""새 차원 사냥터 바닥 (유저 그림 2026.12.24): 거꾸로 된 숲 fs·fv·fm·fg · 별빛 도서관 wg·wo·wl.
+"""새 차원 사냥터 바닥 (유저 그림 2026.12.24): 거꾸로 된 숲 fs·fv·fm·fg·fd·fa · 별빛 도서관 wg·wo·wl·wb·wi·wk (뒤 다섯 곳은 2026.12.27).
 build-dim-fields.py의 시트 읽기·타일 깔기·장식 놓기·걸을 곳 계산을 그대로 가져다 씀(그 파일의 ZONES는 안 건드림).
 출력: img/df_<구역>_bg.webp · img/df_o_<이름>.png · js/nd-data.js (DF_DATA에 더함)
 python3 tools/build-new-dims.py [구역…]   (구역을 주면 그것만 다시, hubs = 입구 방, arenas = 보스 경기장)"""
@@ -214,6 +214,111 @@ def shelf_rows(rows, gap=112, seed=5, names=None):
 
 
 SHELF = N("li", 0, 1, 2, 4)
+
+
+# ----- 몬스터 · 장비 시트 그림을 바닥에 얹기 (잉크 웅덩이 · 톱니바퀴 · 시곗바늘 · 모래 더미) -----
+def part(sheet, box, sc, dim=1.0):
+    im = Image.open(os.path.join(ROOT, "assets-src", sheet + "-src.webp")).convert("RGBA").crop(box)
+    a = np.asarray(im).astype(float)
+    al = a[..., 3:] / 255
+    pm = Image.fromarray(np.uint8(np.concatenate([a[..., :3] * al, a[..., 3:]], 2)))
+    o = np.asarray(pm.resize((round(im.width * sc), round(im.height * sc)), Image.BOX)).astype(float)
+    oa = np.maximum(o[..., 3:] / 255, 1e-3)
+    o[..., :3] = np.clip(o[..., :3] / oa * dim, 0, 255)
+    o[..., 3] = np.where(o[..., 3] > 110, 255, 0)
+    return Image.fromarray(np.uint8(o))
+
+
+_INK = []
+
+
+def inks():
+    if not _INK:
+        for b in ((22, 888, 252, 988), (282, 868, 500, 998), (798, 862, 1008, 1000)):
+            _INK.append(part("lb-m-panther", b, 0.8, 0.85))
+            _INK.append(part("lb-m-panther", b, 1.0, 0.85))
+    return _INK
+
+
+def lay(can, im, x, y, a=1.0):
+    """가운데가 (x, y)가 되게 바닥에 얹음"""
+    q = np.asarray(im).astype(float)
+    h, w = q.shape[:2]
+    x0, y0 = int(x - w / 2), int(y - h / 2)
+    X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(ZW, x0 + w), min(ZH, y0 + h)
+    if X1 <= X0 or Y1 <= Y0:
+        return
+    p = q[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
+    m = p[..., 3:] / 255 * a
+    can[Y0:Y1, X0:X1] = can[Y0:Y1, X0:X1] * (1 - m) + p[..., :3] * m
+
+
+def spill(n, sep=210, a=0.94):
+    """바닥에 쏟아진 잉크 웅덩이 (지나다님)"""
+
+    def f(Z, rs, can):
+        L = inks()
+        at = []
+        for _ in range(4000):
+            if len(at) >= n:
+                break
+            x, y = rs.randint(520, ZW - 130), rs.randint(200, ZH - 120)
+            if any(np.hypot(x - u, (y - v) * 1.4) < sep for u, v in at):
+                continue
+            at.append((x, y))
+            im = L[rs.randint(len(L))]
+            lay(can, im.transpose(Image.FLIP_LEFT_RIGHT) if rs.rand() < 0.5 else im, x, y, a)
+            for _k in range(rs.randint(1, 4)):  # 둘레에 튄 작은 방울
+                sm = im.resize((max(6, im.width // 5), max(5, im.height // 5)), Image.BOX)
+                q = np.asarray(sm).copy()
+                q[..., 3] = np.where(q[..., 3] > 110, 255, 0)
+                t = rs.rand() * 6.28
+                lay(can, Image.fromarray(q), x + np.cos(t) * im.width * 0.66, y + np.sin(t) * im.height * 0.75, a)
+        return can
+
+    return f
+
+
+def clock(cx, cy, S):
+    """멈춘 큰 시계: 별 지도 테두리 + 열두 자리에 시곗바늘 조각 + 가운데 긴 바늘 둘"""
+
+    def f(Z, rs, can):
+        can = medal("li", 0, 5, [(cx, cy)], S, 0.55)(Z, rs, can)
+        nd = part("items-z34-nd3-gear2", (926, 818, 1080, 942), 0.34)  # 끝이 ↗
+        for i in range(12):
+            t = np.pi / 6 * i
+            lay(can, nd.rotate(-30 * i + 45, expand=True, resample=Image.NEAREST), cx + np.sin(t) * S * 0.37, cy - np.cos(t) * S * 0.37, 0.85)
+        hand = part("lb-m-knight", (398, 640, 558, 714), 0.95)  # 끝이 ↖
+        for ang, r in ((-8, 0.17), (-62, 0.13)):  # 자정 오 분 전
+            t = np.radians(ang)
+            h = hand if r > 0.15 else hand.resize((round(hand.width * 0.75), round(hand.height * 0.75)), Image.NEAREST)
+            lay(can, h.rotate(-65 - ang, expand=True, resample=Image.NEAREST), cx + np.sin(t) * S * r, cy - np.cos(t) * S * r, 0.95)
+        return can
+
+    return f
+
+
+def strew(parts, spots):
+    """그림 조각을 정한 자리에 (parts: 함수 목록, spots: [(번호, x, y, 돌릴 각도)])"""
+
+    def f(Z, rs, can):
+        P = [p() for p in parts]
+        for i, x, y, r in spots:
+            lay(can, P[i].rotate(r, expand=True, resample=Image.NEAREST) if r else P[i], x, y, 0.95)
+        return can
+
+    return f
+
+
+def tone(rgb):
+    def f(Z, rs, can):
+        return can * np.array(rgb, float)
+
+    return f
+
+
+GEAR = lambda sc: lambda: part("items-z34-nd3-gear2", (1136, 804, 1280, 942), sc, 0.8)
+SAND = lambda sc: lambda: part("items-z34-nd3-gear2", (706, 818, 880, 944), sc, 0.92)
 # prettier-ignore
 ZONES = [
     # 포자 버섯 숲: 나무만 한 붉은 버섯 · 거꾸로 선 나무
@@ -259,6 +364,38 @@ ZONES = [
              + [(1040, 640, "li7"), (1350, 1290, "li7"), (1060, 1300, "li19"), (1350, 420, "li17"), (1050, 420, "li21"), (1345, 640, "li21")],
          big=N("li", 17, 18, 19), med=N("li", 43, 54, 30, 25, 26), sm=kind("li", "S") + N("li", 23, 29, 39, 48, 35, 33), nbig=5, nmed=10, nsm=90,
          edge=edge_ring(SHELF + N("li", 11, 17), top=SHELF, topstep=108, step=120, ty=160), light=light(BOOKL), camp=[("li", 0, 0)], cobj=["li26", "li7", "li21", "li19"]),
+    # ===== 2026.12.27 다섯 곳 =====
+    # 거꾸로 선 나무 초원 (버섯뿔 사슴): 밝은 이끼 풀밭 · 드문드문 선 나무(돌진을 받아 낼 자리) · 붉은 잎 자리
+    dict(k="fd", seed=55, base=[("mu", 0, 8), ("mu", 0, 0), ("mu", 0, 8)], p1=[("mu", 0, 4), ("mu", 0, 8)], p2=[("mu", 0, 1)], calm=(0.68, 1.08), objs=["mu"],
+         big=N("mu", 0, 4, 6, 0, 4, 6, 0, 4, 6, 10, 12, 13), med=N("mu", 15), sm=SM_MU, nbig=24, nmed=4, nsm=190,
+         edge=edge_ring(N("mu", 0, 4, 6, 0, 4, 6, 10, 12), topstep=104, step=112), camp=[("mu", 0, 6), ("mu", 0, 8)], cobj=["mu11", "mu4", "mu12", "mu14"]),
+    # 호박 고치 굴 (호박 전갈): 얽힌 뿌리 바닥 · 위에서 늘어진 뿌리 커튼 · 빛나는 고치
+    dict(k="fa", seed=56, base=[("ra", 0, 2), ("mu", 0, 2), ("rc", 0, 2)], p1=[("ra", 0, 0), ("rc", 0, 0)], p2=[("ra", 0, 5), ("ra", 0, 1)], calm=(0.66, 0.86), objs=["ra", "rc"],
+         big=N("ra", 12, 13, 14) + N("rc", 12, 13, 14) + N("ra", 0, 2, 3, 4), med=N("ra", 17, 18, 21) + N("rc", 19, 20, 21, 59), sm=[k for k in SM_RA + SM_RC if OBJ[k][0].width < 44] + N("ra", 24, 32, 34, 35, 39) * 3 + N("rc", 23, 31, 34, 38) * 3,
+         nbig=22, nmed=12, nsm=170,
+         edge=edge_ring(N("ra", 0, 2, 3, 4) + N("rc", 0, 1, 2, 4) + N("ra", 12, 14), top=N("ra", 8, 9, 10, 11) + N("rc", 8, 9, 10, 11), topstep=82, ty=150), light=light(COCOON),
+         camp=None, cobj=["ra12", "rc14", "ra13", "rc12"]),
+    # 떠다니는 서가 (움직이는 마도서): 금 간 별 바닥 · 바위째 떠오른 책장 · 쌓인 책
+    dict(k="wb", seed=64, floor=pave([("li", 1, 3), ("li", 0, 0)], [("li", 1, 1)], S=130, p=0.1, flat=0.6, mul=1.0),
+         deco=[rug([(620, 770, 1010, 880), (1470, 770, 1860, 880), (1185, 250, 1295, 560), (1185, 1090, 1295, 1420)]), medal("li", 0, 6, [(1240, 825)], 330, 0.9), medal("li", 0, 6, [(222, 832)], 250, 0.7)], objs=["li"],
+         clear=[(620, 770, 1010, 880), (1470, 770, 1860, 880), (1185, 250, 1295, 560), (1185, 1090, 1295, 1420), (1080, 680, 1400, 980)],
+         fix=[(x, y, k) for x, y, k in ((760, 560, "li3"), (980, 420, "li5"), (1500, 420, "li3"), (1730, 560, "li5"), (760, 1130, "li5"), (980, 1290, "li3"), (1500, 1290, "li5"), (1730, 1130, "li3"))]
+             + [(1240, 640, "li19"), (1040, 700, "li18"), (1440, 1010, "li17"), (1040, 1010, "li19"), (1440, 700, "li18")],
+         big=N("li", 17, 18, 19), med=N("li", 43, 54, 30, 25, 28, 41, 51), sm=kind("li", "S") + N("li", 23, 29, 39, 48, 35, 33) * 3, nbig=6, nmed=12, nsm=130,
+         edge=edge_ring(N("li", 3, 5, 0, 2, 17, 19), top=N("li", 3, 5, 0, 4, 2), topstep=120, step=126, ty=165), light=light(BOOKL), camp=None, cobj=["li26", "li7", "li28", "li17"]),
+    # 잉크 쏟아진 서고 (잉크 표범): 어두운 나무 바닥 · 검은 웅덩이 · 군데군데 빈 책장 줄
+    dict(k="wi", seed=65, floor=pave([("li", 0, 3)], [], S=130, flat=0.8, mul=0.8), deco=[tone((0.92, 0.88, 1.06)), rug([(64, 650, 420, 1016)]), spill(15)], objs=["li"],
+         fix=shelf_rows([(480, [(640, 2), (1130, 2), (1640, 2)]), (820, [(900, 2), (1400, 3)]), (1170, [(640, 2), (1130, 3), (1750, 1)])], seed=9)
+             + [(520, 480, "li7"), (1010, 1420, "li19"), (1600, 1420, "li17"), (1890, 780, "li7"), (1280, 600, "li21"), (1010, 1010, "li21")],
+         big=N("li", 17, 18, 19), med=N("li", 43, 54, 30, 25, 26, 49), sm=N("li", 23, 29, 39, 48, 35, 33, 36, 36, 37, 38, 34, 23, 29), nbig=5, nmed=10, nsm=100,
+         edge=edge_ring(SHELF + N("li", 17, 19, 16), top=SHELF, topstep=108, step=124, ty=160), light=light(BOOKL), camp=None, cobj=["li26", "li7", "li21", "li18"]),
+    # 멈춘 시계탑 전당 (모래시계 기사): 모랫빛 돌바닥 · 자정 오 분 전에 멈춘 큰 시계 · 톱니바퀴와 모래 더미
+    dict(k="wk", seed=66, floor=pave([("sr", 0, 0), ("sr", 0, 0), ("sr", 1, 3)], [("sr", 0, 1)], S=130, p=0.1, flat=0.66, mul=1.0, inset=8),
+         clear=[(950, 540, 1530, 1120)], deco=[tone((1.62, 1.3, 0.86)), medal("li", 0, 6, [(222, 832)], 250, 0.6), clock(1240, 830, 560), strew([GEAR(0.9), GEAR(0.55), SAND(0.62), SAND(0.42)],
+               [(0, 700, 470, 10), (1, 772, 520, 0), (0, 1790, 1240, 20), (1, 1716, 1290, 8), (1, 1800, 430, 0), (0, 690, 1300, 5), (2, 900, 640, 0), (3, 1560, 560, 0), (2, 1590, 1130, 0), (3, 860, 1090, 0), (3, 1240, 420, 0), (2, 1240, 1360, 0), (3, 1900, 860, 0), (3, 560, 780, 0)])],
+         objs=["li", "sr"], fix=[(x, y, "li11") for x in (600, 860, 1620, 1880) for y in (600, 1160)] + [(1080, 380, "li11"), (1400, 380, "li11"), (1080, 1400, "li11"), (1400, 1400, "li11"), (740, 860, "li27"), (1740, 860, "li20")],
+         big=N("sr", 15, 16), med=N("li", 20, 27, 26) + N("sr", 12), sm=N("sr", 21, 25, 26, 30, 31, 32, 34, 35, 36, 47, 49, 50) + N("li", 45, 50, 62, 23), nbig=4, nmed=9, nsm=100,
+         edge=edge_ring(N("li", 11) + N("sr", 15, 16), top=N("li", 11), topstep=88, step=116, ty=160), light=light(BOOKL), camp=None, cobj=["li26", "li27", "sr15", "li20"]),
 ]
 
 
@@ -342,12 +479,15 @@ def main():
     fn = os.path.join(ROOT, "js", "nd-data.js")
     data = {}
     part = os.environ.get("ND_PART")  # 폴더: 구역 하나씩 동시에 만들 때 결과를 여기에. "merge"로 합침
-    if only == ["merge"]:
+    if only == ["merge"]:  # 폴더에 있는 구역만 새것으로 바꾸고 나머지는 지금 것 그대로
+        data = json.loads(re.search(r"Object\.assign\(DF_DATA, (\{.*\})\);", open(fn).read()).group(1))
         for Z in ZONES:
-            data[Z["k"]] = json.load(open(os.path.join(part, Z["k"] + ".json")))
-        only = []
+            f = os.path.join(part, Z["k"] + ".json")
+            if os.path.exists(f):
+                data[Z["k"]] = json.load(open(f))
         part = None
         ZONES.clear()
+        only = ["merge"]  # 이미 있는 장식 그림은 다시 안 씀
     if only and not part and os.path.exists(fn):
         data = json.loads(re.search(r"Object\.assign\(DF_DATA, (\{.*\})\);", open(fn).read()).group(1))
     for Z in ZONES:

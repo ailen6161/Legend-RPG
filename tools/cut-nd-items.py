@@ -1,6 +1,6 @@
 """새 차원(거꾸로 된 숲 · 별빛 도서관) 장비 그림 자르기 (유저 그림 2026.12.24, 투명 바탕, 한 세트 = 두 줄).
 윗줄: 대검 · 활 · 지팡이 · 단검 · 낫 · 투구 · 갑옷 / 아랫줄: 신발 · 반지 · 목걸이 · 재료 1·2·3
-python3 tools/cut-nd-items.py [미리보기.png] → img/wp_<id>.png · img/ic_<id>.png · img/wp_nc_<몬스터>.png · img/ic_nc_<몬스터>.png"""
+python3 tools/cut-nd-items.py [세트…] [미리보기.png] → img/wp_<id>.png · img/ic_<id>.png · img/wp_nc_<몬스터>.png · img/ic_nc_<몬스터>.png"""
 import importlib, os, sys
 import numpy as np
 from PIL import Image
@@ -22,6 +22,12 @@ SETS = {
     "fg": ("30-fr-gear2b", 140, 365, "froot", dict(sword="b", bow="r96", staff="b", dagger="bl"), 96),
     # 세계수는 z29 아랫벌(하얀 가지 + 심장) → 뿌리 거인(z30 윗벌, 짙은 갈색)과 색이 달라 구별이 쉬움
     "yt": ("29-fr-gear2a", 610, 860, "ftree", dict(sword="b", bow="r90", staff="b", dagger="bl"), 94),
+    # 2026.12.27 다섯 종 (사슴 · 전갈 · 마도서 · 표범 · 기사)
+    "fd": ("33-nd3-gear1", 155, 405, "fstag", dict(sword="b", bow="r-82", staff="b", dagger="b"), 108),
+    "fa": ("33-nd3-gear1", 640, 870, "fscorp", dict(sword="b", bow="r-88", staff="b", dagger="b"), 108),
+    "wb": ("31-lb-gear1", 120, 315, "wgrim", dict(sword="r90", bow="r93", staff="b", dagger="b"), 109),
+    "wi": ("34-nd3-gear2", 150, 400, "wpanther", dict(sword="b", bow="r-86", staff="b", dagger="b"), 108),
+    "wk": ("34-nd3-gear2", 640, 865, "wknight", dict(sword="b", bow="r-88", staff="b", dagger="b"), 108),
     "wg": ("31-lb-gear1", 490, 665, "wghost", dict(sword="b", bow="r93", staff="b", dagger="b"), 109),
     "wo": ("31-lb-gear1", 820, 960, "wgolem", dict(sword="b", bow="r94", staff="b", dagger="b"), 109),
     "wl": ("32-lb-gear2", 145, 385, "wlibr", dict(sword="r90", bow="r90", staff="b", dagger="b"), 101),
@@ -62,7 +68,10 @@ def cell(n, rows, r, c):
 
 def main():
     prev = []
+    only = [a for a in sys.argv[1:] if a in SETS]  # 세트 이름을 주면 그것만
     for k, (n, y1, y2, mob, kind, dg) in SETS.items():
+        if only and k not in only:
+            continue
         rows = ROWS.get(n) or sorted({v for s in SETS.values() if s[0] == n for v in s[1:3]})
         row = []
         for c, p in enumerate(R1):
@@ -82,13 +91,13 @@ def main():
             row.append(cdi.save_icon(cell(n, rows, rows.index(y2), c), "ic_" + k + "_" + p))
         prev.append(row)
         print(k, mob, len(row))
-    if len(sys.argv) > 1:
+    if sys.argv[-1].endswith(".png"):
         s = 2
         P = Image.new("RGBA", (18 * 48 * s, len(prev) * 46 * s), (70, 78, 70, 255))
         for j, row in enumerate(prev):
             for i, w in enumerate(row):
                 P.alpha_composite(w.resize((w.width * s, w.height * s), Image.NEAREST), (i * 48 * s + 4, j * 46 * s + 4))
-        P.save(sys.argv[1])
+        P.save(sys.argv[-1])
 
 
 main()
