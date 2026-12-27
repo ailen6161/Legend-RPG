@@ -371,7 +371,7 @@ var N2T = {
   sweep: function (m, S, p, c) {
     var a0 = n2Ang(m, S, 0),
       a1 = n2Ang(m, S, 1);
-    g.fillStyle = "rgba(" + c + "," + (0.07 + 0.09 * p) + ")";
+    g.fillStyle = "rgba(" + c + "," + (0.04 + 0.06 * p) + ")";
     g.beginPath();
     g.moveTo(m.x, m.y + 4);
     g.arc(m.x, m.y + 4, S.L, a0, a1, a1 < a0);

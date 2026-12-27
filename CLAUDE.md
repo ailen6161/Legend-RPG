@@ -87,6 +87,8 @@ js/bag-keys.js      가방: 방향키로 고르고 Enter로 팔기 (mobile.js �
 js/dex.js           도감 · 칭호 기록: 모은 것 · 칭호 조건 · 저장 · 이름표 (move.js 다음, main.js 앞)
 js/dex-ui.js        도감 창 (책 모양, B키): 목록 · 자세히 · 칭호 달기 (dex.js 다음)
 js/looks.js         화면 다듬기: 이름표 글자(lbl)·체력 줄·맞을 때 번쩍임·발밑 그림자·지역 분위기 (steer.js 다음)
+js/nd2-mobs.js      숲 · 도서관 새 몬스터 다섯의 특기(기절 · 껍질 · 숨기 · 되감기 …) (looks.js 다음)
+js/town.js          광장 새 건물: 소품 · 분수 · 결투장 문 · 밤 불빛 (scene.js 다음)
 js/hub-data.js      광장 나무 · 꽃 · 가로등 자리 (tools/build-hub.py가 만듦, looks.js 다음)
 js/terrain.js       산 · 바다 · 하늘섬 지형의 밑그림: 움직이는 물 · 폭포 · 구름바다 · 바다 밑 물결 빛 (ground.js 바로 앞)
 js/ground.js        렉 줄이기: 사냥터 바닥 · 그림자 · 그늘을 한 장으로 합쳐 붙이기, 느린 기기는 저절로 가볍게 (scene.js 바로 앞)
@@ -168,7 +170,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   · `l` 용암 지대 x2000–3056, y2200–3960 (js/lava-zone.js, `LZX/LZY`)
     (배경 `img/restbg.webp` = `tools/build-restaurant.py`가 원본 `assets-src/restbg-orig.webp`를 0.55배로 줄인 것. 원본 가구가 너무 커서 줄였고, 0.5배는 너무 작다고 해서 0.55배)
 - `SZ`: 몬스터 종류별 활동 범위. `CAMPS`: 안전지대(몬스터 접근 불가).
-- 광장 건물: `HB`(위치) + `HSOL`(충돌) + `SHOPX/INNX/...`(대화 위치) — 물가를 따라 원형 배치.
+- 광장 건물: `HB`(위치) + `HSOL`(충돌) + `SMX/INNX/JOBX/…/TRX`(말 거는 자리) — 물가를 따라 원형 배치. 자세히는 아래 "광장 새 건물".
 
 ## 핵심 데이터/함수 (core.js)
 
@@ -1277,8 +1279,8 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - **레벨은 내가 정함**(유저가 답하지 않음, 낮추려면 DFG lv · MT 보스 lv · LV_MAX · 서버 상한): 숲 `fs` 1251 · `fv` 1281 · `fm` 1311 · `fg` 1341~1370 · 보스 `ftree` 1500 / 도서관 `wg` 1501 · `wo` 1531 · `wl` 1561~1590 · 보스 `wbook` 1750. `LV_MAX` 1750(server/src/index.js 저장 검사도).
 - 산 · 바다와 같은 틀(dim-fields.js `DF_DIM`, df-hub.js 입구 방, 유적 차원문 5 · 6번째 칸). 바닥·장식 = `tools/build-new-dims.py` → `js/nd-data.js`(`arenas`를 주면 보스 경기장). 몬스터 = `tools/cut-dim-mobs.py`.
   체력은 skyBal에 ×(1+(lv-1180)/820)(장비가 세지는 만큼). 처치 시간(그 레벨 장비 +5) 5~10초 = 수정 용과 비슷. `fg` 뿌리 절벽만 높이(고원)가 있음.
-- **아직 없는 그림**: 15번 움직이는 마도서(→ 도서관 넷째 룬 타일은 봉인, 오면 `wb` 1591~1620) · 24번 차원문과 여행 카드 배너.
-- 보스(js/boss-nd.js, boss-df.js 틀 `NDB` · 그림 `tools/cut-nd-bosses.py` → `tb_*` · `bk_*` + js/ndb-data.js): 세계수의 그림자 6패턴 · 금서의 수호자 7패턴. 입장 재료 = 그 차원 사냥터들의 `_m3` 각 2개. 시험은 `DFB_FORCE[종류]="패턴"`.
+- **사냥터 다섯 곳 더**(2026.12.27, 아래 "숲 · 도서관 새 사냥터 다섯 곳")로 입구 방 룬 타일 여섯 칸이 다 참. **아직 없는 그림**: 24번 차원문.
+- 보스(js/boss-nd.js, boss-df.js 틀 `NDB` · 그림 `tools/cut-nd-bosses.py` → `tb_*` · `bk_*` + js/ndb-data.js): 세계수의 그림자 6패턴 · 금서의 수호자 7패턴. 입장 재료 = 그 차원 사냥터 여섯 곳의 `_m3` 각 2개. 시험은 `DFB_FORCE[종류]="패턴"`.
 
 ## 새 차원 기믹 (js/gimmick.js, 유저 "움직이는 독 안개 · 부수면 주변 아군이 회복되는 꽃 / 마법진 색에 따라 물리·마법 피해가 바뀜")
 - 숫자는 `GM` 표. 자리는 씨앗 난수(`gmPick`)로 실행 중에 고름 → 모든 화면이 같음. **바닥(걸을 칸)이 바뀌면 자리도 바뀜.** 안개 길 · 마법진 색은 시계(Date.now)로만 정해서 메시지가 없음.
@@ -1465,3 +1467,31 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 화면 글에서 컴퓨터 그림문자(⚔🔥💀 …)를 뺌: 기기마다 모양이 다르고 도트와 안 어울림 → **새 글에도 쓰지 말 것**(★ ▲ ✓ 같은 글자는 됨, 개발자 창은 그대로). 휴대폰 버튼은 "(F)" 같은 키 이름을 안 보임(keybind.js `kbTxt`가 `body.touch`를 봄).
 - 파티 던전 버튼을 파티 창 안으로, 설정 체크칸을 어두운 나무 칸 + 도트 체크로.
 - 유저 그림이 필요한 것은 요청 글로: `docs/town-ui-brief.md`(광장 건물 7장 · UI 6장: 창 틀 · 단추 글씨 · 오른쪽 메뉴 · 버프 · 빈 장비 칸), `docs/new-mobs-brief.md`(숲 · 도서관 빈 차원문 5곳에 넣을 몬스터). 그림이 오면 창마다 다른 틀부터 하나로.
+
+## 광장 새 건물 (js/town.js · tools/cut-town.py, 유저 그림 2026.12.27, 부탁 "결투장, 상점 등등 건물 다 다시 지으려 하는데")
+- 그림 `assets-src/town-*-src.webp` → `python3 tools/cut-town.py` → `img/tw_*.png`(1칸 도트, 발끝 = 그림 맨 아래). 옛 `hb_*` 이름은 그대로 두고 그림 주소만 새것(core.js `SPR.hb_*`).
+- 자리 = core.js `HB`(가운데 x, 발끝 y) · 막는 네모 `HSOL` · 말 거는 자리 `SMX/INNX/JOBX/ARMX/POTX/TRX`. 셋은 **같이** 옮길 것. 길 그림은 `assets-src/hub-parts/walk.json` → `build-hub.py`.
+- 광장 안에 열한 채가 다 안 들어가서 **펫 조련사의 집 · 빠칭코 가게는 북쪽 다리 건너 왼쪽 골목**(`ZONES[4].walk`에 길 두 토막 더함). 결투장 차원문은 건물 가운데 문 안쪽에 그림(`TW_DOOR`).
+- 소품은 `TOWN_OBJ`(벽 옆 · 가장자리에만), 밤 불빛은 `SUN_LT.<그림 이름>`. 새 건물을 더하면 창문 자리에 불빛도.
+- 시험(스크래치 hub): `w1.js`(가게마다 걸어가 보기) · `hwalk.js`.
+
+## 창 · 단추 · 아이콘 한 벌 (css/style.css 끝, tools/cut-ui3.py, 유저 그림 2026.12.27)
+- `assets-src/ui-{window,btn2,menu2,status,slots2}-src.webp` → `python3 tools/cut-ui3.py` → `img/u4_*.png`. 틀 · 제목판 · 단추는 9조각(`border-image`), 그림 한 점 = 화면 두 칸(아이콘은 한 칸).
+- **새 창을 만들면** style.css 끝 "창 · 단추 · 아이콘 한 벌" 절의 두 목록(틀 · 제목)에 id를 넣고, core.js의 Escape 목록 두 곳에도. 닫기는 오른쪽 위 X.
+- 여행 안내인 간판은 숲 · 도서관 두 개만 새 그림(유저 "저거 두개만 바꿔") → `tools/cut-travel-dims.py`. 나머지 간판은 그대로 둘 것.
+
+## 숲 · 도서관 새 사냥터 다섯 곳 (js/nd2-mobs.js, 유저 그림 2026.12.27, 구상 `docs/new-mobs-brief.md`)
+| 구역 | 이름 | 레벨 | 몬스터 | 특기 |
+| --- | --- | --- | --- | --- |
+| `fd` | 붉은 잎 초원 | 1371~1400 | `fstag` 버섯뿔 사슴 | 돌진(나무에 박으면 기절) · 울음 · 포자 비 |
+| `fa` | 호박 고치 굴 | 1401~1430 | `fscorp` 호박 전갈 | 호박 침(기절 + 웅덩이) · 집게 · 껍질 |
+| `wb` | 떠다니는 서가 | 1591~1620 | `wgrim` 움직이는 마도서 | 도는 광선 · 종이 · 물기 · 잉크 비 |
+| `wi` | 잉크 서고 | 1621~1650 | `wpanther` 잉크 표범 | 웅덩이로 숨기 · 꼬리 · 할퀴기 |
+| `wk` | 멈춘 시계탑 | 1651~1680 | `wknight` 모래시계 기사 | 느린 시간 · 시곗바늘 · 모래 · 되감기 |
+
+- 만드는 순서: 몬스터 `tools/cut-nd-mobs.py` → `img/lv_<구역>_*` · 장비 `tools/cut-nd-items.py` · 땅 `python3 tools/build-new-dims.py <구역>`(한 곳에 약 40초). 여럿을 동시에 만들 때는 `ND_PART=폴더`로 따로 만든 뒤 `build-new-dims.py merge`로 `js/nd-data.js`에 합침.
+- 구역 표 · 몬스터 표 · 특기 숫자 · 퀘스트는 dim-fields.js(`DFG` · `DF_MT` · `LVM` · `QT`), 새 특기 종류(ram · stn · lob · shell · sweep · sink · fan · rew)의 움직임은 nd2-mobs.js. 월드 자리는 `DFX3` 뒤 `DFX4`(100000)부터.
+- 판정은 호스트, 다른 화면은 `lvMirror`. 껍질 · 되감기에 준 피해는 누가 때려도 호스트에서 셈. 표범이 숨은 동안(`m.hide`)은 안 맞음. 사람이 기절하는 것은 `P.stun`, 공격이 느려지는 것은 `P.n2as`(느려짐 값에 100을 더해 보냄).
+- 야영지 바닥에 색 다른 네모를 안 깔려고 `camp=None`(양탄자 · 문양으로 대신). 작은 그림을 크게 늘려 바닥에 찍으면 번져 보이므로 `medal(…, hard=색 수)`로 또렷하게, 시계판(`clock`)은 1칸 도트로 직접 그림.
+- 몬스터를 더하면 손댈 곳: core.js(`ZW_V` · `ZA_V` · `DF_VI` · 장비 표) · smith.js `SM_ZONE` · main.js 스폰 목록 · necro.js 낫 이름 · dex.js `DX_D` · dex-ui.js `DX_RG` · gimmick.js `GM_F/GM_W` · looks.js 분위기 색 · boss-nd.js 입장 재료.
+- 시험(스크래치 hub): `n2a.js 구역`(특기마다 켜서 피해 · 사진) · `n2c.js`(박기 · 껍질 깨기 · 되감기 끊기 · 숨기) · `n2n.js`(둘이 접속, `withcf.sh`로 시험용 서버까지) · `n2e.js`(드랍 · 재료 · 입구 방).
