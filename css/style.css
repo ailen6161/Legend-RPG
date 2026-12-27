@@ -9346,3 +9346,8 @@ body.touch #dexbtn {
   width: 0;
   min-width: 100%; /* 아이콘이 많아도 옆의 골드를 밀지 않게 */
 }
+/* 못 쓰는 무기: 어두운 칸에서도 모양은 보이게 */
+.it2.unu img {
+  opacity: 0.6;
+  filter: grayscale(0.7) brightness(1.35);
+}

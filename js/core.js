@@ -924,7 +924,7 @@ SPR.tw_travel = "img/tw_travel.png";
 SPR.tw_tower = "img/tw_tower.png";
 SPR.tw_pet = "img/tw_pet.png";
 SPR.tw_tent = "img/tw_tent.png";
-SPR.hubbg = "img/hubbg.webp?v=0c2c1d9b";
+SPR.hubbg = "img/hubbg.webp?v=9ddf44bd";
 SPR.restbg = "img/restbg.webp";
 SPR.rest_owner = "img/rest_owner.png";
 SPR.fx_mag_c = "img/fx_mag_c.png";
