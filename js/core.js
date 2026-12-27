@@ -3669,6 +3669,45 @@ function setH(id, h) {
     e.innerHTML = h;
   }
 }
+/* 버프 줄: 글("이름 값 남은 시간", 두 칸 띄어 나눔) → 아이콘 + 남은 시간. 아이콘이 없는 것은 글 그대로 */
+var BUF_IC = [
+  [/^공격력 \+|마법진|^강화 /, "uatk"],
+  [/^이동 \+/, "uspd"],
+  [/^공속 \+/, "uas"],
+  [/^광분화|^무아지경/, "rage"],
+  [/^축복|^천사의 노래/, "bless"],
+  [/^은신/, "hide"],
+  [/^막기|성역/, "def"],
+  [/경험치/, "xp"],
+  [/^이동속도 -|느려/, "slow"],
+  [/^기절/, "stun"],
+  [/^화상/, "burn"],
+  [/^독/, "poison"],
+];
+function buffHtml(bt) {
+  return bt
+    .split(/\s{2,}/)
+    .filter(Boolean)
+    .map(function (s) {
+      var c = BUF_IC.find(function (q) {
+          return q[0].test(s);
+        }),
+        m = /(\d+:\d\d|(?:\d+시간 )?\d+분|\d+초)$/.exec(s);
+      if (!c) return '<span class="bfx tx">' + s + "</span>";
+      return (
+        '<span class="bfx" title="' +
+        s +
+        '"><img src="img/u4_s_' +
+        c[1] +
+        '.png" alt="' +
+        s +
+        '"><b>' +
+        (m ? m[1].replace(/시간 .*/, "시간").replace("초", "") : "") +
+        "</b></span>"
+      );
+    })
+    .join("");
+}
 var hpI = document.querySelector("#hp2 i"),
   xpI = document.querySelector("#xp2 i"),
   mpI = document.querySelector("#mpw i");
@@ -3730,7 +3769,7 @@ function hudUpdate() {
   bt += j2BuffTxt();
   if (typeof acctBoostXp === "function" && acctBoostXp() > 1)
     bt += "경험치 ×" + acctBoostXp() + " " + acctBoostLeft() + "  "; /* 경험치 버프 (account.js) */
-  setH("buffs", bt);
+  setH("buffs", buffHtml(bt));
   var sk = $("skl");
   setDisp(sk, P.job ? "flex" : "none");
   sk.classList.toggle("nomp", !!P.job && P.mp < skCost()); /* 마나가 모자라면 흐리게 */
@@ -6265,9 +6304,10 @@ function tabOf(it) {
 }
 function slotHtml(k, nm, it, id) {
   var has = !!it,
-    lv = id && P.enh[id] ? "+" + P.enh[id] + " " : "";
+    lv = id && P.enh[id] ? "+" + P.enh[id] : "";
   return (
-    '<button class="eqs' +
+    '<button class="eqs s-' +
+    k +
     (has ? "" : " emp") +
     (has && it.r ? " r" + it.r : "") +
     (has && P.lk[id] ? " lk" : "") +
@@ -6279,10 +6319,10 @@ function slotHtml(k, nm, it, id) {
     nm +
     ": " +
     (has ? it.n : "비어 있음") +
-    '"><small>' +
-    nm +
-    "</small>" +
-    (has ? iconHtml(it) + "<span>" + lv + it.n + "</span>" : "<span>-</span>") +
+    '" title="' +
+    (has ? it.n : nm) +
+    '">' +
+    (has ? iconHtml(it) + (lv ? '<span class="en">' + lv + "</span>" : "") : "") +
     "</button>"
   );
 }
@@ -6782,7 +6822,7 @@ function renderShop() {
         (off ? " disabled" : "") +
         ' aria-label="' +
         it.n +
-        ' 구매"></button></div>';
+        ' 구매">구매</button></div>';
     });
   $("items").innerHTML = h;
   shop.classList.toggle("potw", shopTab === "p");

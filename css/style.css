@@ -5917,7 +5917,7 @@ body.touch #kbbox {
 #mct {
   color: #ffd27a;
 }
-/* 숲 · 도서관 여행 카드: 간판 그림이 아직 없어 유저가 그린 단추 틀(u2_btn)에 글씨만. 그림이 오면 .t-wood · .t-star를 다른 차원처럼 그림으로 바꿀 것 */
+/* 숲 · 도서관 여행 카드 (그림: tools/cut-travel-dims.py) */
 .dr.dwood,
 .dr.dstar {
   border-top: 0;
@@ -5950,51 +5950,34 @@ body.touch #kbbox {
 .dr.dstar .dd {
   color: #f2f6ea;
 }
-.sign.t-wood,
-.sign.t-star,
-.lore.t-wood,
-.lore.t-star,
-.ent.t-wood,
-.ent.t-star {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  border: 0 solid transparent;
-  border-image: url(../img/u2_btn.png) 18 fill / 12px stretch;
-  background: none;
-  color: #fff0c8;
-  font:
-    14px "DungGeunMo",
-    sans-serif;
+.sign.t-wood {
+  aspect-ratio: 480/213;
+  background-image: url(../img/ui_t_s_wood.webp);
 }
-.sign.t-wood,
 .sign.t-star {
-  height: 64px;
-  font-size: 24px;
-  letter-spacing: 2px;
+  aspect-ratio: 480/191;
+  background-image: url(../img/ui_t_s_star.webp);
 }
-.lore.t-wood,
+.lore.t-wood {
+  background-image: url(../img/ui_t_l_wood.webp);
+}
 .lore.t-star {
-  height: 36px;
+  background-image: url(../img/ui_t_l_star.webp);
 }
-.ent.t-wood,
+.ent.t-wood {
+  background-image: url(../img/ui_t_e_wood.webp);
+}
 .ent.t-star {
-  height: 46px;
+  background-image: url(../img/ui_t_e_star.webp);
 }
-.sign.t-wood::after {
-  content: "거꾸로 된 숲";
+.dwood .ent.t-wood,
+.dstar .ent.t-star {
+  width: 92px;
+  height: 52px;
 }
-.sign.t-star::after {
-  content: "별빛 도서관";
-}
-.lore.t-wood::after,
-.lore.t-star::after {
-  content: "설명";
-}
-.ent.t-wood::after,
-.ent.t-star::after {
-  content: "들어가기";
+.dwood .dl,
+.dstar .dl {
+  max-width: calc(100% - 100px);
 }
 
 /* 스킬 룬 창 (js/rune.js) */
@@ -8190,4 +8173,1176 @@ body.touch :is(#acct, #chatbox, #party, #nick) input {
 }
 body.touch #dxtoast {
   top: 38px; /* 휴대폰: 골드와 도감 단추 사이 빈자리에 맞춰 줄임 (dex.js). 더 내리면 캐릭터를 가림 */
+}
+
+/* ===== 창 · 단추 · 아이콘 한 벌 (유저 그림 2026.12.27: assets-src/ui-window · ui-btn2 · ui-menu2 · ui-status · ui-slots2
+   → tools/cut-ui3.py → img/u4_*.png) =====
+   그림 한 점 = 화면 두 칸(아이콘은 한 칸). border-image의 숫자 = 그림 모서리 칸 / 화면 굵기.
+   앞쪽의 예전 틀(asset1 · asset2 · ui_jclose …)을 여기서 덮음. 새 창은 아래 두 목록(틀 · 제목)에 id를 넣으면 됨 */
+#shop,
+#travel,
+#inv,
+#smith,
+#petw,
+#runew,
+#dgw,
+#dgrw,
+#secw,
+#job,
+#stat,
+#cinfo,
+#setp,
+#qlog,
+#quest,
+#ask .box,
+#mcw .box,
+#nick .box {
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 22px solid transparent;
+  border-image: url(../img/u4_win.png) 16 / 32px stretch;
+  border-radius: 0;
+  background: url(../img/u4_paper.png) 0 0 / 256px 192px padding-box;
+  box-shadow: none;
+  color: #3b2314;
+  image-rendering: pixelated;
+}
+/* 제목판 */
+#shop h2,
+#travel h2,
+#inv h2,
+#smith h2,
+#petw h2,
+#runew h2,
+#dgw h2,
+#dgrw h2,
+#secw h2,
+#job h2,
+#qlog h2,
+#stat .stt,
+#cinfo .stt,
+#setp .stt,
+.qban {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: auto;
+  aspect-ratio: auto;
+  min-height: 44px;
+  margin: 0 48px 8px 0;
+  padding: 4px 32px;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_title.png) 11 16 fill / 22px 32px stretch;
+  background: none;
+  color: #5a2f12;
+  font:
+    700 17px "DungGeunMo",
+    sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  text-shadow: none;
+}
+.qban b {
+  color: inherit;
+  text-shadow: none;
+}
+#nick .qban {
+  margin: 0 0 8px;
+  justify-content: center;
+}
+/* 닫기 X: 보통 · 닿음 · 눌림 */
+#quest > .wx,
+#travel > .wx,
+#inv > .wx,
+#smith > .wx,
+#petw > .wx,
+#runew > .wx,
+#dgw > .wx,
+#dgrw > .wx,
+#secw > .wx,
+#job > .wx,
+#shop > .wx,
+#qlclose,
+#stclose,
+#ciclose,
+#setclose {
+  position: absolute;
+  z-index: 3;
+  right: 4px;
+  top: 6px;
+  left: auto;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: url(../img/u4_x0.png) center / 40px 40px no-repeat;
+  font-size: 0;
+  text-shadow: none;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+#quest > .wx:hover,
+#travel > .wx:hover,
+#inv > .wx:hover,
+#smith > .wx:hover,
+#petw > .wx:hover,
+#runew > .wx:hover,
+#dgw > .wx:hover,
+#dgrw > .wx:hover,
+#secw > .wx:hover,
+#job > .wx:hover,
+#shop > .wx:hover,
+#qlclose:hover,
+#stclose:hover,
+#ciclose:hover,
+#setclose:hover {
+  background-image: url(../img/u4_x1.png);
+}
+#quest > .wx:active,
+#travel > .wx:active,
+#inv > .wx:active,
+#smith > .wx:active,
+#petw > .wx:active,
+#runew > .wx:active,
+#dgw > .wx:active,
+#dgrw > .wx:active,
+#secw > .wx:active,
+#job > .wx:active,
+#shop > .wx:active,
+#qlclose:active,
+#stclose:active,
+#ciclose:active,
+#setclose:active {
+  background-image: url(../img/u4_x2.png);
+}
+/* 큰 단추 (높이 34 이상): 크림 = 보통, 초록 = 좋은 쪽, 빨강 = 조심할 쪽 */
+.bt,
+.ibtn,
+.upb,
+.j2learn,
+.dgbk,
+#secok,
+#setp .sbtn,
+#stinfo,
+#streset,
+#resp,
+#nickok,
+#qdone,
+.qtbtns button,
+#asky,
+#askn {
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_bg0.png) 8 fill / 16px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #3b2314;
+  font:
+    700 14px "DungGeunMo",
+    sans-serif;
+  text-shadow: none;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.ibtn:hover,
+#setp .sbtn:hover,
+#stinfo:hover,
+#streset:hover,
+.ibtn.on {
+  border-image-source: url(../img/u4_bg1.png);
+}
+.ibtn:active,
+#setp .sbtn:active,
+#stinfo:active,
+#streset:active {
+  border-image-source: url(../img/u4_bg2.png);
+}
+.bt,
+.upb,
+.j2learn,
+.dgbk,
+#secok,
+#nickok,
+#qdone,
+#qtyes,
+#asky,
+.ibtn[data-a="eq"],
+.ibtn[data-a="peq"] {
+  border-image-source: url(../img/u4_bn0.png);
+  color: #fff;
+  text-shadow:
+    1px 1px 0 #12360f,
+    -1px -1px 0 #12360f,
+    1px -1px 0 #12360f,
+    -1px 1px 0 #12360f;
+}
+.bt:hover,
+.upb:hover,
+.j2learn:hover,
+.dgbk:hover,
+#secok:hover,
+#nickok:hover,
+#qdone:hover,
+#qtyes:hover,
+#asky:hover,
+.ibtn[data-a="eq"]:hover,
+.ibtn[data-a="peq"]:hover {
+  border-image-source: url(../img/u4_bn1.png);
+  filter: none;
+}
+.bt:active,
+.upb:active,
+.j2learn:active,
+.dgbk:active,
+#secok:active,
+#nickok:active,
+#qdone:active,
+#qtyes:active,
+#asky:active,
+.ibtn[data-a="eq"]:active,
+.ibtn[data-a="peq"]:active {
+  border-image-source: url(../img/u4_bn2.png);
+}
+#qtno,
+#askn,
+#resp,
+#setp .sbtn.danger,
+.ibtn[data-a="msell"] {
+  border-image-source: url(../img/u4_br0.png);
+  color: #fff;
+  text-shadow:
+    1px 1px 0 #3d0c08,
+    -1px -1px 0 #3d0c08,
+    1px -1px 0 #3d0c08,
+    -1px 1px 0 #3d0c08;
+}
+#qtno:hover,
+#askn:hover,
+#resp:hover,
+#setp .sbtn.danger:hover,
+.ibtn[data-a="msell"]:hover {
+  border-image-source: url(../img/u4_br1.png);
+  filter: none;
+}
+#qtno:active,
+#askn:active,
+#resp:active,
+#setp .sbtn.danger:active,
+.ibtn[data-a="msell"]:active {
+  border-image-source: url(../img/u4_br2.png);
+}
+:is(.bt, .ibtn, .upb, .j2learn, .dgbk, #secok, #streset, #qdone):disabled,
+:is(.bt, .ibtn, .upb, .j2learn, .dgbk, #secok, #streset, #qdone):disabled:hover {
+  border-image-source: url(../img/u4_bg3.png);
+  background: none;
+  color: #e2dcd2;
+  text-shadow: 1px 1px 0 #2f2b2a;
+  opacity: 1;
+  filter: none;
+  cursor: not-allowed;
+}
+/* 낮은 단추 (높이 22~32) */
+.isort button,
+.potn button,
+.smau button,
+.smau #smauto,
+.smau #smstop,
+.smscr button,
+.sb,
+.qlgive,
+.qlbtn2,
+#setp .sbtn.kbk,
+#invrune,
+#invpet {
+  border: 0 solid transparent;
+  border-image: url(../img/u4_bgs0.png) 5 fill / 10px stretch;
+  border-radius: 0;
+  background: none;
+  color: #3b2314;
+  text-shadow: none;
+  image-rendering: pixelated;
+}
+.isort button:hover,
+.potn button:hover,
+.isort button.on,
+.potn button.on,
+.smscr button.on,
+#setp .gseg .sbtn.on,
+#setp .sbtn.kbk.wait {
+  background: none;
+  border-image-source: url(../img/u4_bgs1.png);
+}
+.isort button:not(.on),
+.potn button:not(.on) {
+  border-image-source: url(../img/u4_bgs2.png);
+}
+#setp .gseg .sbtn {
+  border-image-source: url(../img/u4_bg2.png);
+}
+#setp .gseg .sbtn.on {
+  border-image-source: url(../img/u4_bg1.png);
+}
+#setp .sbtn.kbk.chg,
+.sb,
+.qlbtn2,
+.smau #smauto,
+.smau #smstop {
+  background: none;
+  border-image-source: url(../img/u4_bns0.png);
+  color: #fff;
+  text-shadow:
+    1px 1px 0 #12360f,
+    -1px -1px 0 #12360f,
+    1px -1px 0 #12360f,
+    -1px 1px 0 #12360f;
+}
+.sb:hover,
+.qlbtn2:hover,
+.smau #smauto:hover {
+  border-image-source: url(../img/u4_bns1.png);
+}
+.sb:active,
+.qlbtn2:active,
+.smau #smauto:active {
+  border-image-source: url(../img/u4_bns2.png);
+}
+.sb:disabled,
+.sb:disabled:hover,
+.smau button:disabled,
+.smau button:disabled:hover,
+.smscr button:disabled {
+  border-image-source: url(../img/u4_bgs3.png);
+  color: #e2dcd2;
+  text-shadow: 1px 1px 0 #2f2b2a;
+  opacity: 1;
+  filter: none;
+}
+.smscr button,
+.smscr button.on,
+.smau button {
+  min-height: 26px;
+  padding: 3px 10px;
+}
+.smau button {
+  min-width: 34px;
+}
+.smscr button.on {
+  color: #7a2f08;
+}
+#invrune,
+#invpet {
+  height: 28px;
+  padding: 0 14px;
+}
+#invrune:hover,
+#invpet:hover {
+  border-image-source: url(../img/u4_bgs1.png);
+}
+.smi {
+  border: 0 solid transparent;
+  border-radius: 0;
+  border-image: url(../img/u4_k_g1.png) 7 fill / 14px stretch;
+  background: none;
+  image-rendering: pixelated;
+}
+/* 탭: 고른 것 = 금, 나머지 = 나무 */
+.itabs button,
+#qltabs button {
+  height: 40px;
+  padding: 4px 6px 0;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_tab0.png) 8 11 fill / 16px 22px stretch;
+  border-radius: 0;
+  background: none;
+  color: #f6e3b4;
+  text-shadow: 1px 1px 0 #2a150a;
+  image-rendering: pixelated;
+}
+.itabs button.on,
+#qltabs button.on {
+  border-image-source: url(../img/u4_tab1.png);
+  background: none;
+  color: #4a220c;
+  text-shadow: none;
+}
+.itabs button:hover:not(.on),
+#qltabs button:hover:not(.on) {
+  filter: brightness(1.2);
+}
+/* 안쪽 판: 카드 · 고르는 줄 */
+.j2box,
+.j2box.j3box,
+.jb,
+.potb,
+.pet2 button,
+.rnsl button,
+.dgt {
+  padding: 10px 14px;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_panel.png) 10 fill / 20px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+.jb:hover,
+.pet2 button:not(:disabled):hover,
+.rnsl button:not(:disabled):hover,
+.dgt:hover:not(:disabled) {
+  background: none;
+  filter: brightness(1.07);
+}
+.pet2 button.on {
+  background: none;
+  box-shadow: none;
+  outline: 3px solid #e0a62e;
+  outline-offset: -3px;
+}
+/* 물건 칸: 나무 바닥 + 등급 테두리 */
+.it2,
+.smt,
+.pstrip button {
+  border: 0 solid transparent;
+  border-image: url(../img/u4_k_g1.png) 7 fill / 14px stretch;
+  border-radius: 0;
+  background: none;
+  image-rendering: pixelated;
+}
+.it2.r2 {
+  border-image-source: url(../img/u4_k_g2.png);
+}
+.it2.r3 {
+  border-image-source: url(../img/u4_k_g3.png);
+}
+.it2.r4 {
+  border-image-source: url(../img/u4_k_g4.png);
+}
+.it2.r5 {
+  border-image-source: url(../img/u4_k_g5.png);
+}
+.it2.r6 {
+  border-image-source: url(../img/u4_k_g6.png);
+}
+.it2.sel {
+  outline: 2px solid #fff3cf;
+  outline-offset: -1px;
+}
+.it2.pk {
+  background: none;
+  outline: 3px solid #57c455;
+}
+.it2.cur {
+  box-shadow: none;
+  outline: 3px dashed #e0a62e;
+}
+.it2 .ct,
+.it2 .en,
+.eqs .en,
+.it2 .up,
+.rnl i,
+.it2.pk::before {
+  color: #fff3d2;
+  text-shadow:
+    1px 1px 0 #1c0f08,
+    -1px -1px 0 #1c0f08,
+    1px -1px 0 #1c0f08,
+    -1px 1px 0 #1c0f08;
+}
+.it2 .ct {
+  right: 6px;
+  bottom: 3px;
+}
+.it2 .en,
+.eqs .en {
+  position: absolute;
+  right: 5px;
+  top: 3px;
+  max-width: none;
+  font:
+    12px "DungGeunMo",
+    sans-serif;
+  color: #ffb27a;
+}
+.it2.pk::before,
+.it2.pe::after {
+  left: 6px;
+  top: 3px;
+  color: #8fe07f;
+}
+.it2 .up {
+  right: 4px;
+  bottom: 4px;
+  width: 13px;
+  height: 15px;
+  background: url(../img/u4_k_up.png) center / 100% 100% no-repeat;
+  font-size: 0;
+}
+.it2.lk::after,
+.eqs.lk::after {
+  left: 5px;
+  bottom: 4px;
+  width: 13px;
+  height: 15px;
+  background: url(../img/u4_k_lock.png) center / 100% 100% no-repeat;
+}
+/* 장착 칸: 비었으면 부위 그림자, 끼면 등급 테두리 */
+#ieq .eqs {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0 solid transparent;
+  border-radius: 0;
+  background: url(../img/u4_k_w.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+#ieq .eqs.emp {
+  opacity: 1;
+}
+#ieq .s-head {
+  background-image: url(../img/u4_k_head.png);
+}
+#ieq .s-body {
+  background-image: url(../img/u4_k_body.png);
+}
+#ieq .s-feet {
+  background-image: url(../img/u4_k_feet.png);
+}
+#ieq .s-ring {
+  background-image: url(../img/u4_k_ring.png);
+}
+#ieq .s-neck {
+  background-image: url(../img/u4_k_neck.png);
+}
+#ieq .eqs:not(.emp) {
+  border-image: url(../img/u4_k_g1.png) 7 fill / 14px stretch;
+  background: none;
+}
+#ieq .eqs.r2 {
+  border-image-source: url(../img/u4_k_g2.png);
+}
+#ieq .eqs.r3 {
+  border-image-source: url(../img/u4_k_g3.png);
+}
+#ieq .eqs.r4 {
+  border-image-source: url(../img/u4_k_g4.png);
+}
+#ieq .eqs.r5 {
+  border-image-source: url(../img/u4_k_g5.png);
+}
+#ieq .eqs.r6 {
+  border-image-source: url(../img/u4_k_g6.png);
+}
+#ieq .eqs img {
+  width: 40px;
+  height: 40px;
+}
+#ieq .eqs img.wi {
+  width: 56px;
+  height: auto;
+}
+.smt {
+  color: #f6e3b4;
+  padding: 7px 0 6px;
+}
+.smt.on {
+  background: none;
+  box-shadow: none;
+  border-image-source: url(../img/u4_k_g5.png);
+  color: #ffe08a;
+}
+.pstrip button small {
+  left: 5px;
+  top: 3px;
+  color: #fff3d2;
+}
+/* 체크 칸 · 막대 */
+#setp input[type="checkbox"],
+#setp input[type="checkbox"]:checked {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: url(../img/u4_ck0.png) center / 100% 100% no-repeat;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+#setp input[type="checkbox"]:checked {
+  background-image: url(../img/u4_ck1.png);
+}
+#setp input[type="checkbox"]:checked::before {
+  display: none;
+}
+#setp input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 34px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+#setp input[type="range"]::-webkit-slider-runnable-track {
+  height: 20px;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_bar.png) 5 8 fill / 8px 14px stretch;
+}
+#setp input[type="range"]::-moz-range-track {
+  height: 20px;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_bar.png) 5 8 fill / 8px 14px stretch;
+}
+#setp input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 30px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 0;
+  background: url(../img/u4_knob.png) center / 100% 100% no-repeat;
+}
+#setp input[type="range"]::-moz-range-thumb {
+  width: 26px;
+  height: 30px;
+  border: 0;
+  border-radius: 0;
+  background: url(../img/u4_knob.png) center / 100% 100% no-repeat;
+}
+/* 능력치 · 내 정보 · 설정: 나무 바탕 → 양피지 (글자색을 어둡게) */
+#stat,
+#cinfo,
+#setp {
+  font-size: 13px;
+}
+#stat .stt,
+#cinfo .stt,
+#setp .stt {
+  right: auto;
+  text-align: left;
+}
+#setbody,
+#cibody,
+#stbody {
+  max-height: calc(100vh - 170px);
+  padding: 0 6px 0 2px;
+}
+.stp b {
+  color: #b8451c;
+  text-shadow: none;
+}
+#setp .row,
+.str,
+.stf {
+  border-top-color: rgba(90, 60, 30, 0.35);
+}
+.str {
+  grid-template-columns: 32px 1fr auto;
+}
+.str img {
+  width: 32px;
+  height: 31px;
+}
+#setp .seth {
+  color: #8a4a12;
+}
+.sbar {
+  background: #e3c48f;
+  border-color: #6b4425;
+}
+.sb {
+  width: 54px;
+  height: 28px;
+}
+#streset {
+  padding: 4px 14px 4px 10px;
+}
+#stinfo {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+/* 단추마다 크기 */
+.bt {
+  width: 92px;
+  height: 40px;
+  font-size: 16px;
+}
+.upb {
+  min-width: 170px;
+  height: 46px;
+  font-size: 18px;
+}
+#resp {
+  min-width: 190px;
+  height: 52px;
+  font-size: 20px;
+}
+#nickok,
+#qdone {
+  height: 46px;
+  aspect-ratio: auto;
+  background-image: none;
+  font-size: 17px;
+}
+.qtbtns button {
+  background-image: none;
+  font-size: 17px;
+}
+#secok {
+  height: 46px;
+}
+.isort button {
+  height: 28px;
+}
+.pots3 button {
+  height: 34px;
+  padding: 0 13px;
+  grid-template-columns: 20px 1fr auto;
+  border: 0 solid transparent;
+  border-image: url(../img/u4_bg0.png) 8 fill / 14px stretch;
+  border-radius: 0;
+  background: none;
+  color: #3b1f08;
+  image-rendering: pixelated;
+}
+.pots3 button:hover {
+  border-image-source: url(../img/u4_bg1.png);
+  filter: none;
+}
+.pots3 button:disabled {
+  border-image-source: url(../img/u4_bg3.png);
+  background: none;
+  color: #e2dcd2;
+}
+/* 퀘스트 목록: 두루마리 → 같은 창 틀 */
+#qlog {
+  width: min(440px, 96%);
+  height: min(500px, 84vh);
+  aspect-ratio: auto;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+}
+#qlog .qlin {
+  position: static;
+  height: 100%;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+#qltabs {
+  gap: 4px;
+  margin: 0 0 4px;
+}
+/* NPC 대화 · 퀘스트 받기: 말상자 */
+.qtbox {
+  border: 0 solid transparent;
+  border-image: url(../img/u4_say.png) 14 fill / 28px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #3b2314;
+  image-rendering: pixelated;
+}
+.qtbox b {
+  color: #8a4a12;
+}
+.qtbox em {
+  color: #b8451c;
+}
+/* 작은 물음 창 · 이름 정하기 · 사람 확인 */
+#ask .box,
+#mcw .box,
+#nick .box {
+  padding: 10px 12px;
+}
+#ask .box button {
+  min-width: 110px;
+  height: 42px;
+}
+#nickin {
+  border: 2px solid #6b4425;
+  background: #fff4d8;
+  color: #3b2314;
+}
+#nickerr {
+  color: #b3261e;
+}
+#mct {
+  color: #8a4a12;
+}
+/* 메뉴 단추: 그림 48칸 그대로 */
+#invbtn,
+#statbtn,
+#qlbtn,
+#dexbtn,
+#ntbtn,
+#partybtn {
+  width: 48px;
+  height: 47px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+:is(#invbtn, #statbtn, #qlbtn, #dexbtn, #ntbtn, #partybtn) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: none;
+}
+:is(#invbtn, #statbtn, #qlbtn, #dexbtn, #ntbtn, #partybtn):hover img {
+  filter: brightness(1.15);
+}
+:is(#invbtn, #statbtn, #qlbtn, #dexbtn, #ntbtn, #partybtn) small {
+  right: 5px;
+  bottom: 3px;
+  text-shadow:
+    1px 1px 0 #000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000;
+}
+#setbtn {
+  width: 30px;
+  height: 29px;
+}
+#setbtn:hover img {
+  transform: none;
+  filter: brightness(1.2);
+}
+body.touch #fsbtn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background: url(../img/u4_n_full.png) center / 100% 100% no-repeat;
+  font-size: 0;
+}
+.mutebtn,
+#mute2 {
+  width: 48px;
+  height: 47px;
+  border: 0;
+  border-image: none;
+  background: url(../img/u4_m_snd.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.mutebtn.off,
+#mute2.off {
+  background-image: url(../img/u4_m_mute.png);
+}
+.mutebtn::before,
+.mutebtn.off::after {
+  display: none;
+}
+/* 버프 줄: 아이콘 + 남은 시간 */
+#buffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-bottom: 2px;
+}
+.bfx {
+  position: relative;
+  width: 32px;
+  height: 31px;
+}
+.bfx img {
+  display: block;
+  width: 32px;
+  height: 31px;
+  image-rendering: pixelated;
+}
+.bfx b {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -2px;
+  text-align: center;
+  font:
+    12px/12px "DungGeunMo",
+    sans-serif;
+  color: #fff;
+  text-shadow:
+    1px 1px 0 #000,
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000;
+}
+.bfx.tx {
+  width: auto;
+  height: auto;
+  align-self: flex-end;
+  padding: 0 4px;
+}
+
+/* 가로 휴대폰 */
+@media (max-height: 480px) {
+  #shop,
+  #travel,
+  #inv,
+  #smith,
+  #petw,
+  #runew,
+  #dgw,
+  #dgrw,
+  #secw,
+  #job,
+  #stat,
+  #cinfo,
+  #setp,
+  #qlog,
+  #quest {
+    padding: 0 4px;
+    border-width: 13px;
+    border-image-width: 22px;
+  }
+  #shop h2,
+  #travel h2,
+  #inv h2,
+  #smith h2,
+  #petw h2,
+  #runew h2,
+  #dgw h2,
+  #dgrw h2,
+  #secw h2,
+  #job h2,
+  #qlog h2,
+  #stat .stt,
+  #cinfo .stt,
+  #setp .stt,
+  .qban {
+    min-height: 34px;
+    margin-bottom: 5px;
+    padding: 2px 24px;
+    border-image-width: 17px 24px;
+    font-size: 15px;
+  }
+  #shop > .wx,
+  #travel > .wx,
+  #inv > .wx,
+  #smith > .wx,
+  #petw > .wx,
+  #runew > .wx,
+  #dgw > .wx,
+  #dgrw > .wx,
+  #secw > .wx,
+  #job > .wx,
+  #quest > .wx,
+  #qlclose,
+  #stclose,
+  #ciclose,
+  #setclose {
+    top: 0;
+    right: 2px;
+  }
+  #inv > .wx {
+    position: absolute;
+    margin: 0;
+  }
+  .ibody {
+    grid-template-columns: 116px minmax(0, 1fr) minmax(176px, 35%);
+  }
+  #ieq {
+    grid-template-columns: 56px 56px;
+    grid-auto-rows: 56px;
+    gap: 3px;
+  }
+  .itabs button,
+  #qltabs button {
+    height: 34px;
+  }
+  #idet .ib {
+    background: #f6dcae;
+  }
+  .str {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+  .str img {
+    width: 32px;
+    height: 31px;
+  }
+  .sb {
+    width: 46px;
+    height: 32px;
+  }
+  .upb {
+    min-width: 0;
+    width: 100%;
+    height: 40px;
+  }
+  #stat .stt,
+  #cinfo .stt,
+  #setp .stt {
+    top: auto;
+  }
+  #setbody,
+  #cibody,
+  #stbody {
+    max-height: calc(100vh - 78px);
+    max-height: calc(100dvh - 78px);
+    padding: 0 6px 0 2px;
+  }
+  #qlog {
+    position: fixed;
+    width: 560px;
+    height: calc(100% - 6px);
+  }
+}
+body.touch #ntbtn,
+body.touch #partybtn,
+body.touch #invbtn,
+body.touch #statbtn,
+body.touch #qlbtn,
+body.touch #dexbtn {
+  width: 41px;
+  height: 40px;
+}
+#itabs button {
+  padding: 3px 0 0;
+  white-space: nowrap;
+}
+/* 탭이 하나뿐이면 안 보여 줌 (무기 상점) */
+.itabs button:only-child {
+  display: none;
+}
+/* 내 정보: 양피지 위에서 읽히는 색 */
+.cih .cip b {
+  color: #b8451c;
+}
+.cig h4,
+.cis h4 {
+  border-top-color: rgba(90, 60, 30, 0.35);
+  color: #8a4a12;
+}
+#cittl {
+  color: #7b5a35;
+}
+#cittl.tt2 {
+  color: #1f6fd1;
+}
+#cittl.tt3 {
+  color: #7a2bc0;
+}
+#cittl.tt4 {
+  color: #a06a00;
+}
+#cibody {
+  padding: 2px 10px 8px;
+}
+/* 오른쪽 메뉴: 같은 간격으로 한 줄. 낮은 화면은 휴대폰처럼 위쪽에 가로로 */
+#dexbtn,
+#ntbtn,
+#partybtn,
+#invbtn,
+#statbtn,
+#qlbtn {
+  position: absolute;
+  right: 12px;
+  transform: none;
+  z-index: 6;
+}
+#dexbtn {
+  top: calc(50% - 196px);
+}
+#ntbtn {
+  top: calc(50% - 144px);
+}
+#partybtn {
+  top: calc(50% - 92px);
+}
+#invbtn {
+  top: calc(50% - 40px);
+}
+#statbtn {
+  top: calc(50% + 12px);
+}
+#qlbtn {
+  top: calc(50% + 64px);
+}
+@media (max-height: 560px) {
+  #dexbtn,
+  #ntbtn,
+  #partybtn,
+  #invbtn,
+  #statbtn,
+  #qlbtn {
+    top: 4px;
+    width: 41px;
+    height: 40px;
+  }
+  #ntbtn {
+    right: 4px;
+  }
+  #partybtn {
+    right: 48px;
+  }
+  #invbtn {
+    right: 92px;
+  }
+  #statbtn {
+    right: 136px;
+  }
+  #qlbtn {
+    right: 180px;
+  }
+  #dexbtn {
+    right: 224px;
+  }
+}
+/* 긴 창: 제목과 X는 그대로 두고 속만 굴러감 (js가 display:block으로 여는 것을 flex로 바꿈) */
+#shop[style*="block"],
+#travel[style*="block"],
+#smith[style*="block"],
+#petw[style*="block"],
+#runew[style*="block"],
+#dgw[style*="block"],
+#dgrw[style*="block"],
+#secw[style*="block"],
+#job[style*="block"] {
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+}
+#shop > h2,
+#travel > h2,
+#smith > h2,
+#petw > h2,
+#runew > h2,
+#dgw > h2,
+#dgrw > h2,
+#secw > h2,
+#job > h2 {
+  flex: none;
+}
+#items,
+#tbody,
+#smbody,
+#petb,
+#rnb,
+#dgb,
+#dgrb,
+#secb,
+#jbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a06a35 transparent;
+}
+#buffs {
+  width: 0;
+  min-width: 100%; /* 아이콘이 많아도 옆의 골드를 밀지 않게 */
 }

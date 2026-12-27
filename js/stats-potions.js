@@ -135,11 +135,11 @@ function updPQ() {
    v = 한 칸에 오르는 양. 공격력은 무기 공격력에 더함(baseDmg) */
 var ST_PER = 2,
   STAT = {
-    hp: { n: "체력", ic: "i_hp", cap: 0, v: 8 },
-    atk: { n: "공격력", ic: "i_atk", cap: 0, v: 0.3 },
-    mp: { n: "마나", ic: "i_mp", cap: 0, v: 4 },
-    spd: { n: "이동속도", ic: "i_spd", cap: 100, v: 0.004 },
-    reg: { n: "재생력", ic: "i_reg", cap: 100, v: 0.0006 },
+    hp: { n: "체력", ic: "hp", cap: 0, v: 8 },
+    atk: { n: "공격력", ic: "atk", cap: 0, v: 0.3 },
+    mp: { n: "마나", ic: "mp", cap: 0, v: 4 },
+    spd: { n: "이동속도", ic: "spd", cap: 100, v: 0.004 },
+    reg: { n: "재생력", ic: "reg", cap: 100, v: 0.0006 },
   },
   STATK = ["hp", "atk", "mp", "spd", "reg"];
 var UIC = {
@@ -363,9 +363,9 @@ function renderStat() {
       v = P.st[k],
       room = S.cap ? S.cap - v : 1e9; /* 한계까지 남은 칸 */
     h +=
-      '<div class="str"><img src="' +
-      UIC[S.ic] +
-      '" alt=""><div><div class="nm">' +
+      '<div class="str"><img src="img/u4_s_' +
+      S.ic +
+      '.png" alt=""><div><div class="nm">' +
       S.n +
       "<i>" +
       v +

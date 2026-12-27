@@ -30,7 +30,16 @@ def cut(box):
     return c.crop(c.getchannel("A").getbbox())
 
 
-for k, *boxes in ROWS:
+# 숲 · 도서관 (유저 그림 2026.12.27 assets-src/travel-ui-frlb-src.webp)
+im2 = Image.open(os.path.join(ROOT, "assets-src", "travel-ui-frlb-src.webp")).convert("RGBA")
+ROWS2 = [
+    ("wood", (10, 20, 1084, 500), (1124, 40, 1480, 262), (1084, 264, 1525, 500)),
+    ("star", (10, 536, 1084, 970), (1112, 528, 1494, 750), (1090, 754, 1522, 1000)),
+]
+
+for k, *boxes in ROWS + ROWS2:
+    if k == "wood":
+        im = im2
     for kind, box in zip("sle", boxes):
         c = cut(box)
         w = W[kind]

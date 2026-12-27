@@ -234,9 +234,7 @@ function renderSmith() {
       (ml ? "<p>필요 재료</p><ul>" + ml + "</ul>" : "") +
       '</div></div><button id="smgo" class="upb"' +
       (ok ? "" : " disabled") +
-      ' aria-label="강화"><img src="' +
-      SPR.btn_up +
-      '" alt="UPGRADE"></button>' +
+      ">강화하기</button>" +
       smAutoHtml(q, ok);
   }
   h +=

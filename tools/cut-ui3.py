@@ -84,7 +84,7 @@ def main():
     ar[..., 3] = np.where((ar[..., :3].astype(int).sum(2) < 560) & (ar[..., 2] < 130), 255, 0)
     OUT["arrow"] = cut(ar, (0, 0, 62, 44), (11, 0), 12, 0.2)
     for i, x in enumerate((945, 1138, 1330)):
-        OUT["x%d" % i] = cut(a, (x, 615, x + 180, 785), (27, 26), 24)
+        OUT["x%d" % i] = cut(a, (x, 615, x + 180, 785), (20, 20), 24)
     OUT["tab1"] = nine(cut(a, (955, 830, 1230, 940), (44, 17), 24), 8, 11)
     OUT["tab0"] = nine(cut(a, (1231, 830, 1500, 940), (44, 17), 24), 8, 11)
     # ----- 단추 (UI 2) -----
@@ -93,6 +93,7 @@ def main():
     for r, k, y0, y1 in ((0, "bg", 120, 275), (1, "bn", 315, 465), (2, "br", 508, 655)):
         for i in range(4):
             OUT["%s%d" % (k, i)] = nine(cut(b, (X[i], y0, X[i] + 360, y1), (57, 22), 32), 8)
+            OUT["%ss%d" % (k, i)] = nine(cut(b, (X[i], y0, X[i] + 360, y1), (42, 14), 20, 0.3), 5)  # 낮은 단추용
     for i, x in enumerate((20, 195, 368, 540)):
         OUT["bs%d" % i] = nine(cut(b, (x, 715, x + 160, 860), (23, 21), 24), 8)
     OUT["ck0"] = cut(b, (745, 720, 880, 855), (20, 20), 20)
@@ -112,21 +113,23 @@ def main():
     N = ["dex", "note", "party", "bag", "stat", "quest", "set", "chat", "snd", "mute", "full", "home"]
     for i, k in enumerate(N):
         x, y = (160, 472, 785, 1100)[i % 4], (55, 360, 662)[i // 4]
-        OUT["m_" + k] = cut(m, (x, y, x + 275, y + 262), (42, 41), 56, 0.8)
+        OUT["m_" + k] = cut(m, (x, y, x + 275, y + 262), (48, 47), 64, 0.8)
+        if k in ("set", "snd", "mute", "full"):  # 위쪽 줄 · 시작 화면의 작은 단추
+            OUT["n_" + k] = cut(m, (x, y, x + 275, y + 262), (30, 29), 40, 0.8)
     # ----- 상태 아이콘 (UI 4) -----
     z = load("ui-status")
     N = "atk def hp mp spd reg crit aspd xp gold pet luck uatk uspd uas bless hide rage slow stun burn poison weak root".split()
     for i, k in enumerate(N):
         x, y, h = 55 + 239.3 * (i % 6), (58, 286, 518, 745)[i // 6], 212
-        OUT["s_" + k] = cut(z, (int(x), y, int(x) + 228, y + h), (34, 33), 48, 0.8)
+        OUT["s_" + k] = cut(z, (int(x), y, int(x) + 228, y + h), (32, 31), 48, 0.8)
     # ----- 빈 칸 (UI 5) -----
     c = load("ui-slots2")
     N = "w head body feet ring neck g1 g2 g3 g4 g5 g6 lock up pot pet rnd rndoff".split()
     for i, k in enumerate(N):
         x, y = 50 + 239.6 * (i % 6), (58, 345, 620)[i // 6]
-        q = cut(c, (int(x), y, int(x) + 236, y + 242), (36, 36), 40, 0.7)
+        q = cut(c, (int(x), y, int(x) + 236, y + 242), (28, 28), 36, 0.6)
         if k[0] == "g":
-            q = nine(q, 9)
+            q = nine(q, 7)
         OUT["k_" + k] = q
     # 자물쇠와 화살표는 칸에서 떼어 냄
     for k, bx in (("lock", (95, 722, 168, 816)), ("up", (416, 654, 492, 742))):
@@ -140,7 +143,7 @@ def main():
     for k, q in OUT.items():
         Image.fromarray(q, "RGBA").save(A("img", "u4_%s.png" % k), optimize=True)
     if pv:
-        W = Image.new("RGB", (1280, 760), (90, 120, 80))
+        W = Image.new("RGB", (1280, 860), (90, 120, 80))
         x = y = 6
         r = 0
         for k, q in OUT.items():
