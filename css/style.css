@@ -9163,8 +9163,11 @@ body.touch #fsbtn {
   #qltabs button {
     height: 34px;
   }
+  #idet {
+    margin-bottom: 7px; /* 단추 줄 바탕이 창 틀 안쪽 그늘을 안 덮게 */
+  }
   #idet .ib {
-    background: #f6dcae;
+    background: #fbdfae;
   }
   .str {
     grid-template-columns: 32px minmax(0, 1fr) auto;

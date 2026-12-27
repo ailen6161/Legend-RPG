@@ -79,3 +79,28 @@ function plZone(z) {
     });
   };
 })();
+/* 창 틀 · 단추 그림(css의 u4_*.png, 모두 0.2MB 안쪽)을 켜질 때 미리: 안 그러면 창을 처음 열 때 틀 없이 글씨만 보임 */
+var plUi = [];
+setTimeout(function () {
+  [].forEach.call(document.styleSheets, function (S) {
+    var R;
+    try {
+      R = S.cssRules;
+    } catch (e) {
+      return; /* 파일로 열면 못 읽는 브라우저도 있음 */
+    }
+    var see = {};
+    (function walk(L) {
+      [].forEach.call(L || [], function (r) {
+        if (r.cssRules && r.cssRules.length) walk(r.cssRules);
+        ((r.style && r.cssText.match(/u4_\w+\.png/g)) || []).forEach(function (f) {
+          if (see[f]) return;
+          see[f] = 1;
+          var im = new Image();
+          im.src = "img/" + f;
+          plUi.push(im);
+        });
+      });
+    })(R);
+  });
+}, 900);
