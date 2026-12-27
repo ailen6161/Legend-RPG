@@ -76,7 +76,7 @@ function ciHtml() {
   h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K), 1), "사냥터 · 결투");
   h += ciRow("받는 피해 감소", ciPct(1 - ciTake(DEF_K_BOSS), 1), "내 레벨 보스");
   if (P.job === "ass") h += ciRow("회피", ciPct(ASS_EV));
-  h += ciRow("체력 재생", "초당 " + ciPct(regenRate(), 1), regenWait().toFixed(1) + "초 뒤부터");
+  h += ciRow("체력 재생", "초당 " + ciPct(regenRate(), 1), regenWait().toFixed(1) + "초 뒤부터 · 결투 제외");
   if (setBon("bi")) h += ciRow("화상", "면역");
   h += "<h4>그 밖에</h4>";
   h += ciRow("마나", N(P.mp) + " / " + N(P.mm));

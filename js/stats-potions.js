@@ -184,12 +184,13 @@ function spdMul() {
   );
 }
 /* 초당 체력 회복 비율과, 맞은 뒤 몇 초부터 회복되는지 (재생력이 높으면 더 빨리 시작: 5초 → 3초).
-   결투는 예전 값 그대로 (2% + 한 칸 0.03%, 5초) */
+   결투 중에는 저절로 차는 회복이 없음 (유저 2026.12.27 "재생력 스탯 좀 사기임 결투장에서는 회복 x로"):
+   예전엔 5초만 안 맞으면 초당 최대 5% × 장신구 회복 배수라, 도망 다니면 다시 가득 찼음. 스킬 회복은 classes.js HEAL_DUEL */
 function regenRate() {
-  return 0.02 + (typeof duelOn === "function" && duelOn() ? 0.0003 : STAT.reg.v) * P.st.reg;
+  return typeof duelOn === "function" && duelOn() ? 0 : 0.02 + STAT.reg.v * P.st.reg;
 }
 function regenWait() {
-  return typeof duelOn === "function" && duelOn() ? 5 : 5 - 0.02 * P.st.reg;
+  return 5 - 0.02 * P.st.reg;
 }
 /* 스킬 마나표 (유저 2026.12.22 "레벨 별로 q,e,r 스킬에 드는 마나량을 정하자 / 마나가 많이 필요한 직업·안 필요한 직업에 따라 스탯을 달리하게"):
    한 번 쓰는 마나 = MP_LV(레벨별 기준, 사이는 이어서) × MP_JOB[직업][Q, E, R].
@@ -342,7 +343,11 @@ function statVal(k) {
   if (k === "spd")
     return "이동속도 <b>×" + spdMul().toFixed(2) + "</b> · 포인트당 +" + STAT.spd.v * 100 + "%";
   return (
-    "초당 회복 <b>" + (regenRate() * 100).toFixed(1) + "%</b> · 맞은 뒤 " + regenWait().toFixed(1) + "초부터"
+    "초당 회복 <b>" +
+    (regenRate() * 100).toFixed(1) +
+    "%</b> · 맞은 뒤 " +
+    regenWait().toFixed(1) +
+    "초부터 · 결투에서는 회복 안 됨"
   );
 }
 function renderStat() {
