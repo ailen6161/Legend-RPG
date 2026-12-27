@@ -60,14 +60,16 @@ js/net.js           멀티플레이: 접속자·위치·파티 메시지·몬스
 js/save-move.js     예전 html 기록 옮기기 (settings.js 다음)
 js/account.js       학번 계정 로그인·서버 저장 (net.js 다음)
 js/dim-ruins.js     차원의 유적: 광장 북동쪽 입구 → 동그란 지하 유적(가운데 룬 원판 + 둘레 차원문 8곳) (chat.js 다음, main.js 앞)
-js/sky-data.js      천공의 섬 걸을 곳·장식 자리 (tools/build-far-fields.py가 만듦 · 경기장 sd만 build-sky-isles.py, 직접 고치지 않음)
+js/sky-data.js      천공의 섬 걸을 곳·장식 자리 (tools/build-far-fields.py가 만듦 · 경기장 sd는 걸을 곳만 · 직접 고치지 않음)
 js/sky-mobs.js      천공의 섬 사냥터 6곳·하피·트렌트·구름 정령·바람 정령·천사 석상·아기 수정 용 (dim-ruins.js 다음, main.js 앞)
 js/df-data.js       산·바다 사냥터 걸을 곳·장식 자리 (tools/build-far-fields.py가 만듦, 직접 고치지 않음)
 js/dim-fields.js    산·바다 사냥터 12곳(산 6 · 바다 6) (sky-mobs.js 다음, boss-sky.js 앞)
-js/dfa-data.js      산·바다 보스 경기장 걸을 곳·장식 (tools/build-df-arenas.py가 만듦, 직접 고치지 않음)
+js/dfa-data.js      산·바다 보스 경기장 걸을 곳 (바닥·장식은 br-data.js, 직접 고치지 않음)
+js/br-data.js       보스 방 · 입구 방 장식 자리 (tools/build-boss-rooms.py가 만듦, 직접 고치지 않음)
+js/boss-room.js     보스 방 · 입구 방 · 결투장 · 대기실의 바닥과 장식 그리기 (아래 "보스 방 새 단장")
 js/dfb-data.js      산·바다 보스 그림 발 자리 (tools/cut-df-bosses.py가 만듦)
 js/boss-df.js       산·바다 보스: 서리 거인왕(migiant Lv.750) · 크라켄(okraken Lv.1000) (boss-sky.js 다음, mobile.js 앞)
-js/dfh-data.js      산·바다 입구 방 걸을 곳·장식 (tools/build-df-hubs.py가 만듦, 직접 고치지 않음)
+js/dfh-data.js      산·바다 입구 방 걸을 곳 (바닥·장식은 br-data.js, 직접 고치지 않음)
 js/df-hub.js        산·바다·천공의 섬 입구 방(폐광 입구 · 산호 제단 · 구름 제단): 유적 차원문 → 이 방 → 룬 타일 차원문으로 사냥터 (boss-df.js 다음, mobile.js 앞)
 js/fd-data.js        예전 사냥터 18곳 장식·연못 자리 (tools/build-old-fields.py가 만듦, 직접 고치지 않음)
 js/fields.js         예전 사냥터 18곳 새 지형 (fd-data.js 다음, elite.js 앞)
@@ -324,11 +326,11 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   킹 슬라임 (900,436) · 고블린 족장 (2464,784) · 해골 왕 (3520,784) · 골렘 (4630,416, 들어오는 자리를 4640→4720으로 옮김). 포탈 닿는 거리 60이라 들어오는 자리와 70 넘게 띄움.
 
 ## 결투장 (js/duel.js, 유저 요청 "전직 교관 쪽에 결투장, 아직은 1 대 1만")
-- **대기실 분리**(유저 "결투장 전체 쓰고 기다리는 거는 따로"): 광장 원판 → 대기실 `dw`(`DWX`=13800,`DWY`=1100, 1088×768, 그림 `img/arena_lobby.webp` = `tools/build-arena-lobby.py`가 타일 시트 조각으로 만듦, 장식 충돌 `DW_SOLID` → `solid`).
+- **대기실 분리**(유저 "결투장 전체 쓰고 기다리는 거는 따로"): 광장 원판 → 대기실 `dw`(`DWX`=13800,`DWY`=1100, 1088×768, 그림 `img/br_dw.webp` = `tools/build-boss-rooms.py dw`, 장식 자리는 `tools/build-arena-lobby.py`가 타일 시트 조각으로 만듦, 장식 충돌 `DW_SOLID` → `solid`).
   신청·수락은 대기실에서(`dwIn`), 수락하면 둘 다 결투장 du 바닥 전체의 양쪽 끝(`AR_SPOT` x 430·1110)으로. 끝나고 3.5초 뒤 대기실로(`duelToLobby`), 결투장 철문 포탈 = 기권하고 대기실로, 결투 아닌데 결투장 안이면 대기실로.
   결투장 walk는 겹치는 네 칸(예전 세 칸은 칸 사이 틈 때문에 위쪽에서 출구로 못 내려감 = "결투 끝나고 안 나가짐"). 시작 전 3초 중 앞 1.2초는 상대가 아직 옮겨 오는 중이라 "상대 나감" 검사 안 함. 구경은 대기실에서도 위쪽 막대.
 - 아래는 대기실 만들기 전 설명(입구·흐름 일부는 위로 바뀜).
-- 광장 입구: 전직 교관 오른쪽 위 검은 돌 원판 `AR_PAD`(1182,2398, `img/arena_pad.png`) + 붉은 차원문 → 구역 `du`(`ARX`=13800,0, 1536×1024, W=15400). 바닥 그림 `img/arena_bg.webp` 그대로(1배).
+- 광장 입구: 전직 교관 오른쪽 위 검은 돌 원판 `AR_PAD`(1182,2398, `img/arena_pad.png`) + 붉은 차원문 → 구역 `du`(`ARX`=13800,0, 1536×1024, W=15400). 바닥 그림 `img/br_du.webp`(원본 `assets-src/arena-bg-src.webp`).
   그림 원본 `assets-src/arena-src.webp`(결투장 전체) · `arena-tiles-src.webp`(타일·장식 시트, 원판만 씀) → `tools/cut-arena.py`. 걸을 곳 = 바닥 사다리꼴 3칸, 귀환 포탈은 아래 철문 앞.
 - 흐름: 결투장 안에서 다른 사람 90px 안 → `#duelbtn`/E로 신청(req) → 상대 `#dinv` 15초 수락(ans) → 양쪽 끝 `AR_SPOT`(신청자 왼쪽)으로, 체력·마나 가득, 3초 세고 시작 → 2분(`DUEL_TIME`) 지나면 무승부(신청자가 정함).
   상대 자리에 보이지 않는 과녁 몬스터(`m.pvp`, MT `duelp`, z du)를 둬서 원래 공격·스킬이 그대로 맞음 → `hitMob` 감싸기가 피해 × `duelMul()`(직업별 `DUEL_JOB` × 레벨, 아래 "2026.12.23 밸런스")을 모아 0.15초마다 duel hit로 보냄 → 상대가 `hurt()`(방어·회피·검사 감소 그대로).
@@ -1472,6 +1474,16 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 화면 글에서 컴퓨터 그림문자(⚔🔥💀 …)를 뺌: 기기마다 모양이 다르고 도트와 안 어울림 → **새 글에도 쓰지 말 것**(★ ▲ ✓ 같은 글자는 됨, 개발자 창은 그대로). 휴대폰 버튼은 "(F)" 같은 키 이름을 안 보임(keybind.js `kbTxt`가 `body.touch`를 봄).
 - 파티 던전 버튼을 파티 창 안으로, 설정 체크칸을 어두운 나무 칸 + 도트 체크로.
 - 유저 그림이 필요한 것은 요청 글로: `docs/town-ui-brief.md`(광장 건물 7장 · UI 6장: 창 틀 · 단추 글씨 · 오른쪽 메뉴 · 버프 · 빈 장비 칸), `docs/new-mobs-brief.md`(숲 · 도서관 빈 차원문 5곳에 넣을 몬스터). 그림이 오면 창마다 다른 틀부터 하나로.
+
+## 보스 방 새 단장 (js/boss-room.js · tools/build-boss-rooms.py, 유저 2026.12.27 "지금 디자인 새로 안한 곳 리모델링 해줘")
+- 대상 17곳: 보스 방 a b c d · 용암 지대 l · 입구 방 mh oh sk fh wh · 경기장 mb ob fb wx sd · 결투장 du · 대기실 dw. **걸을 곳 · 포탈 자리는 예전과 한 칸도 안 다름**(시험으로 비교). 걸을 곳은 여전히 dfa/dfh/nd/sky-data.js · core.js가 정하고, 그림이 그 모양을 따라감(`bits()`).
+- **바꿀 때는 `python3 tools/build-boss-rooms.py [방 …]` 하나만**(`--pv 폴더`면 미리보기). 열일곱 곳을 한꺼번에 하면 몇 분 걸리니 나눠서. 끝까지 돌아야 js/br-data.js가 써짐(중간에 끊으면 그림만 바뀌고 장식 자리는 예전 그대로). 두 개를 같이 돌리면 br-data.js를 서로 덮어씀.
+- 그림은 방 둘레 96칸(`BR_M`)까지 그림 → 넓은 화면에서도 방 밖이 새까맣지 않음. 색 바탕 = `BR_BG`. l(용암) · oh(물) · sk·sd(하늘) 그림은 뚫린 자리가 있고 그 아래로 움직이는 용암 · 물 · 구름이 보임(`BR_UN` · `BR_SKY`).
+- 재료는 모두 유저 그림(지역 시트 · 새 지형 바닥)에서 자른 것. `L.quilt`로 되풀이 무늬 없이 깔고, 금줄 · 별 지도 · 홈은 1칸 선으로 그림.
+- **포탈 앞에는 장식을 안 세움**: `PORT` 표. 포탈 자리를 옮기면 이 표도 고칠 것. 장식은 모두 안 막음(막는 자리는 예전 solid 그대로).
+- 도감 보스 배경도 자기 방 그림(js/dex-ui.js `dxBg`).
+- 옛 그림(img/dfa_* · dfh_* · sky_sd_bg · lava_bg · arena_bg 따위)은 지움. `build-df-arenas.py` · `build-df-hubs.py`는 걸을 곳을 어떻게 정했는지 남긴 기록용(돌리면 지운 그림이 다시 생김).
+- 파티 던전 바닥(tools/build-dungeon.py): 되풀이되던 대리석 · 마루를 새 도서관과 같은 것으로, 가운데 별 지도는 1칸 선으로. 음식점(tools/build-restaurant.py): 되풀이되던 마루를 널빤지로(되풀이 무늬와 다른 곳 = 가구로 골라 다시 얹음) + 붉은 깔개.
 
 ## 광장 새 건물 (js/town.js · tools/cut-town.py, 유저 그림 2026.12.27, 부탁 "결투장, 상점 등등 건물 다 다시 지으려 하는데")
 - 그림 `assets-src/town-*-src.webp` → `python3 tools/cut-town.py` → `img/tw_*.png`(1칸 도트, 발끝 = 그림 맨 아래). 옛 `hb_*` 이름은 그대로 두고 그림 주소만 새것(core.js `SPR.hb_*`).

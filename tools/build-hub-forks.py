@@ -234,7 +234,7 @@ def main():
     g_ = sheet.crop((sx - SRC_R, sy2 - SRC_R, sx + SRC_R, sy2 + SRC_R)).resize((D, D), Image.NEAREST).convert("L")
     c = Image.merge("RGB", [g_.point(lambda v: int(v * 0.4 + 14)), g_.point(lambda v: int(v * 0.42 + 18)), g_.point(lambda v: int(v * 0.66 + 38))])
     im.paste(c, (cx - PAD_R, cy - PAD_R), mask)
-    star = Image.open(A("img", "dfh_wh_bg.webp")).convert("RGB").crop((432, 370, 696, 634)).resize((96, 96), Image.LANCZOS)
+    star = Image.open(A("img", "br_wh.webp")).convert("RGB").crop((524, 464, 788, 728)).resize((96, 96), Image.LANCZOS)
     m2 = Image.new("L", (96, 96), 0)
     ImageDraw.Draw(m2).ellipse((2, 2, 93, 93), fill=255)
     im.paste(star, (cx - 48, cy - 48), m2)

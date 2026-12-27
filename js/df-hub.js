@@ -4,7 +4,7 @@
    - 용암 지대 아래쪽 제단 모양: 둥근 바닥 + 둘레 띠(산 = 낭떠러지, 바다 = 물) + 아래 입구 길. 둘레 여섯 룬 타일 = 그 차원 사냥터 차원문(모자라면 봉인)
    - 차원의 유적 차원문 → 입구 방 아래, 입구 방 아래 끝 포탈 → 유적. 사냥터 야영지의 귀환 포탈은 입구 방(그 사냥터 룬 타일 앞)으로.
    - 보스 경기장 차원문은 그대로 그 차원 마지막 사냥터 동쪽 끝(boss-df.js)
-   - 그림 · 걸을 곳 · 장식 = tools/build-df-hubs.py (js/dfh-data.js, img/dfh_*)
+   - 걸을 곳 = tools/build-df-hubs.py (js/dfh-data.js), 바닥 그림 · 장식 = tools/build-boss-rooms.py (js/boss-room.js)
    boss-df.js 다음, mobile.js 앞에 로드 (dfh-data.js 다음) */
 var DFH_W = 1120,
   DFH_H = 1120,
@@ -21,18 +21,17 @@ var DFH_W = 1120,
   ];
 // prettier-ignore
 var DFH = [
-  { k: "mh", d: "m", n: "산 · 폐광 입구", bl: "폐광 입구로", o: { x: DFH_X, y: 0 }, fill: "#1c1712", c: "g" },
-  { k: "oh", d: "o", n: "바다 · 산호 제단", bl: "산호 제단으로", o: { x: DFH_X + 1300, y: 0 }, fill: "#0b2a52", c: "b" },
-  { k: "sk", d: "s", n: "천공의 섬 · 구름 제단", bl: "구름 제단으로", o: { x: DFH_X + 2600, y: 0 }, fill: "#5c86b8", c: "b", sky: 1 },
+  { k: "mh", d: "m", n: "산 · 폐광 입구", bl: "폐광 입구로", o: { x: DFH_X, y: 0 }, c: "g" },
+  { k: "oh", d: "o", n: "바다 · 산호 제단", bl: "산호 제단으로", o: { x: DFH_X + 1300, y: 0 }, c: "b" },
+  { k: "sk", d: "s", n: "천공의 섬 · 구름 제단", bl: "구름 제단으로", o: { x: DFH_X + 2600, y: 0 }, c: "b", sky: 1 },
   /* 거꾸로 된 숲 · 별빛 도서관 (tools/build-new-dims.py, 좌표는 사냥터 DFX3 뒤) */
-  { k: "fh", d: "f", n: "거꾸로 된 숲 · 뿌리 제단", bl: "뿌리 제단으로", o: { x: DFX3 + 17600, y: 0 }, fill: "#0c1712", c: "r" },
-  { k: "wh", d: "w", n: "별빛 도서관 · 천문 광장", bl: "천문 광장으로", o: { x: DFX3 + 18900, y: 0 }, fill: "#0b0f22", c: "b" },
+  { k: "fh", d: "f", n: "거꾸로 된 숲 · 뿌리 제단", bl: "뿌리 제단으로", o: { x: DFX3 + 17600, y: 0 }, c: "r" },
+  { k: "wh", d: "w", n: "별빛 도서관 · 천문 광장", bl: "천문 광장으로", o: { x: DFX3 + 18900, y: 0 }, c: "b" },
 ];
 Object.assign(DFH_DATA, NDH_DATA);
 W = Math.max(W, DFX3 + 20200);
 var DFH_BITS = {};
 (function () {
-  var objIm = {};
   DFH.forEach(function (H) {
     var o = H.o,
       D = DFH_DATA[H.k];
@@ -40,7 +39,6 @@ var DFH_BITS = {};
       b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     DFH_BITS[H.k] = b;
-    H.img = lzIm("img/dfh_" + H.k + "_bg.webp");
     H.inPt = { x: o.x + DFH_C.x, y: o.y + DFH_H - 120 };
     ZONES.push({
       id: H.k,
@@ -53,14 +51,6 @@ var DFH_BITS = {};
       walk: [{ x: o.x, y: o.y, w: DFH_W, h: DFH_H }],
     });
     CAMPS[H.k] = { x: o.x, y: o.y, w: DFH_W, h: DFH_H }; /* 전체가 안전지대 (몬스터 없음) */
-    D.o.forEach(function (t) {
-      var key = "dfh_o_" + t[2];
-      if (!objIm[key]) {
-        objIm[key] = 1;
-        IMG[key] = lzIm("img/" + key + ".png");
-      }
-      trees.push([o.x + t[0], o.y + t[1], key, 0, 6]);
-    });
     var OPEN = H.sky ? SKY_OPEN : DF_OPEN,
       gi = H.sky ? SKY_GATE : DF_DIM[H.d].g,
       IN = H.sky ? SKY_IN : DF_IN;
@@ -226,22 +216,6 @@ blocked = function (x, y, r) {
       return true;
   }
   return dfhBlocked0(x, y, r);
-};
-var dfhGround0 = drawGround;
-drawGround = function (cx, cy, vw, vh) {
-  var H = dfhAt(P.x, P.y);
-  if (!H || (typeof DSPEC !== "undefined" && DSPEC.on)) return dfhGround0(cx, cy, vw, vh);
-  g.fillStyle = H.fill;
-  g.fillRect(cx, cy, vw, vh);
-  var im = imgOn(H.img);
-  if (im.complete && im.naturalWidth) {
-    var x0 = Math.max(H.o.x, Math.floor(cx)),
-      y0 = Math.max(H.o.y, Math.floor(cy)),
-      x1 = Math.min(H.o.x + DFH_W, Math.ceil(cx + vw)),
-      y1 = Math.min(H.o.y + DFH_H, Math.ceil(cy + vh));
-    if (x1 > x0 && y1 > y0)
-      g.drawImage(im, x0 - H.o.x, y0 - H.o.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-  }
 };
 var dfhLabel0 = hubLabel;
 hubLabel = function () {

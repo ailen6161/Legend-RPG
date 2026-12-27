@@ -1,7 +1,7 @@
 "use strict";
 /* 결투장 (유저 요청 "전직 교관 쪽에 결투장 만들어줘. 아직은 1 대 1만", "결투장 전체 쓰고 기다리는 거는 따로")
-   - 광장 전직 교관 위쪽 검은 돌 원판(img/arena_pad.png)의 붉은 차원문 → 결투장 대기실 dw (그림 img/arena_lobby.webp, tools/build-arena-lobby.py)
-   - 대기실에서 다른 사람 가까이 가면 [결투 신청] → 상대가 수락하면 둘 다 결투장 du(그림 img/arena_bg.webp 바닥 전체)의 양쪽 끝으로 옮겨 3초 뒤 시작 (한 번에 한 판)
+   - 광장 전직 교관 위쪽 검은 돌 원판(img/arena_pad.png)의 붉은 차원문 → 결투장 대기실 dw (그림 img/br_dw.webp, tools/build-arena-lobby.py)
+   - 대기실에서 다른 사람 가까이 가면 [결투 신청] → 상대가 수락하면 둘 다 결투장 du(그림 img/br_du.webp 바닥 전체)의 양쪽 끝으로 옮겨 3초 뒤 시작 (한 번에 한 판)
    - 끝나면 3.5초 뒤 대기실로 돌아감. 결투장 안 철문 포탈 = 기권하고 대기실로. 결투 중이 아닌데 결투장 안에 있으면 대기실로 보냄
    - 상대 캐릭터 자리에 보이지 않는 "과녁 몬스터"(m.pvp)를 두어 원래 공격·스킬이 그대로 맞는다. 맞힌 피해는 duel 메시지로 상대에게,
      상대 화면에서 hurt()로 방어력·회피를 계산. 체력이 0이 되면 죽지 않고 패배(체력 1) → 끝나면 둘 다 체력·마나 가득.
@@ -126,11 +126,6 @@ PORTALS.push(
     to: [AR_IN.x, AR_IN.y - 60, "결투장 대기실"],
   },
 );
-var AR_IMG = {};
-["arena_bg", "arena_lobby"].forEach(function (k) {
-  AR_IMG[k] = lzIm("img/" + k + ".webp");
-});
-
 var DUEL = {
   st: 0,
   op: null,
@@ -582,20 +577,11 @@ window.addEventListener("keydown", function (e) {
 });
 $("dspecbtn").addEventListener("click", duelSpecToggle);
 
-/* 감싸기: 매 프레임 · 바닥 그림 · 지역 이름 · 광장 입구 원판 */
+/* 감싸기: 매 프레임 · 지역 이름 (바닥 그림은 js/boss-room.js) · 광장 입구 원판 */
 var duelUpdate0 = update;
 update = function (dt) {
   duelUpdate0(dt);
   if (started) duelTick(dt);
-};
-var duelGround0 = drawGround;
-drawGround = function (cx, cy, vw, vh) {
-  var zid = DSPEC.on ? "du" : zoneOf(P.x, P.y).id;
-  if (zid !== "du" && zid !== "dw") return duelGround0(cx, cy, vw, vh);
-  g.fillStyle = "#1c1814";
-  g.fillRect(cx, cy, vw, vh);
-  var im = imgOn(zid === "du" ? AR_IMG.arena_bg : AR_IMG.arena_lobby);
-  if (im.complete && im.naturalWidth) g.drawImage(im, zid === "du" ? ARX : DWX, zid === "du" ? ARY : DWY);
 };
 var duelExtras0 = drawExtras;
 drawExtras = function () {

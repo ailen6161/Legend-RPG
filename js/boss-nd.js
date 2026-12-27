@@ -9,9 +9,9 @@ Object.assign(DFA_DATA, NDA_DATA);
 Object.assign(DFB_ANC, NDB_ANC);
 // prettier-ignore
 var NDB = [
-  { k: "fb", d: "f", n: "세계수의 심장", t: "ftree", src: "fg", p: "tb", o: { x: NDB_X, y: 0 }, fill: "#0c1210", rgb: "255,150,70", nd: 1, front: 1, sh: [120, 30],
+  { k: "fb", d: "f", n: "세계수의 심장", t: "ftree", src: "fg", p: "tb", o: { x: NDB_X, y: 0 }, rgb: "255,150,70", nd: 1, front: 1, sh: [120, 30],
     need: ["fs_m3", "fv_m3", "fm_m3", "fg_m3", "fd_m3", "fa_m3"] },
-  { k: "wx", d: "w", n: "금서의 봉인고", t: "wbook", src: "wl", p: "bk", o: { x: NDB_X + 2000, y: 0 }, fill: "#0a0709", rgb: "255,80,95", nd: 1, sh: [84, 22],
+  { k: "wx", d: "w", n: "금서의 봉인고", t: "wbook", src: "wl", p: "bk", o: { x: NDB_X + 2000, y: 0 }, rgb: "255,80,95", nd: 1, sh: [84, 22],
     need: ["wg_m3", "wo_m3", "wl_m3", "wb_m3", "wi_m3", "wk_m3"] },
 ];
 /* 밸런스: 수호룡(Lv.1250, 체력 1440000 · 피해 27900 · 골드 200000)을 장비 공격 465 → 560 → 655에 비례해 올림.

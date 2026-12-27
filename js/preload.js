@@ -34,10 +34,11 @@ function plZone(z) {
       return q.k === id;
     })[0];
   }
-  var q = DFZ[id] || SKYZ[id] || FDZ[id] || at(DFA) || at(DFH) || at(SEC_R);
+  var q = BRZ[id] || DFZ[id] || SKYZ[id] || FDZ[id] || at(SEC_R);
   if (q) imgOn(q.img);
   if (id === "dr") imgOn(DR_IMG);
-  if (id === "du" || id === "dw") plAll(AR_IMG);
+  if (BR_UN[id]) terPat(BR_UN[id][0], 8, BR_UN[id][1], BR_UN[id][1]);
+  if (BR_SKY[id]) terCloud(BR_SKY[id]);
   if (id === "l") {
     plAll(LZI);
     plAll(LDI);
@@ -59,7 +60,7 @@ function plZone(z) {
     [DEC, "d"],
   ].forEach(function (a) {
     a[0].forEach(function (t) {
-      if (inZ(t[0], t[1])) imgOn(IMG[typeof t[2] === "string" ? t[2] : a[1] + t[2]]);
+      if (t[5] ? t[5] === id : inZ(t[0], t[1])) imgOn(IMG[typeof t[2] === "string" ? t[2] : a[1] + t[2]]);
     });
   });
   if (DFZ[id] && /[fw]/.test(DFZ[id].d)) plPre("gm_"); /* 숲 · 도서관 기믹 */

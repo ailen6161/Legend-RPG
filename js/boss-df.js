@@ -17,9 +17,9 @@ var DFA_W = 1800,
   DFB_NEED = 2; /* 10 → 2 (유저 2026.12.21) */
 // prettier-ignore
 var DFA = [
-  { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "mf", p: "ig", o: { x: DFA_X, y: 0 }, fill: "#1a202c", rgb: "170,225,255",
+  { k: "mb", d: "m", n: "서리 거인왕의 빙하", t: "migiant", src: "mf", p: "ig", o: { x: DFA_X, y: 0 }, rgb: "170,225,255",
     need: ["mg_m3", "my_m3", "mf_m3", "mw_m3", "mk_m3", "ms_m3"] },
-  { k: "ob", d: "o", n: "크라켄의 심연", t: "okraken", src: "ot", p: "kr", o: { x: DFA_X + 2000, y: 0 }, fill: "#081530", rgb: "160,150,255",
+  { k: "ob", d: "o", n: "크라켄의 심연", t: "okraken", src: "ot", p: "kr", o: { x: DFA_X + 2000, y: 0 }, rgb: "160,150,255",
     need: ["oc_m3", "op_m3", "oj_m3", "om_m3", "oa_m3", "ot_m3"] },
 ].concat(NDB); /* 숲 · 도서관 보스는 boss-nd.js */
 W = Math.max(W, DFA_X + 4000);
@@ -34,7 +34,6 @@ BHB.okraken = [118, 56, 70];
 var DFB_BITS = {},
   DFAZ = {};
 (function () {
-  var objIm = {};
   DFA.forEach(function (A) {
     var o = A.o,
       D = DFA_DATA[A.k];
@@ -50,7 +49,6 @@ var DFB_BITS = {},
       b = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     DFB_BITS[A.k] = b;
-    A.img = lzIm("img/dfa_" + A.k + "_bg.webp");
     ZONES.push({
       id: A.k,
       x: o.x,
@@ -62,14 +60,6 @@ var DFB_BITS = {},
       walk: [{ x: o.x, y: o.y, w: DFA_W, h: DFA_H }],
     });
     SZ[A.k] = { x: o.x + 150, y: o.y + 150, w: 1500, h: 1135 };
-    D.o.forEach(function (t) {
-      var key = "dfa_o_" + t[2];
-      if (!objIm[key]) {
-        objIm[key] = 1;
-        IMG[key] = lzIm("img/" + key + ".png");
-      }
-      trees.push([o.x + t[0], o.y + t[1], key, 0, 6]);
-    });
     BOSS_LEG[A.t] = 0;
     ZG[A.t] = [9, 9];
     /* 그림 */
@@ -116,22 +106,6 @@ blocked = function (x, y, r) {
       return true;
   }
   return dfaBlocked0(x, y, r);
-};
-var dfaGround0 = drawGround;
-drawGround = function (cx, cy, vw, vh) {
-  var A = dfaAt(P.x, P.y);
-  if (!A || (typeof DSPEC !== "undefined" && DSPEC.on)) return dfaGround0(cx, cy, vw, vh);
-  g.fillStyle = A.fill;
-  g.fillRect(cx, cy, vw, vh);
-  var im = imgOn(A.img);
-  if (im.complete && im.naturalWidth) {
-    var x0 = Math.max(A.o.x, Math.floor(cx)),
-      y0 = Math.max(A.o.y, Math.floor(cy)),
-      x1 = Math.min(A.o.x + DFA_W, Math.ceil(cx + vw)),
-      y1 = Math.min(A.o.y + DFA_H, Math.ceil(cy + vh));
-    if (x1 > x0 && y1 > y0)
-      g.drawImage(im, x0 - A.o.x, y0 - A.o.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-  }
 };
 var dfaLabel0 = hubLabel;
 hubLabel = function () {

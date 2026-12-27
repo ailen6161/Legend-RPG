@@ -1,4 +1,4 @@
-"""결투장 대기실 그림: assets-src/arena-tiles-src.webp(유저가 준 결투장 타일·장식 시트) 조각을 붙여 img/arena_lobby.webp를 만든다.
+"""결투장 대기실 그림: assets-src/arena-tiles-src.webp(유저가 준 결투장 타일·장식 시트) 조각을 붙임 → tools/build-boss-rooms.py dw가 바닥 · 위쪽 벽을 새로 깔아 img/br_dw.webp로 만듦.
 유저 요청 "결투장 전체 쓰고 기다리는 거는 따로 만들어줘" → 결투는 결투장 그림 전체에서, 기다리는 곳은 이 대기실.
 조각 위치(SRC)는 시트 속 상자. 장식 충돌 상자는 js/duel.js의 DW_SOLID와 맞춰 둔다(아래 SOLID를 출력)."""
 from PIL import Image
@@ -56,14 +56,9 @@ def put(img, p, x, y, solid=None):
         SOLID.append((l + round(p.width * a), t + round(p.height * b), round(p.width * (1 - a - c)), round(p.height * (1 - b - d))))
 
 
-def main():
+def main(img):
+    """img = 바닥 · 벽을 깔아 둔 그림(1088×768) 위에 장식을 붙임"""
     sh = Image.open(A("assets-src", "arena-tiles-src.webp")).convert("RGBA")
-    img = Image.new("RGBA", (W, H), (28, 24, 20, 255))
-    tile = piece(sh, "tile", 1).resize((96, 96), Image.LANCZOS)
-    tile2 = piece(sh, "tile2", 1).resize((96, 96), Image.LANCZOS)
-    for ty in range((FY1 - FY0) // 96):
-        for tx in range((FX1 - FX0) // 96):
-            img.alpha_composite(tile if (tx + ty) % 2 == 0 else tile2, (FX0 + tx * 96, FY0 + ty * 96))
     rug = piece(sh, "rug", 1).resize((192, 192), Image.LANCZOS)
     img.alpha_composite(rug, ((W - 192) // 2, FY0 + 96 + 48))
     # 양옆 벽: 어두운 돌 64px
@@ -106,10 +101,6 @@ def main():
         if not (W // 2 - 110 < x + rail.width / 2 < W // 2 + 110):
             img.alpha_composite(rail, (x, FY1 - rail.height + 30))
         x += rail.width - 6
-    img.convert("RGB").save(A("img", "arena_lobby.webp"), quality=90, method=6)
     print("size", img.size)
     print("DW_SOLID", [list(s) for s in SOLID])
-
-
-if __name__ == "__main__":
-    main()
+    return img

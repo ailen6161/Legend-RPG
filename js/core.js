@@ -932,10 +932,8 @@ SPR.fx_mag_b = "img/fx_mag_b.png";
 SPR.fx_mag = "img/fx_mag.png";
 SPR.fx_slash = "img/fx_slash.png";
 SPR.sk_atlas = "img/sk_atlas.webp";
-SPR.sk_floor = "img/sk_floor.webp";
 SPR.ic_king_crown = "img/ic_king_crown.png";
 SPR.lk_atlas = "img/lk_atlas.webp";
-SPR.lk_floor = "img/lk_floor.webp";
 SPR.portal = "img/portal.png";
 SPR.portal_g = "img/portal_g.png";
 SPR.portal_r = "img/portal_r.png";
@@ -1015,8 +1013,6 @@ Object.keys(SPR).forEach(function (k) {
   IMG[k] = lzIm(SPR[k]);
   if (!/^(ic_|wp_)/.test(k)) imgOn(IMG[k]); /* 아이템 그림은 바닥에 떨어질 때 */
 });
-IMG.broom = new Image();
-IMG.broom.src = "img/broom.webp";
 IMG.batlas = new Image();
 IMG.batlas.src = "img/batlas.webp";
 var STORY = ["img/story0.webp", "img/story1.webp", "img/story2.webp", "img/story3.webp"];
@@ -2852,14 +2848,14 @@ function treesVisible() {
     x1 = Math.floor((CCX + 560) / TG_C),
     y0 = Math.floor((CCY - 380) / TG_C),
     y1 = Math.floor((CCY + 380) / TG_C),
-    key = x0 + "," + y0 + "," + tgLen;
+    key = x0 + "," + y0 + "," + tgLen + brIn();
   if (key === tvKey) return tvList;
   tvKey = key;
   tvList = [];
   for (var gx = x0; gx <= x1 + 1; gx++)
     for (var gy = y0; gy <= y1 + 1; gy++) {
       var c = tgDraw[((gx & 1023) << 10) | (gy & 1023)];
-      if (c) for (var i = 0; i < c.length; i++) tvList.push(c[i]);
+      if (c) for (var i = 0; i < c.length; i++) if (trHere(trees[c[i]])) tvList.push(c[i]);
     }
   tvList.sort(function (a, b) {
     return a - b;
@@ -4850,11 +4846,10 @@ PC.height = PLAZA.h;
 function drawGround(cx, cy, vw, vh) {
   var z = zoneOf(P.x, P.y);
   if (z.id === "h" || z.id === "r") return drawHub(z, cx, cy, vw, vh);
-  if (z.id === "l") return drawLZGround(z, cx, cy, vw, vh);
   if (z.id !== "a" && z.id !== "sb" && z.id !== "sr" && z.id !== "na") return drawZone(z, cx, cy, vw, vh);
   return drawTown(cx, cy, vw, vh, z);
 }
-/* 슬라임 초원 3곳 바닥: 같은 풀 타일 + 색(파랑 = 푸른 저녁빛, 빨강 = 붉은 노을빛). 빨강 초원 동쪽은 킹 슬라임 둥지 그림 */
+/* 슬라임 초원 3곳 바닥: 같은 풀 타일 + 색(파랑 = 푸른 저녁빛, 빨강 = 붉은 노을빛) */
 /* 고블린 숲 3곳 색: 칼 고블린 = 어두운 보랏빛 밤 숲, 오크 = 붉은 흙먼지 */
 /* 스켈레톤 궁수 던전 = 보랏빛, 거대 스켈레톤 던전 = 붉은 잿빛 */
 /* 골렘 유적 3곳 색: 흑요석 = 어두운 보랏빛, 푸른 균열 = 푸른빛 */
@@ -4875,8 +4870,6 @@ function drawTown(cx, cy, vw, vh, z) {
     g.fillStyle = SL_TINT[z.id];
     g.fillRect(z.x, z.y, z.w, z.h);
   }
-  if (z.id === "a" && cx + vw > 874 && IMG.sk_floor && IMG.sk_floor.complete)
-    g.drawImage(IMG.sk_floor, 874, 0);
 }
 function drawHub(z, cx, cy, vw, vh) {
   var im = IMG[z.id === "r" ? "restbg" : "hubbg"];
@@ -5373,11 +5366,6 @@ function drawBossFx(t) {
     g.stroke();
   });
 }
-function drawBossRoom(cx, vw) {
-  var im = IMG.broom;
-  if (!im || !im.complete || !im.naturalWidth || cx + vw < 4640) return;
-  g.drawImage(im, 4640, 0);
-}
 function drawMob(m) {
   if (m.type === "boss") {
     drawBoss(m);
@@ -5792,10 +5780,6 @@ function drawZone(z, cx, cy, vw, vh) {
         if (!ring) campTint(px, py, h);
       }
   });
-  if (z.id === "d") drawBossRoom(cx, vw);
-  if (z.id === "c" && cy + vh > 960 && IMG.lk_floor && IMG.lk_floor.complete)
-    g.drawImage(IMG.lk_floor, 2848, 960);
-  if (z.id === "b" && cy + vh > 800) drawGBFloor(cx, cy, vw, vh);
   if (GB_TINT[z.id] || SK_TINT[z.id] || GL_TINT[z.id]) {
     g.fillStyle = GB_TINT[z.id] || SK_TINT[z.id] || GL_TINT[z.id];
     g.fillRect(z.x, z.y, z.w, z.h);

@@ -3,7 +3,7 @@
 (유저 2026.12.22 "그냥 옮겨놓기만한 슬라임 던전들과 불편한 바닥 타일들")
   예전: 32px 타일을 이어 깔아 격자 줄이 보이고, 세 곳이 색만 다른 똑같은 지도였음.
   지금: 유저 시트(slime-terrain · forest-dungeon · tiles-graveyard · tiles-ruins-golem · mtn-tiles-fall의 물)에서
-        (용암 = 유저가 준 용암 지대 배경 img/lava_bg.webp의 재 흙 · 금 간 용암 바닥 · 제단 돌판 · 나무 · 화산 · 폐허)
+        (용암 = 유저가 준 용암 지대 배경 assets-src/lava-bg-src.webp의 재 흙 · 금 간 용암 바닥 · 제단 돌판 · 나무 · 화산 · 폐허)
         타일 안쪽만 잘라 겹쳐 깔고(칸 테두리 없음), 길 · 연못 · 광장 · 장식 자리를 구역마다 다르게 놓음.
   결과: img/fd_<구역>_bg.webp · img/fd_o_*.png · js/fd-data.js  (야영지 울타리 · 모닥불 · NPC는 js/core.js 그대로)
 실행: python3 tools/build-old-fields.py [구역 …]"""
@@ -16,12 +16,12 @@ from scipy import ndimage
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 1216, 1088  # NZ_W × NZ_H (js/core.js)
 SHEET = dict(sl="slime-terrain-src", fo="forest-dungeon-tiles-src", gr="tiles-graveyard-src", ru="tiles-ruins-golem-src", wf="mtn-tiles-fall-src")
-_S = {}  # "lv" = img/lava_bg.webp
+_S = {}  # "lv" = assets-src/lava-bg-src.webp
 
 
 def sheet(c):
     if c not in _S:
-        f = os.path.join(ROOT, "img", "lava_bg.webp") if c == "lv" else os.path.join(ROOT, "assets-src", SHEET[c] + ".webp")
+        f = os.path.join(ROOT, "assets-src", "lava-bg-src.webp") if c == "lv" else os.path.join(ROOT, "assets-src", SHEET[c] + ".webp")
         _S[c] = Image.open(f).convert("RGB")
     return _S[c]
 

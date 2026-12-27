@@ -122,23 +122,24 @@ function dxBg(t) {
   var z = PET_Z[t],
     k = { a: "na", b: "nb", c: "nc", d: "nd" }[z] || z,
     B = {
-      sking: ["na", 760, 300],
-      gbk: ["go", 610, 520],
-      lich: ["sg", 640, 560],
-      boss: ["gn", 610, 540],
-      ldr: ["", 528, 440],
-      sdr: ["", 0, 0],
+      /* 보스는 자기 방 (js/boss-room.js) */
+      sking: ["a", 522, 430],
+      gbk: ["b", 464, 620],
+      lich: ["c", 464, 560],
+      boss: ["d", 596, 430],
+      ldr: ["l", 528, 440],
+      sdr: ["sd", 1040, 830],
+      migiant: ["mb", 900, 1010],
+      okraken: ["ob", 900, 760],
+      ftree: ["fb", 900, 800],
+      wbook: ["wx", 900, 760],
     }[t],
     im,
     c;
-  if (t === "ldr") im = lzIm("img/lava_bg.webp");
-  else if (t === "sdr") im = lzIm(SKY_ARENA.bg);
-  else if (B) im = FDZ[B[0]].img;
-  else if (MT[t].boss)
-    DFA.forEach(function (A) {
-      if (A.t === t) im = A.img;
-    });
-  else if (FDZ[k]) {
+  if (B) {
+    im = BRZ[B[0]].img;
+    c = [B[1] + BR_M, B[2] + BR_M];
+  } else if (FDZ[k]) {
     im = FDZ[k].img;
     c = dxSpot(FDZ[k], 1216, 1088);
   } else
@@ -147,7 +148,7 @@ function dxBg(t) {
       im = lzIm(DF_BG[k] || q.bg);
       c = dxSpot(q.o, DF_BG[k] ? DF_W : SKY_W, DF_BG[k] ? DF_H : SKY_H);
     });
-  return (DX_BG[t] = [im, c ? c[0] : B ? B[1] : 0, c ? c[1] : B ? B[2] : 0]);
+  return (DX_BG[t] = [im, c ? c[0] : 0, c ? c[1] : 0, B ? BR_BG[B[0]] : ""]);
 }
 /* 보스 한 장 = [그림, x, y, 너비, 높이] */
 function dxBossIm(t, tm) {
@@ -276,7 +277,7 @@ function dxStage(cvs, t, k, tm) {
   if (MT[t].boss && t !== "boss") z = Math.min(z, (W * 0.86) / (dxBossIm(t, 0)[3] || 1));
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.imageSmoothingEnabled = false;
-  x.fillStyle = terTint(PET_Z[t]) || "#2c2620"; /* 새 지형은 물 · 허공 자리가 뚫려 있음 */
+  x.fillStyle = B[3] || terTint(PET_Z[t]) || "#2c2620"; /* 새 지형은 물 · 허공 자리가 뚫려 있음 */
   x.fillRect(0, 0, W, H);
   if (im && imgOn(im) && im.complete && im.naturalWidth) {
     var w = W / bz,

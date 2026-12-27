@@ -34,8 +34,24 @@ def room(i):
 
 def main():
     rs = np.random.RandomState(20261224)
-    wood = nd.pave([("li", 0, 3)], [], S=130, flat=0.8, mul=0.95)({}, rs)
-    marb = nd.pave([("li", 0, 0)], [("li", 0, 2)], S=130, p=0.05, flat=0.62, mul=0.98)({}, rs)
+    # 바닥 재료: 새 도서관 방(천문 광장 · 금서의 봉인고)과 같은 대리석 · 마루 (되풀이 무늬 없음)
+    import far_lib as L
+
+    def tex(im, box):
+        return np.asarray(Image.open(os.path.join(ROOT, "img", im)).convert("RGB").crop(box)).astype(np.float32)
+
+    wood, marb = np.zeros((H, W, 3)), np.zeros((H, W, 3))
+    wd = tex("df_wl_bg.webp", (700, 560, 1100, 740))
+    lo = np.stack([ndimage.gaussian_filter(wd[..., c], 26, mode="nearest") for c in range(3)], -1)
+    wd = wd / np.maximum(lo, 1) * np.array([84, 62, 52.0])  # 밝은 얼룩을 펴서 고른 마루로
+    q = L.quilt([wd], rs, w=W, h=RH + 40, ps=96, ov=22)
+    q2 = L.quilt([tex("df_wo_bg.webp", (740, 700, 1070, 880))], rs, w=W, h=RH + 40, ps=84, ov=24)
+    for i in range(4):
+        y0 = room(i)[0]
+        wood[y0 : y0 + RH + 40] = q if i == 0 else q[:, ::-1]
+        marb[y0 : y0 + RH + 40] = (q2 if i != 2 else q2[::-1, ::-1]) * 1.08
+        if i:
+            wood[y0 + RH : y0 + PITCH] = q[: PITCH - RH] if i % 2 else q[: PITCH - RH, ::-1]
     can = np.zeros((H, W, 3)) + [11, 14, 30]
     # 바닥
     for i in range(4):
@@ -50,9 +66,45 @@ def main():
     can = nd.rug([(CX - 60, y[0][0] - 190, CX + 60, y[0][1] - 30), (240, mid[0] - 60, 960, mid[0] + 60)])(Z, rs, can)
     can = nd.rug([(CX - 60, y[1][0] - 190, CX + 60, y[1][0] + 60), (CX - 60, y[2][0] - 190, CX + 60, y[2][0] + 60)])(Z, rs, can)
     can = nd.rug([(CX - 60, y[3][0], CX + 60, y[3][1])])(Z, rs, can)
-    can = nd.medal("li", 0, 5, [(CX, mid[1])], 250, 0.85)(Z, rs, can)
-    can = nd.medal("li", 0, 5, [(CX, mid[2])], 300, 0.92)(Z, rs, can)
-    can = nd.medal("li", 0, 5, [(CX, mid[3] - 20)], 280, 0.9)(Z, rs, can)
+    # 대리석 방 둘레와 별 지도 둘레의 금줄
+    gold = np.array([176, 132, 70.0])
+
+    def inlay(m, a=0.8):
+        can[np.roll(m, 1, 0) & ~m] *= 0.7
+        can[m] = can[m] * (1 - a) + gold * a
+
+    yy, xx = np.mgrid[0:H, 0:W]
+    rugs = np.abs(xx - CX) < 64
+    for i in (1, 2):
+        y0, y1 = y[i]
+        e = np.minimum(np.minimum(xx - X0, X1 - 1 - xx), np.minimum(yy - y0, y1 - 1 - yy))
+        rg = rugs & (yy < y0 + 64)
+        inlay(((e >= 30) & (e < 33) | (e == 38)) & ~rg)
+        d = np.hypot(xx - CX, yy - mid[i])
+        R = 206 if i == 1 else 236
+        inlay(((np.abs(d - R) < 1.4) | (np.abs(d - R + 8) < 0.6)) & (e > 38) & ~rg)
+        an = np.arctan2(yy - mid[i], xx - CX)
+        inlay((d > R) & (e > 38) & ~rg & (np.abs(np.sin(an * 4 + 0.4)) * d / 4 < 0.6), 0.45)
+    # 가운데 별 지도: 금줄 고리 · 여덟 갈래 별 · 눈금 (1칸 선으로 또렷하게)
+    for i, R in ((1, 125), (2, 150), (3, 140)):
+        cy = mid[i] - (20 if i == 3 else 0)
+        d, an = np.hypot(xx - CX, yy - cy), np.arctan2(yy - cy, xx - CX)
+        m = d < R
+        can[m] = (marb[mid[1] - 300 : mid[1] + 300] if i == 3 else marb[cy - 300 : cy + 300])[(yy - cy + 300)[m], xx[m]] * np.array([0.72, 0.76, 0.86])
+        can[(d >= R) & (d < R + 3)] *= 0.55
+        for r, w in ((R - 2, 2.2), (R - 11, 0.7), (R * 0.68, 1.0), (R * 0.4, 1.0), (R * 0.16, 1.0)):
+            inlay(np.abs(d - r) < w, 0.9)
+        inlay((d > R - 11) & (d < R - 2) & (np.mod(an + 1e-6, np.pi / 24) < 1.3 / R), 0.7)
+        inlay((d < R - 11) & (d > R * 0.16) & (np.abs(np.sin(an * 4)) * d / 4 < 0.6), 0.6)
+        for rt, q0, f in ((np.pi / 4, 0.27, 0.72), (0, 0.4, 1.0)):  # 끝이 뾰족한 여덟 갈래 별 (갈래마다 반은 밝고 반은 어둡게)
+            u, v = d * np.cos(an + rt), d * np.sin(an + rt)
+            st = np.abs(u) ** 0.62 + np.abs(v) ** 0.62 < (R * q0) ** 0.62
+            can[st] = np.array([206, 164, 96]) * f * np.where(np.sin((an + rt) * 4) > 0, 1.0, 0.7)[st][:, None]
+        for k, (f, t, c) in enumerate(((0.68, 0.5, (236, 190, 110)), (0.4, 2.3, (150, 190, 255)), (0.92, 3.8, (214, 120, 96)), (0.68, 5.1, (190, 160, 240)))):
+            t += i
+            r = np.hypot(xx - CX - R * f * np.cos(t), yy - cy - R * f * np.sin(t))
+            can[r < 6.5] = (26, 30, 58)
+            can[r < 5] = c
     # 바닥 가장자리 그늘 (벽 아래 · 옆 · 아래 난간)
     for i in range(4):
         y0, y1 = y[i]
@@ -126,10 +178,7 @@ def main():
         s = (slice(max(0, int(gy - r)), min(H, int(gy + r))), slice(max(0, int(gx - r)), min(W, int(gx + r))))
         d = np.hypot(xx[s] - gx, (yy[s] - gy) * 1.3) / r
         add[s] += (np.clip(1 - d, 0, 1) ** 2 * 0.3)[..., None] * c
-    inroom = np.zeros((H, W))
-    for y0, y1 in y:
-        inroom[max(0, y0 - 190) : y1 + 6, X0 - 14 : X1 + 14] = 1
-    inroom = ndimage.gaussian_filter(inroom, 5)[..., None]
+    inroom = (np.abs(a - np.array([11, 14, 30])).max(-1) > 1)[..., None]  # 허공은 안 밝힘
     a = a * (0.93 + 0) + add * inroom
     Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(ROOT, "img", "dg_bg.webp"), quality=86, method=6)
     print("dg_bg", (W, H), os.path.getsize(os.path.join(ROOT, "img", "dg_bg.webp")) // 1024, "KB")

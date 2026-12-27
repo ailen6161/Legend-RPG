@@ -40,7 +40,7 @@ var SKY_ARENA = {
     n: "천상의 제단",
     lv: 1250,
     to: 1250,
-    bg: "img/sky_sd_bg.webp?v=1d8acd58",
+    bg: "img/br_sd.webp" /* js/boss-room.js */,
   },
   SKY_ALL = SKYG.concat([SKY_ARENA]);
 // prettier-ignore

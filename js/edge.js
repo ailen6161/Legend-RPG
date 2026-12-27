@@ -115,7 +115,7 @@ function edgeTrees(cx, cy) {
   for (var gx = Math.floor((cx * S - 230) / TG_C); gx <= Math.floor(((cx + 1) * S + 230) / TG_C); gx++)
     for (var gy = Math.floor((cy * S - 90) / TG_C); gy <= Math.floor(((cy + 1) * S + 230) / TG_C); gy++) {
       var c = tgDraw[((gx & 1023) << 10) | (gy & 1023)];
-      if (c) for (var i = 0; i < c.length; i++) L.push(trees[c[i]]);
+      if (c) for (var i = 0; i < c.length; i++) if (trHere(trees[c[i]])) L.push(trees[c[i]]);
     }
   return L;
 }

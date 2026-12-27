@@ -15,33 +15,6 @@ function bHit(m, x, y, pad) {
     c = (y - (m.y - b[2])) / (b[1] + pad);
   return a * a + c * c < 1;
 }
-(function () {
-  var A = function (x, y, k, r) {
-    trees.push([x, y, k, r || 0, 0]);
-  };
-  [
-    [2880, 1000],
-    [3616, 1000],
-    [2880, 1660],
-    [3616, 1660],
-    [3060, 990],
-    [3436, 990],
-  ].forEach(function (p, i) {
-    A(p[0], p[1], i % 2 ? "brzB" : "brzA", 0);
-  });
-  [
-    [2900, 1300, "gy_bones0"],
-    [3590, 1250, "gy_bones1"],
-    [2960, 1620, "gy_sk0"],
-    [3540, 1600, "gy_bones2"],
-    [2930, 1100, "gy_sk2"],
-    [3560, 1080, "gy_sk1"],
-    [3120, 1660, "gy_bones1"],
-    [3380, 1650, "gy_sk0"],
-  ].forEach(function (d) {
-    DEC.push(d);
-  });
-})();
 function lkInit(m) {
   m.st = "idle";
   m.tm = 0;
