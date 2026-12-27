@@ -3,6 +3,7 @@
   "short_name": "Legend RPG",
   "description": "친구들과 함께하는 픽셀 RPG",
   "lang": "ko",
+  "id": "/Legend-RPG/",
   "start_url": "../",
   "scope": "../",
   "display": "standalone",

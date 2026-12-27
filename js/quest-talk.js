@@ -44,7 +44,7 @@ function qNpc(k) {
 var qtEl = document.createElement("div");
 qtEl.id = "qtalk";
 qtEl.innerHTML =
-  '<canvas id="qtpor" width="24" height="19"></canvas><div class="qtbox"><b id="qtname"></b><p id="qtsay"></p>' +
+  '<canvas id="qtpor" width="34" height="27"></canvas><div class="qtbox"><b id="qtname"></b><p id="qtsay"></p>' +
   '<p id="qtrew"></p></div><div class="qtbtns"><button data-qy="1" id="qtyes">수락</button><button data-qy="0" id="qtno">거절</button></div>';
 quest.parentNode.insertBefore(qtEl, quest);
 
@@ -76,14 +76,14 @@ function qtRender() {
     "</em>" +
     (c ? " <small>(전에 잡은 " + c + "마리부터 이어서 세요)</small>" : "");
   $("qtyes").textContent = on ? "바꾸기" : "수락";
-  /* 상자 뒤에 선 NPC 상체 = NPC 그림(32×32)의 윗부분을 크게 */
+  /* 상자 뒤에 선 NPC 상체 = NPC 그림(46×46, tools/cut-npc-big.py)의 윗부분을 크게 */
   var cv = $("qtpor"),
     x = cv.getContext("2d"),
     im = n && IMG[n.pre + "_front"];
   x.clearRect(0, 0, cv.width, cv.height);
   x.imageSmoothingEnabled = false;
   if (im && im.complete && im.naturalWidth)
-    x.drawImage(n.tint ? tintImg(im, n.tint) : im, 4, 1, 24, 19, 0, 0, 24, 19);
+    x.drawImage(n.tint ? tintImg(im, n.tint) : im, 6, 2, 34, 27, 0, 0, 34, 27);
 }
 qtEl.addEventListener("click", function (e) {
   var b = e.target.closest("[data-qy]");

@@ -158,5 +158,31 @@ def main():
     print(len(OUT), "장")
 
 
+def rainbow(n=12):
+    """신화 칸: 유저 그림의 빨간 테두리(u4_k_g6.png)의 밝고 어두운 도트는 그대로 두고 색만 무지개로, 둘레를 따라 흐르는 n장(u4_k_m0 ~)
+    (유저 2026.12.27 "신화 빨간색으로 바뀌고 너무 신화템 티가 안남. 지금 빨간색이 무지갯 빛으로 빛나게"). 안쪽 나무색은 밤하늘 보라로"""
+    import colorsys, math
+
+    a = np.array(Image.open(A("img", "u4_k_g6.png")).convert("RGBA")).astype(int)
+    H, W = a.shape[:2]
+    for f in range(n):
+        o = a.copy()
+        for y in range(H):
+            for x in range(W):
+                r, g, b, al = a[y, x]
+                if not al:
+                    continue
+                h, l, s_ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+                if r > 130 and r > g + 60:  # 빨간 테두리
+                    t = math.atan2(y - (H - 1) / 2, x - (W - 1) / 2) / (2 * math.pi)
+                    q = colorsys.hls_to_rgb((t + f / n) % 1, min(0.86, l * 0.92 + 0.12), 0.95)
+                    o[y, x, :3] = [int(v * 255) for v in q]
+                elif r > 60 and r > b + 20:  # 안쪽 나무 바닥
+                    k = (r + g + b) / (102 + 59 + 32)
+                    o[y, x, :3] = [int(min(255, v * k)) for v in (50, 36, 92)]
+        Image.fromarray(o.astype("u1"), "RGBA").save(A("img", "u4_k_m%d.png" % f), optimize=True)
+
+
 if __name__ == "__main__":
     main()
+    rainbow()

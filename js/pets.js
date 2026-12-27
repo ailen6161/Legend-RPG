@@ -473,24 +473,27 @@ function petNearTick(bd) {
 }
 function ptmDraw() {
   if (!PTM) return;
-  var t = performance.now();
   PTM.forEach(function (p) {
-    if (Math.abs(p.x - CCX) > 620 || Math.abs(p.y - CCY) > 420) return;
-    var d = Math.hypot(P.x - p.x, P.y - p.y),
-      k = "idle",
-      open = petFrom === p.k && petEl.style.display === "block";
-    if (open) k = "pet" + (Math.floor(t / 260) & 3);
-    else if (d < 170) k = "wave" + (Math.floor(t / 320) & 1);
-    var im = IMG["ptm_" + k];
-    footSha(p.x, p.y + 11, 14);
-    sunAdd(im, p.x + (k === "wave0" ? im.width / 2 - 17 : 0), p.y + 13, 0);
-    if (im && im.complete && im.naturalWidth)
-      g.drawImage(im, Math.round(p.x - (k === "wave0" ? 17 : im.width / 2)), p.y + 13 - im.height);
-    /* 옆에 앉아 있는 이 지역 몬스터 새끼 (길들인 모습 = 지원형 색) */
-    if (!p.baby) p.baby = { t: p.t, k: "s", face: -1, mv: 0, atk: 0 };
-    petBody(p.baby, p.x + 32, p.y + 2, petSc(p.t) * 0.85, 1);
-    lbl("펫 조련사", p.x, p.y + 26, 10.5, "#fff");
+    if (Math.abs(p.x - CCX) < 620 && Math.abs(p.y - CCY) < 420)
+      standAt(p.y, ptmDraw1, p); /* 앞뒤 차례는 core.js standTrees */
   });
+}
+function ptmDraw1(p) {
+  var t = performance.now(),
+    d = Math.hypot(P.x - p.x, P.y - p.y),
+    k = "idle",
+    open = petFrom === p.k && petEl.style.display === "block";
+  if (open) k = "pet" + (Math.floor(t / 260) & 3);
+  else if (d < 170) k = "wave" + (Math.floor(t / 320) & 1);
+  var im = IMG["ptm_" + k];
+  footSha(p.x, p.y + 11, 14);
+  sunAdd(im, p.x + (k === "wave0" ? im.width / 2 - 17 : 0), p.y + 13, 0);
+  if (im && im.complete && im.naturalWidth)
+    g.drawImage(im, Math.round(p.x - (k === "wave0" ? 17 : im.width / 2)), p.y + 13 - im.height);
+  /* 옆에 앉아 있는 이 지역 몬스터 새끼 (길들인 모습 = 지원형 색) */
+  if (!p.baby) p.baby = { t: p.t, k: "s", face: -1, mv: 0, atk: 0 };
+  petBody(p.baby, p.x + 32, p.y + 2, petSc(p.t) * 0.85, 1);
+  lbl("펫 조련사", p.x, p.y + 26, 10.5, "#fff");
 }
 
 /* ---------- 창 ---------- */

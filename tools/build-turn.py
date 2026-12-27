@@ -163,6 +163,127 @@ def hires(m, a):
     return out
 
 
+# 궁수 (유저 2026.12.27 "궁수 대각선 모습 개이상함"): 깃털 · 화살통이 몸통처럼 둘러 감겨 뭉개졌음
+#   → 비스듬한 칸은 둘을 떼어 내고 몸만 돌린 뒤, 찌그러뜨리지 않고 제자리에 다시 붙임. 옆 그림 띠는 안 씀.
+# f 깃털 찾을 상자 · q 화살통 다각형 (raw() 좌표). to = 칸 1(앞 45도) · 3(뒤 45도)마다 {f 깃털, q 화살통: (옆으로 옮길 칸, 몸 뒤면 1)}
+PART = {
+    "arc": dict(
+        f=dict(front=(12, 5, 40, 42), front2=(6, 5, 32, 42), back=(3, 9, 40, 50), back2=(9, 6, 42, 47)),
+        q=dict(
+            front=[(3, 46), (18, 46), (23, 60), (24, 78), (12, 78), (3, 66)],
+            front2=[(3, 46), (17, 46), (22, 60), (22, 78), (10, 78), (3, 66)],
+            back=[(-1, 48), (6, 38), (17, 40), (24, 51), (42, 70), (50, 73), (73, 98), (72, 105), (64, 109), (48, 93), (38, 81), (28, 77), (12, 67), (-1, 55)],
+            back2=[(-1, 42), (6, 32), (18, 33), (25, 46), (42, 66), (50, 70), (73, 97), (73, 105), (64, 108), (48, 90), (38, 78), (28, 75), (10, 64), (-1, 54)],
+        ),
+        cx=dict(front=57, front2=54, back=46, back2=50),
+        r=43,
+        turn={1: ((15, 0.93, 0.95), (10, 0.98, 0.8)), 3: ((-9, 0.93, 0.93), (-8, 0.86, 0.97))},
+        to={1: dict(f=(8, 0), q=(4, 1)), 3: dict(f=(-2, 0), q=(-13, 0))},
+    ),
+    "arce": dict(
+        f=dict(front=(74, 0, 110, 38), front2=(74, 0, 112, 38), front3=(70, 0, 106, 38), back=(8, 0, 44, 34), back2=(0, 0, 34, 34), back3=(0, 0, 36, 34)),
+        q=dict(
+            front=[(-1, 44), (20, 42), (27, 62), (28, 82), (12, 82), (-1, 60)],
+            front2=[(-1, 44), (22, 42), (28, 62), (28, 82), (14, 82), (-1, 60)],
+            front3=[(-1, 44), (18, 44), (24, 62), (26, 82), (12, 82), (-1, 60)],
+            back=[(82, 70), (87, 52), (100, 36), (120, 38), (118, 56), (106, 68), (103, 82), (92, 90), (80, 80)],
+            back2=[(69, 74), (74, 56), (90, 36), (108, 38), (106, 56), (96, 68), (94, 84), (82, 92), (70, 86)],
+            back3=[(74, 90), (74, 76), (80, 56), (92, 36), (111, 38), (110, 56), (99, 68), (97, 82), (84, 95)],
+        ),
+        cx=dict(front=56, front2=56, front3=52.5, back=60, back2=54, back3=56),
+        r=42,
+        turn={1: ((15, 0.93, 0.9), (10, 0.96, 0.76)), 3: ((-9, 0.93, 0.95), (-8, 0.84, 0.92))},
+        to={1: dict(f=(-9, 0), q=(6, 1)), 3: dict(f=(8, 0), q=(-17, 0))},
+    ),
+}
+
+
+def part(j, im, k):
+    """그림에서 깃털 · 화살통을 떼어 냄 → (몸만 남은 그림, {f, q: 조각 그림})"""
+    c = PART[j]
+    H, W = im.shape[:2]
+    al = im[..., 3] > 90
+    rgb = im[..., :3].astype(int)
+    q = np.zeros((H, W), "u1")
+    cv2.fillPoly(q, [np.array(c["q"][k], np.int32)], 1)
+    q = (q > 0) & al
+    x0, y0, x1, y1 = c["f"][k]
+    box = np.zeros((H, W), bool)
+    box[y0:y1, x0:x1] = True
+    f = box & al & ~q & (rgb.mean(-1) > 105) & (np.ptp(rgb, -1) < 48)
+    n, l, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(f.astype("u1"), cv2.MORPH_CLOSE, np.ones((5, 5), "u1")), 8)
+    f = np.isin(l, [i for i in range(1, n) if st[i][4] > 40])
+    f = (cv2.dilate(f.astype("u1"), np.ones((5, 5), "u1")) > 0) & al & ~q & (f | (rgb.mean(-1) < 62) | (np.ptp(rgb, -1) < 40))
+    if k.startswith("front"):  # 앞모습 화살통은 머리 · 망토 뒤에 있음: 초록 머리 · 두건 · 망토는 몸에 남김
+        g_ = (rgb[..., 1] > rgb[..., 0] + 8) & (rgb[..., 1] > rgb[..., 2] + 8)
+        g_ = cv2.morphologyEx(g_.astype("u1"), cv2.MORPH_OPEN, np.ones((2, 2), "u1")) > 0
+        q &= ~g_
+    q &= ~f
+    out = {}
+    for n_, m in (("f", f), ("q", q)):
+        o = im.copy()
+        o[~m] = 0
+        out[n_] = o
+    m = f | q
+    body = im.copy()
+    # 몸 = 남은 것 중 큰 덩어리 (조각 둘레에 남은 테두리 부스러기는 버림)
+    op = cv2.morphologyEx((al & ~m).astype("u1"), cv2.MORPH_OPEN, np.ones((5, 5), "u1"))
+    n, l, st, _ = cv2.connectedComponentsWithStats(op, 8)
+    big = l == 1 + np.argmax(st[1:, 4])
+    keep = al & ~m & (cv2.dilate(big.astype("u1"), np.ones((7, 7), "u1")) > 0)
+    near = cv2.dilate(m.astype("u1"), np.ones((9, 9), "u1")) > 0
+    keep &= big | ~near | (cv2.dilate(big.astype("u1"), np.ones((3, 3), "u1")) > 0)
+    # 조각이 덮고 있던 자리: 몸 안쪽이거나, 머리를 좌우로 뒤집었을 때 머리인 곳이면 둘레 색으로 메움
+    ys, xs = np.mgrid[:H, :W]
+    fl = np.round(2 * c["cx"][k] - xs).astype(int)
+    mir = keep[ys, np.clip(fl, 0, W - 1)] & (fl >= 0) & (fl < W) & (ys < CFG[j]["neck"] * Q)
+    cl = cv2.morphologyEx(np.pad(keep, 30).astype("u1"), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))[30:-30, 30:-30] > 0
+    hole = near & ~keep & (mir | (cl & m & (ys >= CFG[j]["neck"] * Q)))
+    hole = cv2.morphologyEx((keep | hole).astype("u1"), cv2.MORPH_CLOSE, np.ones((5, 5), "u1")) > 0
+    hole = (cv2.morphologyEx(hole.astype("u1"), cv2.MORPH_OPEN, np.ones((5, 5), "u1")) > 0) & ~keep & near
+    src = np.where(keep[..., None], rgb, 0).astype("u1")
+    src = np.where((keep | hole)[..., None], src, fill(im, cv2.erode(keep.astype("u1"), np.ones((5, 5), "u1")) > 0)).astype("u1")
+    ip = cv2.inpaint(src, cv2.dilate(hole.astype("u1"), np.ones((5, 5), "u1")), 4, cv2.INPAINT_TELEA)
+    body[..., :3] = np.where(cv2.dilate(hole.astype("u1"), np.ones((3, 3), "u1"))[..., None] > 0, ip, rgb)
+    body[..., 3] = np.where(keep | hole, 255, 0)
+    return body, out
+
+
+def archer(j, f, r, i):
+    """궁수의 비스듬한 칸 (r 줄 0~2, i 칸 1 · 3): 몸은 세로줄째로 옮겨서(가까운 쪽은 넓게, 먼 쪽은 좁게) 머리카락 · 망토 모양이 안 깨짐"""
+    c = PART[j]
+    k = [("front", "back"), ("front2", "back2"), ("front3", "back3")][r][i // 2]
+    k = k if k in f else k[:-1] + "2"
+    im, pc = part(j, f[k], k)
+    cx = c["cx"][k]
+    if i == 3 and CFG[j].get("mb"):  # 뒤 그림을 뒤집어 쓰는 직업 (깃털이 앞 그림과 같은 쪽)
+        im, cx = im[:, ::-1], im.shape[1] - 1 - cx
+        pc = {n: v[:, ::-1] for n, v in pc.items()}
+    H, w0 = im.shape[:2]
+    W = CW * Q
+    neck = CFG[j]["neck"] * Q
+    R_ = c["r"]
+    sx = np.arange(W) - W / 2 + 0.5
+    (hs, hn, hf), (bs, bn, bf) = c["turn"][i]  # 가운데가 옮겨 가는 칸 · 가까운 쪽 / 먼 쪽 폭 (머리, 몸)
+    g = lambda sh, a, b: np.where(sx < sh, (sx - sh) * R_ / (R_ * a + sh), (sx - sh) * R_ / (R_ * b - sh))
+    mh, mb_ = g(hs, hn, hf), g(bs, bn, bf)
+    o = np.zeros((H, W, 4), "u1")
+    for y in range(H):
+        t = np.clip((y - neck + 4) / 8, 0, 1)
+        x = np.round(cx + mh * (1 - t) + mb_ * t).astype(int)
+        ok = (x >= 0) & (x < w0)
+        o[y, ok] = np.clip(im[y, x[ok]], 0, 255)
+    for n_, (dx, under) in sorted(c["to"][i].items(), key=lambda v: v[0] == "f"):
+        p = pc[n_]
+        x = int(round(W / 2 - cx)) + dx
+        t = np.zeros_like(o)
+        a0, a1 = max(0, -x), min(w0, W - x)
+        t[:, x + a0 : x + a1] = np.clip(p[:, a0:a1], 0, 255)
+        q = (t[..., 3] > 90) & ((o[..., 3] <= 90) | (not under))
+        o[q] = t[q]
+    return o
+
+
 def small(R, ev=False):
     """게임 크기로 줄이고(cut-chars.py와 같은 방법) 부스러기를 지우고 바깥 한 줄을 어둡게"""
     H, W = R.shape[:2]
@@ -286,7 +407,7 @@ def sheet(j):
                 xs = [np.where(v)[0] for v in o[int(o.shape[0] * 0.1) : int(o.shape[0] * 0.42), :, 3] > 0]
                 cx = np.median([(x[0] + x[-1] + 1) / 2 for x in xs if len(x)])
             else:
-                o = small(hires(p, i * 45), j not in cc.F)
+                o = small(archer(j, f, r, i) if j in PART else hires(p, i * 45), j not in cc.F)
                 cx = CW / 2
             im = Image.fromarray(o)
             out.paste(im, (i * CW + int(round(CW / 2 - cx)), r * CH + CH - im.size[1]))

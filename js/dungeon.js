@@ -492,6 +492,7 @@ function dgEnter(R) {
   dgShow(false);
   toggleParty(false);
   $("stage").classList.add("dgon");
+  $("bossintro").classList.remove("on"); /* 들어오기 직전에 뜨던 보스 이름이 나갈 때 다시 나오지 않게 */
   setDisp(dgHud, "flex");
   try {
     localStorage.setItem(DG_LS, JSON.stringify({ R: R, t: Date.now() }));

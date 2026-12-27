@@ -1186,32 +1186,92 @@ canvas {
 .r5 {
   border-color: #c79a00;
 }
-/* 6 신화 (용암 드래곤 고유 장비): 테두리 색이 무지개로 돌고 빛이 남 */
-.r6 {
-  border-color: #d6338f;
-  animation: r6glow 3s linear infinite;
-}
+/* 6 신화 (보스 고유 장비): 칸 테두리가 무지개로 흐르고, 둘레가 빛나고, 가끔 빛줄기가 지나감
+   (유저 2026.12.27 "신화 … 티가 안남. 지금 빨간색이 무지갯 빛으로 빛나게"). 테두리 그림 = tools/cut-ui3.py rainbow() */
 @keyframes r6glow {
-  0% {
-    border-color: #ff4fa3;
-    box-shadow: 0 0 6px rgba(255, 79, 163, 0.7);
+  0%,
+  100% {
+    box-shadow:
+      0 0 5px 1px rgba(255, 90, 120, 0.95),
+      0 0 14px 2px rgba(255, 160, 60, 0.55);
   }
   25% {
-    border-color: #b35cff;
-    box-shadow: 0 0 6px rgba(179, 92, 255, 0.7);
+    box-shadow:
+      0 0 5px 1px rgba(255, 214, 70, 0.95),
+      0 0 14px 2px rgba(110, 230, 110, 0.55);
   }
   50% {
-    border-color: #4fd2ff;
-    box-shadow: 0 0 6px rgba(79, 210, 255, 0.7);
+    box-shadow:
+      0 0 5px 1px rgba(70, 220, 255, 0.95),
+      0 0 14px 2px rgba(90, 130, 255, 0.55);
   }
   75% {
-    border-color: #ffd84d;
-    box-shadow: 0 0 6px rgba(255, 216, 77, 0.7);
+    box-shadow:
+      0 0 5px 1px rgba(180, 100, 255, 0.95),
+      0 0 14px 2px rgba(255, 90, 210, 0.55);
   }
+}
+@keyframes r6rim {
+  0% {
+    border-image-source: url(../img/u4_k_m0.png);
+  }
+  8.33% {
+    border-image-source: url(../img/u4_k_m11.png);
+  }
+  16.67% {
+    border-image-source: url(../img/u4_k_m10.png);
+  }
+  25% {
+    border-image-source: url(../img/u4_k_m9.png);
+  }
+  33.33% {
+    border-image-source: url(../img/u4_k_m8.png);
+  }
+  41.67% {
+    border-image-source: url(../img/u4_k_m7.png);
+  }
+  50% {
+    border-image-source: url(../img/u4_k_m6.png);
+  }
+  58.33% {
+    border-image-source: url(../img/u4_k_m5.png);
+  }
+  66.67% {
+    border-image-source: url(../img/u4_k_m4.png);
+  }
+  75% {
+    border-image-source: url(../img/u4_k_m3.png);
+  }
+  83.33% {
+    border-image-source: url(../img/u4_k_m2.png);
+  }
+  91.67% {
+    border-image-source: url(../img/u4_k_m1.png);
+  }
+}
+@keyframes r6sweep {
+  0%,
+  55% {
+    background-position: 130% 0;
+  }
+  85%,
   100% {
-    border-color: #ff4fa3;
-    box-shadow: 0 0 6px rgba(255, 79, 163, 0.7);
+    background-position: -60% 0;
   }
+}
+@keyframes r6name {
+  to {
+    background-position: 200% 0;
+  }
+}
+/* 신화 이름 글자 (js rcol(6) = #d6338f를 쓰는 곳 모두) */
+b[style="color:#d6338f"],
+small[style="color:#d6338f"] {
+  background: linear-gradient(90deg, #c8234f, #b35a00, #2f7d32, #00718f, #3a48c0, #8a2bbf, #c8234f) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: r6name 5s linear infinite;
 }
 #hud2 {
   z-index: 1;
@@ -5307,8 +5367,8 @@ body.touch #kbbox {
   position: absolute;
   right: 26px;
   bottom: calc(100% - 14px);
-  width: 192px;
-  height: 152px;
+  width: 204px; /* 34×27 도트의 6배 */
+  height: 162px;
   image-rendering: pixelated;
   z-index: -1;
   filter: drop-shadow(0 0 0 #140a08) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.3));
@@ -5421,8 +5481,8 @@ body.touch #kbbox {
     font-size: 14px;
   }
   #qtpor {
-    width: 144px;
-    height: 114px;
+    width: 136px;
+    height: 108px;
   }
   .qtbtns {
     margin-top: 10px;
@@ -7284,6 +7344,9 @@ body.touch #hud #qt {
 #dex .g6 {
   border-bottom-color: #dc4f9a;
 }
+#dex .dxi.g6:not(.no) {
+  border-image: linear-gradient(90deg, #ff5a78, #ffb63c, #5fd06a, #46c8ff, #7a78ff, #e05cff) 1;
+}
 /* 오른쪽: 자세히 */
 #dxst {
   display: block;
@@ -7375,7 +7438,9 @@ body.touch #hud #qt {
   --gc: #e5c454;
 }
 .dxbig.g6 {
-  --gc: #e277b2;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.35) 0, rgba(42, 28, 74, 0.35) 34%, #2a1c4a 74%),
+    conic-gradient(from 90deg at 50% 46%, #ff5a78, #ffb63c, #5fd06a, #46c8ff, #7a78ff, #e05cff, #ff5a78);
 }
 .dxbig img {
   height: 96px;
@@ -8630,8 +8695,28 @@ body.touch #dxtoast {
 .it2.r5 {
   border-image-source: url(../img/u4_k_g5.png);
 }
-.it2.r6 {
-  border-image-source: url(../img/u4_k_g6.png);
+.it2.r6,
+#ieq .eqs.r6 {
+  border-image-source: url(../img/u4_k_m0.png);
+  animation:
+    r6rim 2.4s step-end infinite,
+    r6glow 4.8s linear infinite;
+}
+#ieq .eqs.r6 {
+  position: relative;
+}
+.smt.r6 {
+  animation: r6glow 4.8s linear infinite;
+}
+.it2.r6::after,
+#ieq .eqs.r6::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.7) 50%, transparent 62%) 130% 0 / 220% 100%
+    no-repeat;
+  animation: r6sweep 3.6s linear infinite;
 }
 .it2.sel {
   outline: 2px solid #fff3cf;
@@ -8738,9 +8823,6 @@ body.touch #dxtoast {
 }
 #ieq .eqs.r5 {
   border-image-source: url(../img/u4_k_g5.png);
-}
-#ieq .eqs.r6 {
-  border-image-source: url(../img/u4_k_g6.png);
 }
 #ieq .eqs img {
   width: 40px;

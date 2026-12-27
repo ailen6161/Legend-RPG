@@ -671,10 +671,10 @@ var SPR = {
   leo_left_w2: "img/leo_left_w2.png",
   leo_right_w1: "img/leo_right_w1.png",
   leo_right_w2: "img/leo_right_w2.png",
-  gorman_front: "img/gorman_front.png",
-  gorman_back: "img/gorman_back.png",
-  gorman_left: "img/gorman_left.png",
-  gorman_right: "img/gorman_right.png",
+  gorman_front: "img/gorman_front_b.png",
+  gorman_back: "img/gorman_back_b.png",
+  gorman_left: "img/gorman_left_b.png",
+  gorman_right: "img/gorman_right_b.png",
   shop: "img/shop.png",
   inn: "img/inn.png",
   sw1: "img/sw1.png",
@@ -743,7 +743,7 @@ var SPR = {
   bnB: "img/bnB.png",
   crypt: "img/crypt.png",
   gs0: "img/gs0.png",
-  tn_front: "img/tn_front.png",
+  tn_front: "img/tn_front_b.png",
   df3: "img/df3.png",
   wl: "img/wl.png",
   camp: "img/camp.png",
@@ -762,7 +762,7 @@ var SPR = {
   gd0: "img/gd0.png",
   bn0: "img/bn0.png",
   sarc: "img/sarc.png",
-  tn_back: "img/tn_back.png",
+  tn_back: "img/tn_back_b.png",
   bnA: "img/bnA.png",
   gl0: "img/gl0.png",
   lg0: "img/lg0.png",
@@ -838,14 +838,14 @@ var SPR = {
   gy_sarc: "img/gy_sarc.png",
   gy_bones0: "img/gy_bones0.png",
   gy_t1: "img/gy_t1.png",
-  brak_front: "img/brak_front.png",
-  brak_back: "img/brak_back.png",
-  brak_left: "img/brak_left.png",
-  brak_right: "img/brak_right.png",
-  ethan_front: "img/ethan_front.png",
-  ethan_back: "img/ethan_back.png",
-  ethan_left: "img/ethan_left.png",
-  ethan_right: "img/ethan_right.png",
+  brak_front: "img/brak_front_b.png",
+  brak_back: "img/brak_back_b.png",
+  brak_left: "img/brak_left_b.png",
+  brak_right: "img/brak_right_b.png",
+  ethan_front: "img/ethan_front_b.png",
+  ethan_back: "img/ethan_back_b.png",
+  ethan_left: "img/ethan_left_b.png",
+  ethan_right: "img/ethan_right_b.png",
   nil: "img/nil.png",
   ic_slime_jelly: "img/ic_slime_jelly.png",
   wp_bone: "img/wp_bone.png",
@@ -2636,30 +2636,66 @@ function tintPix(cx, w, h, f) {
   }
   cx.putImageData(d, 0, 0);
 }
+/* 가만히 서 있는 사람들(퀘스트 · 여행 안내인 · 전직 교관 · 펫 조련사): 발 높이(y)에 맞춰 건물 · 나무 · 나와 앞뒤로 그림.
+   예전엔 늘 나보다 뒤에 그려서, 내가 문 위쪽에 서면 건물이 사람 머리를 덮었음 (유저 2026.12.27 "전직 교관, 펫 조련사가 건물에 짤림") */
+var STAND = [];
+function standAt(y, f, a) {
+  STAND.push([y, f, a]);
+}
+/* 장식 · 건물(tv) 가운데 y0 < 발 높이 <= y1인 것을, 그 사이에 선 사람과 차례를 맞춰 그림 */
+function standTrees(tv, y0, y1) {
+  for (;;) {
+    var p = STAND.length && STAND[0][0] <= y1 ? STAND.shift() : null,
+      y = p ? p[0] : y1;
+    for (var i = 0; i < tv.length; i++) if (tv[i][1] > y0 && tv[i][1] <= y) dT(tv[i]);
+    if (!p) return;
+    p[1](p[2]);
+    y0 = y;
+  }
+}
+function standAll() {
+  STAND.length = 0;
+  if (Math.abs(P.x - TRX) < 560 && Math.abs(P.y - TRY) < 380) standAt(TRY, drawGuide);
+  drawCampNpcs();
+  drawTownNpcs();
+  STAND.sort(function (a, b) {
+    return a[0] - b[0];
+  });
+}
+function drawGuide() {
+  var im = IMG[P.y < TRY - 10 ? "tn_back" : "tn_front"];
+  footSha(TRX, TRY + 11, 14);
+  sunAdd(im, TRX, TRY + 13, 0);
+  g.drawImage(im, Math.round(TRX - im.width / 2), TRY + 13 - im.height);
+  lbl("여행 안내인", TRX, TRY + 28, 10.5, "#fff");
+}
 function drawCampNpcs() {
   NPCS.forEach(function (n) {
-    if (!n.pre || Math.abs(n.x - P.x) > 560 || Math.abs(n.y - P.y) > 380) return;
-    footSha(n.x, n.y + 11, 13);
-    var nd =
-      Math.abs(P.x - n.x) > Math.abs(P.y - n.y)
-        ? P.x < n.x
-          ? "left"
-          : "right"
-        : P.y < n.y
-          ? "back"
-          : "front";
-    var im = n.tint ? tintImg(IMG[n.pre + "_" + nd], n.tint) : IMG[n.pre + "_" + nd];
-    sunAdd(im, n.x, n.y + 12, 0, false, 32 / (im.width || 32));
-    g.drawImage(im, n.x - 16, n.y - 20, 32, 32);
-    /* ! 받을 수 있음(다른 퀘스트 중이면 흐리게) · … 진행 중 · ? 완료 */
-    var on = P.qon === n.k,
-      done = on && qKills(n.k) >= QD[n.k].list[qIdx(n.k)].n;
-    var dim = !done && !on && P.qon;
-    if (dim) g.globalAlpha = 0.55;
-    lbl(done ? "?" : on ? "…" : "!", n.x, n.y - 25, 17, done ? "#7fe08a" : on ? "#d8d8d8" : "#ffd84d");
-    g.globalAlpha = 1;
-    lbl(n.name, n.x, n.y + 26, 10.5, "#fff");
+    if (n.pre && Math.abs(n.x - P.x) < 560 && Math.abs(n.y - P.y) < 380) standAt(n.y, drawCampNpc, n);
   });
+}
+function drawCampNpc(n) {
+  footSha(n.x, n.y + 11, 14);
+  var nd =
+    Math.abs(P.x - n.x) > Math.abs(P.y - n.y)
+      ? P.x < n.x
+        ? "left"
+        : "right"
+      : P.y < n.y
+        ? "back"
+        : "front";
+  var im = n.tint ? tintImg(IMG[n.pre + "_" + nd], n.tint) : IMG[n.pre + "_" + nd];
+  var top = n.y + 13 - im.height;
+  sunAdd(im, n.x, n.y + 13, 0);
+  g.drawImage(im, Math.round(n.x - im.width / 2), top);
+  /* ! 받을 수 있음(다른 퀘스트 중이면 흐리게) · … 진행 중 · ? 완료 */
+  var on = P.qon === n.k,
+    done = on && qKills(n.k) >= QD[n.k].list[qIdx(n.k)].n;
+  var dim = !done && !on && P.qon;
+  if (dim) g.globalAlpha = 0.55;
+  lbl(done ? "?" : on ? "…" : "!", n.x, top - 2, 17, done ? "#7fe08a" : on ? "#d8d8d8" : "#ffd84d");
+  g.globalAlpha = 1;
+  lbl(n.name, n.x, n.y + 28, 10.5, "#fff");
 }
 function applySave(sv) {
   if (!sv) return;
@@ -3623,7 +3659,9 @@ function drawSfx() {
   });
 }
 function drawTownNpcs() {
-  if (Math.abs(P.x - JOBX) > 560 || Math.abs(P.y - JOBY) > 380) return;
+  if (Math.abs(P.x - JOBX) < 560 && Math.abs(P.y - JOBY) < 380) standAt(JOBY, drawMaster);
+}
+function drawMaster() {
   footSha(JOBX, JOBY + 12, 14);
   var im = IMG.master;
   sunAdd(im, JOBX, JOBY + 14, 0);
@@ -4199,7 +4237,12 @@ function update(dt) {
         bi.classList.toggle("ldr", bm.type === "ldr");
         bi.classList.toggle("sdr", bm.type === "sdr");
         void bi.offsetWidth;
-        bi.classList.add("on");
+        /* 다 나왔으면 꼭 끔: 안 끄면 던전에서 나올 때(가렸다가 다시 보일 때) 예전 보스 이름이 또 나옴
+           (유저 2026.12.27 "던전에서 나왔을 때 갑자기 천상의 수호룡 문구가 뜸") */
+        if (!DG.on) bi.classList.add("on");
+        bi.onanimationend = function () {
+          bi.classList.remove("on");
+        };
       }
       $("bbi").style.width = Math.max(0, (bm.hp / bm.max) * 100) + "%";
       setT("bbt", Math.ceil(Math.max(0, bm.hp)) + " / " + bm.max);
@@ -4360,7 +4403,8 @@ function draw() {
   drawLoot();
   drawLZLow();
   var tvis = treesVisible();
-  for (var ti = 0; ti < tvis.length; ti++) if (tvis[ti][1] <= P.y) dT(tvis[ti]);
+  standAll();
+  standTrees(tvis, -1e9, P.y);
   mobs.forEach(function (m) {
     if (m.pvp) return; /* 결투 과녁은 그리지 않음 (상대 캐릭터는 netDrawOthers가 그림) */
     if (m.type === "sking") {
@@ -4436,17 +4480,8 @@ function draw() {
   }
   if (P.y < fountain.y - 6) drawFountain();
 
-  if (Math.abs(P.x - TRX) < 560 && Math.abs(P.y - TRY) < 380) {
-    var trI = IMG[P.y < TRY - 10 ? "tn_back" : "tn_front"];
-    footSha(TRX, TRY + 11, 13);
-    sunAdd(trI, TRX, TRY + 12, 0);
-    g.drawImage(trI, TRX - 16, TRY - 20, 32, 32);
-    lbl("여행 안내인", TRX, TRY + 26, 10.5, "#fff");
-  }
-  drawCampNpcs();
-  drawTownNpcs();
   pcDrawTop(); /* 빠칭코 (플레이어보다 앞) */
-  for (ti = 0; ti < tvis.length; ti++) if (tvis[ti][1] > P.y) dT(tvis[ti]);
+  standTrees(tvis, P.y, 1e9);
   drawSKTop();
   drawLKTop();
   drawGBTop();
@@ -4463,7 +4498,7 @@ function draw() {
     if (f.t0 === undefined || f.t > f.t0) f.t0 = f.t;
     var age = f.t0 - f.t;
     g.globalAlpha = Math.min(1, f.t * 2);
-    lbl(f.s, f.x, f.y, f.big ? 20 : 13, f.c, age < 0.12 ? 1 + (0.12 - age) * 3 : 1);
+    lbl(f.s, f.x, f.y, f.big ? 20 : 13, f.c === FXC[6] ? rbCol() : f.c, age < 0.12 ? 1 + (0.12 - age) * 3 : 1);
   });
   g.globalAlpha = 1;
 }

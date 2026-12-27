@@ -119,8 +119,10 @@ function pcCopy(id, m) {
 }
 /* 칸 → 상품 종류. 확률은 좌우 두 칸을 합친 값.
    5000G 기준으로 맞췄다가 골드 칸 4000G · 전설 1%로 낮춤(유저 요청).
-   전설 1% = 전설 무기 + 20000G · 장신구 10%(25%는 최종 단계, 75%는 한 단계 아래) · 방어구 18.5%(30% / 70%). 0단계의 한 단계 아래 = 4등급
-   물약 35% = 3등급 5개 · 골드 35.5% = 4000G */
+   top = 그 칸이 나왔을 때 최종 단계 장비일 확률(나머지는 한 단계 아래, 0단계의 한 단계 아래 = 4등급).
+   전설 1% = 전설 무기 + 20000G · 장신구 10%(최종 2.5%) · 방어구 8%(최종 1%) · 물약 40% = 3등급 5개 · 골드 41% = 4000G
+   방어구는 처음 18.5%(최종 5.5%)였음 → 유저 2026.12.27 "전설 방어구 뜨는게 너무 이득": Lv.1100이면 두 마리 골드로 한 번이라
+   사냥(2% = 약 50마리에 하나)보다 다섯 배쯤 빨리 모였음. 지금은 최종 = 약 200마리어치, 한 단계 아래 = 약 30마리어치 */
 var PC_PRIZE = {
   leg: {
     bins: [0, 8],
@@ -128,10 +130,10 @@ var PC_PRIZE = {
     n: "전설 무기 + " + PC_JACK + "G",
     c: "#ffe066",
   },
-  acc: { bins: [1, 7], p: 0.1, n: "장신구", c: "#d6a3ff" },
-  arm: { bins: [2, 6], p: 0.185, n: "방어구", c: "#7cc4ff" },
-  pot: { bins: [3, 5], p: 0.35, n: "물약 5개", c: "#9fe3a0" },
-  gold: { bins: [4], p: 0.355 /* 전설 줄인 2%를 골드 칸으로 */, n: PC_GOLD + "G", c: "#ffd84d" },
+  acc: { bins: [1, 7], p: 0.1, top: 0.25, n: "장신구", c: "#d6a3ff" },
+  arm: { bins: [2, 6], p: 0.08, top: 0.125, n: "방어구", c: "#7cc4ff" },
+  pot: { bins: [3, 5], p: 0.4, n: "물약 5개", c: "#9fe3a0" },
+  gold: { bins: [4], p: 0.41, n: PC_GOLD + "G", c: "#ffd84d" },
 };
 var PC_ROWS = 8,
   PC_D = 46, // 핀 가로 간격
@@ -176,8 +178,8 @@ function pcRoll() {
   var id = null,
     n = 1;
   if (kind === "leg") id = pcGear(pcTier(), "w", wJob(P.job) || pcPick(["war", "arc", "ass", "mag"]));
-  else if (kind === "acc") id = pcSide(pcPick(["ring", "neck"]), Math.random() < 0.25);
-  else if (kind === "arm") id = pcSide(pcPick(["head", "body", "feet"]), Math.random() < 0.3);
+  else if (kind === "acc") id = pcSide(pcPick(["ring", "neck"]), Math.random() < PC_PRIZE.acc.top);
+  else if (kind === "arm") id = pcSide(pcPick(["head", "body", "feet"]), Math.random() < PC_PRIZE.arm.top);
   else if (kind === "pot") {
     id = "p_" + pcPick(["hp", "hp", "at", "sp"]) + "3";
     n = 5;
@@ -457,11 +459,11 @@ function pcPanel() {
     t = pcTier(),
     cells = [
       [pcGear(t, "w", job || "war"), "leg"],
-      job ? [pcSide("head", 1), "arm"] : [pcGear(t, "w", "arc"), "leg"],
-      [pcSide("ring", 1), "acc"],
-      [pcSide("neck", 1), "acc"],
+      job ? [pcSide("head", 1), "arm", 1] : [pcGear(t, "w", "arc"), "leg"],
+      [pcSide("ring", 1), "acc", 1],
+      [pcSide("neck", 1), "acc", 1],
       [pcSide("ring"), "acc"],
-      [pcSide("body", 1), "arm"],
+      [pcSide("body", 1), "arm", 1],
       [pcSide("head"), "arm"],
       [pcSide("feet"), "arm"],
       ["p_hp3", "pot"],
@@ -472,7 +474,10 @@ function pcPanel() {
   $("pcgrid").innerHTML = cells
     .map(function (c) {
       var it = c[0] && ITEMS[c[0]],
-        pr = PC_PRIZE[c[1]];
+        pr = PC_PRIZE[c[1]],
+        pc =
+          Math.round(pr.p * (!pr.top ? 1 : c[2] ? pr.top : 1 - pr.top) * 1000) /
+          10; /* 최종 단계와 한 단계 아래를 따로 */
       return (
         '<div class="pcc' +
         (c[1] === "leg" ? " leg" : "") +
@@ -481,11 +486,11 @@ function pcPanel() {
         " · " +
         pr.n +
         " " +
-        Math.round(pr.p * 1000) / 10 +
+        pc +
         '%">' +
         (it ? iconHtml(it) : '<img src="' + SPR.ic_coin_goblin + '" alt="">') +
         "<small>" +
-        Math.round(pr.p * 1000) / 10 +
+        pc +
         "%</small></div>"
       );
     })

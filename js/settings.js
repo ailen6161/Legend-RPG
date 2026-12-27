@@ -114,6 +114,9 @@ function renderSet() {
     (DEV_OK
       ? '<div class="row"><span>개발자 창<small>F2 · ` 키와 같아요</small></span><button class="sbtn" id="o_dev">열기</button></div>'
       : "") +
+    (appCan()
+      ? '<div class="row"><span>앱으로 설치<small>크롬북 · 컴퓨터 · 휴대폰에 앱처럼 넣어요</small></span><button class="sbtn" id="o_app">설치</button></div>'
+      : "") +
     '<div class="row"><span>프롤로그</span><button class="sbtn" id="o_story">다시 보기</button></div>' +
     '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>';
 }
@@ -163,6 +166,9 @@ $("setbody").addEventListener("click", function (e) {
   } else if (t.id === "o_dev") {
     $("setp").style.display = "none";
     if (typeof devToggle === "function") devToggle();
+  } else if (t.id === "o_app") {
+    t.blur();
+    appInstall();
   } else if (t.id === "o_story") {
     $("setp").style.display = "none";
     playStory();

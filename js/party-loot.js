@@ -336,6 +336,10 @@ function lootTick(dt) {
 var LOOT_SZ = 24,
   LOOT_ED = 3,
   lootEdMem = {};
+/* 신화: 무지개로 도는 색 (열두 가지로 끊어서 테두리 그림을 다시 쓸 수 있게) */
+function rbCol(o) {
+  return "hsl(" + (Math.floor(performance.now() / 160 + (o || 0)) % 12) * 30 + ",95%,72%)";
+}
 function lootEdge(im, c) {
   var k = im.src + c;
   if (lootEdMem[k]) return lootEdMem[k];
@@ -423,7 +427,7 @@ function drawLoot() {
       var my = it.r >= 6 /* 신화: 무지개로 도는 더 높은 빛 기둥 */,
         ph = my ? 70 : 40,
         gr = g.createLinearGradient(0, l.y - ph, 0, l.y + 4);
-      if (my) col = "hsl(" + Math.round((t * 90) % 360) + ",90%,65%)";
+      if (my) col = rbCol(l.k);
       gr.addColorStop(0, "rgba(255,255,255,0)");
       gr.addColorStop(1, col);
       g.globalAlpha = ((my ? 0.4 : 0.25) + 0.1 * Math.sin(t * 4)) * fade;
@@ -440,7 +444,7 @@ function drawLoot() {
         iy = Math.round(by - ih / 2),
         ga = g.globalAlpha;
       g.globalAlpha = ga * (0.72 + 0.18 * Math.sin(t * 2.4 + l.k)); /* 천천히 숨 쉬듯 */
-      g.drawImage(lootEdge(im, FXC[it.r] || "#fff"), ix - LOOT_ED, iy - LOOT_ED);
+      g.drawImage(lootEdge(im, it.r >= 6 ? rbCol(l.k) : FXC[it.r] || "#fff"), ix - LOOT_ED, iy - LOOT_ED);
       g.globalAlpha = ga;
       g.drawImage(im, ix, iy, iw, ih);
     } else if (!im || im.complete) drawNoArt(x, by, it.r); /* 아직 받는 중이면 네모를 안 그림 */
