@@ -139,7 +139,7 @@ var ST_PER = 2,
     atk: { n: "공격력", ic: "atk", cap: 0, v: 0.3 },
     mp: { n: "마나", ic: "mp", cap: 0, v: 4 },
     spd: { n: "이동속도", ic: "spd", cap: 100, v: 0.004 },
-    reg: { n: "재생력", ic: "reg", cap: 100, v: 0.0006 },
+    reg: { n: "재생력", ic: "reg", cap: 100, v: 0.0003 },
   },
   STATK = ["hp", "atk", "mp", "spd", "reg"];
 var UIC = {
@@ -183,14 +183,18 @@ function spdMul() {
     (P.buf && P.buf.mv ? P.buf.mv.m : 1) /* 이동 속도 물약 */
   );
 }
-/* 초당 체력 회복 비율과, 맞은 뒤 몇 초부터 회복되는지 (재생력이 높으면 더 빨리 시작: 5초 → 3초).
-   결투 중에는 저절로 차는 회복이 없음 (유저 2026.12.27 "재생력 스탯 좀 사기임 결투장에서는 회복 x로"):
-   예전엔 5초만 안 맞으면 초당 최대 5% × 장신구 회복 배수라, 도망 다니면 다시 가득 찼음. 스킬 회복은 classes.js HEAL_DUEL */
+/* 초당 체력 회복 비율(장신구까지 다 더한 진짜 값)과, 맞은 뒤 몇 초부터 회복되는지 (5초 → 재생력 100칸이면 4초).
+   너프 (유저 2026.12.28 "재생력은 그냥 너프해야 하는게 맞는 듯"): 한 칸 0.06% → 0.03%. 예전엔 장신구 회복 효과가 전부 곱해져서
+   Lv.320 15% · Lv.1000 38% · Lv.1750 60%/초였음 → 장신구는 기본 회복(2%)에만, 최대 REG_HM배까지.
+   결투 중에는 0 (유저 2026.12.27 "결투장에서는 회복 x로"). 스킬 회복은 classes.js HEAL_DUEL */
+var REG_BASE = 0.02,
+  REG_HM = 2;
 function regenRate() {
-  return typeof duelOn === "function" && duelOn() ? 0 : 0.02 + STAT.reg.v * P.st.reg;
+  if (typeof duelOn === "function" && duelOn()) return 0;
+  return REG_BASE * Math.min(REG_HM, healMul()) + STAT.reg.v * P.st.reg;
 }
 function regenWait() {
-  return 5 - 0.02 * P.st.reg;
+  return 5 - 0.01 * P.st.reg;
 }
 /* 스킬 마나표 (유저 2026.12.22 "레벨 별로 q,e,r 스킬에 드는 마나량을 정하자 / 마나가 많이 필요한 직업·안 필요한 직업에 따라 스탯을 달리하게"):
    한 번 쓰는 마나 = MP_LV(레벨별 기준, 사이는 이어서) × MP_JOB[직업][Q, E, R].

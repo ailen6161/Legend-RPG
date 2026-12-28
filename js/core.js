@@ -3445,7 +3445,7 @@ function tickPlayer(dt) {
   }
   P.nd += dt;
   if (P.nd >= regenWait() && P.hp < P.max)
-    P.hp = Math.min(P.max, P.hp + P.max * regenRate() * healMul() * dt);
+    P.hp = Math.min(P.max, P.hp + P.max * regenRate() * dt);
   if (P.job && P.mp < P.mm) P.mp = Math.min(P.mm, P.mp + mpRegen() * dt);
   P.sk -= dt;
   j2Tick(dt); /* 2차 전직 스킬 (job2.js) */
