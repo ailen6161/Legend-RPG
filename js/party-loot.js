@@ -336,9 +336,9 @@ function lootTick(dt) {
 var LOOT_SZ = 24,
   LOOT_ED = 3,
   lootEdMem = {};
-/* 신화: 무지개로 도는 색 (열두 가지로 끊어서 테두리 그림을 다시 쓸 수 있게) */
+/* 신화: 무지개로 도는 색. 처음 빛 기둥 값(한 바퀴 4초) 그대로, 스물네 가지로 끊어서 테두리 그림을 다시 쓸 수 있게 */
 function rbCol(o) {
-  return "hsl(" + (Math.floor(performance.now() / 160 + (o || 0)) % 12) * 30 + ",95%,72%)";
+  return "hsl(" + (Math.floor(performance.now() / 167 + (o || 0)) % 24) * 15 + ",90%,65%)";
 }
 function lootEdge(im, c) {
   var k = im.src + c;

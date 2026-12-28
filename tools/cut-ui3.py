@@ -158,31 +158,20 @@ def main():
     print(len(OUT), "장")
 
 
-def rainbow(n=12):
-    """신화 칸: 유저 그림의 빨간 테두리(u4_k_g6.png)의 밝고 어두운 도트는 그대로 두고 색만 무지개로, 둘레를 따라 흐르는 n장(u4_k_m0 ~)
-    (유저 2026.12.27 "신화 빨간색으로 바뀌고 너무 신화템 티가 안남. 지금 빨간색이 무지갯 빛으로 빛나게"). 안쪽 나무색은 밤하늘 보라로"""
-    import colorsys, math
+def mythic():
+    """신화 칸 u4_k_m.png: 유저 그림의 빨간 테두리(u4_k_g6.png)에서 색만 빼고 밝고 어두운 도트를 반투명한 흰색 · 검정으로.
+    칸의 바탕색(css r6glow)이 테두리에 비쳐서 테두리 전체가 한 색으로 천천히 바뀜"""
+    import colorsys
 
     a = np.array(Image.open(A("img", "u4_k_g6.png")).convert("RGBA")).astype(int)
-    H, W = a.shape[:2]
-    for f in range(n):
-        o = a.copy()
-        for y in range(H):
-            for x in range(W):
-                r, g, b, al = a[y, x]
-                if not al:
-                    continue
-                h, l, s_ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-                if r > 130 and r > g + 60:  # 빨간 테두리
-                    t = math.atan2(y - (H - 1) / 2, x - (W - 1) / 2) / (2 * math.pi)
-                    q = colorsys.hls_to_rgb((t + f / n) % 1, min(0.86, l * 0.92 + 0.12), 0.95)
-                    o[y, x, :3] = [int(v * 255) for v in q]
-                elif r > 60 and r > b + 20:  # 안쪽 나무 바닥
-                    k = (r + g + b) / (102 + 59 + 32)
-                    o[y, x, :3] = [int(min(255, v * k)) for v in (50, 36, 92)]
-        Image.fromarray(o.astype("u1"), "RGBA").save(A("img", "u4_k_m%d.png" % f), optimize=True)
+    for y, x in np.ndindex(*a.shape[:2]):
+        r, g, b, al = a[y, x]
+        if al and (r > 108 or (r > 70 and g < 15)):  # 빨간 테두리 (안쪽 나무는 r 103까지)
+            k = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)[1] / 0.53
+            a[y, x] = (255, 255, 255, min(150, int((k - 1) * 290))) if k > 1 else (0, 0, 0, int((1 - k) * 215))
+    Image.fromarray(a.astype("u1"), "RGBA").save(A("img", "u4_k_m.png"), optimize=True)
 
 
 if __name__ == "__main__":
     main()
-    rainbow()
+    mythic()
