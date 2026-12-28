@@ -72,6 +72,7 @@ function cfClient(url) {
         if (r.error) return S.ws && S.ws.close();
         S.up = true;
         S.tries = 0;
+        NET.q = r.data.q; /* 오늘 통신량 단계 (net.js netEvery) */
         if (sess && !r.data.login) return setSess(null);
         S.chs.forEach(function (c) {
           if (!c.on1) c._join();
@@ -150,7 +151,8 @@ function cfClient(url) {
           if (q[2][id]) h.state[id] = [q[2][id]];
           else delete h.state[id];
         if (h.sync) h.sync();
-      } else if (q[0] === "d")
+      } else if (q[0] === "q") NET.q = q[1];
+      else if (q[0] === "d")
         S.chs.forEach(function (x) {
           if (x.dev) x.dev();
         });

@@ -187,19 +187,10 @@ function dxPaint(cvs, t, z, ox, oy, o) {
   x.imageSmoothingEnabled = false;
   if (MT[t].boss && t !== "boss") {
     im = dxBossIm(t, o.tm || 0);
-    if (!imgOn(im[0]) || !im[0].complete || !im[0].naturalWidth) return;
+    s = imgOn(im[0]);
+    if (!s || !s.complete || !s.naturalWidth) return;
     x.setTransform(1, 0, 0, 1, 0, 0);
-    x.drawImage(
-      im[0],
-      im[1],
-      im[2],
-      im[3],
-      im[4],
-      ox - (im[3] * z) / 2,
-      oy - im[4] * z,
-      im[3] * z,
-      im[4] * z,
-    );
+    x.drawImage(s, im[1], im[2], im[3], im[4], ox - (im[3] * z) / 2, oy - im[4] * z, im[3] * z, im[4] * z);
   } else {
     var m = petFake(t, 0, 0),
       g0 = g;
@@ -272,14 +263,14 @@ function dxStage(cvs, t, k, tm) {
     B = dxBg(t),
     bz = Math.min(2, Math.max(1, z)),
     fy = Math.round(H * 0.86),
-    im = B[0],
+    im = imgOn(B[0]),
     ok = k ? petOk(t) : dxK(t) > 0;
   if (MT[t].boss && t !== "boss") z = Math.min(z, (W * 0.86) / (dxBossIm(t, 0)[3] || 1));
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.imageSmoothingEnabled = false;
   x.fillStyle = B[3] || terTint(PET_Z[t]) || "#2c2620"; /* 새 지형은 물 · 허공 자리가 뚫려 있음 */
   x.fillRect(0, 0, W, H);
-  if (im && imgOn(im) && im.complete && im.naturalWidth) {
+  if (im && im.complete && im.naturalWidth) {
     var w = W / bz,
       hh = H / bz,
       cx = B[1] || im.naturalWidth / 2,

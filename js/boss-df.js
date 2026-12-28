@@ -83,28 +83,10 @@ function dfaAt(x, y) {
   }
   return null;
 }
-function dfaCell(A, x, y) {
-  var cx = Math.floor((x - A.o.x) / 8),
-    cy = Math.floor((y - A.o.y) / 8);
-  if (cx < 0 || cy < 0 || cx >= DFA_MW || cy >= DFA_MH) return false;
-  var i = cy * DFA_MW + cx;
-  return (DFB_BITS[A.k][i >> 3] >> (i & 7)) & 1;
-}
 var dfaBlocked0 = blocked;
 blocked = function (x, y, r) {
   var A = dfaAt(x, y);
-  if (A) {
-    var rx = r * 0.7,
-      ry = r * 0.4;
-    if (
-      !dfaCell(A, x, y) ||
-      !dfaCell(A, x - rx, y) ||
-      !dfaCell(A, x + rx, y) ||
-      !dfaCell(A, x, y - ry) ||
-      !dfaCell(A, x, y + ry)
-    )
-      return true;
-  }
+  if (A && bitWall(DFB_BITS[A.k], DFA_MW, DFA_MH, A.o, x, y, r)) return true;
   return dfaBlocked0(x, y, r);
 };
 var dfaLabel0 = hubLabel;
@@ -369,22 +351,6 @@ function dfbHz(m, h) {
   h.T = h.t;
   dfbA(m).Z.push(h);
 }
-function dfbPeople(m) {
-  var L = [];
-  var R = BOSSCTX ? BOSSCTX.real : P;
-  if (!R.dead && bossInRoom(m, R.x, R.y)) L.push([R.x, R.y]);
-  if (NET.online) {
-    var now = performance.now();
-    for (var id in others) {
-      var o = others[id];
-      if (o.dead || now - o.last > 3000) continue;
-      var x = netPX(o),
-        y = netPY(o);
-      if (bossInRoom(m, x, y)) L.push([x, y]);
-    }
-  }
-  return L;
-}
 function dfbRandPt(A, sc) {
   for (var i = 0; i < 30; i++) {
     var a = Math.random() * 6.283,
@@ -616,7 +582,7 @@ var DFB_START = {
         su: 1.0,
       });
     } else if (k === "erupt") {
-      var pts = dfbPeople(m).slice(0, 6),
+      var pts = bossPeople(m).slice(0, 6),
         pp = pts.slice();
       for (i = 0, n = m.enr ? 7 : 4; i < n; i++) pts.push(dfbRandPt(A));
       pts.forEach(function (p, j) {
@@ -651,7 +617,7 @@ var DFB_START = {
       });
     } else if (k === "spear") {
       var LA = [m.la];
-      dfbPeople(m)
+      bossPeople(m)
         .slice(0, 4)
         .forEach(function (p) {
           var a = Math.atan2(p[1] - m.y, p[0] - m.x);
@@ -693,7 +659,7 @@ var DFB_START = {
           fs: 2.6,
         });
       }
-      dfbPeople(m).forEach(function (p) {
+      bossPeople(m).forEach(function (p) {
         dfbHz(m, {
           k: "c",
           x: p[0],
@@ -708,7 +674,7 @@ var DFB_START = {
       });
     } else if (k === "storm") {
       /* 회오리: 경기장 둘레에서 사람(없으면 가운데) 쪽으로 가로지름, 같은 직선이라 다른 화면에서도 같은 길 */
-      var tg = dfbPeople(m);
+      var tg = bossPeople(m);
       if (!tg.length) tg = [[A.C.x, A.C.y]];
       for (i = 0; i < 6; i++) {
         var a2 = Math.random() * 6.283,
@@ -741,7 +707,7 @@ var DFB_START = {
     var i, n;
     if (k === "lash") {
       /* 경기장 끝 바깥 쪽에서 사람(또는 무작위) 쪽으로 긴 촉수 */
-      var tg = dfbPeople(m).slice(0, 3);
+      var tg = bossPeople(m).slice(0, 3);
       for (i = 0, n = m.enr ? 5 : 3; tg.length < n; i++) tg.push(dfbRandPt(A, 0.6));
       tg.forEach(function (p, j) {
         var a = Math.random() * 6.283,
@@ -762,7 +728,7 @@ var DFB_START = {
         });
       });
     } else if (k === "rise") {
-      var pts = dfbPeople(m).slice(0, 6),
+      var pts = bossPeople(m).slice(0, 6),
         pp = pts.slice();
       for (i = 0, n = m.enr ? 7 : 4; i < n; i++) pts.push(dfbRandPt(A));
       pts.forEach(function (p, j) {
@@ -796,7 +762,7 @@ var DFB_START = {
         }
       });
     } else if (k === "ink") {
-      var ip = dfbPeople(m).slice(0, 3);
+      var ip = bossPeople(m).slice(0, 3);
       for (i = 0, n = m.enr ? 5 : 3; ip.length < n; i++) ip.push(dfbRandPt(A, 0.7));
       ip.forEach(function (p, j) {
         dfbHz(m, {
@@ -813,7 +779,7 @@ var DFB_START = {
         });
       });
     } else if (k === "vortex") {
-      var vp = dfbPeople(m);
+      var vp = bossPeople(m);
       if (!vp.length) vp = [[A.C.x, A.C.y]];
       for (i = 0, n = m.enr ? 4 : 3; i < n; i++) {
         var t2 = vp[i % vp.length],
@@ -852,7 +818,7 @@ var DFB_START = {
       });
       fx.push({ x: m.x, y: m.y - 220, t: 1.8, s: "해일이 몰려온다!", c: "#bcd4ff" });
     } else if (k === "dive") {
-      var tp = dfbPeople(m)[0] || dfbRandPt(A, 0.6);
+      var tp = bossPeople(m)[0] || dfbRandPt(A, 0.6);
       m.dx2 = Math.round(tp[0]);
       m.dy2 = Math.round(tp[1]);
       m.dsx = Math.round(m.x);

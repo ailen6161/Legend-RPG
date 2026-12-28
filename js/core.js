@@ -884,27 +884,81 @@ function lzIm(u) {
   return im;
 }
 function imgOn(im) {
-  if (im && im.lz) {
-    var u = im.lz,
-      n = 0;
+  if (!im) return im;
+  if (im.lz) {
+    var u = im.lz;
     im.lz = "";
-    /* 인터넷이 잠깐 끊겨 못 받았으면 4 · 8 · 16초 뒤 다시 */
-    im.onerror = function () {
-      if (n++ < 3)
-        setTimeout(function () {
-          im.src = u;
-        }, 2000 << n);
-    };
-    im.src = u;
+    if (BIG_RE.test(u) && typeof createImageBitmap === "function") bigLoad(im, u);
+    else imgLoad(im, u);
   }
-  return im;
+  if (im.bm) im.ut = performance.now();
+  return im.bm || im;
+}
+function imgLoad(im, u) {
+  var n = 0;
+  /* 인터넷이 잠깐 끊겨 못 받았으면 4 · 8 · 16초 뒤 다시 */
+  im.onerror = function () {
+    if (n++ < 3)
+      setTimeout(function () {
+        im.src = u;
+      }, 2000 << n);
+  };
+  im.src = u;
+}
+/* 큰 그림(바닥 · 보스 · 효과 시트)은 뒤에서 풀어 둠: 그냥 쓰면 처음 그리는 순간 화면이 40~90ms 멈췄음
+   (유저 2026.12.28 "사양이 높아도 렉이 좀 걸리는 듯"). decode()는 도화지에 그릴 때 소용없었고 createImageBitmap(blob)만 안 멈춤.
+   다 풀리면 imgOn(im) · IMG[이름]이 풀린 그림(im.bm)을 돌려줌 → 큰 그림은 lzIm에 넣고 꼭 이 둘로 꺼내 쓸 것.
+   푸는 동안은 complete가 false. 안 되면 예전처럼 받음 */
+var BIG_RE = /img\/(\w+_bg|br_\w+|hubbg|sec_\w+|\w*atlas|lava_dragon|pfx_\w+)\.webp/,
+  BIG_BG = /_bg\.|\/br_|\/sec_/ /* 구역 바닥: 요즘 쓴 BIG_N장만 풀어 둠 (한 장 약 14MB) */,
+  BIG_N = 3,
+  bigL = [];
+/* 한 파일 HTML이면 파일 안의 그림(tools/launcher.js __B · __A)에서, 아니면 인터넷(받아 둔 것)에서 */
+function bigBlob(u) {
+  var k = u.replace(/\?v=\w*$/, "");
+  if (typeof __B === "object" && __B && __B[k]) return Promise.resolve(__B[k]);
+  if (typeof __A === "object" && __A && Object.prototype.hasOwnProperty.call(__A, k))
+    u = "data:image/webp;base64," + __A[k];
+  return fetch(u).then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.blob();
+  });
+}
+function bigLoad(im, u) {
+  Object.defineProperty(im, "complete", { value: false, configurable: true });
+  bigBlob(u)
+    .then(function (b) {
+      return createImageBitmap(b);
+    })
+    .then(function (bm) {
+      bm.complete = true;
+      bm.naturalWidth = bm.width;
+      bm.naturalHeight = bm.height;
+      im.bm = bm;
+      im.ut = performance.now();
+      if (!BIG_BG.test(u)) return;
+      if (bigL.length >= BIG_N) {
+        bigL.sort(function (a, b) {
+          return b.im.ut - a.im.ut;
+        });
+        var o = bigL.pop();
+        o.im.bm.close();
+        o.im.bm = null; /* 다시 쓰면 그때 다시 풂 */
+        o.im.lz = o.u;
+      }
+      bigL.push({ im: im, u: u });
+    })
+    .catch(function () {
+      delete im.complete;
+      imgLoad(im, u);
+    });
 }
 var IMG = new Proxy(
   {},
   {
     get: function (o, k) {
       var im = o[k];
-      return im && im.lz ? imgOn(im) : im;
+      return im && (im.lz || im.bm) ? imgOn(im) : im;
     },
   },
 );
@@ -1013,8 +1067,7 @@ Object.keys(SPR).forEach(function (k) {
   IMG[k] = lzIm(SPR[k]);
   if (!/^(ic_|wp_)/.test(k)) imgOn(IMG[k]); /* 아이템 그림은 바닥에 떨어질 때 */
 });
-IMG.batlas = new Image();
-IMG.batlas.src = "img/batlas.webp";
+IMG.batlas = lzIm("img/batlas.webp");
 var STORY = ["img/story0.webp", "img/story1.webp", "img/story2.webp", "img/story3.webp"];
 IMG.brzA = IMG.gy_brz0;
 IMG.brzB = IMG.gy_brz1;
@@ -2455,9 +2508,81 @@ function inCampXY(x, y) {
   }
   return false;
 }
+/* 새 차원 사냥터 q의 처치 퀘스트 (10 · 25 · 40 · 30마리 반복, 보상 = 처치 수 × 경험치 0.5 · 골드 0.8)와 의뢰인.
+   m 몬스터, a [퀘스트 이름 넷, 의뢰인 이름, 모습, 색, 창 제목], lbl 퀘스트 창에 나올 지역 이름, open 열린 지역인가 (lava-mobs · sky-mobs · dim-fields) */
+function dimQuest(q, m, a, lbl, open, x, y) {
+  QD[q.k] = {
+    list: [10, 25, 40, 30].map(function (n, i) {
+      return { t: a[0][i], n: n, g: Math.round(n * m.g * 0.8), x: Math.round(n * m.xp * 0.5) };
+    }),
+    mon: [q.mt],
+    lbl: lbl,
+    title: a[4],
+    off: open ? 0 : 1,
+  };
+  QPK[q.k] = [q.k + "i", q.k + "k"];
+  P[q.k + "i"] = P[q.k + "k"] = 0;
+  NPCS.push({
+    k: q.k,
+    x: x,
+    y: y,
+    pre: a[2],
+    name: a[1],
+    lbl: josa(a[1], "과", "와") + " 대화 (F)",
+    tint: a[3],
+  });
+  QL_LV[q.k] = q.lv;
+  QL_ZN[q.k] = q.n;
+  NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
+}
+/* 걸을 곳 지도: 8칸마다 1비트 (산 · 바다 등 dim-fields, 하늘섬 sky-mobs, 입구 방 df-hub, 보스 경기장 boss-df가 같이 씀).
+   b 비트, w × h칸, o 왼쪽 위 */
+function bitCell(b, w, h, o, x, y) {
+  var cx = Math.floor((x - o.x) / 8),
+    cy = Math.floor((y - o.y) / 8);
+  if (cx < 0 || cy < 0 || cx >= w || cy >= h) return false;
+  var i = cy * w + cx;
+  return (b[i >> 3] >> (i & 7)) & 1;
+}
+/* 걸을 곳 밖인가: 발 가운데 + 좌우 · 위아래 몸 끝 */
+function bitWall(b, w, h, o, x, y, r) {
+  var rx = r * 0.7,
+    ry = r * 0.4;
+  return (
+    !bitCell(b, w, h, o, x, y) ||
+    !bitCell(b, w, h, o, x - rx, y) ||
+    !bitCell(b, w, h, o, x + rx, y) ||
+    !bitCell(b, w, h, o, x, y - ry) ||
+    !bitCell(b, w, h, o, x, y + ry)
+  );
+}
+/* 몬스터가 못 들어가는 야영지. 길 재기에서 수만 번 부르므로 512px 칸마다 둘레의 야영지만 봄 (켤 때 다 정해지고 안 바뀜) */
+var mexC = null;
 function inMex(x, y, r) {
-  for (var k in CAMPS) {
-    var c = CAMPS[k];
+  if (!mexC) {
+    if (!started) return inMexL(Object.values(CAMPS), x, y, r);
+    mexC = new Map();
+  }
+  var i = Math.floor(x / 512),
+    j = Math.floor(y / 512),
+    k = i * 4096 + j,
+    L = mexC.get(k);
+  if (!L) {
+    L = Object.values(CAMPS).filter(function (c) {
+      return (
+        c.x < i * 512 + 640 &&
+        c.x + c.w + 30 > i * 512 - 128 &&
+        c.y < j * 512 + 640 &&
+        c.y + c.h > j * 512 - 128
+      );
+    });
+    mexC.set(k, L);
+  }
+  return inMexL(L, x, y, r);
+}
+function inMexL(L, x, y, r) {
+  for (var i = 0; i < L.length; i++) {
+    var c = L[i];
     if (x + r > c.x && x - r < c.x + c.w + 30 && y + r > c.y && y - r < c.y + c.h) return true;
   }
   return false;
@@ -3031,8 +3156,6 @@ function mobDie(m, ext) {
   if (!m.ghost && !MT[m.type].nor) netRespawn(m.type);
 }
 var bossTmTxt = "";
-/* 다시 생기기는 js/spawn.js가 맡음 (빨간 동그라미 → 등장) */
-function netRespawn(type) {}
 var pfxCrit = false; // 이번 공격이 치명타(2배)인지 — hitMob에서 치명타 이펙트로 씀
 /* 치명타: 기본 5% + 세트 효과(cr), 피해 5배, 숫자는 빨간색 (유저 요청 2026.12.16, 예전 세트 효과만 2배) */
 var CRIT_CH = 0.05,
@@ -4353,11 +4476,6 @@ function update(dt) {
                       : "킹 슬라임 둥지 가는 길",
   );
 }
-function drawFountain() {
-  var im = IMG.fountain;
-  if (!im || !im.complete) return;
-  g.drawImage(im, Math.round(fountain.x - im.width / 2), Math.round(fountain.y + 46 - im.height));
-}
 function R(c, x, y, w, h) {
   g.fillStyle = c;
   g.fillRect(x, y, w, h);
@@ -4498,13 +4616,18 @@ function draw() {
   });
   g.globalAlpha = 1;
 }
-/* 화면 배율: 픽셀 그림이라 2배면 충분. 3배 폰에서 그리는 양을 2.25배 줄인다 (끊김 방지) */
-function cvDPR() {
-  return Math.min(typeof liteN === "function" && liteN() ? 1 : 2, window.devicePixelRatio || 1);
+/* 화면 배율: 픽셀 그림이라 2배면 충분. 3배 폰에서 그리는 양을 2.25배 줄인다 (끊김 방지).
+   4K처럼 아주 큰 화면은 도트 수(cvCap, ground.js)까지만 그려서 늘려 보임 */
+function cvDPR(r) {
+  var lite = typeof liteN === "function",
+    d = Math.min(lite && liteN() ? 1 : 2, window.devicePixelRatio || 1),
+    n = lite ? cvCap() : 0;
+  r = r || cv.getBoundingClientRect();
+  return n && r.width * r.height * d * d > n ? Math.sqrt(n / (r.width * r.height)) : d;
 }
 function resize() {
   var r = cv.getBoundingClientRect(),
-    d = cvDPR();
+    d = cvDPR(r);
   cv.width = r.width * d;
   cv.height = r.height * d;
   sc = cv.height / VIEW;

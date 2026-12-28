@@ -196,35 +196,55 @@ var TER_CW = 1408,
     [352, 179.2, 0.6, 160, 4, 5],
     [469.33, 298.66, 0.95, 0, 3, 3],
   ],
-  terC = null; // 지금 구역의 무늬 {k: 바탕색, p: 무늬}
+  terC = []; // 요즘 쓴 무늬 둘 {k 바탕색, p 무늬(다 되면), c · x 만드는 중인 도화지, j · b 다음에 그릴 구름 줄, fr 만든 장면}
+/* 한 장면에 구름 한 줄씩(한 번에 만들면 22ms 끊김). 다 되기 전에는 null → terSky가 바탕색만 칠함 */
 function terCloud(S) {
-  if (terC && terC.k === S[0]) return terC.p;
+  var C = terC.filter(function (q) {
+    return q.k === S[0];
+  })[0];
+  if (C && (C.p || C.fr === farI)) return C.p;
   if (!IMG[S[1]]) IMG[S[1]] = lzIm("img/" + S[1] + ".webp");
   var im = imgOn(IMG[S[1]]);
   if (!im.complete || !im.naturalWidth) return null;
   var n = Math.round(im.width / 320),
-    c = document.createElement("canvas"),
-    W = (c.width = TER_CW),
-    H = (c.height = TER_CH),
-    x = c.getContext("2d", { alpha: false });
-  x.fillStyle = S[0];
-  x.fillRect(0, 0, W, H);
-  TER_SKY.forEach(function (L, j) {
-    x.globalAlpha = L[2];
-    for (var b = 0; b < L[5]; b++)
-      for (var a = 0; a < L[4]; a++) {
-        var r = ((((a + 3) * 73856093) ^ ((b + 5) * 19349663) ^ ((j + 1) * 83492791)) >>> 0) % 997,
-          X = Math.round(a * L[0]) + (r % 120),
-          Y = Math.round(b * L[1]) + ((r * 7) % 90);
-        if (r % 6 === 0) continue;
-        /* 끝에서 넘친 만큼은 반대쪽에 이어 그림 */
-        for (var v = 0; v < 2; v++)
-          for (var u = 0; u < 2; u++)
-            x.drawImage(im, (r % n) * 320, L[3], 320, 160, X - u * W, Y - v * H, 320, 160);
-      }
-  });
-  terC = { k: S[0], p: g.createPattern(c, "repeat") };
-  return terC.p;
+    W = TER_CW,
+    H = TER_CH,
+    x;
+  if (!C) {
+    C = { k: S[0], p: null, c: document.createElement("canvas"), j: 0, b: 0 };
+    terC = [C].concat(
+      terC.slice(0, 1),
+    ); /* 둘 다 둠: 포탈 앞에서 다음 구역 것을 미리 만드는 동안 지금 것이 지워지지 않게 */
+    C.c.width = W;
+    C.c.height = H;
+    C.x = C.c.getContext("2d", { alpha: false });
+    C.x.fillStyle = S[0];
+    C.x.fillRect(0, 0, W, H);
+  }
+  C.fr = farI;
+  x = C.x;
+  var L = TER_SKY[C.j];
+  if (!L) {
+    C.p = g.createPattern(C.c, "repeat");
+    C.c = C.x = null;
+    return C.p;
+  }
+  x.globalAlpha = L[2];
+  for (var a = 0; a < L[4]; a++) {
+    var r = ((((a + 3) * 73856093) ^ ((C.b + 5) * 19349663) ^ ((C.j + 1) * 83492791)) >>> 0) % 997,
+      X = Math.round(a * L[0]) + (r % 120),
+      Y = Math.round(C.b * L[1]) + ((r * 7) % 90);
+    if (r % 6 === 0) continue;
+    /* 끝에서 넘친 만큼은 반대쪽에 이어 그림 */
+    for (var v = 0; v < 2; v++)
+      for (var u = 0; u < 2; u++)
+        x.drawImage(im, (r % n) * 320, L[3], 320, 160, X - u * W, Y - v * H, 320, 160);
+  }
+  if (++C.b >= L[5]) {
+    C.j++;
+    C.b = 0;
+  }
+  return null;
 }
 function terSky(S, R, cx, cy, t) {
   if (!R.length) return;

@@ -296,33 +296,29 @@ function sunInk(o) {
   o.q.fillRect(0, 0, o.c.width, o.c.height);
   o.q.globalCompositeOperation = "source-over";
 }
-/* 안 움직이는 것 (장식 · 분수) + 둘레의 빛 목록 */
-function sunStill(x0, y0, w, h, M) {
-  var o = (sunS = sunCv(sunS, w + M * 2, h + M * 2)),
-    q = o.q,
-    k = SUN.k,
-    Q = SUN.q,
-    lamp = !!SUN_SKY[SUN.z] || !!SUN_CAVE[SUN.z];
-  o.x = x0 - M;
-  o.y = y0 - M;
-  o.t = performance.now();
-  o.w = o.c.width;
-  o.h = o.c.height;
-  o.free = false;
-  o.wait = false;
-  o.k = k;
-  o.zq = Q;
-  o.gw = Math.ceil(o.c.width / SUN_G);
-  o.on = new Uint8Array(o.gw * Math.ceil(o.c.height / SUN_G)); /* 그림자가 있는 칸만 붙이려고 표시 */
-  function mark(x, y, l, r, up) {
-    /* 발끝 (x, y)에서 왼쪽 l · 오른쪽 r · 위로 up만큼인 그림이 누웠을 때 덮는 칸 */
-    var a = Math.floor((x - l + Math.min(0, k * up) - 1) / SUN_G),
-      b = Math.floor((x + r + Math.max(0, k * up) + 1) / SUN_G),
-      c = Math.floor((y - Q * up - 1) / SUN_G),
-      d = Math.floor((y + 1) / SUN_G);
-    for (var j = Math.max(0, c); j <= d && j * o.gw < o.on.length; j++)
-      for (var i = Math.max(0, a); i <= b && i < o.gw; i++) o.on[j * o.gw + i] = 1;
-  }
+/* 네모 (x0, y0) ~ (x1, y1) 둘레의 안 움직이는 것 (장식 · 분수)마다 fn(이름, 그림, x 가운데, y 발끝) */
+function sunEach(x0, y0, x1, y1, fn) {
+  treeGrid();
+  for (var gx = Math.floor((x0 - 230) / TG_C); gx <= Math.floor((x1 + 230) / TG_C); gx++)
+    for (var gy = Math.floor((y0 - 60) / TG_C); gy <= Math.floor((y1 + 180) / TG_C); gy++) {
+      var c = tgDraw[((gx & 1023) << 10) | (gy & 1023)];
+      if (c)
+        for (var i = 0; i < c.length; i++) {
+          var t = trees[c[i]];
+          if (!trHere(t)) continue;
+          var id = typeof t[2] === "string" ? t[2] : "t" + t[2];
+          fn(id, IMG[id], Math.round(t[0]), Math.round(t[1] + (t[4] === undefined ? 14 : t[4])));
+        }
+    }
+  DEC.forEach(function (d) {
+    if (d[0] < x0 - 60 || d[0] > x1 + 60 || d[1] < y0 - 20 || d[1] > y1 + 80) return;
+    var id = typeof d[2] === "string" ? d[2] : "d" + d[2];
+    fn(id, IMG[id], Math.round(d[0]), Math.round(d[1] + 4));
+  });
+  if (SUN.z === "h") fn("fountain", IMG.fountain, fountain.x, fountain.y + 34);
+}
+/* 둘레의 안 움직이는 빛 목록 sunLt */
+function sunLamps(x0, y0, x1, y1) {
   sunLt.length = 0;
   if (SUN_FIX[SUN.z]) {
     var Z0 = zoneOf(P.x, P.y);
@@ -330,15 +326,35 @@ function sunStill(x0, y0, w, h, M) {
       sunLt.push([Z0.x + L[0], Z0.y + L[1], L[2], L[3], L[4] || 1]);
     });
   }
-  function one(id, im, x, y) {
+  if (SUN_SKY[SUN.z] || SUN_CAVE[SUN.z])
+    sunEach(x0, y0, x1, y1, function (id, im, x, y) {
+      if (im && SUN_LT[id])
+        SUN_LT[id].forEach(function (L) {
+          sunLt.push([x + L[0], y - L[1], L[2], L[3], L[4] || 1]);
+        });
+    });
+}
+/* 도화지 o (왼쪽 위가 세계의 o.x, o.y)에 안 움직이는 그림자를 그림. k 기울기 · Q 길이. o.on이 있으면 그림자가 있는 칸도 표시.
+   아직 받는 중인 그림이 있으면 o.wait = true */
+function sunRect(o, k, Q) {
+  var q = o.q,
+    w = o.c.width,
+    h = o.c.height;
+  o.wait = false;
+  function mark(x, y, l, r, up) {
+    /* 발끝 (x, y)에서 왼쪽 l · 오른쪽 r · 위로 up만큼인 그림이 누웠을 때 덮는 칸 */
+    if (!o.on) return;
+    var a = Math.floor((x - l + Math.min(0, k * up) - 1) / SUN_G),
+      b = Math.floor((x + r + Math.max(0, k * up) + 1) / SUN_G),
+      c = Math.floor((y - Q * up - 1) / SUN_G),
+      d = Math.floor((y + 1) / SUN_G);
+    for (var j = Math.max(0, c); j <= d && j * o.gw < o.on.length; j++)
+      for (var i = Math.max(0, a); i <= b && i < o.gw; i++) o.on[j * o.gw + i] = 1;
+  }
+  sunEach(o.x, o.y, o.x + w, o.y + h, function (id, im, x, y) {
     if (!im) return;
     if (!im.complete && !im.getContext) return void (o.wait = true);
-    if (!im.width) return;
-    if (lamp && SUN_LT[id])
-      SUN_LT[id].forEach(function (L) {
-        sunLt.push([x + L[0], y - L[1], L[2], L[3], L[4] || 1]);
-      });
-    if (!OPT.sha || im.height < 15 || SUN_NO.test(id)) return;
+    if (!im.width || im.height < 15 || SUN_NO.test(id)) return;
     y -= edgeFoot(im)[2] + 2; /* 그림 아래 빈 줄 */
     var b = im.height - edgeFoot(im)[2];
     if (SUN_CUT[id])
@@ -359,75 +375,70 @@ function sunStill(x0, y0, w, h, M) {
       q.drawImage(im, -im.width / 2, -b);
       mark(x - o.x, y - o.y, im.width / 2, im.width / 2, b);
     }
-  }
-  treeGrid();
-  for (var gx = Math.floor((o.x - 230) / TG_C); gx <= Math.floor((o.x + w + M * 2 + 230) / TG_C); gx++)
-    for (var gy = Math.floor((o.y - 60) / TG_C); gy <= Math.floor((o.y + h + M * 2 + 180) / TG_C); gy++) {
-      var c = tgDraw[((gx & 1023) << 10) | (gy & 1023)];
-      if (c)
-        for (var i = 0; i < c.length; i++) {
-          var t = trees[c[i]];
-          if (!trHere(t)) continue;
-          var id = typeof t[2] === "string" ? t[2] : "t" + t[2];
-          one(id, IMG[id], Math.round(t[0]), Math.round(t[1] + (t[4] === undefined ? 14 : t[4])));
-        }
-    }
-  DEC.forEach(function (d) {
-    if (d[0] < o.x - 60 || d[0] > o.x + w + M * 2 + 60 || d[1] < o.y - 20 || d[1] > o.y + h + M * 2 + 80)
-      return;
-    var id = typeof d[2] === "string" ? d[2] : "d" + d[2];
-    one(id, IMG[id], Math.round(d[0]), Math.round(d[1] + 4));
   });
-  if (SUN.z === "h") {
-    one("fountain", IMG.fountain, fountain.x, fountain.y + 34);
-  }
-  if (OPT.sha) {
-    sunInk(o);
-    /* 하늘섬 · 구름 절벽: 땅이 없는 허공에는 그림자가 안 짐 (바닥 그림의 뚫린 자리를 지움) */
-    var Z1 =
-      typeof TER_Z !== "undefined" &&
-      TER_Z[SUN.z] &&
-      TER_Z[SUN.z].c &&
-      (skyZoneAt(P.x, P.y) || dfZoneAt(P.x, P.y));
-    if (Z1) {
-      var im1 = imgOn(Z1.img);
-      if (!im1.complete || !im1.naturalWidth) o.wait = true;
-      else {
-        q.globalCompositeOperation = "destination-in";
-        q.drawImage(im1, Z1.o.x - o.x, Z1.o.y - o.y);
-        q.globalCompositeOperation = "source-over";
-      }
+  sunInk(o);
+  /* 하늘섬 · 구름 절벽: 땅이 없는 허공에는 그림자가 안 짐 (바닥 그림의 뚫린 자리를 지움) */
+  var Z1 =
+    typeof TER_Z !== "undefined" &&
+    TER_Z[SUN.z] &&
+    TER_Z[SUN.z].c &&
+    (skyZoneAt(P.x, P.y) || dfZoneAt(P.x, P.y));
+  if (Z1) {
+    var im1 = imgOn(Z1.img);
+    if (!im1.complete || !im1.naturalWidth) o.wait = true;
+    else {
+      q.globalCompositeOperation = "destination-in";
+      q.drawImage(im1, Z1.o.x - o.x, Z1.o.y - o.y);
+      q.globalCompositeOperation = "source-over";
     }
   }
 }
-/* 가만히 있는 그림자 도화지가 화면을 덮게 (아니면 다시 만듦). 그림자도 빛도 없으면 null */
+/* 가만히 있는 그림자 도화지가 화면을 덮게 (아니면 다시 만듦). 빛 목록도 같이. 그림자도 빛도 없으면 null.
+   사냥터 바닥 한 장(ground.js)을 쓰는 동안은 그림자가 이미 들어 있으니 빛 목록만 */
+var sunLk = "";
 function sunFit(x0, y0, w, h) {
   var s = sunS,
-    B = gsBox() /* 사냥터 통째로 (ground.js 바닥 한 장): 걸어도 다시 안 만듦 */,
-    u = B ? 2 : 1;
+    n = trees.length + DEC.length,
+    M = 110; /* 걸어도 바로 다시 안 만들게 둘레를 더 */
   if (!OPT.sha && !SUN.c) return null;
+  if (gsOn) {
+    if (sunLk !== GS.k + n) {
+      sunLamps(GS.x, GS.y, GS.x + GS.w, GS.y + GS.h);
+      sunLk = GS.k + n;
+    }
+    if (s) s.n = -1; /* 한 장을 안 쓰게 되면 새로 */
+    return null;
+  }
   if (
     !s ||
-    (B
-      ? s.x !== B.x || s.y !== B.y || s.w !== B.w || s.h !== B.h
-      : s.free ||
-        x0 < s.x ||
-        y0 < s.y ||
-        x0 + w > s.x + s.w ||
-        y0 + h > s.y + s.h ||
-        s.w < w + 220 ||
-        s.w > w + 900) ||
-    Math.abs(s.k - SUN.k) > 0.015 * u ||
-    (s.zq !== SUN.q && Math.abs(s.zq - SUN.q) > 0.01 * u) ||
-    s.n !== trees.length + DEC.length ||
+    x0 < s.x ||
+    y0 < s.y ||
+    x0 + w > s.x + s.w ||
+    y0 + h > s.y + s.h ||
+    s.w < w + 220 ||
+    s.w > w + 900 ||
+    Math.abs(s.k - SUN.k) > 0.015 ||
+    (s.zq !== SUN.q && Math.abs(s.zq - SUN.q) > 0.01) ||
+    s.n !== n ||
     s.sha !== OPT.sha ||
-    (s.wait && !B && performance.now() - s.t > 500)
+    (s.wait && performance.now() - s.t > 500)
   ) {
-    if (B) sunStill(B.x, B.y, B.w, B.h, 0);
-    else sunStill(x0, y0, w, h, 110);
-    sunS.n = trees.length + DEC.length;
-    sunS.sha = OPT.sha;
-    s = sunS;
+    s = sunS = sunCv(s, w + M * 2, h + M * 2);
+    s.x = x0 - M;
+    s.y = y0 - M;
+    s.w = s.c.width;
+    s.h = s.c.height;
+    s.t = performance.now();
+    s.k = SUN.k;
+    s.zq = SUN.q;
+    s.n = n;
+    s.sha = OPT.sha;
+    s.wait = false;
+    s.gw = Math.ceil(s.w / SUN_G);
+    s.on = new Uint8Array(s.gw * Math.ceil(s.h / SUN_G)); /* 그림자가 있는 칸만 붙이려고 표시 */
+    if (OPT.sha) sunRect(s, SUN.k, SUN.q);
+    sunLamps(s.x, s.y, s.x + s.w, s.y + s.h);
+    sunLk = "";
   }
   return s;
 }
@@ -451,14 +462,13 @@ function sunGround(cx, cy, vw, vh) {
       return Math.round((s.y + v * SUN_G) * T.d + T.f);
     };
   g.globalAlpha = SUN.a;
-  /* 안 움직이는 그림자: 있는 칸만, 옆으로 이어진 칸은 한 번에. 칸 사이가 벌어지지 않게 화면 도트에 맞춤 */
+  /* 안 움직이는 그림자: 있는 칸만, 옆으로 이어진 칸은 한 번에. 칸 사이가 벌어지지 않게 화면 도트에 맞춤.
+     바닥 한 장(ground.js)에 이미 들어 있으면 s = null이라 안 그림 */
   g.setTransform(1, 0, 0, 1, 0, 0);
-  var i0 = Math.floor((x0 - s.x) / SUN_G),
-    i1 = Math.min(s.gw - 1, Math.floor((x0 + w - s.x) / SUN_G)),
-    j1 = gsOn
-      ? -1
-      : Math.floor((y0 + h - s.y) / SUN_G); /* 바닥 한 장(ground.js)에 이미 들어 있으면 안 그림 */
-  for (var j = Math.floor((y0 - s.y) / SUN_G); j <= j1; j++)
+  var i0 = s && Math.floor((x0 - s.x) / SUN_G),
+    i1 = s && Math.min(s.gw - 1, Math.floor((x0 + w - s.x) / SUN_G)),
+    j1 = s ? Math.floor((y0 + h - s.y) / SUN_G) : -1;
+  for (var j = s ? Math.floor((y0 - s.y) / SUN_G) : 0; j <= j1; j++)
     for (var i = i0; i <= i1; i++) {
       if (!s.on[j * s.gw + i]) continue;
       var e = i;

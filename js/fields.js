@@ -70,19 +70,26 @@ var FDZ = {}; /* 구역 id → { x, y, img, p } */
 })();
 /* 연못은 못 지나감 (r < 4 = 화살 · 마법 구슬은 지나감) */
 var fdBlocked0 = blocked;
+var fdL = Object.values(FDZ),
+  fdLast = fdL[0];
+function fdIn(q, x, y) {
+  return x >= q.x && x < q.x + NZ_W && y >= q.y && y < q.y + NZ_H;
+}
 blocked = function (x, y, r) {
-  if (r >= 4)
-    for (var z in FDZ) {
-      var q = FDZ[z];
-      if (x < q.x || x >= q.x + NZ_W || y < q.y || y >= q.y + NZ_H) continue;
+  if (r >= 4) {
+    var q = fdLast; /* 거의 늘 방금 그 사냥터 */
+    if (!fdIn(q, x, y)) {
+      q = null;
+      for (var j = 0; j < fdL.length && !q; j++) if (fdIn(fdL[j], x, y)) q = fdLast = fdL[j];
+    }
+    if (q)
       for (var i = 0; i < q.p.length; i++) {
         var p = q.p[i],
           dx = (x - q.x - p[0]) / (p[2] + r * 0.5),
           dy = (y - q.y - p[1]) / (p[3] + r * 0.4);
         if (dx * dx + dy * dy < 1) return true;
       }
-      break;
-    }
+  }
   return fdBlocked0(x, y, r);
 };
 /* 바닥 그림 (아직 안 받아졌으면 예전 타일) */

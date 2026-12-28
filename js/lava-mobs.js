@@ -360,34 +360,15 @@ var LVZ = {} /* 구역 id → LVG 줄 */,
     lp: [["낫을 든 그림자", "용암 사신 사냥", "죽음의 불꽃", "끝없는 심판 (반복)"], "망자 사냥꾼 카엘", "ethan", "hue-rotate(-30deg) saturate(.7) brightness(.85)", "망자 사냥꾼 퀘스트"],
   };
   LVG.forEach(function (q) {
-    var m = LV_MT[q.mt],
-      a = QT[q.k];
-    QD[q.k] = {
-      list: [10, 25, 40, 30].map(function (n, i) {
-        return { t: a[0][i], n: n, g: Math.round(n * m.g * 0.8), x: Math.round(n * m.xp * 0.5) };
-      }),
-      mon: [q.mt],
-      lbl: q.n.replace(" 지대", "") + " (용암 지대)",
-      title: a[4],
-      off: LV_OPEN ? 0 : 1,
-    };
-    QPK[q.k] = [q.k + "i", q.k + "k"];
-    P[q.k + "i"] = 0;
-    P[q.k + "k"] = 0;
-    NPCS.push({
-      k: q.k,
-      x: q.o.x + 184,
-      y: q.o.y + 310,
-      pre: a[2],
-      name: a[1],
-      lbl: josa(a[1], "과", "와") + " 대화 (F)",
-      tint: a[3],
-    });
-    if (typeof QL_LV !== "undefined") {
-      QL_LV[q.k] = q.lv;
-      QL_ZN[q.k] = q.n;
-    }
-    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
+    dimQuest(
+      q,
+      LV_MT[q.mt],
+      QT[q.k],
+      q.n.replace(" 지대", "") + " (용암 지대)",
+      LV_OPEN,
+      q.o.x + 184,
+      q.o.y + 310,
+    );
   });
 })();
 function lvLabel(id) {

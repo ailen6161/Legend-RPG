@@ -215,34 +215,7 @@ var SKY_MW = SKY_W / 8,
     sy: [["반짝이는 비늘", "아기 수정 용 길들이기", "둥지의 수호자", "끝없는 둥지 (반복)"], "용 연구가 아르덴", "ethan", "hue-rotate(220deg) saturate(.8) brightness(1.05)", "연구가 퀘스트"],
   };
   SKYG.forEach(function (q) {
-    var m = SKY_MT[q.mt],
-      a = QT[q.k];
-    QD[q.k] = {
-      list: [10, 25, 40, 30].map(function (n, i) {
-        return { t: a[0][i], n: n, g: Math.round(n * m.g * 0.8), x: Math.round(n * m.xp * 0.5) };
-      }),
-      mon: [q.mt],
-      lbl: q.n + " (천공의 섬)",
-      title: a[4],
-      off: SKY_OPEN ? 0 : 1,
-    };
-    QPK[q.k] = [q.k + "i", q.k + "k"];
-    P[q.k + "i"] = 0;
-    P[q.k + "k"] = 0;
-    NPCS.push({
-      k: q.k,
-      x: q.o.x + skS(295),
-      y: q.o.y + skS(640),
-      pre: a[2],
-      name: a[1],
-      lbl: josa(a[1], "과", "와") + " 대화 (F)",
-      tint: a[3],
-    });
-    if (typeof QL_LV !== "undefined") {
-      QL_LV[q.k] = q.lv;
-      QL_ZN[q.k] = q.n;
-    }
-    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
+    dimQuest(q, SKY_MT[q.mt], QT[q.k], q.n + " (천공의 섬)", SKY_OPEN, q.o.x + skS(295), q.o.y + skS(640));
   });
 })();
 /* 유적 4시 반 차원문 → 수정 하피 섬 (2026.12.19 유저: 시계 방향으로 용암 → 산 → 바다 → 하늘) */
@@ -273,29 +246,11 @@ function skyZoneAt(x, y) {
   }
   return null;
 }
-function skyCell(q, x, y) {
-  var cx = Math.floor((x - q.o.x) / 8),
-    cy = Math.floor((y - q.o.y) / 8);
-  if (cx < 0 || cy < 0 || cx >= SKY_MW || cy >= SKY_MH) return false;
-  var i = cy * SKY_MW + cx;
-  return (SKY_BITS[q.k][i >> 3] >> (i & 7)) & 1;
-}
-/* 섬·다리 밖은 막힘: 발 가운데 + 좌우·위아래 몸 끝 */
+/* 섬·다리 밖은 막힘 */
 var skyBlocked0 = blocked;
 blocked = function (x, y, r) {
   var q = skyZoneAt(x, y);
-  if (q) {
-    var rx = r * 0.7,
-      ry = r * 0.4;
-    if (
-      !skyCell(q, x, y) ||
-      !skyCell(q, x - rx, y) ||
-      !skyCell(q, x + rx, y) ||
-      !skyCell(q, x, y - ry) ||
-      !skyCell(q, x, y + ry)
-    )
-      return true;
-  }
+  if (q && bitWall(SKY_BITS[q.k], SKY_MW, SKY_MH, q.o, x, y, r)) return true;
   return skyBlocked0(x, y, r);
 };
 var skyGround0 = drawGround;

@@ -52,7 +52,7 @@ var TOWN_OBJ = [
 })();
 
 /* ----- 분수: 물만 움직이는 3장면 ----- */
-drawFountain = function () {
+function drawFountain() {
   var im = imgOn(IMG.tw_ft);
   if (!im.complete || !im.naturalWidth) return;
   var w = im.width / 3,
@@ -68,7 +68,7 @@ drawFountain = function () {
     w,
     im.height,
   );
-};
+}
 
 /* ----- 결투장 가운데 문 안쪽의 붉은 차원문 · 빠칭코 가게 안의 기계 ----- */
 var TW_DOOR = { x: 0, w: 38, h: 58, r: 19 }; /* 문 안쪽: 가운데에서 옆 · 너비 · 높이 · 위쪽 둥근 반지름 */

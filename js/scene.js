@@ -180,9 +180,11 @@ function scnDepth() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = true;
   g.globalAlpha = 1;
-  /* 반으로 두 번 줄임(이웃 도트가 고르게 섞임) → 네 배로 늘려 덮음 */
-  for (var i = 0; i < 2; i++) {
-    var h = Math.ceil((H * (i ? 0.14 : 0.2)) / 4) * 4,
+  /* 반으로 두 번 줄임(이웃 도트가 고르게 섞임) → 네 배로 늘려 덮음.
+     화면을 위 · 아래 다 떠 온 뒤에 덮음: 덮고 나서 또 떠 오면 화면이 통째로 한 번 더 복사됨 */
+  for (var n = 0; n < 4; n++) {
+    var i = n & 1,
+      h = Math.ceil((H * (i ? 0.14 : 0.2)) / 4) * 4,
       y = i ? H - h : 0,
       w1 = Math.ceil(W / 2),
       h1 = h / 2,
@@ -205,7 +207,10 @@ function scnDepth() {
       d.g.addColorStop(0.45, "rgba(0,0,0,.85)");
       d.g.addColorStop(1, "rgba(0,0,0,0)");
     }
-    d.p.drawImage(cv, 0, y, W, h, 0, 0, w1, h1);
+    if (n < 2) {
+      d.p.drawImage(cv, 0, y, W, h, 0, 0, w1, h1);
+      continue;
+    }
     d.q.globalCompositeOperation = "copy";
     d.q.drawImage(d.a, 0, 0, w1, h1, 0, 0, w2, h2);
     d.q.globalCompositeOperation = "destination-in";

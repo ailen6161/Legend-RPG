@@ -508,34 +508,7 @@ var DF_MW = DF_W / 8,
     wk: [["멈춘 초침", "모래시계 기사 토벌", "자정 오 분 전", "끝없는 시계탑 (반복)"], "시계공 볼프", "gorman", "hue-rotate(15deg) saturate(.9) brightness(1.1)", "시계공 퀘스트"],
   };
   DFG.forEach(function (q) {
-    var m = DF_MT[q.mt],
-      a = QT[q.k];
-    QD[q.k] = {
-      list: [10, 25, 40, 30].map(function (n, i) {
-        return { t: a[0][i], n: n, g: Math.round(n * m.g * 0.8), x: Math.round(n * m.xp * 0.5) };
-      }),
-      mon: [q.mt],
-      lbl: q.n + " (" + DF_DIM[q.d].n + ")",
-      title: a[4],
-      off: DF_OPEN ? 0 : 1,
-    };
-    QPK[q.k] = [q.k + "i", q.k + "k"];
-    P[q.k + "i"] = 0;
-    P[q.k + "k"] = 0;
-    NPCS.push({
-      k: q.k,
-      x: q.o.x + 384,
-      y: q.o.y + 832,
-      pre: a[2],
-      name: a[1],
-      lbl: josa(a[1], "과", "와") + " 대화 (F)",
-      tint: a[3],
-    });
-    if (typeof QL_LV !== "undefined") {
-      QL_LV[q.k] = q.lv;
-      QL_ZN[q.k] = q.n;
-    }
-    if (typeof NT_ZN !== "undefined") NT_ZN[q.k] = q.n + " (Lv." + q.lv + "~" + q.to + ")";
+    dimQuest(q, DF_MT[q.mt], QT[q.k], q.n + " (" + DF_DIM[q.d].n + ")", DF_OPEN, q.o.x + 384, q.o.y + 832);
   });
 })();
 /* 유적 1시 반 차원문 → 산 · 3시 → 바다 · 6시 → 거꾸로 된 숲 · 7시 반 → 별빛 도서관 (그 차원 첫 사냥터 야영지) */
@@ -577,11 +550,7 @@ function dfZoneAt(x, y) {
   return null;
 }
 function dfCell(q, x, y) {
-  var cx = Math.floor((x - q.o.x) / 8),
-    cy = Math.floor((y - q.o.y) / 8);
-  if (cx < 0 || cy < 0 || cx >= DF_MW || cy >= DF_MH) return false;
-  var i = cy * DF_MW + cx;
-  return (DF_BITS[q.k][i >> 3] >> (i & 7)) & 1;
+  return bitCell(DF_BITS[q.k], DF_MW, DF_MH, q.o, x, y);
 }
 /* 높이 (산 고원): 계단(3)은 어느 높이와도 이어짐 */
 function dfHgt(q, x, y) {
@@ -613,22 +582,11 @@ lootCanHit = function (m) {
   }
   return dfCanHit0(m);
 };
-/* 걸을 곳 밖은 막힘: 발 가운데 + 좌우·위아래 몸 끝 */
+/* 걸을 곳 밖은 막힘 */
 var dfBlocked0 = blocked;
 blocked = function (x, y, r) {
   var q = dfZoneAt(x, y);
-  if (q) {
-    var rx = r * 0.7,
-      ry = r * 0.4;
-    if (
-      !dfCell(q, x, y) ||
-      !dfCell(q, x - rx, y) ||
-      !dfCell(q, x + rx, y) ||
-      !dfCell(q, x, y - ry) ||
-      !dfCell(q, x, y + ry)
-    )
-      return true;
-  }
+  if (q && bitWall(DF_BITS[q.k], DF_MW, DF_MH, q.o, x, y, r)) return true;
   return dfBlocked0(x, y, r);
 };
 var dfGround0 = drawGround;

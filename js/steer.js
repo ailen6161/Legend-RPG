@@ -134,7 +134,7 @@ function wyStep(m, dt, k) {
 
 /* ---------- 돌아가는 길 ---------- */
 /* 그 활동 범위의 칸 표 + 옆 칸으로 가는 길(J.lk: 1 오른쪽, 2 아래, 4 오른쪽 아래 모서리). 칸 가운데만 재면 칸 사이에 낀 얇은 장애물을 못 봄.
-   아직 덜 쟀으면 한 프레임에 한 번(4ms) 이어서 재고 null */
+   아직 덜 쟀으면 한 프레임에 한 번(2ms) 이어서 재고 null */
 function wyMap(k) {
   var J = SPJ[k];
   if (J && J.lj >= J.ny) return J;
@@ -148,7 +148,7 @@ function wyMap(k) {
   }
   var z = SZ[k],
     t0 = performance.now();
-  while (J.lj < J.ny && performance.now() - t0 < 4) {
+  while (J.lj < J.ny && performance.now() - t0 < 2) {
     for (var i = 0; i < J.nx; i++) {
       var c = J.lj * J.nx + i,
         x = z.x + i * SP_C + 8,

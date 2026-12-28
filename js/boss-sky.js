@@ -266,8 +266,8 @@ function sdHz(m, h) {
   h.T = h.t;
   sdZ.push(h);
 }
-/* 방 안 사람들 자리 (호스트 화면 기준) */
-function sdPeople(m) {
+/* 보스방 안 사람들 자리 (호스트 화면 기준). boss-df.js · boss-nd.js도 씀 */
+function bossPeople(m) {
   var L = [];
   var R = BOSSCTX ? BOSSCTX.real : P;
   if (!R.dead && bossInRoom(m, R.x, R.y)) L.push([R.x, R.y]);
@@ -334,7 +334,7 @@ function sdStart(m, k, tx, ty) {
       });
     });
   } else if (k === "seal") {
-    var pts = sdPeople(m).slice(0, 6);
+    var pts = bossPeople(m).slice(0, 6);
     var pp = pts.slice();
     for (var i = 0, n = m.enr ? 7 : 4; i < n; i++) pts.push(sdRandPt());
     /* 두 번째 물결: 처음 자리 둘레 여섯 곳 (밖으로 멀리 피해야 함) */
@@ -369,7 +369,7 @@ function sdStart(m, k, tx, ty) {
     });
   } else if (k === "spike") {
     var LA = [m.la];
-    sdPeople(m)
+    bossPeople(m)
       .slice(0, 3)
       .forEach(function (p) {
         var a = Math.atan2(p[1] - m.y, p[0] - m.x);
@@ -404,7 +404,7 @@ function sdStart(m, k, tx, ty) {
         sk: "ring",
       });
     }
-    var ppl = sdPeople(m);
+    var ppl = bossPeople(m);
     ppl.forEach(function (p) {
       sdHz(m, {
         k: "c",
@@ -480,7 +480,7 @@ function sdAI(m, dt, pin, d, dx, dy) {
     if (m.st === "pill" && m.pill2 > 0) {
       m.pill2 -= dt;
       if (m.pill2 <= 0)
-        sdPeople(m).forEach(function (p) {
+        bossPeople(m).forEach(function (p) {
           sdHz(m, {
             k: "c",
             x: p[0],

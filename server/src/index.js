@@ -130,6 +130,11 @@ export class World extends DurableObject {
       this.st.set(ws, a);
       for (const c of Object.keys(a.c)) this.room(c).add(ws);
     }
+    /* 오늘 받은 메시지 수 (count) */
+    const n = (k) => (this.one("select v from cfg where k=?", k) || { v: 0 }).v;
+    this.md = n("msg_day");
+    this.mn = this.ms = n("msg_n");
+    this.count(0);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   one(q, ...a) {
@@ -142,6 +147,31 @@ export class World extends DurableObject {
     let r = this.ch.get(c);
     if (!r) this.ch.set(c, (r = new Set()));
     return r;
+  }
+
+  /* ---------- 오늘 통신량 ----------
+     무료 한도: 하루(09:00에 새로) 요청 10만 개, 받은 WebSocket 메시지 20개 = 요청 1개 → 메시지로 200만 개.
+     넘으면 그날은 서버가 멈추므로, 많이 쓰면 게임들에 알려 천천히 보내게 함 (js/net.js netEvery) */
+  count(n) {
+    const d = Math.floor(Date.now() / 864e5);
+    if (d !== this.md) {
+      this.md = d;
+      this.mn = 0;
+      this.ms = -1;
+    }
+    this.mn += n;
+    /* 잠들면 잊어버리므로 가끔 적어 둠 (하루 약 1000번) */
+    if (this.ms < 0 || this.mn - this.ms >= 2000) {
+      this.ms = this.mn;
+      this.sql.exec("insert or replace into cfg values('msg_day', ?), ('msg_n', ?)", d, this.mn);
+    }
+    const q = this.mn > 1.5e6 ? 2 : this.mn > 9e5 ? 1 : 0;
+    if (q === this.mq) return;
+    this.mq = q;
+    for (const ws of this.st.keys())
+      try {
+        ws.send(JSON.stringify(["q", q]));
+      } catch (e) {}
   }
 
   /* ---------- 누구인지 ---------- */
@@ -181,6 +211,7 @@ export class World extends DurableObject {
 
   async fetch(req) {
     const u = new URL(req.url);
+    this.count(20);
     if (u.pathname === "/ws") {
       if (req.headers.get("upgrade") !== "websocket") return new Response("ws", { status: 426 });
       if (this.st.size >= 300) return new Response("full", { status: 503 });
@@ -211,10 +242,11 @@ export class World extends DurableObject {
 
   /* ---------- 멀티: 글자 그대로 전달 (JSON을 풀지 않아 빠름) ----------
      받는 것: "b|채널|이벤트|{\"f\":\"내id\"…}" 방송 · 그 밖은 JSON [번호, 할 일, 값]
-     보내는 것: 방송은 그대로 · ["r",번호,답,오류] · ["p",채널,{id:메모 또는 null},처음] 접속자 · ["k",채널] 내보냄 · ["d"] 개발자 명령 옴 */
+     보내는 것: 방송은 그대로 · ["r",번호,답,오류] · ["p",채널,{id:메모 또는 null},처음] 접속자 · ["d"] 개발자 명령 옴 · ["q",단계] 오늘 통신량 */
   async webSocketMessage(ws, m) {
     const a = this.st.get(ws);
     if (!a || typeof m !== "string") return;
+    this.count(1);
     const now = Date.now();
     if (now - (a.rt || 0) > 5000) {
       a.rt = now;
@@ -272,7 +304,7 @@ export class World extends DurableObject {
       a.e = e;
       a.k = v.token ? await sha(v.token) : "";
       ws.serializeAttachment(this.keep(a));
-      return { login: !!e };
+      return { login: !!e, q: this.mq };
     }
     if (op === "join") {
       const c = String(v.c || "");
@@ -572,6 +604,7 @@ export class World extends DurableObject {
           on: new Set([...this.st.values()].map((a) => a.e).filter(Boolean)).size,
           left: this.closeLeft(),
           min: this.one("select v from cfg where k='min_ver'").v,
+          msg: this.mn / 2e6,
         };
       case "import": {
         if (!this.closed()) bad("서버를 닫은 뒤에만 넣을 수 있어요 (연 뒤의 기록을 덮어쓰지 않게)");

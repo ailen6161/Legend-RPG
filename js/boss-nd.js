@@ -71,7 +71,7 @@ function ndbC(m, x, y, r, t, dm, fk, o) {
 }
 /* 사람마다 + 모자라면 무작위로 n곳 */
 function ndbSpots(m, A, n, sc) {
-  var L = dfbPeople(m).slice(0, 6);
+  var L = bossPeople(m).slice(0, 6);
   while (L.length < n) L.push(dfbRandPt(A, sc || 0.85));
   return L;
 }
@@ -94,7 +94,7 @@ var NDB_START = {
       });
     } else if (k === "root") {
       var aa = [m.la];
-      dfbPeople(m)
+      bossPeople(m)
         .slice(0, 4)
         .forEach(function (p) {
           aa.push(Math.atan2(p[1] - m.y, p[0] - m.x));
@@ -148,7 +148,7 @@ var NDB_START = {
       }
     } else if (k === "ember") {
       q = ndbSpots(m, A, m.enr ? 15 : 11);
-      dfbPeople(m).forEach(function (p) {
+      bossPeople(m).forEach(function (p) {
         for (j = 0; j < 3; j++) q.push([p[0] + rnd(-150, 150), p[1] + rnd(-110, 110)]);
       });
       q.forEach(function (p, n) {
@@ -193,7 +193,7 @@ var NDB_START = {
         });
       });
     } else if (k === "chain") {
-      var pp = dfbPeople(m);
+      var pp = bossPeople(m);
       ndbSpots(m, A, m.enr ? 9 : 6).forEach(function (p, n) {
         ndbC(m, p[0], p[1] + 10, 108, S.w + n * 0.07, 1.2, "n", { fs: 1.2, su: 0.9 });
       });
@@ -240,7 +240,7 @@ var NDB_START = {
           }
     } else if (k === "star") {
       q = ndbSpots(m, A, m.enr ? 17 : 12);
-      dfbPeople(m).forEach(function (p) {
+      bossPeople(m).forEach(function (p) {
         q.push([p[0] + rnd(-70, 70), p[1] + rnd(-50, 50)], [p[0] + rnd(-170, 170), p[1] + rnd(-120, 120)]);
       });
       q.forEach(function (p, n) {

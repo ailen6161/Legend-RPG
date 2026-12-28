@@ -48,7 +48,7 @@ function spLabel(g1, nx) {
   }
   return { l: l, n: n };
 }
-/* 걸을 수 있는 칸 재기: 한 프레임에 4ms씩 나눠서(순간 멈칫하지 않게). all이면 남은 것을 한꺼번에 */
+/* 걸을 수 있는 칸 재기: 한 프레임에 2ms씩 나눠서(순간 멈칫하지 않게). all이면 남은 것을 한꺼번에 */
 function spScan(k, all) {
   var z = SZ[k],
     J = SPJ[k];
@@ -57,41 +57,59 @@ function spScan(k, all) {
     J.ok = new Uint8Array(J.nx * J.ny);
   }
   var t0 = performance.now();
-  while (J.j < J.ny && (all || performance.now() - t0 < 4)) {
+  while (J.j < J.ny && (all || performance.now() - t0 < 2)) {
     for (var i = 0; i < J.nx; i++)
       J.ok[J.j * J.nx + i] = mobBlocked(z.x + i * SP_C + 8, z.y + J.j * SP_C + 8, 14) ? 0 : 1;
     J.j++;
   }
   return J.j >= J.ny;
 }
+/* 걸을 수 있는 칸 덩어리(J.walk)와 넓은 길 덩어리(J.big) 번호 붙이기. 한 번 부를 때 하나씩, 다 되면 true */
+function spLump(J) {
+  if (J.big) return true;
+  if (!J.walk) {
+    J.walk = spLabel(J.ok, J.nx);
+    return false;
+  }
+  var nx = J.nx,
+    ny = J.ny,
+    ok = J.ok,
+    wide = new Uint8Array(nx * ny);
+  /* 넓은 길: 둘레 8칸이 모두 비어 있는 칸 */
+  for (var j = 1; j < ny - 1; j++)
+    for (var i = 1; i < nx - 1; i++) {
+      var p = j * nx + i;
+      wide[p] =
+        ok[p] &&
+        ok[p - 1] &&
+        ok[p + 1] &&
+        ok[p - nx] &&
+        ok[p - nx - 1] &&
+        ok[p - nx + 1] &&
+        ok[p + nx] &&
+        ok[p + nx - 1] &&
+        ok[p + nx + 1];
+    }
+  J.big = spLabel(wide, nx);
+  return true;
+}
 /* 활동 범위 하나를 재서 {f: 바닥 자리, u: 산 고원 위 자리}. 구역마다 한 번 */
 function spGrid(k) {
   if (SPG[k]) return SPG[k];
   spScan(k, 1);
   var z = SZ[k],
-    nx = SPJ[k].nx,
-    ny = SPJ[k].ny,
-    ok = SPJ[k].ok,
-    wide = new Uint8Array(nx * ny),
+    J = SPJ[k],
+    nx = J.nx,
+    ny = J.ny,
+    ok = J.ok,
     out = { f: [], u: [] },
     i,
     j,
-    a,
-    b,
     c;
-  function at(x, y) {
-    return x >= 0 && y >= 0 && x < nx && y < ny ? ok[y * nx + x] : 0;
-  }
-  /* 넓은 길: 둘레 8칸이 모두 비어 있는 칸 */
-  for (j = 0; j < ny; j++)
-    for (i = 0; i < nx; i++) {
-      c = 1;
-      for (b = -1; b < 2 && c; b++) for (a = -1; a < 2 && c; a++) c = at(i + a, j + b);
-      wide[j * nx + i] = c;
-    }
+  while (!spLump(J));
   /* 걸어서 이어지는 가장 큰 덩어리(구름 섬은 다리가 좁아도 이어짐) 안에서, 넓은 칸이 SP_BIG개 넘게 모인 곳만 (작은 구석은 뺌) */
-  var walk = spLabel(ok, nx),
-    big = spLabel(wide, nx),
+  var walk = J.walk,
+    big = J.big,
     top = 0;
   walk.n.forEach(function (c, i) {
     if (i && c > (walk.n[top] || 0)) top = i;
@@ -185,13 +203,28 @@ plZone = function (z) {
     if (cx >= z.x && cx < z.x + z.w && cy >= z.y && cy < z.y + z.h && !/^(dg|du)$/.test(k)) SPR_Q.push(k);
   });
 };
+/* 한 프레임에 하나씩: 칸 재기 → 쓸 칸 고르기(spGrid) → 몬스터 두 마리씩 자리 잡기. 다 하면 true */
+var spJob = null;
 function spSpread(k) {
-  if (netHostOf(k) !== MY_ID) return; /* 다른 사람이 이미 돌리고 있으면 그대로 */
-  var done = [];
-  spMates(k).forEach(function (m) {
-    if (!MT[m.type].nor && !m.pvp && m.hp >= m.max && !(m.prov > 0)) spPlace(m, done);
-    done.push(m);
-  });
+  if (!spScan(k)) return false;
+  if (netHostOf(k) !== MY_ID) return true; /* 다른 사람이 이미 돌리고 있으면 그대로 */
+  if (!SPG[k]) {
+    if (spLump(SPJ[k])) spGrid(k);
+    return false;
+  }
+  if (!spJob || spJob.k !== k) spJob = { k: k, l: spMates(k), done: [] };
+  for (var n = 0; n < 2 && spJob.l.length;) {
+    var m = spJob.l.shift();
+    if (m.dead) continue;
+    if (!MT[m.type].nor && !m.pvp && m.hp >= m.max && !(m.prov > 0)) {
+      spPlace(m, spJob.done);
+      n++;
+    }
+    spJob.done.push(m);
+  }
+  if (spJob.l.length) return false;
+  spJob = null;
+  return true;
 }
 
 /* ---------- 빨간 동그라미 → 등장 ---------- */
@@ -216,10 +249,10 @@ function spShow(m) {
   m.apT = performance.now();
   m.cd = Math.max(m.cd || 0, 0.5); /* 나오자마자 때리지 않게 */
 }
-netRespawn = function (type) {
+function netRespawn(type) {
   if (MT[type].boss) return; /* 보스 재등장은 처치 시각 기준 (net.js netBossTick) */
   SPQ.push({ t: type, at: performance.now() + SP_WAIT * 1000 });
-};
+}
 function spCount() {
   var n = {};
   mobs.forEach(function (m) {
@@ -244,7 +277,7 @@ function spTick() {
     for (var k in n) if (!MT[k].boss && !MT[k].nor && k !== "duelp") SP_N[k] = n[k];
     return;
   }
-  if (SPR_Q.length && spScan(SPR_Q[0])) spSpread(SPR_Q.shift());
+  if (SPR_Q.length && spSpread(SPR_Q[0])) SPR_Q.shift();
   if (SPQ.length && SPQ[0].at <= now) {
     n = spCount();
     while (SPQ.length && SPQ[0].at <= now) {

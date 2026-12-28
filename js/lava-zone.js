@@ -51,7 +51,10 @@ var LZ={"id":"final","w":1056,"h":1760,"walkRects":[{"x":480,"y":780,"w":96,"h":
 })();
 /* 용암 지대에 들어올 때 함께 받음 (preload.js) */
 var LZI = {
-  dr: lzIm(LZ.dragon.img),
+  dr0: lzIm(LZ.dragon.img),
+  get dr() {
+    return imgOn(this.dr0); /* 큰 그림이라 풀린 것을 꺼냄 (core.js bigLoad) */
+  },
   lit: lzIm(LZ.flame.litImg),
   ruin: lzIm(LZ.flame.ruinImg),
 };

@@ -113,8 +113,8 @@ drawGround = function (cx, cy, vw, vh) {
   if (!drIn(P.x, P.y) || (typeof DSPEC !== "undefined" && DSPEC.on)) return drGround0(cx, cy, vw, vh);
   g.fillStyle = "#141210";
   g.fillRect(cx, cy, vw, vh);
-  imgOn(DR_IMG);
-  if (DR_IMG.complete && DR_IMG.naturalWidth) g.drawImage(DR_IMG, DRX, DRY);
+  var im = imgOn(DR_IMG);
+  if (im.complete && im.naturalWidth) g.drawImage(im, DRX, DRY);
 };
 var drLabel0 = hubLabel;
 hubLabel = function () {

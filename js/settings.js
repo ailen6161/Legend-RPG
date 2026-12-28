@@ -96,6 +96,9 @@ function renderSet() {
     "></div>" +
     '<div class="seth">그래픽</div>' +
     setGfx() +
+    (gpuOff()
+      ? '<div class="row"><span>그래픽 가속이 꺼져 있는 것 같아요<small>크롬 설정 → 시스템 → "가능한 경우 그래픽 가속 사용"을 켜고 크롬을 다시 열면 훨씬 부드러워요</small></span></div>'
+      : "") +
     setRow("sha", "햇빛 그림자", "나무·집·몬스터·사람 그림자가 바닥에 누워요") +
     setRow("edge", "장애물 그림자", "못 지나가는 물건 밑에 그림자를 깔아 줘요") +
     setRow(

@@ -23,7 +23,7 @@ var $=function(i){return document.getElementById(i)},key="";
 function say(t,b){$("msg").textContent=t;$("msg").style.background=b?"#8c1d18":"#2b2118"}
 async function call(op,a){var r;try{r=await(await fetch("/admin/api",{method:"POST",body:JSON.stringify({key:key,op:op,a:a||{}})})).json()}catch(e){r={error:"서버에 닿지 않아요"}}if(r.error){say(r.error,1);throw new Error(r.error)}return r.data}
 function tm(t){if(!t)return"";var d=new Date(t);return isNaN(d)?"":(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+("0"+d.getMinutes()).slice(-2)}
-async function info(){var i=await call("info");$("all").hidden=false;$("info").textContent=(i.left===null?"🟢 열림":i.left<=0?"🔴 닫힘":"🟡 "+Math.ceil(i.left/60)+"분 뒤에 닫힘")+" · 계정 "+i.users+" · 기록 "+i.saves+" · 지금 접속 "+i.on+" · 승인 기다림 "+i.wait+" · 정지 "+i.bans;return i}
+async function info(){var i=await call("info");$("all").hidden=false;$("info").textContent=(i.left===null?"🟢 열림":i.left<=0?"🔴 닫힘":"🟡 "+Math.ceil(i.left/60)+"분 뒤에 닫힘")+" · 계정 "+i.users+" · 기록 "+i.saves+" · 지금 접속 "+i.on+" · 오늘 통신량 "+Math.round(i.msg*100)+"%"+" · 승인 기다림 "+i.wait+" · 정지 "+i.bans;return i}
 $("go").onclick=async function(){key=$("key").value;await info();say("들어왔어요")};
 $("key").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
 function table(H,R){var t=document.createElement("table"),h=t.insertRow();H.forEach(function(x){var c=document.createElement("th");c.textContent=x;h.appendChild(c)});R.forEach(function(r){var w=t.insertRow();r.forEach(function(x){w.insertCell().textContent=x==null?"":x});w.onclick=function(){var m=/^\d{8}$/.exec(r[0]);if(m)$("sid").value=r[0]}});$("list").textContent="";$("list").appendChild(t);say(R.length+"명(줄). 줄을 누르면 학번이 아래 칸에 들어가요")}

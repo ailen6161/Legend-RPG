@@ -22,7 +22,7 @@ var netSb = null,
   netMeta = "",
   netMetaT = 0,
   NET_NEAR = 360, // 구역 근처 판정 여유
-  NET_TICK = 350, // 묶음 메시지 간격(ms). 무료 요금제는 초당 100메시지(받는 사람 수만큼 곱해짐)라 자주 보내면 끊긴다
+  NET_TICK = 350, // 보통 때 묶음 메시지 간격(ms). 가까이 같이 있을 때 · 서버가 바쁠 때는 netEvery()
   netTickT = 0,
   netQ = { h: {}, u: [], s: [], bh: [], f: [] }, // 다음 묶음에 넣을 공격(h)·피해(u)·화살(s)·보스 투사체(bh)·내 공격 이펙트(f)
   netJoinT = Date.now(),
@@ -730,7 +730,7 @@ function netMirror(m) {
 }
 function netInterp(m, dt) {
   if (m.tx === undefined) return;
-  if (performance.now() - (m.snapT || 0) < 400) {
+  if (performance.now() - (m.snapT || 0) < netHold()) {
     m.tx += (m.vx || 0) * dt;
     m.ty += (m.vy || 0) * dt;
   }
@@ -1113,6 +1113,23 @@ function netBossGone(m) {
    "더 오래 맡았다"며 모두에게 덮어써서 몬스터가 갑자기 다른 자리로 가고 풀피가 됐다(유저 제보 2026.12.17).
    → 숨겨지거나 프레임이 1초 넘게 멈추면 맡던 구역을 모두 내려놓는다. 그동안 다른 사람이 맡은 상태를 받아 따라감 */
 var netLastTick = 0;
+/* 다음 묶음까지 몇 ms (유저 2026.12.28 "사양이 높아도 렉이 좀 걸리는 듯": 0.35초마다 소식이 와서 컴퓨터가 빨라도 늦게 느껴짐).
+   광장 · 입구 방은 싸움이 없어 천천히, 화면 안에 다른 사람이 있으면 NET_FAST로 자주.
+   NET.q = 서버가 알려 주는 오늘 통신량 단계 (cf.js, server count): 0 넉넉함 · 1 절반 가까이 씀 → 자주 안 보냄 · 2 거의 다 씀 → 아낌 */
+var NET_FAST = 170;
+function netEvery(now) {
+  if (NZ.key === "etc" || NET.q === 2) return 600;
+  if (NET.q === 0)
+    for (var id in others) {
+      var o = others[id];
+      if (now - o.last < 4000 && Math.abs(o.x - P.x) < 800 && Math.abs(o.y - P.y) < 500) return NET_FAST;
+    }
+  return NET_TICK;
+}
+/* 다음 소식이 올 때까지 받은 속도로 앞질러 가는 시간 */
+function netHold() {
+  return NET.q === 2 ? 650 : NET_TICK + 50;
+}
 function netDropClaims() {
   netClaim = {};
   Object.keys(netNearT).forEach(function (gk) {
@@ -1149,8 +1166,8 @@ function netTick(dt) {
     if (o.swing > 0) o.swing -= dt;
     if (o.aim > 0) o.aim -= dt;
   });
-  /* 보낼 것을 모아 NET_TICK(0.35초)마다 한 번에 보낸다: 위치 + 내가 호스트인 구역 몬스터 + 공격·피해·화살 */
-  if (now - netTickT < (NZ.key === "etc" ? 600 : NET_TICK)) return; /* 광장·입구 방은 싸움이 없어 천천히 */
+  /* 보낼 것을 모아 netEvery()마다 한 번에 보낸다: 위치 + 내가 호스트인 구역 몬스터 + 공격·피해·화살 */
+  if (now - netTickT < netEvery(now)) return;
   netTickT = now;
   if (!netPeers()) {
     netQ = { h: {}, u: [], s: [], bh: [], f: [] };
@@ -1627,7 +1644,7 @@ function bossMirrorStep(m, dt) {
   if (m._bx !== undefined) {
     /* 다음 상태가 올 때까지(0.35초)만 받은 속도로 앞질러 가고, 벽·방 밖으로는 가지 않는다
        (돌진이 끝난 뒤에도 계속 밀려 벽을 뚫었다가 되돌아가던 문제) */
-    if (performance.now() - (m._bT || 0) < NET_TICK + 50) {
+    if (performance.now() - (m._bT || 0) < netHold()) {
       var nx = m._bx + (m.vx || 0) * dt,
         ny = m._by + (m.vy || 0) * dt,
         z = m.z;

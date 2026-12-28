@@ -193,28 +193,10 @@ function dfhAt(x, y) {
   }
   return null;
 }
-function dfhCell(H, x, y) {
-  var cx = Math.floor((x - H.o.x) / 8),
-    cy = Math.floor((y - H.o.y) / 8);
-  if (cx < 0 || cy < 0 || cx >= DFH_MW || cy >= DFH_H / 8) return false;
-  var i = cy * DFH_MW + cx;
-  return (DFH_BITS[H.k][i >> 3] >> (i & 7)) & 1;
-}
 var dfhBlocked0 = blocked;
 blocked = function (x, y, r) {
   var H = dfhAt(x, y);
-  if (H) {
-    var rx = r * 0.7,
-      ry = r * 0.4;
-    if (
-      !dfhCell(H, x, y) ||
-      !dfhCell(H, x - rx, y) ||
-      !dfhCell(H, x + rx, y) ||
-      !dfhCell(H, x, y - ry) ||
-      !dfhCell(H, x, y + ry)
-    )
-      return true;
-  }
+  if (H && bitWall(DFH_BITS[H.k], DFH_MW, DFH_H / 8, H.o, x, y, r)) return true;
   return dfhBlocked0(x, y, r);
 };
 var dfhLabel0 = hubLabel;

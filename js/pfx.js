@@ -6,9 +6,8 @@
    oy:기준점을 위로 옮길 픽셀 — 회전하는 베기는 몸 가운데를 축으로 돌리려고 씀}) */
 var pfxList = [];
 Object.keys(PFX_DATA).forEach(function (k) {
-  var im = new Image();
-  im.src = PFX_DATA[k].src; // 경로를 데이터에 그대로 적어 둬야 build-single.py가 찾아서 넣는다
-  IMG["pfx_" + k] = im;
+  /* 경로를 데이터에 그대로 적어 둬야 build-single.py가 찾아서 넣는다 */
+  IMG["pfx_" + k] = lzIm(PFX_DATA[k].src);
 });
 function pfx(name, x, y, o) {
   var d = PFX_DATA[name];
