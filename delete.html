@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>계정 삭제 - Legend RPG</title>
+<style>
+body{margin:0 auto;padding:24px 18px 60px;max-width:680px;font:16px/1.75 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#2b2118;background:#fff;word-break:keep-all}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 6px}p{margin:6px 0}ul{margin:6px 0;padding-left:22px}
+.d{color:#6b5a48}a{color:#8a3a12}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cfc3ae;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f4eddd}
+nav{margin-top:36px;padding-top:12px;border-top:1px solid #cfc3ae}nav a{margin-right:16px}
+input,button{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;margin:5px 0;border:1px solid #8a7450;border-radius:4px}button{background:#8c1d18;color:#fff;border-color:#8c1d18;cursor:pointer}button:disabled{opacity:.5}
+#m{min-height:28px;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>계정 삭제</h1>
+<p>Legend RPG 계정을 지워요. 아이디, 비밀번호, 닉네임, 레벨과 장비 기록이 서버에서 바로 모두 지워지고 <b>되돌릴 수 없어요</b>.</p>
+<p class="d">남는 것: 다른 사람이 한 신고(90일), 정지한 계정의 아이디. 자세한 것은 <a data-p href="privacy.html">개인정보처리방침</a>에 있어요.</p>
+<form id="f">
+<input id="i" maxlength="16" placeholder="아이디 (예전 계정은 학번)" autocomplete="username" autocapitalize="off" required>
+<input id="p" type="password" maxlength="72" placeholder="비밀번호" autocomplete="current-password" required>
+<button id="b">계정과 기록 모두 지우기</button>
+</form>
+<p id="m" role="status"></p>
+<p>비밀번호를 잊었으면 로그인된 기기의 게임 안 설정 → 문의 보내기로 아이디와 함께 알려 주세요.</p>
+<script>
+(function () {
+  var t = /[?&]cf=(\d+)/.exec(location.search),
+    api = location.hostname === "localhost" && t ? "http://localhost:" + t[1] : "https://legend-server.cheoungwooailen.workers.dev",
+    $ = function (i) { return document.getElementById(i); };
+  $("f").onsubmit = async function (e) {
+    e.preventDefault();
+    var id = $("i").value.trim().toLowerCase();
+    if (!confirm(id + " 계정을 모두 지울까요? 되돌릴 수 없어요.")) return;
+    $("b").disabled = true;
+    $("m").textContent = "지우는 중…";
+    var r;
+    try {
+      r = await (await fetch(api + "/api", { method: "POST", body: JSON.stringify({ op: "delete_me", a: { email: id, pw: $("p").value } }) })).json();
+    } catch (x) {
+      r = { error: "net" };
+    }
+    $("b").disabled = false;
+    $("m").textContent = !r.error
+      ? "지웠어요. 그동안 해 줘서 고마워요."
+      : /invalid/.test(r.error)
+        ? "아이디나 비밀번호가 틀렸어요."
+        : /too many/.test(r.error)
+          ? "너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요."
+          : "서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.";
+    if (!r.error) $("f").reset();
+  };
+})();
+</script>
+<nav><a href="privacy.html">개인정보처리방침</a><a href="terms.html">이용 약관</a><a href="delete.html">계정 삭제</a></nav>
+<script>
+/* 링크(깃허브)에서는 파일 이름, 게임 서버에서는 짧은 주소 */
+document.querySelectorAll("nav a, a[data-p]").forEach(function (a) {
+  if (/workers\.dev$/.test(location.hostname)) a.href = a.getAttribute("href").replace(".html", "");
+});
+</script>
+</body>
+</html>

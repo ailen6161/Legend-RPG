@@ -58,7 +58,9 @@ js/party-ui.js      파티 초대창(U, #partybtn) · 받은 초대 수락/거�
 js/vendor/supabase.js  supabase-js v2 UMD (licenses/supabase-js-LICENSE, MIT)
 js/net.js           멀티플레이: 접속자·위치·파티 메시지·몬스터 구역 호스트·처치/드랍 동기화
 js/save-move.js     예전 html 기록 옮기기 (settings.js 다음)
-js/account.js       학번 계정 로그인·서버 저장 (net.js 다음)
+js/account.js       아이디(예전 계정은 학번) 로그인·서버 저장 (net.js 다음)
+js/safety.js        욕설 거르기 · 신고 · 차단 · 약관 동의 · 계정 삭제 · 문의 (mobile.js 앞)
+privacy.html · terms.html · delete.html   개인정보처리방침 · 이용 약관 · 웹 계정 삭제 (서버에서도 /privacy · /terms · /delete)
 js/dim-ruins.js     차원의 유적: 광장 북동쪽 입구 → 동그란 지하 유적(가운데 룬 원판 + 둘레 차원문 8곳) (chat.js 다음, main.js 앞)
 js/sky-data.js      천공의 섬 걸을 곳·장식 자리 (tools/build-far-fields.py가 만듦 · 경기장 sd는 걸을 곳만 · 직접 고치지 않음)
 js/sky-mobs.js      천공의 섬 사냥터 6곳·하피·트렌트·구름 정령·바람 정령·천사 석상·아기 수정 용 (dim-ruins.js 다음, main.js 앞)
@@ -601,7 +603,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   확인값은 오타·잘림만 거른다(조작은 못 막음). `MOVE_UNTIL`(2027-01-31)이 지나면 버튼·기능이 꺼진다.
 - 저장 키는 처음부터 같다(`legendrpg_save_v1`, `legendrpg_nick_v1`).
 
-## 학번 계정 저장 (js/account.js, tools/supabase-saves.sql)
+## 학번 계정 저장 (js/account.js, tools/supabase-saves.sql) — 예전 방식. 지금은 "누구나 하는 게임" 절과 server/
 - 구글 로그인은 못 씀(구글 클라우드 접근 불가). 대신 **학번 8자리(`ACCT_ID_RE` /^202\d{5}$/) + 비밀번호**로 Supabase Auth 이메일 계정
   (`학번@hanilgo.cnehs.kr`, `signUp` / `signInWithPassword`). 메일 확인은 안 함 → Supabase에서 **Confirm email 꺼야** 가입 즉시 로그인된다.
   학번 형식이 아닌 메일로 로그인돼 있으면 바로 로그아웃. 남의 학번으로 먼저 가입하는 장난은 막을 수 없음(대시보드에서 계정 삭제).
@@ -1222,7 +1224,7 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
   새 판은 `js/move.js`가 1분마다 `close_left()`를 물어 15분 전부터 알림, 20초 전 저장, 0초에 화면 멈춤.
 - Cloudflare 이사 전 확인: `tools/cf-test-worker.js`(사이트 열림 + WebSocket)를 학교 계정에서 열어 볼 것.
 
-## 없는 학번 막기 (유저 2026.12.23)
+## 없는 학번 막기 (유저 2026.12.23) — 학번 새 가입은 2026.12.29부터 아예 막음, 예전 계정 로그인에만 쓰임
 - 학번 = 2024~2027 + 학년 1~3 + 반 1~5 + 번호 01~26. 규칙은 서버 `ID_OK`(server/src/index.js) 한 곳에서만 막음(로그인 · 가입 · 저장 · 멀티). 게임 `ACCT_ID_RE`는 202+숫자 5개 모양만 봄.
 - 규칙 전부터 키우던 계정(유저 2026.12.24 "다시 할 수 있게"): 관리 페이지 4번 **[없는 학번 허용]** / [허용 취소]. 서버 `cfg`의 `idok:메일`에만 남고 `idOk(em)`이 봄.
   학번은 공개 코드에 적지 않으려고 이렇게 함. 정지(bans)는 허용보다 먼저라서 정지한 사람은 그대로 막힘.
@@ -1444,6 +1446,18 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - 다른 기기: 앞 곡이 다 작아져 멈춘 **다음에** 새 곡 시작(약 0.25초). `NotAllowedError`일 때만 막힌 것으로 침(곡을 바꾸다 끊긴 AbortError 아님).
 - 화면이 가려지면(`visibilitychange` · `pagehide`) 바로 멈춤. `audioSession.type = "ambient"`라 아이폰 무음 모드면 소리가 안 남.
 - `MUS` 표의 `new Audio("audio/….mp3")` 글자 꼴은 stamp · build-single이 바꾸므로 그대로 둘 것.
+
+## 누구나 하는 게임 (js/safety.js · server/, 유저 2026.12.29 "누구나 하게 공개")
+- **새 아이디**: 영문으로 시작하는 4~16자(`ACCT_ID_RE`, 서버 `NEW_OK`). 서버 안 열쇠는 `아이디@legend`, 예전 학번은 `학번@학교 메일` 그대로. 게임은 아이디만 보내고 서버 `mail()`이 열쇠로 바꿈(예전 게임이 보내는 전체 메일도 받음).
+  새 가입은 승인 없이 바로 멀티(ok=1). **학번으로 새로 가입하는 것은 막음**(남의 학번 가로채기 막기). 계정은 없고 기록만 있는 학번은 관리 페이지 4번 [비밀번호 바꾸기]로 살림.
+- 로그인해야만 시작(`ACCT_REQUIRED`) · 버프와 관리 대상은 닉네임이 아니라 아이디나 학번으로만: 유저가 예전에 정한 것 그대로.
+- 동의 창 `acctAgree`: 가입할 때, 예전부터 하던 사람은 이 기기에서 한 번(`legendrpg_agree_v1`). 만 14세 이상 + 약관.
+- 욕설 거르기 `safeMask`: 보낼 때 · 받을 때 · 남의 이름. 확실한 낱말만("해보지 마" · "도시발전" · "ㅂㅂ" 같은 보통 말이 안 걸리게). 낱말을 더할 때 보통 말로 꼭 시험. 빈칸을 끼운 것은 일부러 안 잡음. 전화번호도 가림.
+- 차단은 이 기기에만(`legendrpg_block_v1`, 열쇠 = 상대 `MY_ID`): 채팅 · 파티 초대 · 결투 신청이 안 옴.
+- 신고 `report`: 서버가 직접 본 그 사람의 마지막 채팅만 증거로 남김(보낸 사람이 적은 글은 안 믿음). 같은 사람이 또 신고하면 하나로. 하루에 다른 5명(만든 지 하루 넘은 계정만)이면 채팅만 하루 멈춤(`mutes`), 관리 페이지 6번에서 풀기 · 끝내기. 채팅은 저장 안 함, 신고는 90일 뒤 지움.
+- 계정 삭제: 설정 → 계정 삭제, 또는 `delete.html`. 서버 `erase()`가 비밀번호를 다시 확인하고 모두 지움. 정지(bans)는 남아서 그 아이디로 다시 가입 못 함.
+- 가입 한도: 한곳(IP)에서 1시간 30개, 모두 합쳐 300개. IP는 메모리에만(학교는 한 IP를 같이 써서 넉넉하게).
+- **서버가 다루는 정보를 바꾸면 `privacy.html`도 같이 고칠 것.** 연락처는 아직 게임 안 문의뿐(유저 메일은 적지 않음) → 스토어에 올리기 전에 유저에게 물어보기.
 
 ## 휴대폰 최적화 (유저 2026.12.29 "이제 슬슬 모바일 최적화랑 앱스토어에 올릴 준비를 해야할 듯")
 - `PHONE`(core.js 맨 위, `pointer: coarse`) = 휴대폰 · 태블릿. core.js가 읽히는 동안 `resize()` → `cvDPR()`이 불리므로 PHONE은 core.js에 있어야 하고, 그 안에서 OPT · LT를 볼 때는 `lite`(ground.js가 읽혔나)를 먼저 볼 것

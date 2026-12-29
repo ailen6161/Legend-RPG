@@ -1,17 +1,13 @@
 "use strict";
-/* ===== 학교 메일(학번) + 비밀번호 계정 → 기록을 서버(Supabase 표 saves)에 저장 =====
-   - 시작 화면에서 학번 8자리(202?????) + 비밀번호로 로그인 / 처음이면 가입. 메일은 학번@hanilgo.cnehs.kr 로 만든다.
-     (구글 로그인은 구글 클라우드를 쓸 수 없어서 안 씀. 메일 확인도 안 함 → Supabase에서 "Confirm email"을 꺼야 한다)
+/* ===== 아이디 + 비밀번호 계정 → 기록을 서버(Cloudflare, server/)에 저장 =====
+   - 누구나 아이디를 만들 수 있음(유저 2026.12.29 "누구나 하게 공개"): 영문으로 시작하는 4~16자. 가입할 때 약관 동의(safety.js acctAgree).
+     예전 학번 계정(202로 시작하는 8자리)은 그대로 로그인됨. 학번으로 새로 가입하는 것만 막음(서버 login).
    - 시작할 때 서버 기록을 불러와 이 기기 저장(localStorage)에 넣고 시작한다. 플레이 중에는 15초마다(레벨 업 등은 바로) 서버에 올린다.
-   - 서버 표 saves: 메일 주소 한 줄 = 기록 하나(계정을 지우고 다시 가입해도 기록은 남음). 각자 자기 메일 줄만 읽고 쓸 수 있다(RLS).
-     만드는 SQL은 tools/supabase-saves.sql.
-   - 표가 아직 없거나 설정이 안 돼 있으면 예전처럼 이 기기에만 저장한다(게임은 그대로 됨).
+   - ACCT.email = 서버가 알려 준 계정 열쇠(아이디@…). 화면에는 @ 앞만 보임. 다른 사람에게는 아이디를 보내지 않음(닉네임만).
    - ACCT_REQUIRED를 true로 바꾸면 로그인해야만 시작할 수 있다. */
-var ACCT_ON = true, // 서버 설정(메일 확인 끄기 + saves 표) 끝남 → 시작 화면에 로그인 칸
-  ACCT_DOMAIN = "hanilgo.cnehs.kr",
-  /* 여기서는 모양(202로 시작하는 8자리)만 봄. 있을 수 있는 학번인지(번호 01~26 등)와 따로 허용한 학번은
-     서버(server/src/index.js idOk)가 정함: 허용한 학번을 공개 코드에 안 적으려고 (유저 2026.12.24) */
-  ACCT_ID_RE = /^202\d{5}$/,
+var ACCT_ON = true,
+  ACCT_ID_RE = /^[a-z][a-z0-9_]{3,15}$/,
+  ACCT_OLD_RE = /^202\d{5}$/ /* 예전 학번 계정 (로그인만) */,
   ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
   ACCT = {
@@ -41,8 +37,7 @@ function acctProg(d) {
 }
 
 function acctOK(email) {
-  var m = /^([^@]+)@(.+)$/.exec((email || "").toLowerCase());
-  return !!m && m[2] === ACCT_DOMAIN && ACCT_ID_RE.test(m[1]);
+  return /^[a-z0-9_]{4,16}@./.test((email || "").toLowerCase());
 }
 function acctRender() {
   var box = $("acct");
@@ -51,16 +46,14 @@ function acctRender() {
     box.innerHTML =
       '<div class="acin"><i class="acok"></i><b>' +
       ACCT.email.split("@")[0].replace(/[<>&]/g, "") +
-      '</b> 로그인됨</div><small>기록이 학교 계정에 저장돼요</small><button id="acout">로그아웃</button>';
+      '</b> 로그인됨</div><small>기록이 계정에 저장돼요</small><button id="acout">로그아웃</button>';
   } else {
     box.innerHTML =
-      '<div class="acf"><b>학교 계정</b>' +
-      '<label><input id="acid" inputmode="numeric" maxlength="8" placeholder="학번 8자리" autocomplete="username"><span>@' +
-      ACCT_DOMAIN +
-      "</span></label>" +
+      '<div class="acf"><b>계정</b>' +
+      '<label><input id="acid" maxlength="16" placeholder="아이디 (영문 · 숫자)" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
       '<input id="acpw" type="password" maxlength="40" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">' +
       '<div class="acb"><button id="acin">로그인</button><button id="acnew">처음이면 가입</button></div>' +
-      "<small>로그인하면 다른 기기에서도 이어서 할 수 있어요</small></div>";
+      "<small>다른 기기에서도 이어서 할 수 있어요. 예전 학번 계정도 그대로 로그인돼요</small></div>";
   }
 }
 function acctSet(sess) {
@@ -69,11 +62,9 @@ function acctSet(sess) {
   if (!u && SBX.down && ACCT.user && ACCT.keep) return; /* 서버가 막힌 동안 이 기기 로그인 유지 (acctKeep) */
   if (u) ACCT.keep = 0;
   if (u && !acctOK(em)) {
-    /* 학교 학번 메일이 아니면 바로 로그아웃 */
     sbClient().auth.signOut();
     ACCT.user = null;
     ACCT.email = "";
-    tmsg("없는 학번이에요. 자기 학번(학번@" + ACCT_DOMAIN + ")으로만 할 수 있어요.", true);
   } else {
     ACCT.user = u || null;
     ACCT.email = em || "";
@@ -100,25 +91,24 @@ function acctKeep() {
 }
 setInterval(acctKeep, 1500);
 /* 로그인(isNew=false) / 가입(isNew=true) */
-function acctLogin(isNew) {
+function acctLogin(isNew, agreed) {
   var c = sbClient(),
-    id = ($("acid").value || "").trim(),
+    id = ($("acid").value || "").trim().toLowerCase(),
     pw = $("acpw").value || "";
   if (!c || ACCT.busy) return;
-  if (!ACCT_ID_RE.test(id))
-    return tmsg(
-      id.length === 8
-        ? "없는 학번이에요. 다시 확인해 주세요."
-        : "학번 8자리를 적어 주세요 (연도 + 학년 · 반 · 번호).",
-      true,
-    );
+  if (isNew && /^\d/.test(id)) return tmsg("학번으로는 가입할 수 없어요. 새 아이디를 적어 주세요.", true);
+  if (!ACCT_ID_RE.test(id) && (isNew || !ACCT_OLD_RE.test(id)))
+    return tmsg("아이디는 영문으로 시작하는 4~16자예요 (영문 · 숫자 · _).", true);
   if (pw.length < 6) return tmsg("비밀번호는 6자 이상이어야 해요.", true);
-  var email = id + "@" + ACCT_DOMAIN;
+  if (isNew && agreed !== true)
+    return acctAgree(true).then(function (ok) {
+      if (ok) acctLogin(true, true);
+    });
   ACCT.busy = true;
   tmsg(isNew ? "가입하는 중…" : "로그인하는 중…");
   var req = isNew
-    ? c.auth.signUp({ email: email, password: pw })
-    : c.auth.signInWithPassword({ email: email, password: pw });
+    ? c.auth.signUp({ email: id, password: pw, agree: 1 })
+    : c.auth.signInWithPassword({ email: id, password: pw });
   req.then(function (r) {
     ACCT.busy = false;
     var e = r.error,
@@ -133,13 +123,19 @@ function acctLogin(isNew) {
         /* 정지한 계정(tools/supabase-ban.sql): 일부러 평범한 서버 오류처럼 보이게 (유저 2026.12.22) */
         tmsg("서버 오류로 접속하지 못했어요. 잠시 후 다시 시도해 주세요. (오류 503)", true);
       else if (/already|registered|exists/i.test(msg))
-        tmsg("이미 가입된 학번이에요. [로그인]을 눌러 주세요.", true);
+        tmsg("이미 있는 아이디예요. 내 것이면 [로그인], 아니면 다른 아이디로 해 주세요.", true);
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
-        tmsg("학번이나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
+        tmsg("아이디나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
       else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
       else if (/없는 학번/.test(msg)) tmsg("없는 학번이에요. 다시 확인해 주세요.", true);
       else if (/closed/i.test(msg)) tmsg("지금은 서버가 닫혀 있어요. 다시 열리면 알려 줄게요.", true);
-      else if (/too many/i.test(msg)) tmsg("비밀번호를 너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요.", true);
+      else if (/too many/i.test(msg))
+        tmsg(
+          isNew
+            ? "지금 가입이 너무 많아요. 조금 뒤에 다시 해 주세요."
+            : "비밀번호를 너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요.",
+          true,
+        );
       else if (/weak|password/i.test(msg)) tmsg("비밀번호가 너무 쉬워요. 더 길게 만들어 주세요.", true);
       else tmsg("로그인하지 못했어요: " + e.message, true);
       return;
@@ -184,11 +180,13 @@ function lvOf(json) {
 async function acctBeforeStart() {
   if (!ACCT.user) {
     if (ACCT_REQUIRED) {
-      tmsg("오른쪽 아래에서 학번으로 로그인해야 시작할 수 있어요.", true);
+      tmsg("오른쪽 아래에서 로그인해야 시작할 수 있어요. 처음이면 가입해 주세요.", true);
       return false;
     }
     return true;
   }
+  /* 예전부터 하던 사람도 채팅 · 신고 약관에 한 번 동의 (이 기기에서) */
+  if (!ls(SAFE_AGREE) && !(await acctAgree(false))) return false;
   var c = sbClient(),
     uid = ACCT.email /* 기록은 메일 주소 기준 */,
     local = ls(SK),
@@ -261,7 +259,7 @@ async function acctBeforeStart() {
   } else if (local) {
     if (
       !(await askYes(
-        "이 기기의 기록(Lv." + lvOf(local) + ")을 내 학교 계정으로 가져갈까요?",
+        "이 기기의 기록(Lv." + lvOf(local) + ")을 내 계정으로 가져갈까요?",
         "가져가기",
         "새로 시작",
       ))
@@ -290,7 +288,7 @@ async function acctBeforeStart() {
   return true;
 }
 /* ===== 경험치 버프 (유저 요청 "몇몇 애들한테 경험치 2배", 표 boosts — tools/supabase-boosts.sql) =====
-   Supabase 대시보드 Table Editor → boosts에 줄을 넣는다: sid = 학번 8자리(또는 * = 모두), xp = 배율, until = 끝나는 시각.
+   Supabase 대시보드 Table Editor → boosts에 줄을 넣는다: sid = 아이디나 학번(또는 * = 모두), xp = 배율, until = 끝나는 시각.
    학생은 자기 학번 줄(과 * 줄)만 읽을 수 있고 아무도 쓸 수 없다(RLS, 대시보드만 씀). 시작할 때 + 5분마다 다시 읽는다. */
 var BOOST = { xp: 1, until: 0 };
 function acctBoostXp() {
@@ -564,7 +562,11 @@ function acctInit() {
     if (e.key === "Enter") acctLogin(false);
   });
   box.addEventListener("input", function (e) {
-    if (e.target.id === "acid") e.target.value = e.target.value.replace(/\D/g, "").slice(0, 8);
+    if (e.target.id === "acid")
+      e.target.value = e.target.value
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "")
+        .slice(0, 16);
   });
   acctRender();
 }

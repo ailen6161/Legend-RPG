@@ -152,6 +152,7 @@ function cfClient(url) {
           else delete h.state[id];
         if (h.sync) h.sync();
       } else if (q[0] === "q") NET.q = q[1];
+      else if (q[0] === "m") chatMuted(q[1]);
       else if (q[0] === "d")
         S.chs.forEach(function (x) {
           if (x.dev) x.dev();
@@ -298,7 +299,7 @@ function cfClient(url) {
   var RPC = { dev_claim: "claim" };
   function auth(op, o) {
     /* 로그인은 늘 HTTP로 (연결 전이거나 다른 계정으로 바꿀 때) */
-    return http(op, { email: o.email, pw: o.password }).then(
+    return http(op, { email: o.email, pw: o.password, agree: o.agree }).then(
       function (r) {
         if (r.error) return { data: {}, error: { message: r.error, code: r.error } };
         setSess(r.data);
@@ -334,6 +335,17 @@ function cfClient(url) {
     },
     rpc: function (n, a) {
       return call(RPC[n] || n, a);
+    },
+    /* 계정 삭제: 아이디와 비밀번호로 (safety.js safeErase) */
+    erase: function (id, pw) {
+      return http("delete_me", { email: id, pw: pw }).then(
+        function (r) {
+          return { error: r.error ? { message: r.error } : null };
+        },
+        function (e) {
+          return { error: { message: String((e && e.message) || e) } };
+        },
+      );
     },
     channel: function (n, cfg) {
       return new Ch(n, cfg);

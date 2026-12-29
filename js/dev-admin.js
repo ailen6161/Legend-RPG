@@ -106,7 +106,7 @@ function dvaCheck() {
   var c = ACCT.user && sbClient();
   if (!c) {
     DVA.ok = false;
-    DVA.why = "학번으로 로그인해야 써요";
+    DVA.why = "로그인해야 써요";
     return dvaRender();
   }
   c.rpc("is_dev").then(function (r) {
@@ -136,7 +136,7 @@ function dvaHtml() {
         : '<span class="dvt">⚠ ' + dvaSafe(DVA.why) + "</span>") +
     "</div>" +
     dvpHtml() +
-    '<input id="dvaq" placeholder="학번 8자리" maxlength="8" inputmode="numeric" style="width:110px">' +
+    '<input id="dvaq" placeholder="아이디 또는 학번" maxlength="16" autocapitalize="off" style="width:110px">' +
     '<button data-d="pa:find">대상 정하기</button>' +
     '<div id="dvares" class="dvrow">' +
     DVA.res
@@ -182,16 +182,17 @@ function dvaRender() {
   e.innerHTML = dvaHtml();
   if ($("dvaq")) $("dvaq").value = q;
 }
-/* 학번 8자리로만 고름 (유저 2026.12.20 "학번 8자리로 하자, 이름으로 버프 주지 말고").
+/* 아이디(예전 계정은 학번)로만 고름 (유저 2026.12.20 "학번 8자리로 하자, 이름으로 버프 주지 말고": 닉네임으로는 안 됨).
    saves 표에 줄이 있으면 닉네임·레벨을 보여 주고, 없어도(아직 서버 저장 전·읽기 정책 없음) 그 학번으로 보냄 */
 function dvaFind(q) {
-  q = String(q || "").replace(/\D/g, "");
+  q = String(q || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "");
   var c = ACCT.user && sbClient();
   if (!c) return;
-  if (!/^202\d{5}$/.test(q) /* 없는 학번으로 만든 옛 계정도 고를 수 있게 넓게 */)
-    return dvaMsg("학번 8자리(202?????)를 넣어 주세요", true);
+  if (!ACCT_ID_RE.test(q) && !ACCT_OLD_RE.test(q)) return dvaMsg("아이디나 학번 8자리를 넣어 주세요", true);
   if (!DVA.ok) return dvaMsg("서버 권한이 없어요: " + DVA.why, true);
-  var em = q + "@" + ACCT_DOMAIN;
+  var em = q; /* 서버가 계정 열쇠로 바꿈 (mail) */
   DVA.tg = { email: em, nick: q, lv: 0 };
   DVA.res = [];
   dvaRender();
@@ -203,10 +204,11 @@ function dvaFind(q) {
     .then(function (r) {
       if (!DVA.tg || DVA.tg.email !== em) return;
       if (r.data) {
+        em = r.data.email;
         DVA.tg = r.data;
         dvaRender();
         dvaMsg("대상: " + (r.data.nick || q) + " (Lv." + (r.data.lv | 0) + ")");
-      } else dvaMsg("서버 기록은 못 찾았지만 이 학번으로 보낼 수 있어요 (다음 접속 때 받아요)");
+      } else dvaMsg("서버 기록은 못 찾았지만 이 아이디로 보낼 수 있어요 (다음 접속 때 받아요)");
     });
 }
 function dvaSend(kind, data, done) {

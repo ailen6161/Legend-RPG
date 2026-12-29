@@ -306,6 +306,10 @@ if (PHONE) {
       ASK_RES(false);
       return bkPush();
     }
+    if (safeRes) {
+      safeRes(false); /* 동의 · 문의 · 계정 삭제 창 (safety.js) */
+      return bkPush();
+    }
     if (winOpen() || $("setp").style.display === "block") {
       winClose();
       return bkPush();

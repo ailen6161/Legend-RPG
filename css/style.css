@@ -195,6 +195,7 @@ canvas {
 #dgw,
 #dgrw,
 #secw,
+#safew,
 #job {
   display: none;
   position: absolute;
@@ -221,6 +222,7 @@ canvas {
 #dgw h2,
 #dgrw h2,
 #secw h2,
+#safew h2,
 #job h2 {
   margin: 0 0 6px;
   min-height: 46px;
@@ -1233,6 +1235,7 @@ small[style="color:#d6338f"] {
 #dgw,
 #dgrw,
 #secw,
+#safew,
 #job,
 #travel,
 #quest {
@@ -1590,6 +1593,7 @@ small[style="color:#d6338f"] {
 }
 #tmsg.err {
   color: #ffb3a8;
+  word-break: keep-all;
 }
 #thint {
   position: absolute;
@@ -2067,7 +2071,7 @@ small[style="color:#d6338f"] {
   width: 150px;
   accent-color: #d9a432;
 }
-#setp input[type="checkbox"] {
+:is(#setp, #acw) input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;
   flex: none;
@@ -2079,10 +2083,10 @@ small[style="color:#d6338f"] {
   box-shadow: inset 0 0 0 1px #6b4425;
   cursor: pointer;
 }
-#setp input[type="checkbox"]:checked {
+:is(#setp, #acw) input[type="checkbox"]:checked {
   background: #4f9d4a;
 }
-#setp input[type="checkbox"]:checked::before {
+:is(#setp, #acw) input[type="checkbox"]:checked::before {
   content: "";
   display: block;
   width: 20px;
@@ -2093,7 +2097,7 @@ small[style="color:#d6338f"] {
     60% 55%, 60% 70%, 45% 70%, 45% 85%, 25% 85%, 25% 70%, 10% 70%
   );
 }
-#setp input[type="checkbox"]:disabled {
+:is(#setp, #acw) input[type="checkbox"]:disabled {
   opacity: 0.45;
 }
 #setp .sbtn {
@@ -3853,6 +3857,7 @@ small[style="color:#d6338f"] {
   display: block;
   margin-top: 5px;
   color: #ffe9c0;
+  word-break: keep-all;
 }
 #acct .acin {
   word-break: break-all;
@@ -4947,6 +4952,7 @@ body.touch #innbtn {
 #dgw > .wx,
 #dgrw > .wx,
 #secw > .wx,
+#safew > .wx,
 #job > .wx,
 #shop > .wx {
   position: sticky;
@@ -5032,6 +5038,7 @@ body.touch #innbtn {
 #dgw > h2,
 #dgrw > h2,
 #secw > h2,
+#safew > h2,
 #job > h2 {
   margin-right: 40px;
 }
@@ -5753,6 +5760,7 @@ body.touch #kbbox {
 #dgw > .wx,
 #dgrw > .wx,
 #secw > .wx,
+#safew > .wx,
 #job > .wx,
 #shop > .wx,
 #pcx,
@@ -7848,6 +7856,7 @@ body.touch #dexbtn {
   #dgw,
   #dgrw,
   #secw,
+  #safew,
   #job {
     position: fixed;
     left: env(safe-area-inset-left, 0px);
@@ -7868,6 +7877,7 @@ body.touch #dexbtn {
   #dgw h2,
   #dgrw h2,
   #secw h2,
+  #safew h2,
   #job h2 {
     min-height: 34px;
     padding: 2px 14px;
@@ -8205,6 +8215,7 @@ body.touch #dxtoast {
 #dgw,
 #dgrw,
 #secw,
+#safew,
 #job,
 #stat,
 #cinfo,
@@ -8212,6 +8223,7 @@ body.touch #dxtoast {
 #qlog,
 #quest,
 #ask .box,
+#acw .box,
 #mcw .box,
 #nick .box {
   box-sizing: border-box;
@@ -8234,6 +8246,7 @@ body.touch #dxtoast {
 #dgw h2,
 #dgrw h2,
 #secw h2,
+#safew h2,
 #job h2,
 #qlog h2,
 #stat .stt,
@@ -8282,6 +8295,7 @@ body.touch #dxtoast {
 #dgw > .wx,
 #dgrw > .wx,
 #secw > .wx,
+#safew > .wx,
 #job > .wx,
 #shop > .wx,
 #qlclose,
@@ -8314,6 +8328,7 @@ body.touch #dxtoast {
 #dgw > .wx:hover,
 #dgrw > .wx:hover,
 #secw > .wx:hover,
+#safew > .wx:hover,
 #job > .wx:hover,
 #shop > .wx:hover,
 #qlclose:hover,
@@ -8331,6 +8346,7 @@ body.touch #dxtoast {
 #dgw > .wx:active,
 #dgrw > .wx:active,
 #secw > .wx:active,
+#safew > .wx:active,
 #job > .wx:active,
 #shop > .wx:active,
 #qlclose:active,
@@ -8354,6 +8370,9 @@ body.touch #dxtoast {
 #qdone,
 .qtbtns button,
 #asky,
+#acw .yes,
+#acw .no,
+#acw .ca,
 #askn {
   box-sizing: border-box;
   min-height: 34px;
@@ -8393,6 +8412,7 @@ body.touch #dxtoast {
 #qdone,
 #qtyes,
 #asky,
+#acw .yes,
 .ibtn[data-a="eq"],
 .ibtn[data-a="peq"] {
   border-image-source: url(../img/u4_bn0.png);
@@ -8412,6 +8432,7 @@ body.touch #dxtoast {
 #qdone:hover,
 #qtyes:hover,
 #asky:hover,
+#acw .yes:hover,
 .ibtn[data-a="eq"]:hover,
 .ibtn[data-a="peq"]:hover {
   border-image-source: url(../img/u4_bn1.png);
@@ -8426,12 +8447,14 @@ body.touch #dxtoast {
 #qdone:active,
 #qtyes:active,
 #asky:active,
+#acw .yes:active,
 .ibtn[data-a="eq"]:active,
 .ibtn[data-a="peq"]:active {
   border-image-source: url(../img/u4_bn2.png);
 }
 #qtno,
 #askn,
+#acw .no,
 #resp,
 #setp .sbtn.danger,
 .ibtn[data-a="msell"] {
@@ -8445,6 +8468,7 @@ body.touch #dxtoast {
 }
 #qtno:hover,
 #askn:hover,
+#acw .no:hover,
 #resp:hover,
 #setp .sbtn.danger:hover,
 .ibtn[data-a="msell"]:hover {
@@ -8453,6 +8477,7 @@ body.touch #dxtoast {
 }
 #qtno:active,
 #askn:active,
+#acw .no:active,
 #resp:active,
 #setp .sbtn.danger:active,
 .ibtn[data-a="msell"]:active {
@@ -8790,8 +8815,8 @@ body.touch #dxtoast {
   color: #fff3d2;
 }
 /* 체크 칸 · 막대 */
-#setp input[type="checkbox"],
-#setp input[type="checkbox"]:checked {
+:is(#setp, #acw) input[type="checkbox"],
+:is(#setp, #acw) input[type="checkbox"]:checked {
   width: 28px;
   height: 28px;
   border: 0;
@@ -8800,10 +8825,10 @@ body.touch #dxtoast {
   box-shadow: none;
   image-rendering: pixelated;
 }
-#setp input[type="checkbox"]:checked {
+:is(#setp, #acw) input[type="checkbox"]:checked {
   background-image: url(../img/u4_ck1.png);
 }
-#setp input[type="checkbox"]:checked::before {
+:is(#setp, #acw) input[type="checkbox"]:checked::before {
   display: none;
 }
 #setp input[type="range"] {
@@ -8983,6 +9008,7 @@ body.touch #dxtoast {
 }
 /* 작은 물음 창 · 이름 정하기 · 사람 확인 */
 #ask .box,
+#acw .box,
 #mcw .box,
 #nick .box {
   padding: 10px 12px;
@@ -9122,6 +9148,7 @@ body.touch #fsbtn {
   #dgw,
   #dgrw,
   #secw,
+  #safew,
   #job,
   #stat,
   #cinfo,
@@ -9141,6 +9168,7 @@ body.touch #fsbtn {
   #dgw h2,
   #dgrw h2,
   #secw h2,
+  #safew h2,
   #job h2,
   #qlog h2,
   #stat .stt,
@@ -9162,6 +9190,7 @@ body.touch #fsbtn {
   #dgw > .wx,
   #dgrw > .wx,
   #secw > .wx,
+  #safew > .wx,
   #job > .wx,
   #quest > .wx,
   #qlclose,
@@ -9337,6 +9366,7 @@ body.touch #dexbtn {
 #dgw[style*="block"],
 #dgrw[style*="block"],
 #secw[style*="block"],
+#safew[style*="block"],
 #job[style*="block"] {
   display: flex !important;
   flex-direction: column;
@@ -9350,6 +9380,7 @@ body.touch #dexbtn {
 #dgw > h2,
 #dgrw > h2,
 #secw > h2,
+#safew > h2,
 #job > h2 {
   flex: none;
 }
@@ -9361,6 +9392,7 @@ body.touch #dexbtn {
 #dgb,
 #dgrb,
 #secb,
+#safeb,
 #jbody {
   flex: 1 1 auto;
   min-height: 0;
@@ -9823,5 +9855,142 @@ body.touch #setp .row {
 @media (max-height: 350px) {
   .fug {
     height: 150px;
+  }
+}
+/* ===== 누구나 하는 게임 (js/safety.js, 유저 2026.12.29) : 약관 동의 · 계정 삭제 · 문의 창 #acw, 신고 · 차단 창 #safew ===== */
+#acw {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 199;
+  background: rgba(8, 6, 16, 0.6);
+  align-items: center;
+  justify-content: center;
+}
+#acw .box {
+  width: min(400px, 92%);
+  max-height: 96%;
+  overflow: auto;
+  font:
+    15px/1.5 "DungGeunMo",
+    sans-serif;
+  text-align: center;
+}
+#acw .box p {
+  margin: 8px 4px;
+  word-break: keep-all;
+}
+#acw .box .mt {
+  font-size: 13px;
+}
+#acw .qban {
+  margin: 0 0 8px;
+  justify-content: center;
+}
+.acl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 6px;
+  text-align: left;
+  cursor: pointer;
+}
+.acl span {
+  flex: 1;
+  word-break: keep-all;
+}
+#acw .aclk {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+#acw a,
+#setp small a {
+  color: #8a3a12;
+  padding: 6px 0;
+}
+#acw .acerr {
+  min-height: 21px;
+  margin: 4px;
+  color: #b3261e;
+}
+#acw input[type="password"],
+#acw textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 10px;
+  border: 2px solid #6b4a2c;
+  background: #fff8e8;
+  color: #222;
+  font:
+    16px "DungGeunMo",
+    sans-serif;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#acw textarea {
+  height: 92px;
+  resize: none;
+}
+#acw .askb button {
+  flex: 1;
+  min-height: 42px;
+}
+#acw .acl input {
+  flex: none;
+}
+.sfr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px;
+  border-bottom: 1px dashed rgba(90, 47, 18, 0.35);
+}
+.sfr > span {
+  flex: 1;
+  min-width: 0;
+}
+.sfr small {
+  display: block;
+  color: #7a5a3a;
+  word-break: break-all;
+}
+.sfw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 4px;
+}
+.sfw .ibtn {
+  flex: 1 0 auto;
+}
+/* 채팅 이름을 누르면 신고 · 차단 (나머지 자리는 게임이 눌리게) */
+.chrow:not(.me) b {
+  pointer-events: auto;
+  cursor: pointer;
+}
+body.touch .chrow:not(.me) {
+  pointer-events: auto;
+}
+@media (max-height: 400px) {
+  #acw .box p {
+    margin: 3px 4px;
+  }
+  #acw .qban {
+    min-height: 34px;
+    margin-bottom: 3px;
+  }
+  #acw textarea {
+    height: 60px;
+  }
+  .acl {
+    min-height: 34px;
+  }
+}
+/* 휴대폰 가로: 시작 화면 안내 글이 옆 단추 밑으로 들어가지 않게 */
+@media (max-height: 430px) and (orientation: landscape) {
+  #tmsg {
+    width: min(44vw, 520px);
   }
 }

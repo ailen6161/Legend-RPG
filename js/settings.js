@@ -126,8 +126,18 @@ function renderSet() {
     (appCan()
       ? '<div class="row"><span>앱으로 설치<small>크롬북 · 컴퓨터 · 휴대폰에 앱처럼 넣어요</small></span><button class="sbtn" id="o_app">설치</button></div>'
       : "") +
+    '<div class="row"><span>신고 · 차단<small>채팅에서 이름을 눌러도 열려요</small></span><button class="sbtn" id="o_safe">열기</button></div>' +
+    '<div class="row"><span>문의<small>버그 · 신고 · 개인정보</small></span><button class="sbtn" id="o_ask">보내기</button></div>' +
+    '<div class="row"><span>약관<small><a href="' +
+    safePage("terms") +
+    '" target="_blank" rel="noopener">이용 약관</a> · <a href="' +
+    safePage("privacy") +
+    '" target="_blank" rel="noopener">개인정보처리방침</a></small></span></div>' +
     '<div class="row"><span>프롤로그</span><button class="sbtn" id="o_story">다시 보기</button></div>' +
-    '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>';
+    '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>' +
+    (ACCT.user
+      ? '<div class="row"><span>계정 삭제<small>아이디와 기록이 서버에서 모두 지워져요</small></span><button class="sbtn danger" id="o_erase">삭제</button></div>'
+      : "");
 }
 function toggleSet() {
   var e = $("setp"),
@@ -185,11 +195,20 @@ $("setbody").addEventListener("click", function (e) {
   } else if (t.id === "o_story") {
     $("setp").style.display = "none";
     playStory();
+  } else if (t.id === "o_safe") {
+    $("setp").style.display = "none";
+    safeOpen();
+  } else if (t.id === "o_ask") {
+    $("setp").style.display = "none";
+    safeAsk();
+  } else if (t.id === "o_erase") {
+    $("setp").style.display = "none";
+    safeErase();
   } else if (t.id === "o_wipe") {
     var acc = typeof ACCT !== "undefined" && ACCT.user && !ACCT.off;
     askYes(
       "정말 저장 데이터를 모두 지울까요? 되돌릴 수 없어요." +
-        (acc ? "\n(학번 계정에 저장된 기록도 처음으로 돌아가요)" : ""),
+        (acc ? "\n(계정에 저장된 기록도 처음으로 돌아가요)" : ""),
       "모두 지우기",
     ).then(function (ok) {
       if (ok) optWipe(acc);
@@ -203,7 +222,7 @@ function optWipe(acc) {
       localStorage.removeItem(SK);
     } catch (_) {}
     if (!acc) return location.reload();
-    /* 학번 계정: 서버 기록도 Lv.1 처음 상태로 덮어쓴다 (안 그러면 다시 불러와서 초기화가 안 됨) */
+    /* 계정: 서버 기록도 Lv.1 처음 상태로 덮어쓴다 (안 그러면 다시 불러와서 초기화가 안 됨) */
     sbClient()
       .from("saves")
       .upsert({

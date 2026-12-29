@@ -4632,7 +4632,7 @@ function cvDPR(r) {
   return n && r.width * r.height * d * d > n ? Math.sqrt(n / (r.width * r.height)) : d;
 }
 /* Esc(휴대폰은 뒤로 가기, mobile.js)로 닫는 창들. 새 창을 만들면 여기에도 */
-var WINS = "dex stat cinfo inv smith job shop quest travel qlog party notice pach petw runew dgw dgrw secw".split(" ");
+var WINS = "dex stat cinfo inv smith job shop quest travel qlog party notice pach petw runew dgw dgrw secw safew".split(" ");
 function winOpen() {
   return WINS.some(function (id) {
     return $(id).style.display === "block";
@@ -4648,6 +4648,7 @@ function winClose() {
   $("dgw").style.display = "none";
   $("dgrw").style.display = "none";
   $("secw").style.display = "none";
+  $("safew").style.display = "none";
   invEl.style.display = "none";
   $("smith").style.display = "none";
   $("job").style.display = "none";
@@ -7340,6 +7341,10 @@ function askNick() {
         err.textContent = "한글·영문·숫자 2~8자로 정해 주세요.";
         return;
       }
+      if (safeNick(nk)) {
+        err.textContent = safeNick(nk);
+        return;
+      }
       ls(NK, nk);
       box.style.display = "none";
       res(nk);
@@ -7403,7 +7408,7 @@ async function begin() {
       busy = false;
       return;
     }
-    /* 학교 계정으로 로그인했으면 서버 기록을 먼저 불러온다 (js/account.js) */
+    /* 로그인했으면 서버 기록을 먼저 불러온다 (js/account.js) */
     if (typeof acctBeforeStart === "function" && !(await acctBeforeStart())) {
       busy = false;
       return;

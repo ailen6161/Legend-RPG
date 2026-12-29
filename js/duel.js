@@ -389,10 +389,11 @@ NETH.duel = function (f, n, d) {
   if (d.op === "end" && DSPEC.on && (f === DSPEC.a || f === DSPEC.b)) duelSpecEnd(f, n, d);
   if (d.to !== MY_ID) return;
   if (d.op === "req") {
-    if (DUEL.st !== 0 || DUEL.inv || !dwIn(P.x, P.y) || P.dead || duelBusyArena()) {
+    if (safeBlocked(f) || DUEL.st !== 0 || DUEL.inv || !dwIn(P.x, P.y) || P.dead || duelBusyArena()) {
       NET.send("duel", { op: "ans", to: f, ok: 0, busy: 1 });
       return;
     }
+    n = safeName(n);
     DUEL.inv = { id: f, name: n, t: DUEL_ASK };
     $("dinvtx").innerHTML = "<b>" + duelEsc(n) + "</b>님이<br>결투를 신청했어요";
     $("dinv").style.display = "block";

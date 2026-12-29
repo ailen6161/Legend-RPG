@@ -577,7 +577,12 @@ function netPresence() {
   Object.keys(st).forEach(function (id) {
     if (id === MY_ID || !st[id][0]) return;
     var p = st[id][0];
-    map[id] = { name: String(p.name || "???").slice(0, 12), lv: p.lv | 0, job: p.job || "", at: +p.at || 0 };
+    map[id] = {
+      name: safeName(String(p.name || "???").slice(0, 12)),
+      lv: p.lv | 0,
+      job: p.job || "",
+      at: +p.at || 0,
+    };
     if (typeof p.z === "string") map[id].z = p.z.slice(0, 8);
     var was = NET.players[id];
     if (map[id].z === NZ.key && (!was || was.z !== NZ.key))
@@ -871,7 +876,7 @@ var NETH = {
     if (!o) {
       o = others[f] = { id: f, x: d.x, y: d.y, dx: d.x, dy: d.y, face: { x: 0, y: 1 } };
     }
-    o.name = n;
+    o.name = safeName(n);
     /* 결투 상대는 결투 채널(duel.js duelPos)이 초당 10번 보내는 위치가 더 새것 → 묶음 위치로 되돌리지 않음 */
     var fresh = o.dpT && performance.now() - o.dpT < 1000;
     if (!fresh) {
@@ -1071,7 +1076,7 @@ var NETH = {
     shots.push(sh);
   },
   pinvite: function (f, n, d) {
-    if (d.to === MY_ID) netInvite(f, n, d.party);
+    if (d.to === MY_ID && !safeBlocked(f)) netInvite(f, safeName(n), d.party);
   },
   preply: function (f, n, d) {
     if (d.to === MY_ID) netInviteReply(f, n, !!d.ok);

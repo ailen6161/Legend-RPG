@@ -22,6 +22,10 @@ function chatLeft(list, now) {
 function chatAdd(id, name, msg, me) {
   var row = document.createElement("div");
   row.className = "chrow" + (me ? " me" : "");
+  if (!me)
+    row.onclick = function () {
+      safeOpen(id); /* 신고 · 차단 창 (safety.js) */
+    };
   var b = document.createElement("b");
   b.textContent = name + ": ";
   row.appendChild(b);
@@ -58,7 +62,7 @@ function chatHint() {
   $("chatcnt").textContent = $("chatin").value.length + "/" + CHAT_MAX + " · 남은 횟수 " + n;
 }
 function chatSend() {
-  var msg = chatClean($("chatin").value),
+  var msg = safeMask(chatClean($("chatin").value)),
     now = Date.now();
   if (!msg) {
     chatOpen(false);
@@ -74,6 +78,7 @@ function chatSend() {
     fx.push({ x: P.x, y: P.y - 40, t: 1.6, s: "서버에 연결돼 있지 않아요", c: "#ff9a7a" });
     return;
   }
+  if (CHAT_MUTE > now) return chatMuted(CHAT_MUTE);
   CHAT_SENT.push(now);
   NET.send("chat", { m: msg });
   chatAdd(MY_ID, myName, msg, 1);
@@ -91,13 +96,29 @@ function chatIdle(on) {
       $("chatwrap").classList.remove("idle");
     }, CHAT_IDLE);
 }
+/* 신고가 많아 서버가 내 채팅을 멈춤 (cf.js "m") */
+var CHAT_MUTE = 0;
+function chatMuted(until) {
+  CHAT_MUTE = until;
+  var h = Math.ceil((until - Date.now()) / 3600000);
+  fx.push({
+    x: P.x,
+    y: P.y - 40,
+    t: 3,
+    s: "신고가 많아 채팅이 멈췄어요 (" + h + "시간 뒤 풀려요)",
+    c: "#ff9a7a",
+  });
+}
 NETH.chat = function (f, n, d) {
-  var msg = chatClean(d.m),
+  if (safeBlocked(f)) return;
+  var msg = safeMask(chatClean(d.m)),
     now = Date.now(),
     l = CHAT_RECV[f] || (CHAT_RECV[f] = []);
   if (!msg || chatLeft(l, now) <= 0) return;
   l.push(now);
-  chatAdd(f, chatClean(n).slice(0, 16) || "?", msg, 0);
+  n = safeName(chatClean(n).slice(0, 16)) || "?";
+  safeSaid(f, n, msg);
+  chatAdd(f, n, msg, 0);
 };
 $("chatin").addEventListener("input", chatHint);
 $("chatin").addEventListener("focus", function () {

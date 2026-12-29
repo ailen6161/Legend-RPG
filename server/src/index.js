@@ -7,8 +7,21 @@ import bcrypt from "./bcrypt.js";
 import ADMIN from "./admin.js";
 
 const DOMAIN = "hanilgo.cnehs.kr";
-/* 있을 수 있는 학번 (js/account.js ACCT_ID_RE와 같게) */
+/* 있을 수 있는 학번 (예전 계정. 로그인만 되고 새 가입은 안 받음) */
 const ID_OK = /^202[4-7][1-3][1-5](0[1-9]|1\d|2[0-6])@hanilgo\.cnehs\.kr$/;
+/* 누구나 만드는 아이디 (유저 2026.12.29 "누구나 하게 공개"): 영문으로 시작하는 4~16자. 안에서는 아이디@legend 로 적음 */
+const NEW_OK = /^[a-z][a-z0-9_]{3,15}@legend$/;
+/* 게임 · 관리 페이지가 보낸 아이디(또는 예전 게임이 보낸 메일) → 표의 열쇠 */
+const mail = (v) => {
+  const s = String(v || "")
+    .trim()
+    .toLowerCase();
+  return !s || s.includes("@") ? s : s + "@" + (/^\d/.test(s) ? DOMAIN : "legend");
+};
+/* 약관 · 개인정보처리방침 · 계정 삭제 쪽 (저장소의 html 파일을 그대로 보여 줌) */
+const PAGE = { "/privacy": "privacy.html", "/terms": "terms.html", "/delete": "delete.html" };
+const REP_KIND = ["욕설 · 놀림", "나쁜 이름", "개인정보", "그 밖", "문의"];
+const DAY = 864e5;
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "content-type",
@@ -46,6 +59,17 @@ export default {
           ...CORS,
           "content-type": TYPE[p.split(".").pop()] || "text/plain; charset=utf-8",
           "cache-control": u.searchParams.has("v") ? "public, max-age=86400" : "no-store",
+        },
+      });
+    }
+    if (PAGE[u.pathname] && req.method === "GET") {
+      const r = await fetch(SRC + PAGE[u.pathname]);
+      return new Response(r.ok ? r.body : "error", {
+        status: r.ok ? 200 : 502,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "public, max-age=300",
+          "x-frame-options": "DENY",
         },
       });
     }
@@ -116,11 +140,16 @@ export class World extends DurableObject {
       create table if not exists cmds(id integer primary key, email text not null, kind text, data text, by_email text, at int);
       create table if not exists log(id integer primary key, email text, at int, lv0 int, lv int, gold real, why text);
       create table if not exists cfg(k text primary key, v int) without rowid;
+      create table if not exists reports(id integer primary key, by_e text not null, to_e text not null, nick text, kind int, said text, at int, done int not null default 0);
+      create table if not exists mutes(email text primary key, until int) without rowid;
     `);
     /* 맨 처음 만들 때 한 번만 닫힌 채로: 기록을 다 넣은 뒤 관리 페이지에서 연다 (다시 켜질 때마다 하면 저절로 닫힘) */
     if (!this.one("select 1 from cfg where k='min_ver'"))
       this.sql.exec("insert into cfg values('close_at', 1), ('min_ver', 0)");
     this.fails = new Map();
+    this.said = new Map(); /* 기기 id → 방금 한 채팅 (신고 증거, 메모리에만) */
+    this.sql.exec("delete from reports where at<?", Date.now() - 90 * DAY);
+    this.sql.exec("delete from mutes where until<?", Date.now());
     this.lastLog = new Map();
     /* 채널 이름 → 들어온 소켓들. 잠들었다 깨면 소켓에 붙여 둔 메모(attachment)로 되살림 */
     this.ch = new Map();
@@ -189,9 +218,9 @@ export class World extends DurableObject {
   dev(em) {
     return !!em && !!this.one("select 1 from devs where email=?", em);
   }
-  /* 있을 수 있는 학번이거나, 관리 페이지에서 따로 허용한 학번 (유저 2026.12.24: 규칙 전부터 키우던 계정) */
+  /* 새 아이디이거나, 있을 수 있는 학번이거나, 관리 페이지에서 따로 허용한 학번 (유저 2026.12.24: 규칙 전부터 키우던 계정) */
   idOk(em) {
-    return ID_OK.test(em) || !!this.one("select 1 from cfg where k=?", "idok:" + em);
+    return NEW_OK.test(em) || ID_OK.test(em) || !!this.one("select 1 from cfg where k=?", "idok:" + em);
   }
   gate(em) {
     if (!em) return "login";
@@ -232,8 +261,13 @@ export class World extends DurableObject {
     }
     try {
       if (u.pathname === "/admin/api") return json({ data: await this.admin(b) });
+      const ip = req.headers.get("cf-connecting-ip") || "",
+        v = b.a || {};
+      if (b.op === "signup" || b.op === "login")
+        return json({ data: await this.login(b.op === "signup", v, ip) });
+      if (b.op === "delete_me") return json({ data: await this.erase(v, ip) });
       const em = await this.who(b.token);
-      return json({ data: await this.op(String(b.op), b.a || {}, em, b.token) });
+      return json({ data: await this.op(String(b.op), v, em, b.token) });
     } catch (e) {
       if (!(e instanceof Err)) console.error(e.stack);
       return json({ error: e instanceof Err ? e.message : "server error" });
@@ -260,6 +294,7 @@ export class World extends DurableObject {
         j = m.indexOf("|", i + 1);
       /* 보낸 사람 id는 접속할 때 정한 것만: 남인 척 못 함 */
       if (i < 0 || j < 0 || !(c in a.c) || !m.startsWith('{"f":"' + a.id + '"', j + 1)) return;
+      if (m.startsWith("chat|", i + 1) && !this.chatOk(ws, a, m.slice(j + 1), now)) return;
       for (const o of this.room(c))
         if (o !== ws)
           try {
@@ -337,7 +372,83 @@ export class World extends DurableObject {
       this.tell(c, { [a.id]: v.m });
       return 1;
     }
+    if (op === "report") return this.report(a, v);
     return this.op(op, v, a.e, null);
+  }
+
+  /* ---------- 채팅 지키기 (유저 2026.12.29 "누구나 하게 공개") ----------
+     채팅은 저장하지 않음. 마지막 10줄만 잠깐 기억했다가, 신고가 오면 그것만 증거로 남김(신고한 사람이 지어낼 수 없음).
+     하루 안에 서로 다른 5명(만든 지 하루 넘은 계정만 셈)이 채팅을 신고하면 그 사람 채팅만 하루 멈춤. 관리 페이지 6번에서 보고 풀거나 정지 */
+  chatOk(ws, a, raw, now) {
+    const r = a.e && this.one("select until from mutes where email=?", a.e);
+    if (r && r.until > now) {
+      try {
+        ws.send(JSON.stringify(["m", r.until]));
+      } catch (e) {}
+      return false;
+    }
+    let p;
+    try {
+      p = JSON.parse(raw);
+    } catch (e) {
+      return false;
+    }
+    let s = this.said.get(a.id);
+    if (!s) {
+      if (this.said.size > 400) this.said.delete(this.said.keys().next().value);
+      this.said.set(a.id, (s = { L: [] }));
+    }
+    if (s.e !== a.e) s.L = []; /* 남의 기기 id를 흉내 내 한 말이 그 사람 증거로 섞이지 않게 */
+    s.e = a.e;
+    s.n = String(p.n || "").slice(0, 20);
+    s.L = s.L.filter((x) => now - x[0] < 36e5);
+    if (s.L.filter((x) => now - x[0] < 6e4).length >= 12) return false; /* 게임은 1분에 10번까지 */
+    s.L.push([now, String((p.d && p.d.m) || "").slice(0, 60)]);
+    if (s.L.length > 12) s.L.shift();
+    return true;
+  }
+  report(a, v) {
+    if (!a.e) bad("login");
+    const now = Date.now(),
+      ask = v.kind === 4,
+      text = String(v.text || "")
+        .trim()
+        .slice(0, 500);
+    if (this.one("select count(*) n from reports where by_e=? and at>?", a.e, now - DAY).n >= 10)
+      bad("too many");
+    if (ask) {
+      if (text.length < 2) bad("empty");
+      this.sql.exec("insert into reports(by_e,to_e,nick,kind,said,at) values(?,'','',4,?,?)", a.e, text, now);
+      return 1;
+    }
+    const s = this.said.get(String(v.id)) || {};
+    let to = s.e || "";
+    if (!to) for (const b of this.st.values()) if (b.id === v.id) to = b.e;
+    if (!to) bad("gone");
+    if (to === a.e) bad("self");
+    const L = (s.L || []).slice(-10).map((x) => x[1]);
+    this.sql.exec("delete from reports where by_e=? and to_e=? and done=0", a.e, to);
+    this.sql.exec(
+      "insert into reports(by_e,to_e,nick,kind,said,at) values(?,?,?,?,?,?)",
+      a.e,
+      to,
+      s.n || String(v.nick || "").slice(0, 20),
+      [0, 1, 2, 3].includes(v.kind) ? v.kind : 3,
+      L.join("\n"),
+      now,
+    );
+    const n = this.one(
+      "select count(distinct r.by_e) n from reports r join users u on u.email=r.by_e where r.to_e=? and r.done=0 and r.at>? and u.at<?",
+      to,
+      now - DAY,
+      now - DAY,
+    ).n;
+    if (n >= 5 && L.length) this.mute(to, now + DAY);
+    return 1;
+  }
+  mute(em, until) {
+    const r = this.one("select until from mutes where email=?", em);
+    if (!r || r.until < until) this.sql.exec("insert or replace into mutes values(?,?)", em, until);
   }
   keep(a) {
     return { e: a.e, id: a.id, c: a.c, k: a.k };
@@ -376,7 +487,6 @@ export class World extends DurableObject {
 
   /* ---------- 게임이 시키는 일 ---------- */
   async op(op, v, em, token) {
-    if (op === "signup" || op === "login") return this.login(op === "signup", v);
     if (op === "min_ver") return this.closed() ? 99999999 : this.one("select v from cfg where k='min_ver'").v;
     if (op === "close_left") return this.closeLeft();
     if (op === "net_gate") return this.gate(em);
@@ -388,7 +498,7 @@ export class World extends DurableObject {
         return 1;
       case "load":
       case "peek": {
-        const e = v.email && d ? String(v.email) : em,
+        const e = v.email && d ? mail(v.email) : em,
           r = this.one("select * from saves where email=?", e);
         if (!r) return null;
         if (op === "load")
@@ -415,17 +525,18 @@ export class World extends DurableObject {
     switch (op) {
       case "dev_cmd": {
         if (!["lv", "item", "gold", "boost"].includes(v.kind) || !v.email) bad("bad cmd");
+        const to = mail(v.email);
         this.sql.exec(
           "insert into cmds(email,kind,data,by_email,at) values(?,?,?,?,?)",
-          String(v.email),
+          to,
           v.kind,
           JSON.stringify(v.data || {}).slice(0, 2000),
           em,
           Date.now(),
         );
-        if (v.kind === "lv") this.lvOk(String(v.email));
+        if (v.kind === "lv") this.lvOk(to);
         for (const [ws, a] of this.st)
-          if (a.e === v.email)
+          if (a.e === to)
             try {
               ws.send('["d"]');
             } catch (e) {}
@@ -466,7 +577,11 @@ export class World extends DurableObject {
   boostAdd(v) {
     const xp = +v.xp,
       t = Date.parse(v.until);
-    if (!(v.sid === "*" || /^202\d{5}$/.test(v.sid)) || !(xp >= 1 && xp <= 10) || !isFinite(t))
+    if (
+      !(v.sid === "*" || /^(202\d{5}|[a-z][a-z0-9_]{3,15})$/.test(v.sid)) ||
+      !(xp >= 1 && xp <= 10) ||
+      !isFinite(t)
+    )
       bad("bad boost");
     this.sql.exec(
       "insert into boosts(sid,xp,until,memo) values(?,?,?,?)",
@@ -480,22 +595,64 @@ export class World extends DurableObject {
   lvOk(em) {
     this.sql.exec("insert or replace into cfg values(?,?)", "lvok:" + em, Date.now());
   }
-  async login(isNew, v) {
-    const em = String(v.email || "").toLowerCase(),
+  /* 한곳(IP)에서 너무 많이 하는 것 막기. IP는 메모리에만 잠깐 둠(저장 안 함). 학교는 한 IP를 같이 써서 넉넉하게 */
+  slow(k, max, ms) {
+    const now = Date.now(),
+      f = this.fails.get(k) || { n: 0, t: now };
+    if (now - f.t > ms) {
+      f.n = 0;
+      f.t = now;
+    }
+    if (++f.n > max) bad("too many tries");
+    if (this.fails.size > 5000) this.fails.clear();
+    this.fails.set(k, f);
+  }
+  /* 비밀번호가 맞으면 그 사람 줄, 틀리면 오류 */
+  async check(em, pw, ip) {
+    this.slow("ip:" + ip, 120, 300000);
+    const f = this.fails.get(em) || { n: 0, t: 0 };
+    if (f.n >= 10 && Date.now() - f.t < 300000) bad("too many tries");
+    const u = this.one("select * from users where email=?", em);
+    let ok = false;
+    if (u && u.hash.startsWith("pbk$")) {
+      const p = u.hash.split("$");
+      ok = same(await pbk(pw, p[1]), p[2]);
+    } else if (u && u.hash) {
+      /* 예전 서버(Supabase)에서 가져온 비밀번호: 맞으면 새 방식으로 바꿔 둠 */
+      ok = bcrypt.compareSync(pw, u.hash);
+      if (ok) this.sql.exec("update users set hash=? where email=?", await mkHash(pw), em);
+    }
+    if (!ok) {
+      this.fails.set(em, { n: Date.now() - f.t < 300000 ? f.n + 1 : 1, t: Date.now() });
+      bad("invalid credentials");
+    }
+    this.fails.delete(em);
+    return u;
+  }
+  async login(isNew, v, ip) {
+    const em = mail(v.email),
       pw = String(v.pw || "");
+    if (isNew && !NEW_OK.test(em))
+      bad(
+        /^\d/.test(em)
+          ? "학번으로는 새로 가입할 수 없어요. 새로고침한 뒤 새 아이디를 만들어 주세요"
+          : "bad id",
+      );
     if (!this.idOk(em)) bad("없는 학번이에요");
     if (this.closed()) bad("closed");
     if (pw.length < 6 || pw.length > 72) bad("weak password");
-    const f = this.fails.get(em) || { n: 0, t: 0 };
-    if (f.n >= 10 && Date.now() - f.t < 300000) bad("too many tries");
-    let u = this.one("select * from users where email=?", em);
+    let u;
     if (isNew) {
-      if (u) bad("already registered");
+      if (v.agree !== 1) bad("agree");
+      const used = () => this.one("select 1 from users where email=?", em) || this.banned(em);
+      if (used()) bad("already registered");
+      this.slow("new:" + ip, 30, 36e5);
+      this.slow("new", 300, 36e5);
       const id = crypto.randomUUID(),
         h = await mkHash(pw);
-      if (this.one("select 1 from users where email=?", em)) bad("already registered");
+      if (used()) bad("already registered");
       this.sql.exec(
-        "insert into users(email,id,hash,at,last,ok) values(?,?,?,?,?,0)",
+        "insert into users(email,id,hash,at,last,ok) values(?,?,?,?,?,1)",
         em,
         id,
         h,
@@ -504,27 +661,32 @@ export class World extends DurableObject {
       );
       u = { email: em, id };
     } else {
-      let ok = false;
-      if (u && u.hash.startsWith("pbk$")) {
-        const p = u.hash.split("$");
-        ok = same(await pbk(pw, p[1]), p[2]);
-      } else if (u && u.hash) {
-        /* 예전 서버(Supabase)에서 가져온 비밀번호: 맞으면 새 방식으로 바꿔 둠 */
-        ok = bcrypt.compareSync(pw, u.hash);
-        if (ok) this.sql.exec("update users set hash=? where email=?", await mkHash(pw), em);
-      }
-      if (!ok) {
-        this.fails.set(em, { n: Date.now() - f.t < 300000 ? f.n + 1 : 1, t: Date.now() });
-        bad("invalid credentials");
-      }
-      this.fails.delete(em);
+      u = await this.check(em, pw, ip);
       if (this.banned(em)) bad("user is banned");
       this.sql.exec("update users set last=? where email=?", Date.now(), em);
     }
     const token = rnd(32);
-    this.sql.exec("delete from sessions where email=? and at<?", em, Date.now() - 90 * 864e5);
+    this.sql.exec("delete from sessions where email=? and at<?", em, Date.now() - 90 * DAY);
     this.sql.exec("insert into sessions values(?,?,?)", await sha(token), em, Date.now());
     return { access_token: token, user: { id: u.id, email: em } };
+  }
+  /* 계정 삭제 (게임 설정 창 · delete.html): 아이디와 비밀번호를 다시 확인하고 그 사람 것을 모두 지움.
+     남는 것: 정지한 아이디(다시 가입 막기), 남이 한 신고(90일) → privacy.html에 적어 둠 */
+  async erase(v, ip) {
+    const em = mail(v.email);
+    await this.check(em, String(v.pw || ""), ip);
+    this.drop(em);
+    this.ctx.storage.transactionSync(() => {
+      for (const t of ["users", "saves", "devs", "cmds", "log"])
+        this.sql.exec("delete from " + t + " where email=?", em);
+      this.sql.exec("delete from cmds where by_email=?", em);
+      this.sql.exec("delete from reports where by_e=?", em);
+      this.sql.exec("delete from boosts where sid=?", em.split("@")[0]);
+      for (const k of ["lvok:", "keep:", "idok:", "bansave:"])
+        this.sql.exec("delete from cfg where k=?", k + em);
+    });
+    for (const [k, s] of this.said) if (s.e === em) this.said.delete(k);
+    return 1;
   }
   /* 기록 저장: 말이 안 되는 기록은 거절, 너무 빨리 오른 레벨은 적어 둠 (예전 save_check · save_log) */
   save(em, v) {
@@ -588,8 +750,10 @@ export class World extends DurableObject {
     }
     this.fails.delete("#admin");
     const v = b.a || {},
-      sid = String(v.sid || "").replace(/\D/g, ""),
-      em = sid + "@" + DOMAIN;
+      sid = String(v.sid || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, ""),
+      em = mail(sid);
     const need = () =>
       this.one("select 1 from users where email=?", em) || this.one("select 1 from saves where email=?", em)
         ? 0
@@ -605,6 +769,7 @@ export class World extends DurableObject {
           left: this.closeLeft(),
           min: this.one("select v from cfg where k='min_ver'").v,
           msg: this.mn / 2e6,
+          rep: this.one("select count(*) n from reports where done=0").n,
         };
       case "import": {
         if (!this.closed()) bad("서버를 닫은 뒤에만 넣을 수 있어요 (연 뒤의 기록을 덮어쓰지 않게)");
@@ -641,7 +806,7 @@ export class World extends DurableObject {
             made: u.at || 0,
             ok: u.ok ? 1 : 0,
             acc: U.has(e) ? 1 : 0,
-            real: ID_OK.test(e) ? 1 : 0,
+            real: ID_OK.test(e) || NEW_OK.test(e) ? 1 : 0,
             idok: X.has(e) ? 1 : 0,
             dev: D.has(e) ? 1 : 0,
             ban: B.has(e) ? 1 : 0,
@@ -698,7 +863,7 @@ export class World extends DurableObject {
         return 1;
       case "idno":
         this.sql.exec("delete from cfg where k=?", "idok:" + em);
-        if (!ID_OK.test(em)) this.drop(em);
+        if (!this.idOk(em)) this.drop(em);
         return 1;
       case "ok":
         need();
@@ -716,6 +881,28 @@ export class World extends DurableObject {
           until: new Date(Date.now() + v.h * 3600000).toISOString(),
           memo: "관리 페이지",
         });
+      case "reports":
+        return this.all(
+          "select r.*, m.until from reports r left join mutes m on m.email=r.to_e where r.done=0 or ?=1 order by r.id desc limit 200",
+          v.all ? 1 : 0,
+        ).map((r) => ({
+          ...r,
+          by_e: r.by_e.split("@")[0],
+          to_e: r.to_e.split("@")[0],
+          kind: REP_KIND[r.kind] || "",
+          ban: r.to_e && this.banned(r.to_e) ? 1 : 0,
+        }));
+      case "repdone":
+        this.sql.exec("update reports set done=1 where id=?", +v.id);
+        return 1;
+      case "mute":
+        need();
+        this.mute(em, Date.now() + Math.max(1, Math.min(8760, +v.h || 24)) * 36e5);
+        return 1;
+      case "unmute":
+        this.sql.exec("delete from mutes where email=?", em);
+        this.sql.exec("update reports set done=1 where to_e=?", em); /* 풀자마자 옛 신고로 다시 멈추지 않게 */
+        return 1;
       case "backup":
         return this.all("select * from saves where email>? order by email limit 40", String(v.after || ""));
     }
