@@ -8,6 +8,7 @@
 var ACCT_ON = true,
   ACCT_ID_RE = /^[a-z][a-z0-9_]{3,15}$/,
   ACCT_OLD_RE = /^202\d{5}$/ /* 예전 학번 계정 (로그인만) */,
+  ACCT_OLD_MAIL = "@hanilgo.cnehs.kr" /* 학번은 전체로 보냄: 서버가 새 판으로 바뀌기 전에도 로그인되게 */,
   ACCT_REQUIRED = true, // 로그인해야만 시작 (유저 요청)
   ACCT_OWNER = "legendrpg_owner_v1", // 이 기기 저장이 어느 계정 것인지
   ACCT = {
@@ -108,7 +109,7 @@ function acctLogin(isNew, agreed) {
   tmsg(isNew ? "가입하는 중…" : "로그인하는 중…");
   var req = isNew
     ? c.auth.signUp({ email: id, password: pw, agree: 1 })
-    : c.auth.signInWithPassword({ email: id, password: pw });
+    : c.auth.signInWithPassword({ email: ACCT_OLD_RE.test(id) ? id + ACCT_OLD_MAIL : id, password: pw });
   req.then(function (r) {
     ACCT.busy = false;
     var e = r.error,
@@ -127,7 +128,13 @@ function acctLogin(isNew, agreed) {
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
         tmsg("아이디나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
       else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
-      else if (/없는 학번/.test(msg)) tmsg("없는 학번이에요. 다시 확인해 주세요.", true);
+      else if (/없는 학번/.test(msg))
+        tmsg(
+          ACCT_OLD_RE.test(id)
+            ? "없는 학번이에요. 다시 확인해 주세요."
+            : "서버를 새로 바꾸는 중이에요. 몇 분 뒤에 다시 해 주세요.",
+          true,
+        );
       else if (/closed/i.test(msg)) tmsg("지금은 서버가 닫혀 있어요. 다시 열리면 알려 줄게요.", true);
       else if (/too many/i.test(msg))
         tmsg(
