@@ -1,4 +1,6 @@
 "use strict";
+/* 휴대폰 · 태블릿(손가락이 주된 입력). 터치되는 크롬북은 아님(마우스가 먼저). 그리기 가볍게 · 뒤로 가기 · 화면 켜 두기에 씀 */
+var PHONE = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
 var cv = document.getElementById("c"),
   g = cv.getContext("2d");
 var DEV = { god: false, ohk: false, spd: 1, nocd: false };
@@ -4513,7 +4515,7 @@ function draw() {
     g.drawImage(im, Math.round(d[0] - im.width / 2), Math.round(d[1] + 4 - im.height));
   });
   drawExtras();
-  edgeDraw(); /* 못 지나가는 곳 둘레 그림자 (edge.js) */
+  edgeDraw(camX, camY, cw / sc, ch / sc); /* 못 지나가는 곳 둘레 그림자 (edge.js) */
   drawLoot();
   drawLZLow();
   var tvis = treesVisible();
@@ -4620,10 +4622,42 @@ function draw() {
    4K처럼 아주 큰 화면은 도트 수(cvCap, ground.js)까지만 그려서 늘려 보임 */
 function cvDPR(r) {
   var lite = typeof liteN === "function",
-    d = Math.min(lite && liteN() ? 1 : 2, window.devicePixelRatio || 1),
+    k = lite ? liteN() : 0,
+    d = Math.min(2, window.devicePixelRatio || 1),
     n = lite ? cvCap() : 0;
   r = r || cv.getBoundingClientRect();
+  /* 가볍게: 배율 1. 휴대폰은 그러면 게임 도트보다 화면 도트가 적어 그림이 뭉개지므로, 게임 도트와 1:1(높이 VIEW)까지만 줄임 */
+  if (lite && PHONE && k < 2 && OPT.gfx !== "high" && (k || LT.px)) d = Math.min(d, Math.max(1, VIEW / r.height));
+  else if (k) d = 1;
   return n && r.width * r.height * d * d > n ? Math.sqrt(n / (r.width * r.height)) : d;
+}
+/* Esc(휴대폰은 뒤로 가기, mobile.js)로 닫는 창들. 새 창을 만들면 여기에도 */
+var WINS = "dex stat cinfo inv smith job shop quest travel qlog party notice pach petw runew dgw dgrw secw".split(" ");
+function winOpen() {
+  return WINS.some(function (id) {
+    return $(id).style.display === "block";
+  });
+}
+function winClose() {
+  dexToggle(false);
+  $("setp").style.display = "none";
+  $("stat").style.display = "none";
+  $("cinfo").style.display = "none";
+  $("petw").style.display = "none";
+  $("runew").style.display = "none";
+  $("dgw").style.display = "none";
+  $("dgrw").style.display = "none";
+  $("secw").style.display = "none";
+  invEl.style.display = "none";
+  $("smith").style.display = "none";
+  $("job").style.display = "none";
+  shop.style.display = "none";
+  quest.style.display = "none";
+  travel.style.display = "none";
+  toggleQLog(false);
+  toggleParty(false);
+  toggleNotice(false);
+  togglePach(false);
 }
 function resize() {
   var r = cv.getBoundingClientRect(),
@@ -4733,51 +4767,11 @@ window.addEventListener("keydown", function (e) {
     return;
   }
   if (e.code === "Escape") {
-    var anyOpen = [
-      "dex",
-      "stat",
-      "cinfo",
-      "inv",
-      "smith",
-      "job",
-      "shop",
-      "quest",
-      "travel",
-      "qlog",
-      "party",
-      "notice",
-      "pach",
-      "petw",
-      "runew",
-      "dgw",
-      "dgrw",
-      "secw",
-    ].some(function (id) {
-      return $(id).style.display === "block";
-    });
-    if (!anyOpen) {
+    if (!winOpen()) {
       toggleSet();
       return;
     }
-    dexToggle(false);
-    $("setp").style.display = "none";
-    $("stat").style.display = "none";
-    $("cinfo").style.display = "none";
-    $("petw").style.display = "none";
-    $("runew").style.display = "none";
-    $("dgw").style.display = "none";
-    $("dgrw").style.display = "none";
-    $("secw").style.display = "none";
-    invEl.style.display = "none";
-    $("smith").style.display = "none";
-    $("job").style.display = "none";
-    shop.style.display = "none";
-    quest.style.display = "none";
-    travel.style.display = "none";
-    toggleQLog(false);
-    toggleParty(false);
-    toggleNotice(false);
-    togglePach(false);
+    winClose();
   }
   var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   keys[k] = true;
@@ -7456,6 +7450,8 @@ async function begin() {
 }
 $("tstart").addEventListener("click", begin);
 function loop(t) {
+  /* 화면이 1초에 120번 바뀌는 휴대폰: 한 장 걸러 그림(60번이면 충분, 배터리 · 뜨거워짐). 90번짜리는 그대로 */
+  if (PHONE && t - t0 < 10) return requestAnimationFrame(loop);
   var dt = Math.min(0.05, (t - t0) / 1000 || 0);
   t0 = t;
   try {

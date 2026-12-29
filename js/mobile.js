@@ -273,3 +273,60 @@ var MT_FAST = "#skl, #skl2, #skl3, #necmode, #pq button",
     true,
   );
 })();
+
+/* ===== 휴대폰 앱답게 (유저 2026.12.29 "모바일 최적화랑 앱스토어에 올릴 준비") =====
+   - 뒤로 가기: 게임이 꺼지지 않고 열린 창부터 닫음. 창이 없으면 "한 번 더 누르면 나가요". 화면 옆을 쓸어도 뒤로 가기라서
+     조이스틱을 잡다가 게임이 꺼지기 쉬웠음. 주소 기록에 한 칸을 덧대 두고(bkPush) 그것이 빠질 때(popstate)를 봄
+   - 화면 켜 두기: 하는 동안 화면이 안 꺼짐. 3분 동안 안 건드리면 풀어 줌(배터리) */
+var BK = { on: false, t: 0, w: null, last: 0 };
+function bkPush() {
+  if (BK.on || !started) return;
+  BK.on = true;
+  history.pushState({ lg: 1 }, "");
+}
+function wakeOn() {
+  if (BK.w || !started || document.hidden || !navigator.wakeLock) return;
+  BK.w = navigator.wakeLock.request("screen").then(
+    function (l) {
+      l.addEventListener("release", function () {
+        BK.w = null;
+      });
+      return l;
+    },
+    function () {
+      BK.w = null; /* 절전 상태면 안 됨 */
+    },
+  );
+}
+if (PHONE) {
+  window.addEventListener("popstate", function () {
+    if (!BK.on) return;
+    BK.on = false;
+    if (ASK_RES) {
+      ASK_RES(false);
+      return bkPush();
+    }
+    if (winOpen() || $("setp").style.display === "block") {
+      winClose();
+      return bkPush();
+    }
+    BK.t = performance.now();
+    acctNote("한 번 더 누르면 게임을 나가요");
+  });
+  /* 손을 떼는 순간: 뒤로 가기 칸을 다시 채우고(물어본 지 2.5초 뒤부터) 화면을 켜 둠 */
+  window.addEventListener(
+    "touchend",
+    function () {
+      BK.last = performance.now();
+      if (!BK.on && BK.last - BK.t > 2500) bkPush();
+      wakeOn();
+    },
+    { capture: true, passive: true },
+  );
+  setInterval(function () {
+    if (BK.w && !JOY.on && performance.now() - BK.last > 18e4)
+      BK.w.then(function (l) {
+        if (l) l.release();
+      });
+  }, 2e4);
+}

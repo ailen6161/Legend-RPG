@@ -311,8 +311,21 @@ function liteReset() {
   LT.n = LT.s = LT.c = LT.f = LT.k = LT.k1 = 0;
   LT.px = false;
   LT.z0 = performance.now();
+  liteSave();
 }
-/* 장마다 재고, 60장(1초쯤)씩 봄. 구역에 막 들어왔을 때(그림 받는 중)는 안 셈.
+/* 알아낸 단계를 이 기기에 하루 기억: 켤 때마다 처음 몇 초를 느리게 시작하지 않게 (화창한 낮 색을 끄는 2단계는 기억 안 함) */
+function liteSave() {
+  ls("legendrpg_lite", LT.n || LT.px ? JSON.stringify([Math.min(1, LT.n), LT.px, Date.now()]) : "");
+}
+(function () {
+  try {
+    var a = JSON.parse(ls("legendrpg_lite") || "0");
+    if (!a || Date.now() - a[2] > 864e5) return;
+    LT.n = a[0] ? 1 : 0;
+    LT.px = !!a[1];
+  } catch (e) {}
+})();
+/* 장마다 재고, 60장(1초쯤, 아주 느리면 1.5초)씩 봄. 구역에 막 들어왔을 때(그림 받는 중)는 안 셈.
    ① 세 번 이어서 넷 중 한 장이 늦으면(1초에 50장도 못 그림) 화면 도트 수부터 줄임 — 모습은 그대로
    ② 그래도 두 번 이어서 1초에 40장도 못 그리면 한 단계 가볍게 */
 function liteTick() {
@@ -334,20 +347,22 @@ function liteTick() {
   if (t - LT.z0 < 4000) return;
   LT.s += d;
   if (d > 24) LT.f++;
-  if (++LT.c < 60) return;
+  if (++LT.c < 60 && LT.s < 1500) return;
   var a = LT.s / LT.c;
   LT.k = a > 25 ? LT.k + 1 : 0;
-  LT.k1 = a > 19.5 && LT.f >= 15 ? LT.k1 + 1 : 0;
+  LT.k1 = a > 19.5 && LT.f >= LT.c / 4 ? LT.k1 + 1 : 0;
   LT.s = LT.c = LT.f = 0;
-  if (!LT.px && cv.width * cv.height > CV_LOW * 1.1) {
+  if (!LT.px && (PHONE ? cv.height > VIEW * 1.1 : cv.width * cv.height > CV_LOW * 1.1)) {
     if (LT.k1 < 3 && LT.k < 2) return;
     LT.px = true;
     LT.k = LT.k1 = 0;
+    liteSave();
     return;
   }
   if (LT.k < 2) return;
   LT.k = 0;
   LT.n++;
+  liteSave();
 }
 /* 브라우저의 그래픽 가속이 꺼져 있나 (꺼지면 사양이 좋아도 모든 그리기를 CPU가 해서 느림). 설정 창에서 알려 줌 */
 var gpuC = null;

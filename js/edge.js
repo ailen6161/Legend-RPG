@@ -119,14 +119,14 @@ function edgeTrees(cx, cy) {
     }
   return L;
 }
-function edgeDraw() {
+function edgeDraw(cx, cy, vw, vh) {
   if (!OPT.edge || !started) return;
   if (gsOn) return; /* 바닥 한 장에 이미 있음 (ground.js) */
   var S = EDGE_N * EDGE_C,
-    x0 = Math.floor((CCX - 500) / S),
-    x1 = Math.floor((CCX + 500) / S),
-    y0 = Math.floor((CCY - 330) / S),
-    y1 = Math.floor((CCY + 330) / S),
+    x0 = Math.floor((cx - 30) / S) /* 보이는 조각만 (30 = 걸어갈 때 미리 만들 자리) */,
+    x1 = Math.floor((cx + vw + 30) / S),
+    y0 = Math.floor((cy - 30) / S),
+    y1 = Math.floor((cy + vh + 30) / S),
     now = performance.now(),
     made = 0,
     gate = LZ.gate.open ? "1" : "";

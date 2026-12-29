@@ -9794,3 +9794,34 @@ body.touch #dexbtn {
     line-height: 14px;
   }
 }
+/* ===== 휴대폰에서 누르기 쉽게 (유저 2026.12.29 "모바일 최적화") =====
+   작은 단추는 모습은 그대로 두고 눌리는 자리만 넓힘(::after). 키보드 글자는 손가락으로 할 때 안 보임 */
+body.touch :is(#ntbtn, #partybtn, #invbtn, #statbtn, #qlbtn, #dexbtn) small,
+body.touch #necmode small {
+  display: none;
+}
+body.touch :is(#fsbtn, #setbtn, #chatsend, #invrune, #invpet) {
+  position: relative;
+}
+body.touch :is(#fsbtn, #setbtn, #chatsend, #ptclose, #ptinv, #ptdg, #invrune, #invpet)::after {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+}
+body.touch #ptclose::after {
+  inset: -14px;
+}
+body.touch #setp .row {
+  cursor: pointer;
+}
+@media (max-height: 480px) and (max-width: 760px) {
+  /* 좁은 휴대폰: 가방 탭은 글자만 (그림까지 넣으면 개수가 칸 밖으로 나감) */
+  #itabs img {
+    display: none;
+  }
+}
+@media (max-height: 350px) {
+  .fug {
+    height: 150px;
+  }
+}

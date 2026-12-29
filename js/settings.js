@@ -37,16 +37,16 @@ function saveOpt() {
 function applyOpt() {
   /* 왼쪽 위 조작 안내 글(#help)은 지움(유저 요청). 조작법은 공지사항(N) 조작법 탭에 있다 */
 }
-/* 켜고 끄는 줄. n = 이 화질 단계부터는 저절로 꺼지는 것 (ground.js liteN) */
-function setRow(k, name, txt, n) {
-  var off = n && liteN() >= n;
+/* 켜고 끄는 줄. n = 이 화질 단계부터는 저절로 꺼지는 것 (ground.js liteN), why = 다른 까닭으로 꺼져 있을 때 그 글 */
+function setRow(k, name, txt, n, why) {
+  var off = why || (n && liteN() >= n);
   return (
     '<div class="row' +
     (off ? " off" : "") +
     '"><span>' +
     name +
     "<small>" +
-    (off ? "화질 [" + GFX[liteN() + 1][1] + "]에서는 꺼져요" : txt) +
+    (why || (off ? "화질 [" + GFX[liteN() + 1][1] + "]에서는 꺼져요" : txt)) +
     '</small></span><input type="checkbox" id="o_' +
     k +
     '"' +
@@ -96,7 +96,7 @@ function renderSet() {
     "></div>" +
     '<div class="seth">그래픽</div>' +
     setGfx() +
-    (gpuOff()
+    (!PHONE && gpuOff() /* 휴대폰에는 이 설정이 없음 */
       ? '<div class="row"><span>그래픽 가속이 꺼져 있는 것 같아요<small>크롬 설정 → 시스템 → "가능한 경우 그래픽 가속 사용"을 켜고 크롬을 다시 열면 훨씬 부드러워요</small></span></div>'
       : "") +
     setRow("sha", "햇빛 그림자", "나무·집·몬스터·사람 그림자가 바닥에 누워요") +
@@ -108,7 +108,13 @@ function renderSet() {
     ) +
     setRow("sun", "화창한 낮 색", "낮에 색이 더 밝고 진해져요", 2) +
     setRow("amb", "지역 분위기", "꽃가루·낙엽·눈·바다 밑 물결 빛 같은 작은 효과", 1) +
-    setRow("depth", "광장 멀리 흐림", "광장에서 화면 위아래 끝이 사진처럼 살짝 흐려져요", 1) +
+    setRow(
+      "depth",
+      "광장 멀리 흐림",
+      "광장에서 화면 위아래 끝이 사진처럼 살짝 흐려져요",
+      1,
+      PHONE && OPT.gfx !== "high" ? "휴대폰에서는 화질 [높음]일 때만 켜져요" : "",
+    ) +
     setRow("shake", "화면 흔들림", "보스 공격·충격 때 화면이 흔들려요") +
     '<div class="seth">그 밖에</div>' +
     (typeof acctStatus === "function"
@@ -158,6 +164,10 @@ $("setbody").addEventListener("change", function (e) {
 });
 $("setbody").addEventListener("click", function (e) {
   var t = e.target;
+  /* 줄 아무 데나 눌러도 켜고 꺼짐 (네모 칸만 누르기에는 작음) */
+  var bx =
+    t.type !== "checkbox" && t.closest(".row") && t.closest(".row").querySelector("input[type=checkbox]");
+  if (bx) return bx.click();
   if (t.dataset.gfx) {
     t.blur();
     OPT.gfx = t.dataset.gfx;

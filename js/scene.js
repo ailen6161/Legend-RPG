@@ -169,10 +169,14 @@ function scnDraw() {
   g.globalAlpha = a0;
 }
 
-/* ----- 화면 위아래 흐림: 작게 줄였다가 부드럽게 늘려 덮음. 이름표를 그리기 전에 (shade.js sunNight) ----- */
+/* ----- 화면 위아래 흐림: 작게 줄였다가 부드럽게 늘려 덮음. 이름표를 그리기 전에 (shade.js sunNight) -----
+   휴대폰은 화질을 [높음]으로 골랐을 때만: 그리던 화면을 다시 떠 오는 일이라 느린 휴대폰에서는 한 장 시간의 거의 전부였음(2026.12.29) */
 var scnD = [null, null];
+function scnFar() {
+  return OPT.depth && !liteN() && (!PHONE || OPT.gfx === "high");
+}
 function scnDepth() {
-  if (SUN.z !== "h" || !started || liteN() || !OPT.depth) return;
+  if (SUN.z !== "h" || !started || !scnFar()) return;
   var T = g.getTransform(),
     s0 = g.imageSmoothingEnabled,
     W = cv.width,
