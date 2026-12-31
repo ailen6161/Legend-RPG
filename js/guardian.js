@@ -70,11 +70,9 @@ J3_JOBS.push("grd");
   CH_FR.forEach(function (k) {
     A["ch_grd_" + k] = "img/ch_grd_" + k + ".png?v=4";
   });
-  ["ic_e", "bash", "ring", "mad", "bar", "bar2", "boom", "shard", "seal", "dome", "pillar"].forEach(
-    function (k) {
-      A["grd_" + k] = "img/grd_" + k + ".webp";
-    },
-  );
+  ["ic_e", "mad", "seal", "dome"].forEach(function (k) {
+    A["grd_" + k] = "img/grd_" + k + ".webp";
+  });
   Object.keys(A).forEach(function (k) {
     SPR[k] = A[k];
     IMG[k] = new Image();
@@ -219,7 +217,7 @@ function grdBlock(x, y) {
   P.gb = GRD_E.t;
   P.gbA = 0;
   fx.push({ x: x, y: y - 44, t: 1.1, s: "방패 막기!", c: "#8fc4ff", big: 1 });
-  rings.push({ x: x, y: y + 8, r: 70, t: 0.35, T: 0.35, c: "120,190,255" });
+  sxGrdUp(x, y);
 }
 (function () {
   var c2 = j2Cast,
@@ -230,8 +228,7 @@ function grdBlock(x, y) {
   };
   j3Cast = function (job, x, y, a, rm, o) {
     if (job !== "grd") return c3(job, x, y, a, rm, o);
-    grdFx.push({ k: "pillar", x: x, y: y, t: 1, T: 1 });
-    rings.push({ x: x, y: y + 10, r: GRD_R.r, t: 0.6, T: 0.6, c: "255,220,120" });
+    sxGrdSky(x, y);
     if (rm) return;
     j3Shout(job, x, y);
     P.gs = { x: x, y: y, t: GRD_R.t, k: 0.25, a: 0 };
@@ -278,10 +275,6 @@ function grdTick(dt) {
     var d = Math.min(dt, 0.1);
     grdTick(d);
     grdPullStep(d);
-    grdFx = grdFx.filter(function (f) {
-      f.t -= d;
-      return f.t > 0;
-    });
   };
 })();
 
@@ -319,19 +312,11 @@ function grdNet() {
 })();
 
 /* ---------- 그림 ---------- */
-var grdFx = [];
-/* k 0 도발 · 1 막기 폭발(v = 모은 정도) · 2 방패 치기(v = 각도) */
+/* k 0 도발 · 1 막기 폭발(v = 모은 정도) · 2 방패 치기(v = 각도). 움직이는 그림은 skfx-job.js */
 function grdFxPlay(k, x, y, v) {
-  if (k === 0) {
-    grdFx.push({ k: "ring", x: x, y: y, t: 0.7, T: 0.7 });
-    rings.push({ x: x, y: y + 10, r: GRD_Q.r, t: 0.35, T: 0.35, c: "120,180,255" });
-  } else if (k === 1) {
-    grdFx.push({ k: "boom", x: x, y: y, t: 0.55, T: 0.55, v: v });
-    grdFx.push({ k: "shard", x: x, y: y, t: 0.7, T: 0.7, v: v });
-    rings.push({ x: x, y: y + 10, r: GRD_E.r, t: 0.4, T: 0.4, c: "255,210,110" });
-  } else {
-    grdFx.push({ k: "bash", x: x, y: y, t: 0.26, T: 0.26, a: v });
-  }
+  if (k === 0) sxGrdTaunt(x, y);
+  else if (k === 1) sxGrdBoom(x, y, v);
+  else sxGrdBash(x, y, v);
 }
 function grdImg(k, x, y, w, al, ay, add) {
   var im = IMG["grd_" + k];
@@ -356,24 +341,11 @@ function grdZones(fn) {
 function grdDrawLow() {
   grdZones(function (s, t) {
     s.a = Math.min(1, (s.a || 0) + 0.05);
-    var al = s.a * Math.min(1, t);
-    var im = IMG.grd_seal;
-    if (!im.width) return;
-    /* 그림을 판정 타원에 꼭 맞춤 */
-    g.save();
-    g.globalAlpha = al * (0.5 + 0.08 * Math.sin(performance.now() / 260));
-    g.drawImage(im, s.x - GRD_R.r, s.y + 10 - GRD_R.r * GRD_Y, GRD_R.r * 2, GRD_R.r * 2 * GRD_Y);
-    g.restore();
-  });
-  grdFx.forEach(function (f) {
-    if (f.k !== "ring") return;
-    var p = 1 - f.t / f.T;
-    grdImg("ring", f.x, f.y + 10, GRD_Q.r * 2 * (1.05 - 0.55 * p), 1.5 * (1 - p), 0.55); /* 안으로 모임 */
+    sxGrdZone(s, t);
   });
 }
 function grdBar(x, y, full, left) {
-  var pu = Math.sin(performance.now() / 90);
-  grdImg(full ? "bar2" : "bar", x, y + 18, (full ? 104 : 90) + pu * 2, 0.4 * Math.min(1, left * 4), 1);
+  sxGrdBar(x, y, full, left);
 }
 /* 몸 위 */
 function grdDrawHigh() {
@@ -390,25 +362,6 @@ function grdDrawHigh() {
     if (!(m.tauT > now || m.vuT > now) || m.dead || m.hide) return;
     if (Math.abs(m.x - CCX) > 700 || Math.abs(m.y - CCY) > 520) return;
     grdImg("mad", m.x + mobBR(m) * 0.6, mobCY(m) - mobBR(m) * 0.8, 15 + Math.sin(now / 110) * 1.5, 1, 0.5);
-  });
-  grdFx.forEach(function (f) {
-    var p = 1 - f.t / f.T;
-    if (f.k === "pillar") grdImg("pillar", f.x, f.y + 26, 190, 1.6 * (1 - p), 1);
-    else if (f.k === "boom")
-      grdImg("boom", f.x, f.y + 4, (230 + 90 * f.v) * (0.55 + 0.5 * p), 1.7 * (1 - p), 0.56);
-    else if (f.k === "shard") grdImg("shard", f.x, f.y - 8, 90 + 190 * p, 1.3 * (1 - p), 0.55);
-    else if (f.k === "bash") {
-      var im = IMG.grd_bash,
-        w = 84 + 22 * p,
-        h = (w * im.height) / (im.width || 1);
-      g.save();
-      g.globalAlpha = Math.min(1, 1.8 * (1 - p));
-      g.translate(f.x + Math.cos(f.a) * (30 + 14 * p), f.y - 8 + Math.sin(f.a) * (30 + 14 * p));
-      g.rotate(f.a);
-      if (Math.cos(f.a) < -0.01) g.scale(1, -1); /* 왼쪽을 칠 때 뒤집히지 않게 */
-      g.drawImage(im, -w / 2, -h / 2, w, h);
-      g.restore();
-    }
   });
 }
 (function () {

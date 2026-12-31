@@ -59,19 +59,10 @@ var J3_JOBS = ["war", "mag", "hea", "arc", "ass"];
   "j3_ic_hea",
   "j3_ic_mag",
   "j3_ic_ass",
-  "j3_war_pillar",
-  "j3_war_rock",
-  "j3_war_burst",
   "j3_mag_comet",
   "j3_mag_boom",
   "j3_mag_ring",
   "j3_mag_circle",
-  "j3_arc_arrow",
-  "j3_arc_ring",
-  "j3_hea_circle",
-  "j3_hea_wing",
-  "j3_ass_smoke",
-  "j3_ass_cloud",
 ].forEach(function (k) {
   SPR[k] = "img/" + k + ".webp";
   var im = new Image();
@@ -128,7 +119,7 @@ function j3Cast(job, x, y, a, rm, o) {
   if (!J3_INFO[job]) return;
   if (!rm) j3Shout(job, x, y);
   if (job === "war") {
-    j3fx.push({ k: "pillar", x: x, y: y, t: 1.1, T: 1.1 });
+    sxWarR0(x, y);
     j3p.push({
       k: "war",
       x: x,
@@ -180,18 +171,12 @@ function j3Cast(job, x, y, a, rm, o) {
       });
     }
   } else if (job === "arc") {
-    j3fx.push({
-      k: "aring",
-      x: x,
-      y: y,
-      t: J3_ARC.gap * J3_ARC.waves + 0.4,
-      T: J3_ARC.gap * J3_ARC.waves + 0.4,
-    });
+    sxArcR(x, y, rm);
     for (var w = 0; w < J3_ARC.waves; w++)
       j3p.push({ k: "wave", x: x, y: y, t: w * J3_ARC.gap, w: w, rm: rm, o: rm ? o : null });
   } else if (job === "hea") {
     j3fx.push({ k: "hcircle", x: x, y: y, t: 1.3, T: 1.3 });
-    rings.push({ x: x, y: y + 10, r: J3_HEA.r, t: 0.9, T: 0.9, c: "255,230,140" });
+    sxHeaR(x, y);
     /* 나 + 범위 안 아군. 다른 사람이 썼으면 내가 범위 안일 때 나에게 버프 */
     if (
       !P.dead &&
@@ -203,7 +188,7 @@ function j3Cast(job, x, y, a, rm, o) {
     }
     if (rm && o) o.hb3T = performance.now() + J3_HEA.t * 1000;
   } else if (job === "ass") {
-    j3fx.push({ k: "smoke", x: x, y: y, t: 0.9, T: 0.9 });
+    sxAssR(x, y);
     if (!rm) {
       P.hid3 = J3_ASS.t;
       /* 지금 나를 쫓던 몬스터는 놓침 */
@@ -239,6 +224,7 @@ function j3Tick(dt) {
   if (P.hb3 > 0) P.hb3 -= dt;
   if (P.hid3 > 0) {
     P.hid3 -= dt;
+    sxHidStep(P.x, P.y, dt);
     if (P.hid3 <= 0) fx.push({ x: P.x, y: P.y - 34, t: 1, s: "은신 풀림", c: "#b98bff" });
   }
   if (j3Flash > 0) j3Flash -= dt;
@@ -251,8 +237,7 @@ function j3Tick(dt) {
     if (p.k === "war") {
       if (p.t > 0 || p.done) return;
       p.done = 1;
-      j3fx.push({ k: "rock", x: p.x, y: p.y, t: 0.8, T: 0.8 });
-      j3fx.push({ k: "burst", x: p.x, y: p.y - 20, t: 0.5, T: 0.5 });
+      sxWarR(p.x, p.y, p.rm);
       mobs.forEach(function (m) {
         if (m.dead || m.hide || m.pvp) return;
         var R = J3_WAR.r + mobBR(m);
@@ -289,6 +274,7 @@ function j3Tick(dt) {
       var sx = p.rm ? (p.o ? p.o.dx || p.x : p.x) : P.x,
         sy = p.rm ? (p.o ? p.o.dy || p.y : p.y) : P.y,
         off = (p.w * Math.PI) / J3_ARC.n;
+      sxArcWave(sx, sy);
       for (var i = 0; i < J3_ARC.n; i++) add.push([sx, sy, off + (i * 2 * Math.PI) / J3_ARC.n, p.rm]);
       return;
     }
@@ -404,27 +390,11 @@ function drawJ3() {
       g.fillText("★", m.x + Math.cos(an) * 14, cy + Math.sin(an) * 4);
     }
   });
-  /* 축복 받은 사람: 등 뒤 날개 */
-  if (P.hb3 > 0 && !P.dead)
-    j3Img(IMG.j3_hea_wing, P.x, P.y - 22, 64, 0, Math.min(1, P.hb3) * (0.55 + 0.15 * Math.sin(now / 150)));
-  Object.keys(others).forEach(function (id) {
-    var o = others[id];
-    if (o.hb3T > now && !o.dead && o.dx != null)
-      j3Img(IMG.j3_hea_wing, o.dx, o.dy - 22, 64, 0, 0.55 + 0.15 * Math.sin(now / 150));
-  });
   j3fx.forEach(function (f) {
     var q = f.t / f.T,
       p = 1 - q;
-    if (f.k === "pillar") j3Img(IMG.j3_war_pillar, f.x, f.y - 40, 150 + p * 40, 0, Math.min(1, q * 2));
-    else if (f.k === "rock")
-      j3Img(IMG.j3_war_rock, f.x, f.y - 10 - p * 20, 2 * J3_WAR.r * (0.8 + p * 0.3), 0, q);
-    else if (f.k === "burst") j3Img(IMG.j3_war_burst, f.x, f.y, 200 + p * 120, 0, q);
-    else if (f.k === "circle") j3Img(IMG.j3_mag_circle, f.x, f.y - 50, 150, 0, Math.min(1, q * 2));
+    if (f.k === "circle") j3Img(IMG.j3_mag_circle, f.x, f.y - 50, 150, 0, Math.min(1, q * 2));
     else if (f.k === "boom") j3Img(IMG.j3_mag_boom, f.x, f.y - 30, 2 * J3_MAG.hr * (0.7 + p * 0.35), 0, q);
-    else if (f.k === "aring") j3Img(IMG.j3_arc_ring, f.x, f.y - 20, 190, 0, Math.min(1, q * 2));
-    else if (f.k === "hcircle")
-      j3Img(IMG.j3_hea_circle, f.x, f.y - 20, 2 * J3_HEA.r * (0.7 + p * 0.3), 0, Math.min(1, q * 2));
-    else if (f.k === "smoke") j3Img(IMG.j3_ass_smoke, f.x, f.y - 30, 110 + p * 40, 0, q);
   });
   j3p.forEach(function (p) {
     if (p.k === "met" && p.t > 0) {
@@ -436,9 +406,26 @@ function drawJ3() {
           an = Math.atan2(1, 0.45);
         j3Img(IMG.j3_mag_comet, p.x - h * 0.45, p.y - 20 - h, 90, an, 1);
       }
-    } else if (p.k === "arw") j3Img(IMG.j3_arc_arrow, p.x, p.y, 46, p.a, Math.min(1, p.t * 4));
+    } else if (p.k === "arw" && p.t > 0.04) sxLoop("arw", p.x, p.y, p.a, false, 1, p.x);
   });
 }
+/* 몸 밑: 축복 마법진 · 축복 받은 사람의 등 뒤 날개 */
+(function () {
+  var e0 = drawExtras;
+  drawExtras = function () {
+    e0.apply(this, arguments);
+    var now = performance.now();
+    j3fx.forEach(function (f) {
+      if (f.k === "hcircle")
+        sxCircle(evIm("ev_hea_circle"), f.x, f.y + 10, 2 * J3_HEA.r, 1 - f.t / f.T, 0.66);
+    });
+    if (P.hb3 > 0 && !P.dead) sxLoop("hwing", P.x, P.y - 12, 0, false, Math.min(1, P.hb3) * 0.9);
+    Object.keys(others).forEach(function (id) {
+      var o = others[id];
+      if (o.hb3T > now && !o.dead && o.dx != null) sxLoop("hwing", o.dx, o.dy - 12, 0, false, 0.9);
+    });
+  };
+})();
 (function () {
   var d2 = drawJ2;
   drawJ2 = function () {

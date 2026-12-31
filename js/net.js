@@ -1353,9 +1353,7 @@ function netFxPlay(f, e) {
     pfx("slash", x, y - 8, { a: a, fy: ex & 1, oy: 40, sc: ex & 2 ? NEC_SLASH : SLASH_SC[0], sp: 1.3 });
   else if (k === "s") pfx("dslash", x, y - 8, { a: a, fy: ex, oy: 36, sc: SLASH_SC[1], sp: 1.6 });
   else if (k === "h") {
-    var R = CLS.hea.R;
-    rings.push({ x: x, y: y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
-    rings.push({ x: x, y: y + 10, r: R * 0.55, t: 0.3, T: 0.3, c: "255,240,160" });
+    sxHeaJ(x, y);
   } else if (k === "ar")
     parr.push({ x: x + ca * 10, y: y - 4 + sa * 10, vx: ca * 460, vy: sa * 460, t: 0.75, d: 0, rm: 1 });
   else if (k === "mo")
@@ -1370,13 +1368,22 @@ function netFxPlay(f, e) {
       rm: 1,
     });
   else if (k === "M") mcast.push({ tg: null, x: x, y: y, t: 0.2, T: 0.2, R: 95, d: 0, done: false, rm: 1 });
-  else if (k === "W") sfx.push({ k: "fx_spin", x: x, y: y, t: 0.45, T: 0.45, sc: 1.25, spin: 1 });
+  else if (k === "W") sxWarQ(x, y, 1);
   else if (k === "A") {
     for (i = -3; i <= 3; i++) {
       var aa = a + i * 0.17;
-      parr.push({ x: x, y: y - 4, vx: Math.cos(aa) * 380, vy: Math.sin(aa) * 380, t: 1.05, d: 0, rm: 1 });
+      parr.push({
+        x: x,
+        y: y - 4,
+        vx: Math.cos(aa) * 380,
+        vy: Math.sin(aa) * 380,
+        t: 1.05,
+        d: 0,
+        rm: 1,
+        pn: 1,
+      });
     }
-    sfx.push({ k: "fx_fan", x: x + ca * 40, y: y + sa * 40, t: 0.35, T: 0.35, a: a, sc: 1 });
+    sxArcQ(x, y, a);
   } else if (k === "D") {
     for (i = 0; i < ASS_KN; i++) {
       var da = a + (i / ASS_KN) * 6.283;
@@ -1391,13 +1398,10 @@ function netFxPlay(f, e) {
         rm: 1,
       });
     }
-    sfx.push({ k: "fx_shadow", x: x, y: y, t: 0.35, T: 0.35, a: a, sc: 0.9 });
-    rings.push({ x: x, y: y + 6, r: 60, t: 0.3, T: 0.3, c: "214,163,255" });
+    sxAssQ(x, y);
   } else if (k === "H") {
-    sfx.push({ k: "fx_heal", x: x, y: y, t: 0.6, T: 0.6, sc: 1 });
+    sxHeaQ(x, y, 1, o && o.ev);
     pfx("heal", x, y + 12, {});
-    rings.push({ x: x, y: y + 10, r: HEALR, t: 0.8, T: 0.8, c: "120,255,150" });
-    if (ex) rings.push({ x: x, y: y + 10, r: HEALR * 0.92, t: 0.6, T: 0.6, c: "255,70,70" });
   }
 }
 

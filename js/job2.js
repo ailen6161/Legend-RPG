@@ -35,12 +35,6 @@ var J2_INFO = {
   "j2_st_frz",
   "j2_st_slow",
   "j2_st_blind",
-  "j2_fx_ice",
-  "j2_fx_arrow",
-  "j2_fx_dash",
-  "j2_fx_war",
-  "j2_fx_spear",
-  "j2_fx_impact",
 ].forEach(function (k) {
   SPR[k] = "img/" + k + ".webp";
   var im = new Image();
@@ -94,7 +88,10 @@ function mobStTick(m, dt) {
     if (s[k] > 0) {
       s[k] -= dt;
       if (s[k] > 0) any = true;
-      else s[k] = 0;
+      else {
+        s[k] = 0;
+        if (k === "f") sxIceBreak(m.x, m.y, mobBR(m), m); /* 얼음이 깨짐 (skfx.js) */
+      }
     }
   });
   if (!any) {
@@ -201,7 +198,7 @@ function j2Cast(job, x, y, a, rm) {
       P.bz = 8;
       fx.push({ x: x, y: y - 36, t: 1.2, s: "광분화!", c: "#ff4a3a", big: 1 });
     }
-    j2fx.push({ k: "war", x: x, y: y, t: 0.6, T: 0.6 });
+    sxWarE(x, y, rm);
   } else if (job === "mag") {
     j2p.push({
       k: "ice",
@@ -220,6 +217,7 @@ function j2Cast(job, x, y, a, rm) {
       hs: [],
       rm: rm,
     });
+    sxIceGo(j2p[j2p.length - 1], x + cx * 16, y - 10 + cy * 16);
   } else if (job === "arc") {
     j2p.push({
       k: "arw",
@@ -234,6 +232,7 @@ function j2Cast(job, x, y, a, rm) {
       hs: [],
       rm: rm,
     });
+    sxArcE(x, y, a);
   } else if (job === "hea") {
     /* 가장 가까운 몬스터 위로 (J2_HEA_R 안, 없으면 앞쪽). 다른 사람이 쓴 것은 x,y가 곧 떨어질 자리 */
     var tx = x + cx * 130,
@@ -277,21 +276,13 @@ function j2Cast(job, x, y, a, rm) {
         var qx = P.x + cx * s,
           qy = P.y + cy * s;
         if (!blocked(qx, qy, P.r)) {
-          j2fx.push({ k: "dash", x: (P.x + qx) / 2, y: (P.y + qy) / 2 - 10, a: a, t: 0.4, T: 0.4 });
+          sxDash((P.x + qx) / 2, (P.y + qy) / 2 - 10, a);
           P.x = qx;
           P.y = qy;
           break;
         }
       }
-    } else
-      j2fx.push({
-        k: "dash",
-        x: x - cx * 80,
-        y: y - cy * 80 - 10,
-        a: a,
-        t: 0.4,
-        T: 0.4,
-      }); /* x,y = 옮긴 뒤 자리 */
+    } else sxDash(x - cx * 80, y - cy * 80 - 10, a); /* x,y = 옮긴 뒤 자리 */
   }
 }
 /* tickPlayer에서 부름 */
@@ -304,7 +295,7 @@ function j2Tick(dt) {
     if (p.k === "spear") {
       if (p.t <= 0 && !p.done) {
         p.done = 1;
-        j2fx.push({ k: "imp", x: p.x, y: p.y, t: 0.45, T: 0.45 });
+        sxHeaSpearHit(p.x, p.y);
         if (!p.rm)
           mobs.forEach(function (m) {
             if (m.dead || m.hide) return;
@@ -323,6 +314,10 @@ function j2Tick(dt) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (blocked(p.x, p.y, 1)) p.t = 0;
+    if (p.k === "ice") {
+      if (p.t > 0) sxIceStep(p); /* 지나간 자리마다 얼음이 솟음 (skfx.js) */
+      else sxIceEnd(p);
+    }
     if (p.rm) return;
     var hr = p.k === "ice" ? 55 : 26;
     mobs.forEach(function (m) {
@@ -346,53 +341,35 @@ function j2Tick(dt) {
     return f.t > 0;
   });
 }
-function j2Img(im, x, y, w, a, al) {
-  if (!im || !im.width) return;
-  var h = (w * im.height) / im.width;
-  g.save();
-  g.globalAlpha = al == null ? 1 : al;
-  g.translate(Math.round(x), Math.round(y));
-  if (a) g.rotate(a);
-  g.drawImage(im, -w / 2, -h / 2, w, h);
-  g.restore();
-}
 /* draw에서 drawSfx 옆 */
 function drawJ2() {
   drawMobSt();
-  /* 광분화 오라 (나) */
-  if (P.bz > 0 && !P.dead && !P.ev) {
-    var im = IMG.j2_fx_war,
-      pl = 0.5 + 0.15 * Math.sin(performance.now() / 120);
-    j2Img(im, P.x, P.y - 14, 70, 0, Math.min(1, P.bz) * pl);
-  }
+  /* 광분화 오라 (나): 몸 앞쪽 (뒤쪽은 아래 drawExtras) */
+  if (P.bz > 0 && !P.dead) sxRageTop(P.x, P.y, Math.min(1, P.bz), P.ev);
   j2p.forEach(function (p) {
-    if (p.k === "ice") j2Img(IMG.j2_fx_ice, p.x, p.y, 150, p.a, 1);
-    else if (p.k === "arw") j2Img(IMG.j2_fx_arrow, p.x, p.y, 104, p.a, 1);
-    else if (p.k === "spear" && !p.done) {
-      var pr = 1 - Math.max(0, p.t) / p.T,
-        im2 = IMG.j2_fx_spear,
-        w = 40,
-        h = im2.width ? (w * im2.height) / im2.width : 120;
-      /* 떨어질 자리 표시 */
-      g.save();
-      g.globalAlpha = 0.35 + 0.3 * pr;
-      g.strokeStyle = "#fff3a0";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.ellipse(p.x, p.y, 95, 57, 0, 0, 6.28);
-      g.stroke();
-      g.restore();
-      j2Img(im2, p.x, p.y - h / 2 - (1 - pr) * 260 + 10, w, 0, 0.5 + 0.5 * pr);
-    }
+    if (p.k === "ice") sxIceDraw(p);
+    else if (p.k === "arw") sxArcBig(p);
+    else if (p.k === "spear" && !p.done) sxHeaSpear(p);
   });
   j2fx.forEach(function (f) {
     var q = f.t / f.T;
-    if (f.k === "imp") j2Img(IMG.j2_fx_impact, f.x, f.y - 20, 200, 0, q);
-    else if (f.k === "dash") j2Img(IMG.j2_fx_dash, f.x, f.y, 210, f.a, q); /* 길이 160 + 양 끝 몸 둘레 */
-    else if (f.k === "asc") ascDraw(f, q);
-    else if (f.k === "war") j2Img(IMG.j2_fx_war, f.x, f.y - 14, 90 + (1 - q) * 40, 0, q);
+    if (f.k === "asc") ascDraw(f, q);
   });
 }
+/* 바닥 층 (몸 밑): 광분화 기운의 뒤쪽 · 빛의 창이 떨어질 자리의 빛 */
+(function () {
+  var e0 = drawExtras;
+  drawExtras = function () {
+    e0.apply(this, arguments);
+    if (P.bz > 0 && !P.dead) {
+      sxRageLow(P.x, P.y, Math.min(1, P.bz), P.ev);
+      if (Math.random() < 0.2) sxBits("rage", P.x, P.y + 12, 1, { r: 20, up: 40, z: 4 });
+    }
+    j2p.forEach(function (p) {
+      if (p.k === "spear" && !p.done) sxHeaSpearLow(p);
+    });
+  };
+})();
 /* 스킬 버튼 (#skl2) — 매 프레임 HUD에서 */
 function j2Hud() {
   var b = $("skl2");
@@ -505,6 +482,7 @@ function ascStart(x, y, a, rm, E) {
   E = E || ASS_E;
   var A = { x: x, y: y, sx: x, sy: y - 10, n: E.n, t: 0.04, rm: rm, hs: [], a: a, E: E };
   if (!ascList(A).length) return false;
+  sxAscGo(x, y);
   if (rm) ascRm.push(A);
   else P.asc = A;
   return true;
@@ -535,6 +513,7 @@ function ascHit(A) {
   var nx = c.x + sd * r,
     ny = c.y + (A.n % 3 ? 6 : -8);
   j2fx.push({ k: "asc", x: nx, y: ny, ox: A.sx, oy: A.sy, f: -sd, t: 0.3, T: 0.3 });
+  sxAscCut(A, m, c, nx, ny);
   pfx("dslash", c.x, c.y, { a: Math.atan2(c.y - ny, -sd), fy: A.n % 2, sc: A.n === 1 ? 1 : 0.75, sp: 1.8 });
   if (A.E !== ASS_E) evAscFx(A, m, c.y);
   A.sx = nx;
@@ -621,20 +600,17 @@ function ascDraw(f, q) {
     c.fillStyle = "rgba(58,18,110,.78)";
     c.fillRect(0, 0, im.width, im.height);
   }
-  g.save();
-  g.globalAlpha = q * 0.7;
-  g.strokeStyle = "#b98bff";
-  g.lineWidth = 1 + 4 * q;
-  g.lineCap = "round";
-  g.beginPath();
-  g.moveTo(f.ox, f.oy);
-  g.lineTo(f.x, f.y);
-  g.stroke();
-  if (ascImg) {
-    g.globalAlpha = Math.min(1, q * 1.4);
-    g.translate(Math.round(f.x), Math.round(f.y));
+  if (!ascImg) return;
+  /* 옮겨 온 길에 잔상 넷, 뒤에 있는 것부터 사라짐 */
+  for (var i = 0; i < 5; i++) {
+    var u = i / 4,
+      al = Math.min(1, q * 1.4) * (i === 4 ? 1 : 0.18 + 0.14 * i) - (i < 4 ? (1 - u) * (1 - q) * 0.5 : 0);
+    if (al <= 0) continue;
+    g.save();
+    g.globalAlpha = al;
+    g.translate(Math.round(f.ox + (f.x - f.ox) * u), Math.round(f.oy + (f.y - f.oy) * u));
     g.scale(f.f, 1);
     g.drawImage(ascImg, -ascImg.width / 2, -ascImg.height / 2);
+    g.restore();
   }
-  g.restore();
 }

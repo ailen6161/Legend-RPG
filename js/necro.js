@@ -73,7 +73,7 @@ J3_JOBS.push("nec");
     j2_ic_nec: "img/nec_ic_e.webp",
     j3_ic_nec: "img/nec_ic_r.webp",
   };
-  ["mark", "buff", "pillar", "puddle", "seal", "slam", "giant"].forEach(function (k) {
+  ["mark", "buff", "seal"].forEach(function (k) {
     A["nec_" + k] = "img/nec_" + k + ".webp";
   });
   CH_FR.forEach(function (k) {
@@ -188,11 +188,10 @@ function necSummon() {
     s.x = P.x + Math.cos(a) * 50;
     s.y = P.y + Math.sin(a) * 34 + 6;
     necS.push(s);
-    necFx.push({ k: "pillar", x: s.x, y: s.y, t: 0.7, T: 0.7, sc: 0.8 });
+    sxNecUp(s.x, s.y, i); /* 땅에서 기어 나옴 (skfx-job.js, 몸은 sxEmerge) */
   }
   P.aim = 0.4;
   P.aa = a0;
-  rings.push({ x: P.x, y: P.y + 8, r: 70, t: 0.4, T: 0.4, c: "190,120,255" });
 }
 /* E · R: j2Cast · j3Cast 감싸기 */
 (function () {
@@ -213,13 +212,13 @@ function necSummon() {
       fx.push({ x: x, y: y - 36, t: 1.2, s: "스켈레톤 강화!", c: "#8fd0ff", big: 1 });
       necS.forEach(function (s) {
         necFx.push({ k: "buffup", x: s.x, y: s.y, t: 0.6, T: 0.6 });
-        pfx("lvup", s.x, s.y, { sc: 0.55 });
+        sxNecBuff(s.x, s.y);
       });
       necGs.forEach(function (G) {
-        pfx("lvup", G.x, G.y, { sc: 1 });
+        sxNecBuff(G.x, G.y, 1);
       });
     }
-    rings.push({ x: x, y: y + 8, r: 90, t: 0.45, T: 0.45, c: "120,200,255" });
+    sxNecBuff(x, y, 1);
   };
   j3Cast = function (job, x, y, a, rm, o) {
     if (job !== "nec") return c3(job, x, y, a, rm, o);
@@ -231,7 +230,7 @@ function necSummon() {
         ga = a + necOff(G, NEC_R.n) * 1.3;
       G.x = x + Math.cos(ga) * 76;
       G.y = y + Math.sin(ga) * 54;
-      necFx.push({ k: "giant", x: G.x, y: G.y, t: 1.1, T: 1.1, sc: 1 });
+      sxNecGiant(G.x, G.y);
       if (!rm) necGs.push(G);
     }
   };
@@ -301,7 +300,7 @@ function necAlive(s, dt, sc, far) {
   if (Math.hypot(s.x - P.x, s.y - P.y) > far) {
     s.x = P.x + (s.sl - 1) * 26;
     s.y = P.y + 20;
-    necFx.push({ k: "pillar", x: s.x, y: s.y, t: 0.5, T: 0.5, sc: 0.6 });
+    sxNecUp(s.x, s.y, 1);
   }
   return true;
 }
@@ -388,8 +387,7 @@ function necSlam(G, emp) {
   var cx = G.x + G.face * 24,
     cy = G.y + 10,
     dm = NEC_R.dm * (emp ? NEC_E.dm : 1);
-  necFx.push({ k: "slam", x: cx, y: cy, t: 0.6, T: 0.6 });
-  rings.push({ x: cx, y: cy, r: NEC_R.r, q: 0.6, t: 0.5, T: 0.5, c: "190,110,255" });
+  sxNecSlam(cx, cy);
   shk = Math.max(shk, 3);
   mobs.slice().forEach(function (m) {
     if (!necCan(m)) return;
@@ -496,7 +494,8 @@ function necNet() {
       for (var j = 0; j < cur.length && !s; j++) if (cur[j].id === id && nx.indexOf(cur[j]) < 0) s = cur[j];
       if (!s) {
         s = { id: id, x: x, y: y, a: 0 };
-        necFx.push({ k: st & 8 ? "giant" : "pillar", x: x, y: y, t: 0.6, T: 0.6, sc: st & 8 ? 1 : 0.7 });
+        if (st & 8) sxNecGiant(x, y);
+        else sxNecUp(x, y, i / 3);
       }
       s.tx = x;
       s.ty = y;
@@ -629,23 +628,7 @@ function necDrawLow() {
   });
   necFx.forEach(function (e) {
     var p = 1 - e.t / e.T;
-    if (e.k === "pillar") {
-      var im = IMG.nec_puddle;
-      if (im && im.complete && im.naturalWidth) {
-        g.save();
-        g.globalAlpha = Math.min(1, (e.t / e.T) * 2);
-        g.drawImage(im, e.x - 28, e.y - 4, 56, 24);
-        g.restore();
-      }
-    } else if (e.k === "slam") {
-      necFxImg(
-        "slam",
-        e.x,
-        e.y + 44,
-        2 * NEC_R.r * (0.75 + p * 0.25),
-        Math.min(1, (e.t / e.T) * 2),
-      ); /* 폭 = 찍는 범위 */
-    } else if (e.k === "pick" && e.m) {
+    if (e.k === "pick" && e.m) {
       g.strokeStyle = "rgba(255,80,110," + (1 - p) + ")";
       g.lineWidth = 2;
       g.beginPath();
@@ -657,20 +640,24 @@ function necDrawLow() {
 /* 몸: 스켈레톤 · 거대 해골 (몬스터 다음, 다른 사람 앞에) */
 function necDrawBodies() {
   necS.forEach(function (s) {
-    necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1, s.tp);
+    sxEmerge(s, 46, function () {
+      necDrawSkel(s.x, s.y, s.atk > 0, s.face < 0, P.ne2 > 0, s.mv, s.t < 1 ? Math.max(0.2, s.t) : 1, s.tp);
+    });
     if (DUEL.st === 3) necPips(s, s.sl << 5, 38, necPvpOp());
   });
   necGs.forEach(function (G) {
     if (DUEL.st === 3) necPips(G, 8 | (G.sl << 5), 74, necPvpOp());
-    necDrawGiant(
-      G.x,
-      G.y,
-      G.atk > 0 ? 1 - G.atk / NEC_R.wind : -1,
-      G.face < 0,
-      P.ne2 > 0,
-      G.mv,
-      G.t < 1 ? Math.max(0.2, G.t) : 1,
-    );
+    sxEmerge(G, 120, function () {
+      necDrawGiant(
+        G.x,
+        G.y,
+        G.atk > 0 ? 1 - G.atk / NEC_R.wind : -1,
+        G.face < 0,
+        P.ne2 > 0,
+        G.mv,
+        G.t < 1 ? Math.max(0.2, G.t) : 1,
+      );
+    });
   });
   Object.keys(others).forEach(function (id) {
     var o = others[id];
@@ -679,27 +666,26 @@ function necDrawBodies() {
       if (s.kill > 0) return; /* 결투: 내가 쓰러뜨림 */
       if (DUEL.st === 3 && id === DUEL.op) necPips(s, s.id, s.id & 8 ? 74 : 38, P.job);
       var mv = !!(s.st & 16) || Math.hypot(s.tx - s.x, s.ty - s.y) > 3;
-      if (s.st & 8)
-        necDrawGiant(
-          s.x,
-          s.y,
-          s.st & 1 ? Math.min(0.99, s.a / NEC_R.wind) : -1,
-          !!(s.st & 2),
-          !!(s.st & 4),
-          mv,
-          1,
-        );
-      else
-        necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1, o.ev ? necTp(s.st >> 5) : 0);
+      sxEmerge(s, s.st & 8 ? 120 : 46, function () {
+        if (s.st & 8)
+          necDrawGiant(
+            s.x,
+            s.y,
+            s.st & 1 ? Math.min(0.99, s.a / NEC_R.wind) : -1,
+            !!(s.st & 2),
+            !!(s.st & 4),
+            mv,
+            1,
+          );
+        else
+          necDrawSkel(s.x, s.y, !!(s.st & 1), !!(s.st & 2), !!(s.st & 4), mv, 1, o.ev ? necTp(s.st >> 5) : 0);
+      });
     });
   });
-  /* 소환 기둥 · 거대 해골 분출 (몸 위) */
+  /* 강화 문양 (몸 위) */
   necFx.forEach(function (e) {
-    var p = 1 - e.t / e.T,
-      al = Math.min(1, (e.t / e.T) * 2.2);
-    if (e.k === "pillar") necFxImg("pillar", e.x, e.y + 14, 64 * (e.sc || 1), al);
-    else if (e.k === "giant") necFxImg("giant", e.x, e.y + 22, 150 * (0.8 + p * 0.3), al);
-    else if (e.k === "buffup") necFxImg("seal", e.x, e.y + 16, 50, al);
+    var al = Math.min(1, (e.t / e.T) * 2.2);
+    if (e.k === "buffup") necFxImg("seal", e.x, e.y + 16, 50, al);
   });
 }
 (function () {

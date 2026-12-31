@@ -92,6 +92,9 @@ js/steer.js         벽에 걸리면 비껴 가기(사람) · 막히면 돌아�
 js/bag-keys.js      가방: 방향키로 고르고 Enter로 팔기 (mobile.js 다음)
 js/dex.js           도감 · 칭호 기록: 모은 것 · 칭호 조건 · 저장 · 이름표 (move.js 다음, main.js 앞)
 js/dex-ui.js        도감 창 (책 모양, B키): 목록 · 자세히 · 칭호 달기 (dex.js 다음)
+js/skfx-data.js     스킬 연출 시트 정보 (tools/build-skfx.py가 만듦, 직접 고치지 않음)
+js/skfx.js          스킬 연출 도구: 시트 재생 · 튀는 도트 · 바닥 자국 + 마법사 (evolve.js 뒤)
+js/skfx-job.js      나머지 여섯 직업 스킬 연출 (skfx.js 바로 다음)
 js/looks.js         화면 다듬기: 이름표 글자(lbl)·체력 줄·맞을 때 번쩍임·발밑 그림자·지역 분위기 (steer.js 다음)
 js/nd2-mobs.js      숲 · 도서관 새 몬스터 다섯의 특기(기절 · 껍질 · 숨기 · 되감기 …) (looks.js 다음)
 js/town.js          광장 새 건물: 소품 · 분수 · 결투장 문 · 밤 불빛 (scene.js 다음)
@@ -1579,3 +1582,15 @@ dist/               build-single.py 결과물 (git에 넣지 않음)
 - **정리**: 걸을 곳 칸 지도 네 벌 → core.js `bitCell` · `bitWall`, 새 차원 사냥터 퀘스트와 의뢰인 세 벌 → `dimQuest`, 보스방 사람 자리 두 벌 → `bossPeople`(boss-sky.js), 덮여서 안 돌던 함수 둘 지움. 앞뒤가 같은지 표와 벽 판정 20만 점으로 확인.
   새 차원을 만들 때는 이것들을 쓸 것.
 - 시험(스크래치 hub): `hx.js`(끊긴 장마다 무엇이 걸렸나) · `gap.js`(들어간 뒤 멈춤) · `lat.js`(소식 닿는 시간) · `cnt.mjs`(서버 통신량 셈) · `eqv.js`(정리 앞뒤가 같은지) · `bigs.js`(큰 그림 쓰는 곳 사진).
+
+## 스킬 연출 (js/skfx.js · js/skfx-job.js · tools/build-skfx.py, 유저 2026.12.31 "애들 스킬 좀 멋있게 바꾸자 마법사 같은 경우에는 메테오 빼고는 그냥 그림을 날리는 거 밖에 안되잖아")
+- 예전엔 그림 한 장을 키우거나 흐리게 할 뿐이었음 → 일곱 직업(기본 + 진화)의 Q · E · R과 날아가는 기본 공격을 움직이는 시트로. **피해 · 범위 · 쿨 · 마나 · 맞는 때는 안 바꿈**(ev1.js로 앞뒤가 같음). 메테오는 거의 그대로.
+- 전역 이름은 `sx*` · `SX_*`(`sk*`는 킹 슬라임). 도구:
+  `sxA(시트, x, y, {ly:"l" 바닥 층, a 각도, fx/fy 뒤집기, sp 빠르기, dl 늦게, hold, at 따라다님})` 한 번 재생 · `sxLoop` 되풀이 · `sxBits(종류, …)` 튀는 도트(표 `SX_BIT`) · `sxChunk(시트, …)` 돌 · 깃털 · 유리 조각 · `sxMark` 바닥 자국 · `sxIm(그림, …, {in, out})` 그림 한 장이 도트로 모이고 흩어짐.
+  느린 기기는 `sxLite()`가 조각 수를 줄임. 시트는 내 직업과 곁에 있는 사람 직업 것만 하나씩 미리 받음(`sxWarm` · `SX_JOB` — 새 시트를 만들면 이 표의 앞 글자에 걸리는지 볼 것). 시트는 core.js `BIG_RE`로 뒤에서 풀고, 바닥 자국도 `SX_MK`로 미리 만들어 둠(큰 자국은 처음 쓸 때 0.1초 멈칫했음). 처음 쓸 때 멈칫하는지는 `skf.js 직업들`.
+- 그리는 층: `drawExtras`(바닥, `sxDrawLow`) → 몸 → `drawSfx`(위, `sxDrawTop`). 캐릭터를 오래 가리는 것은 `ly:"l"`로.
+- 새 스킬 연출은 직업마다 `sx직업…` 함수 하나로 만들고, 쓰는 곳(core · job2 · job3 · evolve · guardian · necro)과 net.js `netFxPlay`가 **같은 함수**를 부르게 할 것(남이 쓴 것도 같은 모습). evolve.js는 skfx-job.js보다 먼저 불리므로 `EVT` 표에서는 `function (p, q) { sxWave(p, q); }`로 감쌈.
+- 시트 만들기: `PIXELFX=… python3 tools/build-skfx.py [이름 …]` → `img/sx_*.webp` + js/skfx-data.js. 재료는 pixelfx(MIT, `PF`)와 유저 그림(`ART`). 게임이 더는 그대로 안 그리는 유저 그림은 `tools/skfx/`에 옮겨 둠(지우지 말 것: 시트를 다시 만들 때 씀). 유저가 새 이펙트 그림을 주면 여기에 넣고 `ART` 표만 고치면 됨.
+- 취향: 바닥에 원 · 고리로 범위 표시 금지, 빛 번짐 · 반짝이 금지, 1칸 도트. 검성 R도 까만 원 대신 돌이 들썩임(`sxSwordLow`).
+- 그리는 시간은 예전과 비슷(혼자 잴 때 스킬을 쉬지 않고 써도 +0.3ms쯤). 받는 양은 모두 4.7MB, 한 직업 1MB 안팎.
+- 시험(스크래치 hub): `skv.js 직업[e] qer 이름표 초 몬스터 각도`(한 장면씩 찍기) → `rows.py`(이어 붙인 사진) · `skcmp.py`(앞뒤 비교 영상) · `sk2p.js`(두 사람, withcf.sh) · `skt.js`(그리는 시간) · `skw.py`(웹킷).

@@ -104,13 +104,14 @@ function skIc(k) {
 }
 
 /* ---------- 그림: 쓸 때 받음 (진화 안 한 사람은 안 받게) ---------- */
+/* 움직이는 시트로 바꾼 것은 js/skfx-data.js (원래 그림은 tools/skfx) */
 var EV_FX = {
-  war: "ring wave wave2 aura sword stuck crack spin spark",
-  arc: "seek sun burst mark fall stick circle wind feather",
-  mag: "bird bird2 fire boom ring pillar shard meteor impact",
-  hea: "circle halo star spear hit wings pillar angel feather",
-  ass: "knife cut cross run slash mark veil burst smoke",
-  nec: "seal bow shield blood bone drake drake2 flame sea",
+  war: "sword spin",
+  arc: "mark fall circle",
+  mag: "bird bird2 boom shard meteor impact",
+  hea: "circle halo star",
+  ass: "knife run slash mark veil",
+  nec: "seal bow shield drake drake2",
 };
 Object.keys(EV_N).forEach(function (j) {
   CH_FR.concat("front3", "back3").forEach(function (f) {
@@ -322,8 +323,7 @@ function evCast(j, k, x, y, a, rm, o) {
     else if (k === 2) {
       if (!rm) P.bz = E.t;
       mk({ k: "aura", t: E.t });
-      evRing(x, y + 8, 90, "255,70,60");
-      mk({ k: "pic", im: "war_spark", w: 150, t: 0.45 });
+      sxWarE(x, y, rm, 1); /* 그림은 skfx-job.js (이 파일의 다른 sx…도) */
     } else mk({ k: "sword", t: E.wait });
   } else if (j === "arc") {
     if (k === 1) {
@@ -341,8 +341,11 @@ function evCast(j, k, x, y, a, rm, o) {
         });
     } else if (k === 2) {
       mk({ k: "sun", x: x + Math.cos(a) * 16, y: y - 10 + Math.sin(a) * 16, t: E.life, hs: [] });
-      evRing(x, y + 6, 60, "255,220,110", 0.3);
-    } else mk({ k: "rain", t: E.t, cd: 0.25 });
+      sxSunGo(x, y, a);
+    } else {
+      mk({ k: "rain", t: E.t, cd: 0.25 });
+      sxArcR(x, y, rm);
+    }
   } else if (j === "mag") {
     if (k === 1) {
       /* 가장 가까운 적까지 날아감 (보내는 쪽은 각도만, 받는 쪽은 자기 화면의 그 방향 적) */
@@ -358,9 +361,8 @@ function evCast(j, k, x, y, a, rm, o) {
         evHit(p, m, E.dm, 0);
         if (!rm && !m.dead) mobStatus(m, "f", E.fz);
       });
-      mk({ k: "zero", t: 0.8 });
+      sxZero(x, y, E.r, E.fz); /* 얼음 고리 (skfx.js) */
       mk({ k: "shat", t: E.fz, L: Z });
-      evRing(x, y + 6, E.r, "150,220,255", 0.5);
       evShake(p, 5);
     } else {
       mk({ k: "big", t: E.wait });
@@ -384,6 +386,7 @@ function evCast(j, k, x, y, a, rm, o) {
       if (!P.dead && Math.hypot(P.x - x, P.y - y) <= HEALR && !duelOn() && !(o && o.du))
         P.evh = { t: E.t, k: 1 };
       mk({ k: "song", t: 1.5 });
+      sxSong(x, y);
     } else if (k === 2) {
       var S = evNear(x, y, E.R, rm, 1);
       for (var q = 0; q < E.n; q++) {
@@ -407,19 +410,20 @@ function evCast(j, k, x, y, a, rm, o) {
       }
       if (rm && o) o.hb3T = performance.now() + E.t * 1000;
       mk({ k: "wing", t: 1.8 });
-      evRing(x, y + 10, E.r, "255,230,140", 0.9);
+      sxWings(x, y);
     }
   } else if (j === "ass") {
     if (k === 1) {
       for (var u = 0; u < E.n; u++)
         mk({ k: "knife", x: x, y: y - 8, a: a + (u / E.n) * 6.283, i: u, t: 3.2, ph: 0, c: 0, hs: [] });
-      mk({ k: "pic", im: "ass_smoke", w: 120, y: y - 6, t: 0.4 });
+      sxAssQ(x, y, 1);
     } else if (k === 2) {
       if (!ascStart(x, y, a, rm, E)) j2Cast("ass", x, y, a, rm); /* 근처에 적이 없으면 순간이동만 */
       evp = evp.filter(function (e) {
         return !(e.k === "clone" && e.rm === rm && e.o === o);
       });
-      for (var v = 0; v < 2; v++)
+      for (var v = 0; v < 2; v++) {
+        sxA("scloud", x + (v ? 30 : -30), y + 8, { sp: 1.1, fx: v });
         mk({
           k: "clone",
           x: x + (v ? 24 : -24),
@@ -430,6 +434,7 @@ function evCast(j, k, x, y, a, rm, o) {
           sw: 0,
           f: v ? -1 : 1,
         });
+      }
     } else {
       if (!rm) {
         P.hid3 = E.t;
@@ -440,7 +445,7 @@ function evCast(j, k, x, y, a, rm, o) {
         });
       } else if (o) o.hid3T = performance.now() + E.t * 1000;
       mk({ k: "night", t: E.t });
-      mk({ k: "pic", im: "ass_smoke", w: 170, y: y - 10, t: 0.8 });
+      sxAssR(x, y, 1);
     }
   } else if (j === "nec") {
     if (k === 1) {
@@ -451,17 +456,17 @@ function evCast(j, k, x, y, a, rm, o) {
         P.ne2 = NEC_E.t;
         necS.forEach(function (s) {
           s.bl = 1;
-          mk({ k: "pic", im: "nec_blood", w: 54, x: s.x, y: s.y - 6, t: 0.6 });
+          sxNecBlood(s.x, s.y);
         });
       }
-      mk({ k: "pic", im: "nec_blood", w: 130, y: y - 18, t: 0.8 });
-      evRing(x, y + 8, 90, "255,60,90");
+      sxNecBlood(x, y, 1);
     } else {
       evp = evp.filter(function (e) {
         return !(e.k === "drake" && e.rm === rm && e.o === o);
       });
       mk({ k: "circ", im: "nec_seal", w: 230, t: 1 });
-      mk({ k: "pic", im: "nec_bone", w: 190, y: y - 20, t: 0.7 });
+      sxNecBone(x, y, 0.9);
+      sxGround(x, y, 100, 1);
       mk({ k: "drake", x: x, y: y, t: E.t, cd: 1, br: 0, f: Math.cos(a) < 0 ? -1 : 1 });
     }
   }
@@ -488,7 +493,7 @@ var EVT = {
   /* 바닥 그림 */
   circ: {
     l: function (p, q) {
-      evImg(p.im, p.x, p.y + 6, p.w * Math.min(1, 0.6 + q * 1.6), Math.min(1, q * 6) * 2 * (1 - q));
+      sxCircle(evIm("ev_" + p.im), p.x, p.y + 6, p.w, q, 0.9);
     },
   },
 
@@ -500,6 +505,7 @@ var EVT = {
         w = evWho(p);
       if (p.n < 2 && e >= p.n * 0.17) {
         p.n++;
+        sxSlash2(p, p.n - 1);
         evFoes(w.x, w.y, E.r, 1, p.rm).forEach(function (m) {
           evHit(p, m, E.dm, 8);
         });
@@ -512,12 +518,6 @@ var EVT = {
             v: E, dm: E.wd, t: E.life, hs: [], cnt: cnt,
           }); // prettier-ignore
       }
-    },
-    d: function (p, q) {
-      var w = evWho(p),
-        r = EV.war.q.r * 2.2;
-      if (q < 0.55) evSpin("war_ring", w.x, w.y, r * (0.75 + q * 0.5), 2 * (1 - q / 0.55), q * 2.4);
-      if (q > 0.3) evSpin("war_ring", w.x, w.y, r * (0.7 + (q - 0.3) * 0.6), 1.6 * (1 - q), 2.6 - q * 2.4);
     },
   },
   /* 날아가는 검기: sm = 기본 공격의 작은 은빛 검기 */
@@ -543,24 +543,21 @@ var EVT = {
       });
     },
     d: function (p, q) {
-      evImg(p.sm ? "war_wave2" : "war_wave", p.x, p.y, p.sm ? 62 : 84, Math.min(1, 3 * (1 - q)), 0.5, p.a);
+      sxWave(p, q);
     },
   },
   aura: {
     s: function (p) {
       if (!p.rm && !(P.bz > 0)) p.t = 0;
     },
+    /* 내 것은 광분화와 같이 job2.js가 그림 */
+    l: function (p) {
+      var w = evWho(p);
+      if (p.rm) sxRageLow(w.x, w.y, Math.min(1, p.t), 1);
+    },
     d: function (p) {
-      var w = evWho(p),
-        n = performance.now();
-      evImg(
-        "war_aura",
-        w.x,
-        w.y + 16,
-        78 + 3 * Math.sin(n / 110),
-        Math.min(1, p.t) * (0.62 + 0.14 * Math.sin(n / 90)),
-        1,
-      );
+      var w = evWho(p);
+      if (p.rm) sxRageTop(w.x, w.y, Math.min(1, p.t), 1);
     },
   },
   sword: {
@@ -573,21 +570,14 @@ var EVT = {
         if (!p.rm) mobStatus(m, "n", E.stun);
       });
       evShake(p, 14);
-      evRing(p.x, p.y, E.r, "255,90,70", 0.5);
+      sxSwordHit(p);
       evPut({ k: "stuck", sk: 3, rm: p.rm, o: p.o, j: "war", x: p.x, y: p.y, t: E.t, cd: E.gap });
-      evPut({ k: "pic", im: "war_spark", w: 260, x: p.x, y: p.y - 20, t: 0.5, j: "war", rm: p.rm });
     },
     l: function (p, q) {
-      g.save();
-      g.globalAlpha = 0.15 + 0.3 * q;
-      g.fillStyle = "#2a0808";
-      g.beginPath();
-      g.ellipse(p.x, p.y, EV.war.r.r * (0.3 + 0.5 * q), EV.war.r.r * 0.6 * (0.3 + 0.5 * q), 0, 0, 6.283);
-      g.fill();
-      g.restore();
+      sxSwordLow(p, q);
     },
     d: function (p, q) {
-      evImg("war_sword", p.x, p.y + 14 - (1 - q * q) * 420, 112, Math.min(1, q * 3), 1);
+      sxSword(p, q);
     },
   },
   stuck: {
@@ -602,11 +592,10 @@ var EVT = {
     },
     l: function (p, q) {
       var al = Math.min(1, p.t * 1.5);
-      evImg("war_crack", p.x, p.y + 4, 2 * EV.war.r.r * Math.min(1, 0.7 + q * 8), al * 0.95);
       evSpin("war_spin", p.x, p.y, 2 * EV.war.r.tr, al * 0.9, performance.now() / 130);
     },
     d: function (p) {
-      evImg("war_stuck", p.x, p.y + 26, 136, Math.min(1, p.t * 1.5), 1);
+      sxHold("wstuck", p.x, p.y + 10, p.T - p.t, p.t, { hf: 5 });
     },
   },
 
@@ -634,12 +623,13 @@ var EVT = {
       if (!p.m || !evTouch(p.m, p.x, p.y, 10)) return;
       p.hs.push(p.m);
       evHit(p, p.m, E.dm, 4);
+      sxPierce(p, "leaf");
       if (!p.rm) mobStatus(p.m, "s", E.sl);
       if (p.hs.length >= E.pn) p.t = 0;
       p.m = null;
     },
     d: function (p) {
-      if (!(p.w0 > 0)) evImg("arc_seek", p.x, p.y, 54, Math.min(1, p.t * 5), 0.5, p.a);
+      if (!(p.w0 > 0)) sxSeek(p);
     },
   },
   sun: {
@@ -658,8 +648,8 @@ var EVT = {
       });
       if (p.t <= 0 && !p.boom) evSun(p, p.x, p.y + 10);
     },
-    d: function (p) {
-      evImg("arc_sun", p.x, p.y, 128, Math.min(1, p.t * 6), 0.5, p.a);
+    d: function (p, q) {
+      sxSun(p, q);
     },
   },
   rain: {
@@ -692,13 +682,23 @@ var EVT = {
       }
     },
     l: function (p) {
-      var w = evWho(p),
-        al = Math.min(1, p.t, (p.T - p.t) * 3);
-      evImg("arc_circle", w.x, w.y + 6, 250, al * (0.5 + 0.08 * Math.sin(performance.now() / 200)));
+      var w = evWho(p);
+      sxIm(evIm("ev_arc_circle"), w.x, w.y + 6, 250, {
+        in: (p.T - p.t) / 0.35,
+        out: 1 - p.t / 0.6,
+        al: 0.62,
+      });
     },
     d: function (p) {
       var w = evWho(p);
-      evSpin("arc_wind", w.x, w.y + 6, 84, Math.min(1, p.t) * 0.7, performance.now() / 170);
+      sxFront(
+        function () {
+          sxLoop("awind", w.x, w.y + 4, 0, false, Math.min(1, p.t));
+        },
+        w.x,
+        w.y + 8,
+        70,
+      );
     },
   },
   fall: {
@@ -709,7 +709,7 @@ var EVT = {
       }
       if (p.t > 0) return;
       if (p.m) evHit(p, p.m, EV.arc.r.dm, 0);
-      evPut({ k: "pic", im: "arc_stick", w: 54, x: p.x, y: p.y + 10, ay: 1, t: 0.35, rm: p.rm, j: "arc" });
+      sxFallHit(p.x, p.y);
     },
     d: function (p, q) {
       evImg("arc_fall", p.x, p.y + 8 - (1 - q) * 190, 34, 0.4 + q, 1);
@@ -722,6 +722,7 @@ var EVT = {
       var E = EV.mag.q;
       p.x += Math.cos(p.a) * E.sp * dt;
       p.y += Math.sin(p.a) * E.sp * dt;
+      sxBirdFly(p, dt);
       var l = p.pt[p.pt.length - 1];
       if (!l || Math.hypot(l[0] - p.x, l[1] - p.y - 10) > 44) p.pt.push([p.x, p.y + 10]);
       if (!p.rm)
@@ -735,8 +736,8 @@ var EVT = {
         evHit(p, m, E.bd, 8);
       });
       evShake(p, 7);
-      evRing(p.x, p.y + 10, E.r, "255,150,60", 0.4);
-      evPut({ k: "pic", im: "mag_boom", w: 220, x: p.x, y: p.y - 14, t: 0.5, rm: p.rm, j: "mag" });
+      sxBirdHit(p); /* 폭발 · 바닥 불길 (skfx.js) */
+      evPut({ k: "rise", x: p.x, y: p.y, t: 0.75, rm: p.rm, j: "mag", l: Math.cos(p.a) < 0 });
       evPut({
         k: "trail",
         sk: 1,
@@ -751,8 +752,42 @@ var EVT = {
     },
     d: function (p, q) {
       var im = Math.floor(performance.now() / 110) % 2 ? "mag_bird" : "mag_bird2",
-        l = Math.cos(p.a) < 0;
-      evImg(im, p.x, p.y - 6, 118, Math.min(1, q * 8), 0.5, p.a, l);
+        l = Math.cos(p.a) < 0,
+        w = 180 * Math.min(1, 0.45 + (p.T - p.t) * 6);
+      /* 잔상 둘 */
+      if (!sxLite())
+        for (var i = 2; i; i--)
+          evImg(
+            im,
+            p.x - Math.cos(p.a) * i * 26,
+            p.y - 6 - Math.sin(p.a) * i * 26,
+            w,
+            0.34 - i * 0.1,
+            0.5,
+            p.a,
+            l,
+          );
+      evImg(im, p.x, p.y - 6, w, 1, 0.5, p.a, l);
+    },
+  },
+  /* 폭발 속에서 불사조가 다시 날아오름 */
+  rise: {
+    s: function (p) {
+      if (Math.random() < 0.7) sxBits("ember", p.x, p.y - 10, 2, { r: 40, z: (1 - p.t / p.T) * 120 });
+    },
+    d: function (p, q) {
+      if (q < 0.18) return;
+      var u = (q - 0.18) / 0.82;
+      evImg(
+        Math.floor(performance.now() / 90) % 2 ? "mag_bird" : "mag_bird2",
+        p.x,
+        p.y - 30 - 130 * u * (2 - u),
+        180,
+        Math.min(1, (1 - u) * 1.8),
+        0.5,
+        p.l ? -2 : -1.15,
+        p.l,
+      );
     },
   },
   trail: {
@@ -773,23 +808,10 @@ var EVT = {
       });
     },
     l: function (p) {
-      var n = performance.now(),
-        al = Math.min(1, p.t * 1.5);
+      var al = Math.min(1, p.t * 1.5);
       p.pt.forEach(function (c, i) {
-        evImg(
-          "mag_fire",
-          c[0],
-          c[1] + 12,
-          84 + 5 * Math.sin(n / 90 + i * 2),
-          al * (0.8 + 0.2 * Math.sin(n / 70 + i)),
-          1,
-        );
+        sxLoop("fire", c[0], c[1] + 12, 0, false, al, i * 3);
       });
-    },
-  },
-  zero: {
-    l: function (p, q) {
-      evImg("mag_ring", p.x, p.y, 2.25 * EV.mag.e.r * Math.min(1, 0.35 + q * 2.2), 2.4 * (1 - q));
     },
   },
   shat: {
@@ -803,10 +825,11 @@ var EVT = {
           w: Math.max(70, mobBR(m) * 3.4),
           x: m.x,
           y: evMid(m),
-          t: 0.45,
+          t: 0.3,
           rm: p.rm,
           j: "mag",
         });
+        sxIceBreak(m.x, m.y, mobBR(m), m);
         evHit(p, m, EV.mag.e.bd, 0);
       });
       if (p.L.length) evShake(p, 6);
@@ -863,11 +886,7 @@ var EVT = {
   /* ----- 대신관 ----- */
   song: {
     l: function (p, q) {
-      evImg("hea_circle", p.x, p.y + 8, 2 * HEALR * Math.min(1, 0.6 + q * 1.5), 1.6 * (1 - q));
-    },
-    d: function (p, q) {
-      evImg("hea_angel", p.x, p.y + 8 - q * 40, 92, 1.6 * (1 - q), 1);
-      evImg("hea_feather", p.x, p.y - 20 + q * 34, 190, 1.4 * (1 - q));
+      sxCircle(evIm("ev_hea_circle"), p.x, p.y + 8, 2 * HEALR, q, 0.7);
     },
   },
   spear: {
@@ -883,26 +902,19 @@ var EVT = {
         if (!p.rm) mobStatus(m, "b", E.bl);
       });
       evShake(p, 3);
-      evRing(p.x, p.y, E.r, "255,235,140", 0.35);
-      evPut({ k: "pic", im: "hea_hit", w: 150, x: p.x, y: p.y + 14, ay: 1, t: 0.4, rm: p.rm, j: "hea" });
-      if (p.last)
-        evPut({ k: "pic", im: "hea_pillar", w: 120, x: p.x, y: p.y + 16, ay: 1, t: 0.7, rm: p.rm, j: "hea" });
+      sxSpear2Hit(p);
     },
     l: function (p) {
-      if (p.t < 0.3) evImg("hea_circle", p.x, p.y, 2 * EV.hea.e.r, 0.7);
+      if (p.t < 0.3)
+        sxIm(evIm("ev_hea_circle"), p.x, p.y, 2 * EV.hea.e.r, { in: (0.3 - p.t) / 0.2, al: 0.75 });
     },
     d: function (p) {
-      if (p.t < 0.3) evImg("hea_spear", p.x, p.y + 12 - (p.t / 0.3) * 300, 76, 1.2 - p.t * 2, 1);
+      if (p.t < 0.3) sxSpear2(p);
     },
   },
   wing: {
     l: function (p, q) {
-      evImg("hea_circle", p.x, p.y + 8, 2 * EV.hea.r.r * Math.min(1, 0.5 + q * 1.6), 1.5 * (1 - q));
-    },
-    d: function (p, q) {
-      evImg("hea_pillar", p.x, p.y + 20, 150, 1.8 * (1 - q), 1);
-      evImg("hea_wings", p.x, p.y - 34, 110 + q * 110, 1.8 * (1 - q));
-      evImg("hea_feather", p.x, p.y - 40 + q * 60, 260, 1.4 * (1 - q));
+      sxCircle(evIm("ev_hea_circle"), p.x, p.y + 8, 2 * EV.hea.r.r, q, 0.66);
     },
   },
 
@@ -948,8 +960,7 @@ var EVT = {
       }
     },
     d: function (p) {
-      var a = p.ph === 1 ? p.a + (p.c - EV.ass.q.out) * 14 : p.a;
-      evImg("ass_knife", p.x, p.y, 58, 1, 0.5, a);
+      sxKnife(p, p.ph === 1 ? p.a + (p.c - EV.ass.q.out) * 14 : p.a);
     },
   },
   clone: {
@@ -979,17 +990,7 @@ var EVT = {
       if (!m || p.cd > 0 || d > 40) return;
       p.cd = E.cg;
       p.sw = 0.22;
-      evPut({
-        k: "pic",
-        im: "ass_cut",
-        w: 100,
-        x: m.x,
-        y: evMid(m),
-        r: p.f * -0.2,
-        t: 0.22,
-        rm: p.rm,
-        j: "ass",
-      });
+      sxCloneCut(p, m, evMid(m));
       if (p.rm) return;
       evHit(p, m, E.cd * (m.pvp ? E.pv : 1), 0);
       mobs.slice().forEach(function (q) {
@@ -1021,24 +1022,20 @@ var EVT = {
         m.evN = 0;
         if (!v || m.dead || m.hide || aimOff(m) || aimDist(m, P.x, P.y) > 900) return;
         n++;
-        evPut({
-          k: "pic",
-          im: "ass_burst",
-          w: Math.max(120, mobBR(m) * 4),
-          x: m.x,
-          y: evMid(m),
-          t: 0.45,
-          j: "ass",
-        });
+        sxNightHit(m, evMid(m));
         evHit(p, m, EV.ass.r.bd, 0);
         if (!m.dead) hitMob(m, Math.round(v), 0);
       });
       if (n) shk = Math.max(shk, 9);
     },
     l: function (p) {
-      var w = evWho(p),
-        al = Math.min(1, p.t, (p.T - p.t) * 3);
-      evImg("ass_veil", w.x, w.y + 6, 2.1 * EV.ass.r.r, al * 0.5);
+      var w = evWho(p);
+      sxIm(evIm("ev_ass_veil"), w.x, w.y + 6, 2.1 * EV.ass.r.r, {
+        in: (p.T - p.t) / 0.4,
+        out: 1 - p.t / 0.7,
+        al: 0.5,
+      });
+      if (p.rm && Math.random() < 0.15) sxHidStep(w.x, w.y, 0.1);
     },
     d: function (p) {
       if (p.rm) return;
@@ -1070,14 +1067,7 @@ var EVT = {
       p.y += Math.sin(p.a) * 520 * dt;
     },
     d: function (p) {
-      g.save();
-      g.translate(p.x, p.y);
-      g.rotate(p.a);
-      g.fillStyle = "rgba(95,240,208,.45)";
-      g.fillRect(-16, -2, 18, 4);
-      g.fillStyle = "#d8fff4";
-      g.fillRect(-8, -1, 12, 2);
-      g.restore();
+      sxTrail(p, ["#eafff8", "#7ff0d0", "#2fae94", "#145a58"], 6, 4);
     },
   },
   drake: {
@@ -1112,7 +1102,7 @@ var EVT = {
         y0 = p.y - 36,
         a = Math.atan2(evMid(m) - y0, m.x - x0),
         em = !p.rm && P.ne2 > 0 ? NEC_E.dm : 1;
-      evPut({ k: "flame", x: x0, y: y0, a: a, t: 0.45, rm: p.rm, j: "nec" });
+      sxFlame(x0, y0, a);
       evPut({ k: "sea", sk: 3, x: m.x, y: m.y, t: E.st, cd: E.sg, rm: p.rm, j: "nec" });
       if (p.rm) return;
       mobs.slice().forEach(function (q) {
@@ -1145,17 +1135,6 @@ var EVT = {
       );
     },
   },
-  flame: {
-    d: function (p, q) {
-      var L = EV.nec.r.len * Math.min(1, 0.4 + q * 2);
-      g.save();
-      g.translate(p.x, p.y);
-      g.rotate(p.a);
-      if (Math.cos(p.a) < 0) g.scale(1, -1);
-      evImg("nec_flame", L / 2, 0, L, 2 * (1 - q));
-      g.restore();
-    },
-  },
   sea: {
     s: function (p, dt) {
       var E = EV.nec.r;
@@ -1166,8 +1145,8 @@ var EVT = {
         evHit(p, m, E.sd, 0);
       });
     },
-    l: function (p) {
-      evImg("nec_sea", p.x, p.y + 26, 2 * EV.nec.r.sr, Math.min(1, p.t * 2, (p.T - p.t) * 5) * 0.85, 1);
+    l: function (p, q) {
+      sxSea(p, q);
     },
   },
 };
@@ -1180,8 +1159,7 @@ function evSun(p, x, y) {
     evMark(p, m);
   });
   evShake(p, 6);
-  evRing(x, y, E.r, "255,220,110", 0.4);
-  evPut({ k: "pic", im: "arc_burst", w: 2.1 * E.r, x: x, y: y - 10, t: 0.5, rm: p.rm, j: "arc" });
+  sxSunHit(x, y);
 }
 function evMark(p, m) {
   if (!p.rm && !m.dead && !m.pvp) m.evMk = performance.now() + EV.arc.e.mt * 1000;
@@ -1189,7 +1167,7 @@ function evMark(p, m) {
 /* 피의 계약: 계약한 해골이 사라질 때 (necro.js necAlive · necSummon) */
 function evBone(s) {
   s.bl = 0;
-  evPut({ k: "pic", im: "nec_bone", w: 150, x: s.x, y: s.y - 14, t: 0.5, j: "nec" });
+  sxNecBone(s.x, s.y, 1.2);
   if (P.safe) return;
   var o = RN_K;
   RN_K = 2;
@@ -1245,17 +1223,7 @@ function evSkel(x, y, atk, left, emp, mv, al, tp) {
 }
 /* 그림자 분신의 베기 그림 (job2.js ascHit) */
 function evAscFx(A, m, y) {
-  evPut({
-    k: "pic",
-    im: A.n % 3 ? "ass_cut" : "ass_cross",
-    w: A.n % 3 ? 118 : 134,
-    x: m.x,
-    y: y,
-    r: A.n % 2 ? 0 : 1.2,
-    t: 0.26,
-    rm: A.rm,
-    j: "ass",
-  });
+  sxEvAsc(A, m, y);
 }
 
 /* ---------- 매 프레임 ---------- */

@@ -60,8 +60,7 @@ function heaPulse() {
     cr = critTake();
   P.swing = 0.25;
   netFx(["h", P.x, P.y, 0]);
-  rings.push({ x: P.x, y: P.y + 10, r: R, t: 0.4, T: 0.4, c: "150,255,170" });
-  rings.push({ x: P.x, y: P.y + 10, r: R * 0.55, t: 0.3, T: 0.3, c: "255,240,160" });
+  sxHeaJ(P.x, P.y);
   mobs.forEach(function (m) {
     if (m.dead || m.hide) return;
     var rr = R + m.r * 0.6;
@@ -89,9 +88,8 @@ function healAura() {
     n = 0;
   P.hp = Math.min(P.max, P.hp + h);
   fx.push({ x: P.x, y: P.y - 30, t: 1, s: "+" + h, c: "#7fe08a" });
-  sfx.push({ k: "fx_heal", x: P.x, y: P.y, t: 0.6, T: 0.6, sc: 1 });
+  sxHeaQ(P.x, P.y, 0, evOn()); /* 그림은 skfx-job.js */
   pfx("heal", P.x, P.y + 12, { follow: 1, sc: 1.1 });
-  rings.push({ x: P.x, y: P.y + 10, r: HEALR, t: 0.8, T: 0.8, c: "120,255,150" });
   Object.keys(others).forEach(function (k) {
     var o = others[k];
     if (Math.hypot(o.x - P.x, o.y - P.y) > HEALR) return;
@@ -102,7 +100,7 @@ function healAura() {
     if (o.max) o.hp = Math.min(o.max, (o.hp || 0) + ha);
     if (o.id) NET.send("heal", { to: o.id, p: HEAL_P * healMul() }); /* 멀티: 상대 화면에서 회복 */
     fx.push({ x: o.x, y: o.y - 30, t: 1, s: ha ? "+" + ha : "치유!", c: "#7fe08a" });
-    sfx.push({ k: "fx_heal", x: o.x, y: o.y, t: 0.6, T: 0.6, sc: 0.8 });
+    sxHeaOne(o.x, o.y);
     pfx("heal", o.x, o.y + 12, {});
   });
   if (n) fx.push({ x: P.x, y: P.y - 48, t: 1.2, s: "동료 " + n + "명 치유", c: "#bff5c8" });
@@ -123,12 +121,8 @@ function healAura() {
     hitMob(m, dm, 6);
     if (m.hp === hp0 && !m.dead && !(MT[m.type] && MT[m.type].boss)) return; /* 안전지대 등으로 막힘 */
     hitN++;
-    rings.push({ x: m.x, y: m.y + 10, r: 34 + m.r, t: 0.5, T: 0.5, c: "255,60,60" });
-    rings.push({ x: m.x, y: m.y + 10, r: 16 + m.r * 0.5, t: 0.35, T: 0.35, c: "255,150,120" });
-    rings.push({ x: m.x, y: m.y + 10, r: 54 + m.r, t: 0.7, T: 0.7, c: "200,20,40" });
-    pfx("crit", m.x, m.y + 12, { sc: 0.9, sp: 1.1 });
+    sxHeaBad(m.x, m.y, m.r);
   });
-  if (hitN) rings.push({ x: P.x, y: P.y + 10, r: HEALR * 0.92, t: 0.6, T: 0.6, c: "255,70,70" });
   netFx(["H", P.x, P.y, 0, hitN ? 1 : 0]);
   mobs = mobs.filter(function (m) {
     return !m.dead;

@@ -911,7 +911,7 @@ function imgLoad(im, u) {
    (유저 2026.12.28 "사양이 높아도 렉이 좀 걸리는 듯"). decode()는 도화지에 그릴 때 소용없었고 createImageBitmap(blob)만 안 멈춤.
    다 풀리면 imgOn(im) · IMG[이름]이 풀린 그림(im.bm)을 돌려줌 → 큰 그림은 lzIm에 넣고 꼭 이 둘로 꺼내 쓸 것.
    푸는 동안은 complete가 false. 안 되면 예전처럼 받음 */
-var BIG_RE = /img\/(\w+_bg|br_\w+|hubbg|sec_\w+|\w*atlas|lava_dragon|pfx_\w+)\.webp/,
+var BIG_RE = /img\/(\w+_bg|br_\w+|hubbg|sec_\w+|\w*atlas|lava_dragon|pfx_\w+|sx_\w+)\.webp/,
   BIG_BG = /_bg\.|\/br_|\/sec_/ /* 구역 바닥: 요즘 쓴 BIG_N장만 풀어 둠 (한 장 약 14MB) */,
   BIG_N = 3,
   bigL = [];
@@ -3122,6 +3122,7 @@ function mobDie(m, ext) {
   m.dead = true;
   if (!m.ghost) {
     pfx("poof", m.x, m.y + 14, { sc: MT[m.type].boss ? 1.6 : 0.75, sp: 1.3 });
+    if (m.st && m.st.f > 0) sxIceBreak(m.x, m.y, mobBR(m), m); /* 얼어 있었으면 얼음째 깨짐 (skfx.js) */
     if (m.type === "boss") {
       fx.push({ x: m.x, y: m.y - 100, t: 2.6, s: "수호자 처치!", c: "#9fe8ff" });
       shk = 14;
@@ -3444,7 +3445,7 @@ function skill() {
     fxv = P.face.x / fl,
     fyv = P.face.y / fl;
   if (j === "war") {
-    sfx.push({ k: "fx_spin", x: P.x, y: P.y, t: 0.45, T: 0.45, sc: 1.25, spin: 1 });
+    sxWarQ(P.x, P.y); /* 그림은 skfx-job.js */
     netFx(["W", P.x, P.y, 0]);
     mobs.forEach(function (m) {
       /* 몸 가운데끼리 + 몸 반지름 (큰 보스는 BHB 타원) — 발끝 거리로 재면 큰 보스에 안 맞았다 */
@@ -3476,7 +3477,7 @@ function skill() {
         pn: ARC_PN,
       });
     }
-    sfx.push({ k: "fx_fan", x: P.x + fxv * 40, y: P.y + fyv * 40, t: 0.35, T: 0.35, a: a0, sc: 1 });
+    sxArcQ(P.x, P.y, a0);
   } else if (j === "mag") {
     if (!magCast()) {
       P.mp += cost;
@@ -3510,8 +3511,7 @@ function skill() {
         hm: 1 /* 적당히 따라감 (유저 "해골 왕 보스처럼 적당히 유도") */,
       });
     }
-    sfx.push({ k: "fx_shadow", x: P.x, y: P.y, t: 0.35, T: 0.35, a: a1, sc: 0.9 });
-    rings.push({ x: P.x, y: P.y + 6, r: 60, t: 0.3, T: 0.3, c: "214,163,255" });
+    sxAssQ(P.x, P.y);
   }
   mobs = mobs.filter(function (m) {
     return !m.dead;
@@ -3623,7 +3623,7 @@ function tickPlayer(dt) {
           /* 마법사 구슬: 맞은 자리 주변 적에게도 50% */
           var ox = a.x,
             oy = a.y;
-          rings.push({ x: ox, y: oy, r: MAG_SPL[0], q: 1, t: 0.3, T: 0.3, c: "255,150,60" });
+          sxOrbHit(ox, oy);
           for (var j = 0; j < mobs.length; j++) {
             var q = mobs[j];
             if (
@@ -3651,13 +3651,12 @@ function tickPlayer(dt) {
       c.y = c.tg.y;
     }
     c.t -= dt;
+    if (!c.done && c.t > 0) sxBlastIn(c); /* 불씨가 모임 */
     if (!c.done && c.t <= 0) {
       c.done = true;
       c.t = 0.5;
       c.T = 0.5;
-      sfx.push({ k: "fx_mag_b", x: c.x, y: c.y, t: 0.55, T: 0.55, g: 1 });
-      pfx("blast", c.x, c.y + 14, { sc: 0.8, sp: 1.2 });
-      rings.push({ x: c.x, y: c.y, r: c.R, q: 1, t: 0.45, T: 0.45, c: "255,150,60" }); /* 실제 폭발 범위 */
+      sxBlast(c); /* 불기둥 · 바닥 불길 (skfx.js) */
       if (c.rm) return; /* 다른 사람 스킬: 그림만 */
       mobs.forEach(function (m) {
         if (m.dead) return;
@@ -3696,7 +3695,7 @@ function rmShotStep(a) {
     if (BHB[m.type] ? bHit(m, a.x, a.y, 4) : Math.hypot(m.x - a.x, m.y - a.y) < m.r + 6) hit = true;
   }
   if (!hit) return;
-  if (a.orb) rings.push({ x: a.x, y: a.y, r: MAG_SPL[0], q: 1, t: 0.3, T: 0.3, c: "255,150,60" });
+  if (a.orb) sxOrbHit(a.x, a.y);
   a.t = 0;
 }
 function drawSfx() {
@@ -3741,6 +3740,7 @@ function drawSfx() {
     if (a.dg) {
       /* 암살자 단검: 손잡이=왼쪽, 끝=오른쪽 그림을 날아가는 방향으로 돌린다 */
       var di = IMG.w_ass1;
+      sxKnifeTail(a);
       g.save();
       g.translate(a.x, a.y);
       g.rotate(Math.atan2(a.vy, a.vx));
@@ -3759,24 +3759,10 @@ function drawSfx() {
       var ok = Math.max(0, (a.t - 0.84) / 0.16),
         ox = a.x + ((a.sd || (a.vx < 0 ? -1 : 1)) * 10 - a.vx / 30) * ok,
         oy = a.y - (20 + a.vy / 30) * ok;
-      g.fillStyle = "rgba(255,140,40,.45)";
-      g.beginPath();
-      g.arc(ox, oy, 7, 0, 6.28);
-      g.fill();
-      g.fillStyle = "#ffe9a0";
-      g.beginPath();
-      g.arc(ox, oy, 3.5, 0, 6.28);
-      g.fill();
+      sxOrb(ox, oy, Math.atan2(a.vy, a.vx)); /* 불덩이 (skfx.js) */
       return;
     }
-    g.strokeStyle = "#d9b878";
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(a.x, a.y);
-    g.lineTo(a.x - a.vx * 0.05, a.y - a.vy * 0.05);
-    g.stroke();
-    g.fillStyle = "#fff";
-    g.fillRect(a.x - 1, a.y - 1, 3, 3);
+    sxArrow(a);
   });
 }
 function drawTownNpcs() {
