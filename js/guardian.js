@@ -367,8 +367,6 @@ function grdDrawHigh() {
 (function () {
   var e0 = drawExtras,
     s0 = drawSfx,
-    p0 = drawPlayer,
-    w0 = drawWeapon,
     bt = j2BuffTxt;
   drawExtras = function () {
     e0.apply(this, arguments);
@@ -377,31 +375,6 @@ function grdDrawHigh() {
   drawSfx = function () {
     grdDrawHigh();
     s0.apply(this, arguments);
-  };
-  /* 방패 치기: 칼을 휘두르는 대신 몸이 앞으로 나갔다 돌아옴 (다른 사람도 netDrawOthers가 P를 바꿔 끼워서 같이 됨) */
-  function lunge(fn, arg) {
-    if (P.job !== "grd" || !(P.swing > 0)) return fn(arg);
-    var x = P.x,
-      y = P.y,
-      sw = P.swing,
-      fl = Math.hypot(P.face.x, P.face.y) || 1,
-      k = Math.sin(Math.min(1, sw / 0.25) * Math.PI) * 7;
-    P.x += (P.face.x / fl) * k;
-    P.y += (P.face.y / fl) * k;
-    P.swing = 0;
-    try {
-      fn(arg);
-    } finally {
-      P.x = x;
-      P.y = y;
-      P.swing = sw;
-    }
-  }
-  drawPlayer = function (d) {
-    lunge(p0, d);
-  };
-  drawWeapon = function (d) {
-    lunge(w0, d);
   };
   j2BuffTxt = function () {
     var t = bt();

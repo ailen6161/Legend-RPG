@@ -19,6 +19,12 @@ ONLY = set(sys.argv[1:])
 
 # 불 고리: 눕힌 정도를 판정(세로 0.6)에 맞추고 빨리 퍼지게, 그을음은 뺌(바닥 자국은 skfx.js가 몬스터 밑에 그림)
 RING = [["SY = 0.2", "SY = 0.6"], ["SPREAD = 0.75", "SPREAD = 0.36"], ["* (0.55 - (d / REACH) * 0.25) * end", "* 0"]]
+# 돌기둥: 빨리 솟고 빨리 무너지게, 금 간 자리는 붉게
+SPK = [["UP = 0.34, RISE = 0.09, CRACK = 1.18, SPLIT = 1.5, PART = 0.1, FALL = 0.42, SINK = 0.55", "UP = 0.05, RISE = 0.09, CRACK = 0.42, SPLIT = 0.6, PART = 0.1, FALL = 0.3, SINK = 0.3"], ["duration: 3.4", "duration: 1.5"], ["smooth(meta.duration - 1.1, meta.duration - 0.3, t)", "smooth(1, 1.4, t)"],
+    # 여러 개가 한꺼번에 솟으므로 튀는 돌 · 흙은 적게
+    ["Math.round(16 * k) + 3", "Math.round(4 * k) + 1"], ["Math.round(55 * k) + 10", "Math.round(14 * k) + 3"], ["i < 14; i++", "i < 2; i++"], ["Math.round(10 * k) + 3", "Math.round(4 * k) + 1"], ["i < 3; i++) ps.spawn(P.GRIT, x +", "i < 1; i++) ps.spawn(P.GRIT, x +"]]
+ROCK = ["#140d10", "#241a1f", "#3b2b2f", "#584243", "#7c5e55", "#a07c67", "#c8a07c", "#ffe2b8"]
+GLOW = ["#3a0c10", "#8a1a1a", "#e8432a", "#ffb070", "#fff0d8"]
 # 이름: (pixelfx id, 옵션, fps, 첫 프레임, 끝 프레임(None 끝까지), 테두리 여유)
 PF = {
     "fball": ("fire/fireball", {"radius": 4}, 15, 0, None, 0),  # 마법사 기본 공격 (도는 그림)
@@ -30,6 +36,8 @@ PF = {
     "spk3": ("ice/ice-spikes", {"reach": 44, "height": 44, "seed": 11}, 20, 1, 44, 0),
     "lance": ("ice/ice-lance", {"length": 104, "sub": [["T = 16, H = 3.5", "T = 30, H = 6"]]}, 15, 0, None, 30),  # 얼음 창 (도는 그림)
     "shat": ("ice/ice-shatter", {}, 20, 14, 40, 0),  # 얼음 깨짐
+    "wsa": ("nature/earth-spike", {"height": 58, "seed": 5, "glow": GLOW, "palette": ROCK, "sub": SPK}, 20, 0, 30, 0),  # 대지 붕괴 돌기둥 (낮은 것)
+    "wsb": ("nature/earth-spike", {"height": 80, "seed": 12, "glow": GLOW, "palette": ROCK, "sub": SPK}, 20, 0, 30, 0),  # (높은 것)
 }
 
 
@@ -605,15 +613,110 @@ def seaf(p, w, n, seed, cut=110):
     return F, x, y
 
 
+def fissure(R, arms, seed, n=14, q=0.6):
+    """땅이 갈라짐: 가운데에서 뻗는 금 여러 갈래가 하얗게 달아올랐다가 붉게 식고 검은 자국으로 남음"""
+    rng = np.random.default_rng(seed)
+    H, W = int(R * q) * 2 + 16, R * 2 + 16
+    cx, cy = W // 2, H // 2
+    B = np.full((H, W), 9.0)  # 나타나는 때 (0~1), 9 = 금이 아님
+    def line(x, y, a, L, w, d0):
+        d = 0.0
+        while d < L:
+            st = rng.uniform(7, 13)
+            a2 = a + rng.uniform(-0.55, 0.55)
+            for k in range(int(st * 2)):
+                x += math.cos(a2) / 2
+                y += math.sin(a2) / 2
+                d += 0.5
+                z = w * max(0, 1 - d / L) ** 0.7 + 0.5
+                X, Y = cx + x, cy + y * q
+                r = max(0, int(round(z)) - 1)
+                for yy in range(int(Y - r * 0.6), int(Y + r * 0.6) + 1):
+                    for xx in range(int(X - r), int(X + r) + 1):
+                        if 0 <= yy < H and 0 <= xx < W:
+                            B[yy, xx] = min(B[yy, xx], (d0 + d) / R)
+            if d > 24 and L - d > 26 and rng.random() < 0.3:
+                line(x, y, a2 + rng.choice([-1, 1]) * rng.uniform(0.5, 0.95), (L - d) * rng.uniform(0.35, 0.7), w * max(0, 1 - d / L) * 0.75, d0 + d)
+            a = a + rng.uniform(-0.12, 0.12)
+    for i in range(arms):
+        a = (i + rng.uniform(-0.28, 0.28)) / arms * 2 * math.pi
+        line(math.cos(a) * 5, math.sin(a) * 5, a, R * rng.uniform(0.72, 0.99), 3.4, 0)
+    on = B < 9
+    # 갈라진 틈의 위쪽 = 어두운 턱, 아래쪽 = 밝은 턱
+    lip = np.zeros_like(on); lip[1:] = on[:-1]; lip &= ~on
+    top = np.zeros_like(on); top[:-1] = on[1:]; top &= ~on
+    B2 = np.minimum(np.where(lip, np.vstack([np.full((1, W), 9.0), B[:-1]]), 9), np.where(top, np.vstack([B[1:], np.full((1, W), 9.0)]), 9))
+    HOT = np.array([(255, 246, 222), (255, 206, 128), (255, 138, 62), (226, 58, 34), (138, 24, 24), (64, 16, 18), (26, 12, 14)], float)
+    bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+    yy, xx = np.mgrid[0:H, 0:W]
+    dith = bay[yy % 4, xx % 4]
+    F = []
+    for i in range(n):
+        t = i / n
+        go = ease((i + 1) / 3.2, 2)
+        o = np.zeros((H, W, 4))
+        a1, a2 = on & (B <= go), (lip | top) & (B2 <= go)
+        k = np.clip(t * 9 - 0.6 + B * 1.8 - (dith - 0.5) * 0.5, 0, 6).astype(int)
+        o[a1, :3] = HOT[k[a1]]
+        o[a1, 3] = 255
+        o[a2 & top, :3] = (30, 20, 18)
+        o[a2 & lip, :3] = (122, 98, 70) if t > 0.3 else (255, 150, 90)
+        o[a2, 3] = 255
+        if t > 0.72:
+            o[..., 3] = np.where(dith < (t - 0.72) / 0.28 * 1.1, 0, o[..., 3])
+        F.append(o)
+    return F, cx, cy
+
+
+def shock(R, n=11, q=0.6, seed=95):
+    """바닥을 따라 퍼지는 충격 고리: 앞날은 밝고 얇게, 뒤는 흙먼지 점으로 흩어짐"""
+    H, W = int(R * q) * 2 + 30, R * 2 + 30
+    cx, cy = W // 2, H // 2
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    r = np.hypot(x - cx, (y - cy) / q)
+    N = noise(H, W, 7, np.random.default_rng(seed))
+    bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
+    dith = bay[y.astype(int) % 4, x.astype(int) % 4]
+    F = []
+    for i in range(n):
+        t = i / (n - 1)
+        fr = 26 + (R - 26) * ease((i + 1) / n, 2.4)
+        w = 26 * (1 - t) ** 0.8 + 5
+        u = (fr + (N - 0.5) * 7 * (0.3 + t) - r) / w  # 0 앞날 → 1 꼬리
+        o = np.zeros((H, W, 4))
+        on = (u >= 0) & (u < 1) & (dith < (1.15 - u) * (1.25 - t * 0.95))
+        k = np.clip(u * 3.2 + t * 2.6, 0, 4).astype(int)
+        o[..., :3] = np.array([(255, 255, 255), (255, 232, 196), (226, 178, 128), (164, 128, 92), (112, 88, 66)], float)[k]
+        o[..., 3] = np.where(on, 255, 0)
+        F.append(o)
+    return F, cx, cy
+
+
+def blade(f, n=14):
+    """땅에서 칼날이 치솟았다가 붉게 식으며 끝부터 부서짐"""
+    N = f.nz()
+    D = 0.5 + (1 - f.up) * 0.22 + N * 0.3
+    B = (1 - f.up) * 0.02
+    return anim(f, n, B, D, 4, sc=lambda t: (1, (0.35, 1.16, 1.06)[int(t * n)] if t * n < 3 else 1), hot=(255, 240, 230), end=DR, hk=0.17)
+
+
+def tips(p, w):
+    """거꾸로 세운 칼의 날만"""
+    im = Image.open(src(p)).convert("RGBA").rotate(180)
+    im = im.crop((0, 0, im.width, round(im.height * 0.6)))
+    im = im.convert("RGBa").resize((w, round(im.height * w / im.width)), Image.LANCZOS).convert("RGBA")
+    a = np.array(im).astype(float)
+    a[..., 3] = np.where(a[..., 3] >= 120, 255, 0)
+    return Fld(a, w / 2, a.shape[0] - 3, 1, 90)
+
+
 # 이름: (원본, fps, 만드는 법)
 ART = {
+    "wbld": ("ev_war_sword.webp", 20, lambda p: blade(tips(p, 58))),
     # 검사
     "wspin": ("fx_spin.png", 26, lambda p: spin(F_(p, 206, q=0.747, seed=2, keep=hole(0.24, 0.24)), 14, hot=ICE, end=(20, 70, 90))),
     "wrage": ("j2_fx_war.webp", 14, lambda p: orbit(F_(p, 104, q=0.62, seed=3, cut=150, keep=hole(0.2, 0.2)), 12, dr=-1, arc=0.5)),
     "wgo": ("j2_fx_war.webp", 24, lambda p: spin(F_(p, 176, q=0.66, seed=4, cut=150, keep=hole(0.18, 0.18)), 13, a0=0.4, dr=-1, hot=RED, end=DR)),
-    "wpil": ("j3_war_pillar.webp", 20, lambda p: rise(F_(p, 190, py=0.86, seed=5), 15, hot=RED, end=DR)),
-    "wrock": ("j3_war_rock.webp", 20, lambda p: rise(F_(p, 380, py=0.9, seed=6), 14, hot=RED, end=DR, top=True, keep=0.35)),
-    "wburst": ("j3_war_burst.webp", 22, lambda p: burst(F_(p, 260, py=0.66, seed=7), 13, hot=(255, 236, 214), end=DR)),
     "wring": ("ev_war_ring.webp", 26, lambda p: spin(F_(p, 260, q=0.563, seed=8, cut=140), 13, a0=2.2, hot=(255, 236, 224), end=DR)),
     "wwave": ("ev_war_wave.webp", 16, lambda p: flow(F_(p, 88, seed=9), 6, st=0.62)),
     "wwave2": ("ev_war_wave2.webp", 16, lambda p: flow(F_(p, 62, seed=10), 6, st=0.62)),
@@ -623,7 +726,6 @@ ART = {
     # 모두: 금 간 땅
     "crack": ("ev_war_crack.webp", 20, lambda p: (lambda f: anim(f, 14, f.rad * 0.22 + f.nz(4) * 0.06, 0.66 + f.nz(4) * 0.4 - f.rad * 0.1, 4, hk=0.01))(brown(F_(p, 240, seed=14, cut=60)))),
     "crack2": ("ev_war_crack.webp", 18, lambda p: (lambda f: anim(f, 11, f.rad * 0.24 + f.nz(5) * 0.06, 0.66 + f.nz(4) * 0.4 - f.rad * 0.1, 4, hk=0.01))(brown(F_(p, 410, seed=15, cut=60)))),
-    "wcrk": ("ev_war_crack.webp", 18, lambda p: (lambda f: anim(f, 12, f.rad * 0.22 + f.nz(5) * 0.06, 0.62 + f.nz(4) * 0.4 - f.rad * 0.1, 4, hot=RED, hk=0.05, end=DR))(F_(p, 450, seed=16, cut=60))),
     # 수호기사
     "gbash": ("grd_bash.webp", 26, lambda p: wipe(F_(p, 104, seed=20, cut=140), 9, 0.3, 0.95, hot=GOLD, end=DB)),
     "gbar": ("grd_bar.webp", 12, lambda p: shine(F_(p, 92, py=1, seed=21, cut=120), 12)),
@@ -684,6 +786,13 @@ for k, v in WAVE.items():
     if want(k):
         F, x, y = wave(*v[:7])
         pack(k, F, x, y, v[7], "tools/build-skfx.py wave", data)
+for k, (R, arms, seed) in {"wfis": (212, 11, 91)}.items():
+    if want(k):
+        F, x, y = fissure(R, arms, seed)
+        pack(k, F, x, y, 16, "tools/build-skfx.py fissure", data)
+if want("wshk"):
+    F, x, y = shock(212)
+    pack("wshk", F, x, y, 24, "tools/build-skfx.py shock", data)
 # 날리는 조각 (한 프레임 = 조각 하나)
 CHK = {
     "cfea": ([("ev_hea_feather.webp", 0.5)], 24, 8),

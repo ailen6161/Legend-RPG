@@ -57,16 +57,42 @@ function sxRageTop(x, y, al, ev) {
   );
 }
 /* 대지 붕괴: 칼을 꽂으면 기운이 모이고 → 땅이 갈라지며 돌이 솟음 */
+/* 땅에서 솟는 것 한 바퀴: r 거리 · n 개수 · a0 시작 각도 · dl 기다림 · sp 빠르기. 뒤쪽(위)은 몸 밑에, 앞쪽은 몸 위에 */
+function sxRing(L, x, y, r, n, a0, dl, sp) {
+  var S = [];
+  for (var i = 0; i < n; i++) {
+    var a = a0 + (i / n) * 6.283 + sxR(-0.09, 0.09),
+      d = r * sxR(0.94, 1.05);
+    S.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6]);
+  }
+  S.sort(function (p, q) {
+    return p[1] - q[1];
+  });
+  S.forEach(function (p) {
+    /* 바로 앞(아래)에 솟으면 캐릭터를 가려서 낮은 것만 */
+    var front = p[1] > y + 8 && Math.abs(p[0] - x) < 40;
+    sxA(front ? L[0] : L[Math.floor(Math.random() * L.length)], p[0], p[1] + 8, {
+      dl: dl + sxR(0, 0.03),
+      sp: sp,
+      fx: Math.random() < 0.5,
+      ly: p[1] < y + 6 ? "l" : "d",
+    });
+  });
+}
+/* 대지 붕괴: 뛰어오를 때 발밑이 들썩 → 내려찍으면 땅이 갈라지고 돌기둥이 안에서 밖으로 차례로 솟음 */
 function sxWarR0(x, y) {
-  sxA("wpil", x, y + 12, { sp: 0.95 });
-  sxIn("rage", x, y + 6, 26, 150, 0.32);
+  sxBits("dust", x, y + 14, 16, { r: 14, v: 150, up: 18, z: 2 });
+  sxBits("dirt", x, y + 12, 8, { r: 16, v: 70, up: 150, z: 2 });
 }
 function sxWarR(x, y, rm) {
-  sxGround(x, y, 170, 1);
-  sxA("wrock", x, y + 26, { sp: 1.25 });
-  sxA("wburst", x, y - 20, { sp: 1.3 });
-  sxChunk("crck", x, y, 18, { r: 90, v: 230, up: 380, z: 10 });
-  sxBits("rage", x, y, 40, { r: 120, v: 60, up: 150, z: 10 });
+  var L = sxLite();
+  sxA("wfis", x, y + 10, { ly: "l", hold: [9, 0.35] });
+  sxA("wshk", x, y + 10, { ly: "l" });
+  sxRing(["wsa"], x, y + 8, 82, 5, -1.57, 0.03, 1.35);
+  sxRing(["wsa", "wsb"], x, y + 8, 164, L > 1 ? 6 : 9, -1.22, 0.16, 1.1);
+  sxChunk("cstn", x, y + 8, 12, { r: 60, v: 240, up: 340, z: 6 });
+  sxBits("spark", x, y + 8, 26, { r: 20, v: 420, up: 220, z: 6 });
+  sxBits("dust", x, y + 12, 26, { r: 40, v: 420, up: 26, z: 4 });
   if (!rm) shk = Math.max(shk, 11);
 }
 /* 둘레에서 가운데로 모여드는 조각 */
@@ -137,9 +163,10 @@ function sxSword(p, q) {
   if (Math.random() < 0.6) sxBits("rage", p.x, p.y, 1, { r: 26, z: h + 100 });
 }
 function sxSwordHit(p) {
-  sxA("wcrk", p.x, p.y + 4, { ly: "l", hold: [5, EV.war.r.t - 0.7] });
-  sxA("wspark", p.x, p.y - 20, {});
-  sxA("wrock", p.x, p.y + 30, { sp: 1.3 });
+  sxA("wfis", p.x, p.y + 4, { ly: "l", hold: [9, 0.6] });
+  sxA("wshk", p.x, p.y + 4, { ly: "l" });
+  sxA("wspark", p.x, p.y - 20, { sp: 1.5 });
+  sxRing(["wbld"], p.x, p.y + 4, 186, sxLite() > 1 ? 7 : 11, -1.57, 0.12, 1);
   sxChunk("cstn", p.x, p.y, 20, { r: 60, v: 270, up: 380, z: 8 });
   sxChunk("crck", p.x, p.y, 10, { r: 60, v: 230, up: 330, z: 8 });
   sxBits("dirt", p.x, p.y + 6, 40, { r: 60, v: 330, up: 280, z: 6 });

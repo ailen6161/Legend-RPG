@@ -25,6 +25,15 @@ function tnNow() {
   if (o.i > 0 && o.i < 4) o.f = o.s < 0 ? -1 : 1;
   o.f = o.f || 1;
   o.im = im;
+  /* 공격 모션이 몸을 돌리는 중이면 그 방향으로 (pose.js, 화면에서 시계 방향이 +) */
+  var p = apNow();
+  if (p && p.n) {
+    var s = ((((o.s - p.n * P.ap.s) % 8) + 12) % 8) - 4;
+    s = Math.round(s);
+    /* 한 바퀴 도는 것이 아니면 등을 보이게 돌지는 않음 (평타마다 얼굴이 사라져 어지러움) */
+    if (!p.sp && o.i < 3 && Math.abs(s) > 2) return o;
+    return { i: Math.abs(s), f: s % 4 === 0 ? o.f : s < 0 ? -1 : 1, im: im };
+  }
   return o;
 }
 /* 몸 그리기 (발끝 = P.y + 12). 이름을 붙일 머리 위 자리를 돌려줌 */
@@ -40,11 +49,17 @@ function tnDraw(o, sh) {
       bob = Math.abs(Math.sin(t / 90)) * 2;
     }
   }
-  var x = Math.round(P.x + sh),
-    y = Math.round(P.y + 12 - TN_H - bob),
+  var p = apNow() /* 공격 모션 */,
+    m = p ? apOff(p) : [0, 0],
+    b = p && apBend(p, o.i),
+    z = p ? p.z || 0 : 0;
+  if (p && p.g && !P.mv) r = p.g;
+  if (z || (p && p.g)) bob = 0;
+  var x = Math.round(P.x + sh) + m[0],
+    y = Math.round(P.y + 12 - TN_H - bob) + m[1],
     fr = IMG["ch_" + evCh() + "_front"];
   if (!P.sit)
-    sunAdd(o.im, P.x, P.y + 12, bob, o.f < 0, 1, [
+    sunAdd(o.im, P.x + m[0], P.y + 12 + m[1] + z, bob + z, o.f < 0, 1, [
       o.i * TN_W,
       r * TN_H,
       TN_W,
@@ -55,9 +70,10 @@ function tnDraw(o, sh) {
   g.save();
   g.translate(x, y);
   if (o.f < 0) g.scale(-1, 1);
-  g.drawImage(o.im, o.i * TN_W, r * TN_H, TN_W, TN_H, -TN_W / 2, 0, TN_W, TN_H);
+  if (b && (b[0] || b[1])) g.drawImage(apBody(o, r, b), -TN_W / 2 - AP_PAD, -AP_PAD);
+  else g.drawImage(o.im, o.i * TN_W, r * TN_H, TN_W, TN_H, -TN_W / 2, 0, TN_W, TN_H);
   g.restore();
-  return P.y + 12 - ((fr && fr.height) || 46) - bob;
+  return P.y + 12 - ((fr && fr.height) || 46) - bob - (z > 6 ? z : 0);
 }
 /* 손 자리 (유저 2026.12.24 "무기들이 캐릭터한테서 좀 떨어져 있어 이상해": 예전엔 직업과 상관없이 몸 가운데에서
    12~22칸 옆 · 발 높이라 손잡이가 허공에 떠 있었음). 그림(서기 줄)에서 잰 것: 칸마다 [가운데에서 옆, P.y에서 아래].

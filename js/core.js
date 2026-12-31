@@ -4824,28 +4824,44 @@ function drawWeapon(pass) {
     d = pdir(),
     H = WP_HOLD[w.cls] || WP_HOLD.s,
     bow = w.cls === "arc",
-    wand = w.cls === "mag",
-    act = P.swing > 0 ? 1 : P.aim > 0 ? 2 : 0,
+    p = apNow() /* 공격 모션 (pose.js) */,
+    tn = tnNow(),
     fx = 1,
     fy = 1,
     grip = H[3],
     gy = 0.5,
     lit = 0,
+    ox = 0,
+    oy = 0,
     x,
     y,
     a,
-    behind;
-  if (act && !wand) {
-    /* 휘두르기 · 겨누기: 손을 몸에서 팔 길이만큼만 뻗음 (위아래는 더 짧게) */
-    var a0 = act === 1 ? Math.atan2(P.face.y, P.face.x) : P.aa,
-      r = bow ? 17 : 10;
-    a = act === 1 ? a0 - 1.3 + 2.6 * (1 - P.swing / 0.25) : bow ? a0 - Math.PI / 2 : a0;
-    x = P.x + Math.cos(a0) * r;
-    y = P.y - 2 + Math.sin(a0) * r * 0.7;
+    behind,
+    m;
+  if (p) {
+    /* 몸이 나가고 숙인 만큼 무기도 같이 */
+    m = apOff(p);
+    behind = apBend(p, tn ? tn.i : 2);
+    ox = m[0] + Math.round(behind[0] * 0.6) * (tn ? tn.f : 1);
+    oy = m[1] + behind[1];
+  }
+  if (p && p.w != null) {
+    /* 휘두르기 · 겨누기: 보는 쪽(도는 중이면 도는 쪽)에서 w만큼 돌아간 각도. 팔은 덜 돌아감 */
+    var a0 = p.v != null ? (P.face.x < -0.3 ? Math.PI - p.v : p.v) : bow ? P.aa || 0 : Math.atan2(P.face.y, P.face.x),
+      W = p.w * P.ap.s,
+      r = (bow ? 14 : 9) + (p.e || 0),
+      ha;
+    if (p.sp) a0 = Math.atan2(P.face.y, P.face.x) + p.n * 0.785 * P.ap.s;
+    ha = a0 + W * 0.55;
+    a = bow ? a0 + W - Math.PI / 2 : a0 + W;
+    if (bow) gy = 0.8;
+    x = P.x + Math.cos(ha) * r;
+    y = P.y - 3 + Math.sin(ha) * r * (p.v != null ? 1 : 0.7);
     if (!bow && Math.cos(a0) < -0.01) fy = -1;
-    behind = Math.sin(a0) < -0.5;
+    if (w.cls === "nec" && P.ap.s * fy > 0) fy = -fy; /* 낫은 날이 도는 쪽을 보게 */
+    behind = p.v == null && Math.sin(ha) < -0.45;
   } else {
-    var h = tnHandAt(tnNow(), d); /* 그 각도의 손 자리 (turn.js) */
+    var h = tnHandAt(tn, d); /* 그 각도의 손 자리 (turn.js) */
     fx = h[2];
     x = P.x + h[0];
     y = P.y + h[1];
@@ -4853,19 +4869,24 @@ function drawWeapon(pass) {
     gy = H[4];
     if (w.cls === "nec" || bow) fy = -1; /* 낫의 날 · 활시위가 바깥을 보게 */
     behind = h[3];
-    if (act) {
+    if (p && p.h) {
+      /* 정한 자리에 들기 (치켜들기 · 내려찍기) */
+      x = P.x + p.h[0] * fx;
+      y = P.y + p.h[1];
+      a = p.h[2];
+      behind = !!p.h[3] || (h[4] > 2 && a < 0.6);
+    } else if (p && p.up) {
       /* 지팡이(마법사 · 힐러): 휘두르거나 찌르지 않고 세워 들어 올렸다 내리며 끝이 반짝임
          (유저 2026.12.24 "마법사는 공격 모션이 지팡이로 치는 느낌이 나서 이상해") */
-      var k = Math.min(1, (act === 1 ? P.swing : P.aim) / 0.16);
-      k = k * k * (3 - 2 * k);
-      x += (act === 1 ? 0 : Math.cos(P.aa) * 2) * k;
-      x += fx * k;
-      y -= 4 * k;
-      a += (-1.42 - a) * k;
-      lit = k;
+      x += fx * 5 * p.up; /* 얼굴을 덜 가리게 앞으로 뻗음 */
+      y -= (4 + (p.hi || 0)) * p.up;
+      a += (-1.42 - a) * p.up;
     }
+    if (p) lit = p.k || 0;
   }
   if (behind !== (pass === 0)) return;
+  x += ox;
+  y += oy;
   g.save();
   g.translate(Math.round(x), Math.round(y));
   if (fx < 0) g.scale(-1, 1);
@@ -4879,6 +4900,7 @@ function drawWeapon(pass) {
     im.width * q,
     im.height * q,
   );
+  if (bow) apArrow(p, im, gy, q);
   g.restore();
   if (!behind) tnFist(x, y);
   if (lit && im.width) wandLit(x + Math.cos(a) * im.width * q * 0.52 * fx, y + Math.sin(a) * im.width * q * 0.52, lit);

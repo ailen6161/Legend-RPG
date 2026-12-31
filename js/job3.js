@@ -419,10 +419,10 @@ function drawJ3() {
       if (f.k === "hcircle")
         sxCircle(evIm("ev_hea_circle"), f.x, f.y + 10, 2 * J3_HEA.r, 1 - f.t / f.T, 0.66);
     });
-    if (P.hb3 > 0 && !P.dead) sxLoop("hwing", P.x, P.y - 12, 0, false, Math.min(1, P.hb3) * 0.9);
+    if (P.hb3 > 0 && !P.dead) sxLoop("hwing", P.x, P.y - 12 - apZ(P), 0, false, Math.min(1, P.hb3) * 0.9);
     Object.keys(others).forEach(function (id) {
       var o = others[id];
-      if (o.hb3T > now && !o.dead && o.dx != null) sxLoop("hwing", o.dx, o.dy - 12, 0, false, 0.9);
+      if (o.hb3T > now && !o.dead && o.dx != null) sxLoop("hwing", o.dx, o.dy - 12 - apZ(o), 0, false, 0.9);
     });
   };
 })();
