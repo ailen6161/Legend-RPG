@@ -4837,6 +4837,7 @@ function drawWeapon(pass) {
     y,
     a,
     behind,
+    arm = 0 /* 치켜든 팔을 그릴 쪽 (1 오른쪽 · -1 왼쪽) */,
     m;
   if (p) {
     /* 몸이 나가고 숙인 만큼 무기도 같이 */
@@ -4848,7 +4849,7 @@ function drawWeapon(pass) {
   if (p && p.w != null) {
     /* 휘두르기 · 겨누기: 보는 쪽(도는 중이면 도는 쪽)에서 w만큼 돌아간 각도. 팔은 덜 돌아감 */
     var a0 = p.v != null ? (P.face.x < -0.3 ? Math.PI - p.v : p.v) : bow ? P.aa || 0 : Math.atan2(P.face.y, P.face.x),
-      W = p.w * P.ap.s,
+      W = p.w * P.ap.s * (bow && !p.sp && Math.cos(a0) < -0.3 ? -1 : 1) /* 활은 왼쪽을 봐도 위쪽 끝이 얼굴에서 멀어지게 */,
       r = (bow ? 14 : 9) + (p.e || 0),
       ha;
     if (p.sp) a0 = Math.atan2(P.face.y, P.face.x) + p.n * 0.785 * P.ap.s;
@@ -4859,7 +4860,14 @@ function drawWeapon(pass) {
     y = P.y - 3 + Math.sin(ha) * r * (p.v != null ? 1 : 0.7);
     if (!bow && Math.cos(a0) < -0.01) fy = -1;
     if (w.cls === "nec" && P.ap.s * fy > 0) fy = -fy; /* 낫은 날이 도는 쪽을 보게 */
-    behind = p.v == null && Math.sin(ha) < -0.45;
+    behind = p.v != null ? !!tn && tn.i > 2 : Math.sin(ha) < -0.45;
+    if (!bow && !p.sp && Math.sin(a) < -0.45) {
+      /* 날이 위를 보면: 얼굴 옆으로 빼고 팔을 그림 (얼굴을 가리거나 머리에 꽂힌 것처럼 안 보이게) */
+      m = Math.cos(ha) < 0 ? -1 : 1;
+      ha = behind ? 15 : 13;
+      if (Math.abs(x - P.x) < ha) x = P.x + ha * m;
+      if (y < P.y - 5) arm = m;
+    }
   } else {
     var h = tnHandAt(tn, d); /* 그 각도의 손 자리 (turn.js) */
     fx = h[2];
@@ -4875,18 +4883,27 @@ function drawWeapon(pass) {
       y = P.y + p.h[1];
       a = p.h[2];
       behind = !!p.h[3] || (h[4] > 2 && a < 0.6);
+      if (p.h[1] < -5) arm = fx;
     } else if (p && p.up) {
       /* 지팡이(마법사 · 힐러): 휘두르거나 찌르지 않고 세워 들어 올렸다 내리며 끝이 반짝임
          (유저 2026.12.24 "마법사는 공격 모션이 지팡이로 치는 느낌이 나서 이상해") */
-      x += fx * 5 * p.up; /* 얼굴을 덜 가리게 앞으로 뻗음 */
-      y -= (4 + (p.hi || 0)) * p.up;
+      m = p.hi || 0;
+      x += fx * (5 + Math.min(4, m * 0.5)) * p.up; /* 얼굴을 덜 가리게 앞으로 뻗음 */
+      y -= (4 + m) * p.up;
+      if (y < P.y - 5) arm = fx;
       a += (-1.42 - a) * p.up;
     }
     if (p) lit = p.k || 0;
   }
-  if (behind !== (pass === 0)) return;
   x += ox;
   y += oy;
+  if (arm) {
+    /* 팔은 몸 뒤에: 머리카락 · 모자 · 방패 위에 막대처럼 얹히지 않게. 머리가 짧은 검사 · 암살자의 앞모습만 몸 앞에 */
+    m = tn && tn.i > 2;
+    if (pass === (m || (P.job !== "war" && P.job !== "ass") ? 0 : 1)) apArm(Math.round(P.x + ox + 9 * arm), Math.round(P.y + oy - 7), Math.round(x), Math.round(y));
+    if (behind && pass && !m) tnFist(x, y);
+  }
+  if (behind !== (pass === 0)) return;
   g.save();
   g.translate(Math.round(x), Math.round(y));
   if (fx < 0) g.scale(-1, 1);
@@ -4902,28 +4919,31 @@ function drawWeapon(pass) {
   );
   if (bow) apArrow(p, im, gy, q);
   g.restore();
-  if (!behind) tnFist(x, y);
+  if (!behind || (arm && m)) tnFist(x, y);
   if (lit && im.width) wandLit(x + Math.cos(a) * im.width * q * 0.52 * fx, y + Math.sin(a) * im.width * q * 0.52, lit);
 }
-/* 주문을 쏠 때 지팡이 끝의 빛: 옅은 동그라미와 작은 십자 반짝임 */
+/* 주문을 쏠 때 지팡이 끝의 빛: 도트만 (예전의 옅은 동그라미는 가장자리가 뿌예서 도트와 안 어울렸음).
+   작은 십자 별 + 끝으로 모여드는 점 네 개 */
 function wandLit(x, y, k) {
-  var c = P.job === "hea" ? "190,255,190" : "205,190,255",
-    n = Math.round(3 + 4 * k);
+  var c = P.job === "hea" ? ["#7fdc8a", "#d6ffd2"] : P.job === "nec" ? ["#a86ae0", "#e9c9ff"] : ["#9a8cf0", "#dcd6ff"],
+    n = k > 0.9 ? 3 : k > 0.5 ? 2 : 1,
+    r = 9 - (Math.floor(AP_T * 16) % 4) * 2;
   x = Math.round(x);
   y = Math.round(y);
-  g.save();
-  g.fillStyle = "rgba(" + c + "," + 0.22 * k + ")";
-  g.beginPath();
-  g.arc(x, y, 7 + 4 * k, 0, 7);
-  g.fill();
-  g.beginPath();
-  g.arc(x, y, 4 + 2 * k, 0, 7);
-  g.fill();
-  g.fillStyle = "rgba(255,255,255," + 0.9 * k + ")";
+  g.fillStyle = c[0];
   g.fillRect(x - n, y, n * 2 + 1, 1);
   g.fillRect(x, y - n, 1, n * 2 + 1);
+  if (k > 0.5 && r > 3) {
+    g.fillRect(x - r, y - 2, 1, 1);
+    g.fillRect(x + r, y + 2, 1, 1);
+    g.fillRect(x + 2, y - r, 1, 1);
+    g.fillRect(x - 2, y + r, 1, 1);
+  }
+  g.fillStyle = c[1];
   g.fillRect(x - 1, y - 1, 3, 3);
-  g.restore();
+  g.fillStyle = "#fff";
+  g.fillRect(x, y - 1, 1, 3);
+  g.fillRect(x - 1, y, 3, 1);
 }
 var CCX = 0,
   CCY = 0;

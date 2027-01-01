@@ -22,6 +22,8 @@ RING = [["SY = 0.2", "SY = 0.6"], ["SPREAD = 0.75", "SPREAD = 0.36"], ["* (0.55 
 # 돌기둥: 빨리 솟고 빨리 무너지게, 금 간 자리는 붉게
 SPK = [["UP = 0.34, RISE = 0.09, CRACK = 1.18, SPLIT = 1.5, PART = 0.1, FALL = 0.42, SINK = 0.55", "UP = 0.05, RISE = 0.09, CRACK = 0.42, SPLIT = 0.6, PART = 0.1, FALL = 0.3, SINK = 0.3"], ["duration: 3.4", "duration: 1.5"], ["smooth(meta.duration - 1.1, meta.duration - 0.3, t)", "smooth(1, 1.4, t)"],
     # 여러 개가 한꺼번에 솟으므로 튀는 돌 · 흙은 적게
+    # 돌을 타고 올라가는 번쩍임은 도트로 보면 흰 네모라서 끔
+    ["glint = sw > 0 &&", "glint = sw > 99 &&"],
     ["Math.round(16 * k) + 3", "Math.round(4 * k) + 1"], ["Math.round(55 * k) + 10", "Math.round(14 * k) + 3"], ["i < 14; i++", "i < 2; i++"], ["Math.round(10 * k) + 3", "Math.round(4 * k) + 1"], ["i < 3; i++) ps.spawn(P.GRIT, x +", "i < 1; i++) ps.spawn(P.GRIT, x +"]]
 ROCK = ["#140d10", "#241a1f", "#3b2b2f", "#584243", "#7c5e55", "#a07c67", "#c8a07c", "#ffe2b8"]
 GLOW = ["#3a0c10", "#8a1a1a", "#e8432a", "#ffb070", "#fff0d8"]

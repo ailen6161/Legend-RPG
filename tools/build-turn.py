@@ -284,6 +284,55 @@ def archer(j, f, r, i):
     return o
 
 
+def tone(im, ref, neck):
+    """im의 색을 ref(같은 캐릭터의 걷는 그림) 색으로 맞춤: 머리 · 몸 따로, 밝기 순서는 그대로. 얼굴(밝은 살색)은 안 건드림.
+    암살자는 서 있는 앞모습만 갈색 얼룩이 져서 걷거나 공격할 때 옷이 바뀌는 것처럼 보였음"""
+    o = im.copy()
+    for im_y, rf_y in ((slice(0, neck), slice(0, neck)), (slice(neck, None), slice(neck, None))):
+        a, b = o[im_y], ref[rf_y]
+        la, lb = a[..., :3].mean(-1), b[..., :3].mean(-1)
+        top = 96 if im_y.start == 0 else 400
+        ma, mb = (a[..., 3] > 90) & (la < top), (b[..., 3] > 90) & (lb < top)
+        src = b[mb][np.argsort(lb[mb], kind="stable")][:, :3].astype(np.float32)
+        src = cv2.blur(src.reshape(-1, 1, 3), (1, max(3, len(src) // 40) | 1)).reshape(-1, 3)
+        rk = np.argsort(np.argsort(la[ma], kind="stable"), kind="stable") / max(1, ma.sum() - 1)
+        a[ma, :3] = np.clip(src[(rk * (len(src) - 1)).astype(int)], 0, 255).astype(o.dtype)
+    return o
+
+
+# 나머지 직업의 비스듬한 칸 (유저 2027.1.1 "도트상으로 봤을 때 부자연스럽거나 형태 안나온 거"): 둥글게 감아 돌리고 옆 그림을 띠로 붙이면
+#   모자에 검은 빗금 · 방패 두 겹 · 더듬이 뭉개짐이 생겼음 → 궁수처럼 세로줄째로 옮김. 꼭대기(모자 끝 · 더듬이 · 왕관)는 제자리, 얼굴만 돌아감.
+# 칸: (가운데가 옮겨 가는 만큼(반폭의 배), 가까운 쪽 폭, 먼 쪽 폭) — 머리, 몸
+FLAT = {1: ((0.27, 0.95, 0.95), (0.22, 0.98, 0.82)), 3: ((-0.26, 0.94, 0.93), (-0.22, 0.86, 0.97))}
+ROUND = {("war", 1)}  # 옛 방법이 더 좋은 칸
+
+
+def flat(j, f, r, i):
+    k = [("front", "back"), ("front2", "back2"), ("front3", "back3")][r][i // 2]
+    im = f[k if k in f else k[:-1] + "2"]
+    if i == 3 and CFG[j].get("mb"):
+        im = im[:, ::-1]
+    neck = CFG[j]["neck"] * Q
+    p = Pic(im, neck, CFG[j]["leg"] * Q)
+    R_ = min(44, float(np.median(p.r[int(p.H * 0.12) : int(p.H * 0.42)])))
+    s = min(R_, 34)
+    H, w0 = im.shape[:2]
+    W = CW * Q
+    sx = np.arange(W) - W / 2 + 0.5
+    (hs, hn, hf), (bs, bn, bf) = FLAT[i]
+    g = lambda sh, a, b: np.where(sx < sh, (sx - sh) * R_ / (R_ * a + sh), (sx - sh) * R_ / (R_ * b - sh))
+    mb_ = g(bs * s, bn, bf)
+    o = np.zeros((H, W, 4), "u1")
+    for y in range(H):
+        u = np.clip((y - H * 0.06) / (neck * 0.62 - H * 0.06), 0, 1)
+        mh = g(hs * s * (0.15 + 0.85 * u * u * (3 - 2 * u)), hn, hf)
+        t = np.clip((y - neck + 4) / 8, 0, 1)
+        x = np.round(p.cx + mh * (1 - t) + mb_ * t).astype(int)
+        ok = (x >= 0) & (x < w0)
+        o[y, ok] = np.clip(im[y, x[ok]], 0, 255)
+    return o
+
+
 def small(R, ev=False):
     """게임 크기로 줄이고(cut-chars.py와 같은 방법) 부스러기를 지우고 바깥 한 줄을 어둡게"""
     H, W = R.shape[:2]
@@ -355,7 +404,20 @@ def make_back(j, f, cfg):
         top = F[: cfg["neck"] * Q + 2 * Q].copy()  # 모자만: 챙 아래 머리카락·얼굴은 빼고, 띠의 보석은 옆 띠로 덮음
         c = top[..., :3]
         hair = (c.mean(-1) > 118) & (c[..., 2] > c[..., 0]) | (c[..., 0] > 190) & (c[..., 1] > 130)
-        hair &= np.arange(top.shape[0])[:, None] > 17 * Q
+        row = np.arange(top.shape[0])[:, None]
+        if k == "back2":  # 걷는 앞모습은 챙 바로 밑 머리카락이 모자에 딸려 와 흰 줄로 보였음 → 챙 색으로 덮음
+            lit = cv2.dilate((hair & (row > 13 * Q) & (row <= 17 * Q)).astype("u1"), np.ones((3, 3), "u1")) > 0
+            lit &= (row > 13 * Q) & (top[..., 3] > 90)
+            for y in np.where(lit.any(1))[0]:  # 줄마다 양옆 챙의 색을 이어서 (가운데로 갈수록 조금 어둡게)
+                xs = np.where(lit[y])[0]
+                ok = np.where(~lit[y] & (top[y, :, 3] > 90))[0]
+                l, r_ = ok[ok < xs[0]], ok[ok > xs[-1]]
+                if not len(l) or not len(r_):
+                    continue
+                l, r_ = np.median(c[y, l[-3 * Q :]], 0), np.median(c[y, r_[: 3 * Q]], 0)
+                t = ((xs - xs[0]) / max(1, xs[-1] - xs[0]))[:, None]
+                c[y, xs] = np.minimum(l * (1 - t) + r_ * t, (62, 48, 112)) * (1 - 0.35 * np.sin(np.pi * t))
+        hair &= row > 17 * Q
         hair = cv2.dilate(hair.astype("u1"), np.ones((3, 3), "u1")) > 0
         for x in range(top.shape[1]):
             ys = np.where(hair[:, x])[0]
@@ -380,6 +442,8 @@ def poses(j):
     if cfg.get("mf"):
         for k in [k for k in f if k.startswith("front")]:
             f[k] = f[k][:, ::-1].copy()
+    if j == "ass":
+        f["front"] = tone(f["front"], f["front2"], cfg["neck"] * Q)
     g = lambda *k: next(f[q] for q in k if q in f)
     P = lambda im: Pic(im, cfg["neck"] * Q, cfg["leg"] * Q)
     B = lambda im: P(im if cfg.get("mb") else im[:, ::-1].copy())  # x가 앞 그림과 같은 쪽을 가리키게
@@ -402,12 +466,14 @@ def sheet(j):
                 if not os.path.exists(q):
                     q = ROOT + "/img/ch_%s_%s2.png" % (j, n[:-1])
                 o = np.array(Image.open(q).convert("RGBA"))
+                if (j, i, r) == ("ass", 0, 0):
+                    o = tone(o, np.array(Image.open(ROOT + "/img/ch_ass_front2.png").convert("RGBA")), CFG[j]["neck"])
                 if CFG[j].get("mf" if i == 0 else "mb" if i == 4 else ""):
                     o = o[:, ::-1]
                 xs = [np.where(v)[0] for v in o[int(o.shape[0] * 0.1) : int(o.shape[0] * 0.42), :, 3] > 0]
                 cx = np.median([(x[0] + x[-1] + 1) / 2 for x in xs if len(x)])
             else:
-                o = small(archer(j, f, r, i) if j in PART else hires(p, i * 45), j not in cc.F)
+                o = small(archer(j, f, r, i) if j in PART else hires(p, i * 45) if i == 4 or (j, i) in ROUND else flat(j, f, r, i), j not in cc.F)
                 cx = CW / 2
             im = Image.fromarray(o)
             out.paste(im, (i * CW + int(round(CW / 2 - cx)), r * CH + CH - im.size[1]))
