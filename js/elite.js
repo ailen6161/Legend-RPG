@@ -111,9 +111,9 @@ NETH.mob = function (f, n, d) {
 };
 
 /* ---------- 그리기: 붉게 물든 몸(조금 크게) + 발밑 붉은 기운, 글자 없음 ---------- */
-/* 몸만 물들이려고 몸 크기 캔버스(ELC)에 그린 뒤 source-atop으로 색을 덮어 옮김
+/* 몸만 물들이려고 몸 크기 도화지(ELS)에 그린 뒤 source-atop으로 색을 덮어 옮김
    (예전엔 화면 크기 캔버스라, 엘리트 한 마리마다 화면 전체를 한 번씩 베끼는 셈이었음) */
-var ELC = null,
+var ELS = {},
   ELX = null,
   ELG = null /* 발밑 붉은 기운 그림 (매번 그라데이션을 만들지 않게 한 번만) */,
   ELITE_TINT = "rgba(225,25,70,0.42)";
@@ -132,8 +132,6 @@ drawMob = function (m) {
     gr.addColorStop(1, "rgba(160,0,60,0)");
     gx.fillStyle = gr;
     gx.fillRect(0, 0, 128, 128);
-    ELC = document.createElement("canvas");
-    ELX = ELC.getContext("2d");
   }
   var a1 = g.globalAlpha,
     c1 = g.globalCompositeOperation,
@@ -157,12 +155,17 @@ drawMob = function (m) {
   sw = Math.min(cv.width - sx, sw);
   sh = Math.min(cv.height - sy, sh);
   if (sw <= 0 || sh <= 0) return;
-  if (ELC.width < sw || ELC.height < sh) {
-    ELC.width = Math.max(ELC.width, sw + 16);
-    ELC.height = Math.max(ELC.height, sh + 16);
+  /* 도화지는 몸 크기(64 단위)마다 하나: 큰 엘리트를 한 번 만난 뒤 작은 엘리트까지 큰 도화지를 통째로 지우고 베끼지 않게 */
+  var ek = Math.ceil(sw / 64) + "x" + Math.ceil(sh / 64);
+  ELX = ELS[ek];
+  if (!ELX) {
+    var ec = document.createElement("canvas");
+    ec.width = Math.ceil(sw / 64) * 64;
+    ec.height = Math.ceil(sh / 64) * 64;
+    ELX = ELS[ek] = ec.getContext("2d");
   }
   ELX.setTransform(1, 0, 0, 1, 0, 0);
-  ELX.clearRect(0, 0, ELC.width, ELC.height);
+  ELX.clearRect(0, 0, ELX.canvas.width, ELX.canvas.height);
   ELX.setTransform(T.a, T.b, T.c, T.d, T.e - sx, T.f - sy);
   ELX.imageSmoothingEnabled = g.imageSmoothingEnabled;
   ELX.translate(m.x, m.y + 10);
@@ -186,7 +189,7 @@ drawMob = function (m) {
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
-  g.drawImage(ELC, 0, 0, sw, sh, sx, sy, sw, sh);
+  g.drawImage(ELX.canvas, 0, 0, sw, sh, sx, sy, sw, sh);
   g.restore();
 };
 

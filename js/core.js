@@ -15,7 +15,6 @@ var T = 32,
   H = 4100,
   VIEW = 448,
   sc = 1;
-var PLAZA = { x: 32, y: 128, w: 608, h: 576 };
 var FIELD = { x: 800, y: 32, w: 896, h: 736 };
 /* 파랑·빨강 슬라임 초원의 왼쪽 위 (초록 초원 zone a 의 (0,0)과 같은 모양을 옮겨 놓음) */
 var SLB = { x: 6016, y: 0 },
@@ -2615,26 +2614,34 @@ function campTint(px, py, h) {
     }
   }
 }
-/* 부드러운 빛: 색마다 한 번 그려 두고 늘려 붙임 (예전엔 매번 그라데이션을 새로 만듦) */
-var GLOWC = {};
+/* 부드러운 빛: 색 · 크기마다 게임 도트 크기로 한 번 그려 두고 그대로 붙임.
+   (예전엔 128px 한 장을 매번 부드럽게 늘려서, 몬스터가 몰리면 한 장면의 3분의 1이 이 옅은 빛이었음. 2027.1.1) */
+var GLOWC = new Map();
+function glowIm(rgb, R) {
+  var k = rgb + "|" + R,
+    c = GLOWC.get(k);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = c.height = R * 2;
+  var q = c.getContext("2d"),
+    gr = q.createRadialGradient(R, R, 0, R, R, R);
+  gr.addColorStop(0, "rgba(" + rgb + ",1)");
+  gr.addColorStop(1, "rgba(" + rgb + ",0)");
+  q.fillStyle = gr;
+  q.fillRect(0, 0, R * 2, R * 2);
+  if (GLOWC.size >= 160) GLOWC.delete(GLOWC.keys().next().value);
+  GLOWC.set(k, c);
+  return c;
+}
 function glow(x, y, r, rgb, a) {
-  if (Math.abs(x - P.x) > 560 || Math.abs(y - P.y) > 380) return;
-  var c = GLOWC[rgb];
-  if (!c) {
-    c = GLOWC[rgb] = document.createElement("canvas");
-    c.width = c.height = 128;
-    var q = c.getContext("2d"),
-      gr = q.createRadialGradient(64, 64, 0, 64, 64, 64);
-    gr.addColorStop(0, "rgba(" + rgb + ",1)");
-    gr.addColorStop(1, "rgba(" + rgb + ",0)");
-    q.fillStyle = gr;
-    q.fillRect(0, 0, 128, 128);
-  }
-  var a0 = g.globalAlpha,
+  if (!(r > 0) || Math.abs(x - P.x) > 560 || Math.abs(y - P.y) > 380) return;
+  var st = r < 60 ? 1 : r < 140 ? 2 : 4,
+    R = Math.max(1, Math.round(r / st)) * st,
+    a0 = g.globalAlpha,
     s0 = g.imageSmoothingEnabled;
-  g.globalAlpha = a0 * Math.min(1, a);
-  g.imageSmoothingEnabled = true;
-  g.drawImage(c, x - r, y - r, r * 2, r * 2);
+  g.globalAlpha = a0 * Math.max(0, Math.min(1, a));
+  g.imageSmoothingEnabled = false;
+  g.drawImage(glowIm(rgb, R), Math.round(x) - R, Math.round(y) - R);
   g.globalAlpha = a0;
   g.imageSmoothingEnabled = s0;
 }
@@ -4967,28 +4974,6 @@ function gtile(x, y) {
   if (r < 28) return GP[4 + ((h >>> 7) % 4)];
   return GP[(h >>> 7) % 4];
 }
-var PC = document.createElement("canvas");
-PC.width = PLAZA.w;
-PC.height = PLAZA.h;
-(function () {
-  var c = PC.getContext("2d");
-  c.fillStyle = "#a8966e";
-  c.fillRect(0, 0, PC.width, PC.height);
-  var sd = 7;
-  function r() {
-    sd = (sd * 16807) % 2147483647;
-    return sd / 2147483647;
-  }
-  for (var y = 0; y < PC.height; y += 16) {
-    var x = -r() * 20;
-    while (x < PC.width) {
-      var w = 18 + r() * 16;
-      c.fillStyle = "hsl(42," + (34 + r() * 8) + "%," + (68 + r() * 9) + "%)";
-      c.fillRect(Math.round(x) + 1, y + 1, Math.round(w) - 2, 14);
-      x += w;
-    }
-  }
-})();
 function drawGround(cx, cy, vw, vh) {
   var z = zoneOf(P.x, P.y);
   if (z.id === "h" || z.id === "r") return drawHub(z, cx, cy, vw, vh);
