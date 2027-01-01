@@ -30,10 +30,10 @@ function cfClient(url) {
     });
     if (S.ws) hello();
   }
-  function http(op, a) {
+  function http(op, a, tk) {
     return sbFetch(url + "/api", {
       method: "POST",
-      body: JSON.stringify({ op: op, a: a, token: sess ? sess.access_token : "" }),
+      body: JSON.stringify({ op: op, a: a, token: tk || (sess ? sess.access_token : "") }),
     }).then(function (r) {
       if (!r.ok) throw netErr();
       return r.json();
@@ -302,6 +302,9 @@ function cfClient(url) {
     return http(op, { email: o.email, pw: o.password, agree: o.agree }).then(
       function (r) {
         if (r.error) return { data: {}, error: { message: r.error, code: r.error } };
+        /* 다른 계정으로 바꿈: 앞 계정은 서버에서도 로그아웃 (여럿이 쓰는 컴퓨터, login.js) */
+        if (sess && sess.user && r.data.user.email !== sess.user.email)
+          http("logout", {}, sess.access_token).catch(function () {});
         setSess(r.data);
         return { data: { session: r.data, user: r.data.user }, error: null };
       },

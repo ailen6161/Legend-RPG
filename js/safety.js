@@ -295,6 +295,7 @@ function safeErase() {
   ).then(async function (ok) {
     if (!ok) return;
     started = false; /* 지운 기록을 다시 저장하지 않게 */
+    lgnDrop(ACCT.email); /* 계정 고르는 창의 목록에서도 (login.js) */
     ACCT.off = true;
     [SK, NK, ACCT_OWNER, ACCT_UNSYNC, CF_AUTH].forEach(function (k) {
       try {

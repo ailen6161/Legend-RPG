@@ -1,6 +1,6 @@
 "use strict";
 /* ===== 아이디 + 비밀번호 계정 → 기록을 서버(Cloudflare, server/)에 저장 =====
-   - 누구나 아이디를 만들 수 있음(유저 2026.12.29 "누구나 하게 공개"): 영문으로 시작하는 4~16자. 가입할 때 약관 동의(safety.js acctAgree).
+   - 누구나 아이디를 만들 수 있음(유저 2026.12.29 "누구나 하게 공개"): 영문으로 시작하는 4~16자. 가입할 때 약관 동의(safety.js acctAgree). 로그인 창은 login.js.
      예전 학번 계정(202로 시작하는 8자리)은 그대로 로그인됨. 학번으로 새로 가입하는 것만 막음(서버 login).
    - 시작할 때 서버 기록을 불러와 이 기기 저장(localStorage)에 넣고 시작한다. 플레이 중에는 15초마다(레벨 업 등은 바로) 서버에 올린다.
    - ACCT.email = 서버가 알려 준 계정 열쇠(아이디@…). 화면에는 @ 앞만 보임. 다른 사람에게는 아이디를 보내지 않음(닉네임만).
@@ -40,23 +40,7 @@ function acctProg(d) {
 function acctOK(email) {
   return /^[a-z0-9_]{4,16}@./.test((email || "").toLowerCase());
 }
-function acctRender() {
-  var box = $("acct");
-  if (!box) return;
-  if (ACCT.user) {
-    box.innerHTML =
-      '<div class="acin"><i class="acok"></i><b>' +
-      ACCT.email.split("@")[0].replace(/[<>&]/g, "") +
-      '</b> 로그인됨</div><small>기록이 계정에 저장돼요</small><button id="acout">로그아웃</button>';
-  } else {
-    box.innerHTML =
-      '<div class="acf"><b>계정</b>' +
-      '<label><input id="acid" maxlength="16" placeholder="아이디 (영문 · 숫자)" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
-      '<input id="acpw" type="password" maxlength="40" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">' +
-      '<div class="acb"><button id="acin">로그인</button><button id="acnew">처음이면 가입</button></div>' +
-      "<small>다른 기기에서도 이어서 할 수 있어요. 예전 학번 계정도 그대로 로그인돼요</small></div>";
-  }
-}
+/* 시작 화면의 작은 칸(acctRender)과 계정 고르는 창은 login.js */
 function acctSet(sess) {
   var u = sess && sess.user,
     em = u && (u.email || "").toLowerCase();
@@ -69,6 +53,7 @@ function acctSet(sess) {
   } else {
     ACCT.user = u || null;
     ACCT.email = em || "";
+    if (u) lgnNote(em);
   }
   acctRender();
 }
@@ -97,16 +82,16 @@ function acctLogin(isNew, agreed) {
     id = ($("acid").value || "").trim().toLowerCase(),
     pw = $("acpw").value || "";
   if (!c || ACCT.busy) return;
-  if (isNew && /^\d/.test(id)) return tmsg("학번으로는 가입할 수 없어요. 새 아이디를 적어 주세요.", true);
+  if (isNew && /^\d/.test(id)) return lgnSay("학번으로는 가입할 수 없어요. 새 아이디를 적어 주세요.", true);
   if (!ACCT_ID_RE.test(id) && (isNew || !ACCT_OLD_RE.test(id)))
-    return tmsg("아이디는 영문으로 시작하는 4~16자예요 (영문 · 숫자 · _).", true);
-  if (pw.length < 6) return tmsg("비밀번호는 6자 이상이어야 해요.", true);
+    return lgnSay("아이디는 영문으로 시작하는 4~16자예요 (영문 · 숫자 · _).", true);
+  if (pw.length < 6) return lgnSay("비밀번호는 6자 이상이어야 해요.", true);
   if (isNew && agreed !== true)
     return acctAgree(true).then(function (ok) {
       if (ok) acctLogin(true, true);
     });
   ACCT.busy = true;
-  tmsg(isNew ? "가입하는 중…" : "로그인하는 중…");
+  lgnSay(isNew ? "가입하는 중…" : "로그인하는 중…");
   var req = isNew
     ? c.auth.signUp({ email: id, password: pw, agree: 1 })
     : c.auth.signInWithPassword({ email: ACCT_OLD_RE.test(id) ? id + ACCT_OLD_MAIL : id, password: pw });
@@ -116,52 +101,105 @@ function acctLogin(isNew, agreed) {
       msg = e ? (e.message || "") + " " + (e.code || "") : "";
     if (e) {
       if (SBX.down)
-        tmsg(
+        lgnSay(
           "지금 서버가 쉬는 중이라 새로 로그인할 수 없어요. 전에 하던 기기에서는 그대로 할 수 있어요.",
           true,
         );
       else if (/banned/i.test(msg))
         /* 정지한 계정(tools/supabase-ban.sql): 일부러 평범한 서버 오류처럼 보이게 (유저 2026.12.22) */
-        tmsg("서버 오류로 접속하지 못했어요. 잠시 후 다시 시도해 주세요. (오류 503)", true);
+        lgnSay("서버 오류로 접속하지 못했어요. 잠시 후 다시 시도해 주세요. (오류 503)", true);
       else if (/already|registered|exists/i.test(msg))
-        tmsg("이미 있는 아이디예요. 내 것이면 [로그인], 아니면 다른 아이디로 해 주세요.", true);
+        lgnSay("이미 있는 아이디예요. 내 것이면 로그인하고, 아니면 다른 아이디로 해 주세요.", true);
       else if (/invalid.*credentials|invalid_credentials/i.test(msg))
-        tmsg("아이디나 비밀번호가 틀렸어요. 처음이면 [처음이면 가입]을 눌러 주세요.", true);
-      else if (/confirm/i.test(msg)) tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
+        lgnSay(
+          LGN.pg === "pw"
+            ? "비밀번호가 틀렸어요. 다시 적어 주세요."
+            : "아이디나 비밀번호가 틀렸어요. 처음이면 계정을 만들어 주세요.",
+          true,
+        );
+      else if (/confirm/i.test(msg)) lgnSay("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
       else if (/없는 학번/.test(msg))
-        tmsg(
+        lgnSay(
           ACCT_OLD_RE.test(id)
             ? "없는 학번이에요. 다시 확인해 주세요."
             : "서버를 새로 바꾸는 중이에요. 몇 분 뒤에 다시 해 주세요.",
           true,
         );
-      else if (/closed/i.test(msg)) tmsg("지금은 서버가 닫혀 있어요. 다시 열리면 알려 줄게요.", true);
+      else if (/closed/i.test(msg)) lgnSay("지금은 서버가 닫혀 있어요. 다시 열리면 알려 줄게요.", true);
       else if (/too many/i.test(msg))
-        tmsg(
+        lgnSay(
           isNew
             ? "지금 가입이 너무 많아요. 조금 뒤에 다시 해 주세요."
             : "비밀번호를 너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요.",
           true,
         );
-      else if (/weak|password/i.test(msg)) tmsg("비밀번호가 너무 쉬워요. 더 길게 만들어 주세요.", true);
-      else tmsg("로그인하지 못했어요: " + e.message, true);
+      else if (/weak|password/i.test(msg)) lgnSay("비밀번호가 너무 쉬워요. 더 길게 만들어 주세요.", true);
+      else lgnSay("로그인하지 못했어요: " + e.message, true);
       return;
     }
     if (!r.data || !r.data.session) {
-      tmsg("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
+      lgnSay("서버 설정이 아직이에요 (메일 확인 끄기 필요).", true);
       return;
     }
-    tmsg(isNew ? "가입했어요! 시작하기를 눌러 주세요." : "로그인했어요! 시작하기를 눌러 주세요.");
     acctSet(r.data.session);
+    lgnDone(isNew);
   });
+}
+/* 시작 화면에서 로그아웃하거나 계정을 바꾸기 전에: 이 기기 기록이 서버보다 앞서 있으면 먼저 올림
+   (창을 닫기 직전 몇 초 · 인터넷 없이 한 것이 사라지지 않게). 못 올리면 false */
+function acctFlush() {
+  var em = ACCT.email,
+    d = null;
+  try {
+    d = JSON.parse(ls(SK));
+  } catch (e) {}
+  if (!ACCT.user || !d || ls(ACCT_OWNER) !== em || (CF_URL && !ls("legendrpg_cf_v1")))
+    return Promise.resolve(true);
+  return new Promise(function (res) {
+    acctServer(function (s, err) {
+      if (err) return res(ls(ACCT_UNSYNC) !== em);
+      if (s && acctProg({ lv: s.dlv, xp: s.dxp }) >= acctProg(d)) return res(true);
+      sbClient()
+        .from("saves")
+        .upsert({
+          email: em,
+          user_id: ACCT.user.id,
+          nick: ls(NK) || "",
+          lv: d.lv | 0,
+          data: d,
+          updated_at: new Date().toISOString(),
+        })
+        .then(
+          function (r) {
+            if (!r.error && ls(ACCT_UNSYNC) === em) localStorage.removeItem(ACCT_UNSYNC);
+            res(!r.error);
+          },
+          function () {
+            res(false);
+          },
+        );
+    });
+  });
+}
+/* 지금 계정을 떠나도 되는지 (못 올린 기록이 있으면 물어봄) */
+async function acctLeave() {
+  return (
+    !ACCT.user ||
+    (await acctFlush()) ||
+    askYes(
+      ACCT.email.split("@")[0] +
+        " 계정에 아직 서버로 못 올린 기록이 있어요.\n지금 나가면 그 기록은 사라져요. 그래도 나갈까요?",
+      "나가기",
+    )
+  );
 }
 function acctLogout() {
   if (started) return;
   askYes(
     "로그아웃할까요?\n이 기기에 있던 기록은 지워지고, 다음에 로그인하면 서버에서 다시 불러와요.",
     "로그아웃",
-  ).then(function (ok) {
-    if (ok && !started) acctLogoutGo();
+  ).then(async function (ok) {
+    if (ok && (await acctLeave()) && !started) acctLogoutGo();
   });
 }
 function acctLogoutGo() {
@@ -187,7 +225,7 @@ function lvOf(json) {
 async function acctBeforeStart() {
   if (!ACCT.user) {
     if (ACCT_REQUIRED) {
-      tmsg("오른쪽 아래에서 로그인해야 시작할 수 있어요. 처음이면 가입해 주세요.", true);
+      lgnOpen(true); /* 계정 고르는 창 → 로그인하면 바로 시작 */
       return false;
     }
     return true;
@@ -263,6 +301,7 @@ async function acctBeforeStart() {
       /* 이 기기 기록 유지 → 시작 후 서버에 올림 */
     } else ls(SK, sj);
     if (row.nick) ls(NK, row.nick);
+    lgnNote(uid, row.nick, row.data);
   } else if (local) {
     if (
       !(await askYes(
@@ -422,6 +461,7 @@ function acctPush(force) {
             ACCT.stamp = stamp;
             ACCT.ok = Date.now();
             ACCT.okLv = mine.lv | 0;
+            lgnNote(ACCT.email, myName, mine); /* 계정 고르는 창의 레벨 · 직업 */
             if (!ACCT.pend) localStorage.removeItem(ACCT_UNSYNC);
           }
         },
@@ -560,20 +600,11 @@ function acctInit() {
   });
   var box = $("acct");
   box.addEventListener("click", function (e) {
-    if (e.target.closest("#acin")) acctLogin(false);
-    else if (e.target.closest("#acnew")) acctLogin(true);
-    else if (e.target.closest("#acout")) acctLogout();
+    if (e.target.closest("#acout")) acctLogout();
+    else if (e.target.closest("#acgo, #acsw")) lgnOpen();
   });
   box.addEventListener("keydown", function (e) {
-    e.stopPropagation(); /* 입력 중 게임 키(WASD 등)가 안 먹게 */
-    if (e.key === "Enter") acctLogin(false);
-  });
-  box.addEventListener("input", function (e) {
-    if (e.target.id === "acid")
-      e.target.value = e.target.value
-        .toLowerCase()
-        .replace(/[^a-z0-9_]/g, "")
-        .slice(0, 16);
+    e.stopPropagation();
   });
   acctRender();
 }

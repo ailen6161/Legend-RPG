@@ -2071,7 +2071,7 @@ small[style="color:#d6338f"] {
   width: 150px;
   accent-color: #d9a432;
 }
-:is(#setp, #acw) input[type="checkbox"] {
+:is(#setp, #acw, #lgw) input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;
   flex: none;
@@ -2083,10 +2083,10 @@ small[style="color:#d6338f"] {
   box-shadow: inset 0 0 0 1px #6b4425;
   cursor: pointer;
 }
-:is(#setp, #acw) input[type="checkbox"]:checked {
+:is(#setp, #acw, #lgw) input[type="checkbox"]:checked {
   background: #4f9d4a;
 }
-:is(#setp, #acw) input[type="checkbox"]:checked::before {
+:is(#setp, #acw, #lgw) input[type="checkbox"]:checked::before {
   content: "";
   display: block;
   width: 20px;
@@ -2097,7 +2097,7 @@ small[style="color:#d6338f"] {
     60% 55%, 60% 70%, 45% 70%, 45% 85%, 25% 85%, 25% 70%, 10% 70%
   );
 }
-:is(#setp, #acw) input[type="checkbox"]:disabled {
+:is(#setp, #acw, #lgw) input[type="checkbox"]:disabled {
   opacity: 0.45;
 }
 #setp .sbtn {
@@ -3769,99 +3769,6 @@ small[style="color:#d6338f"] {
     height: 50px;
   }
 }
-/* 시작 화면: 학번 계정 로그인 (js/account.js) */
-#acct {
-  position: absolute;
-  right: 14px;
-  bottom: 84px;
-  width: min(270px, 70vw);
-  padding: 8px 10px;
-  border: 2px solid #7a5642;
-  border-radius: 8px;
-  background: rgba(30, 18, 16, 0.85);
-  color: #fff;
-  font:
-    12px "DungGeunMo",
-    sans-serif;
-  text-align: center;
-  z-index: 3;
-}
-#acct:empty {
-  display: none;
-}
-#acct button,
-#acct input {
-  font:
-    13px "DungGeunMo",
-    sans-serif;
-  border-radius: 6px;
-}
-#acct button {
-  cursor: pointer;
-}
-#acct .acf b {
-  display: block;
-  margin-bottom: 5px;
-  color: #ffe08a;
-}
-#acct label {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  margin-bottom: 5px;
-}
-#acct label span {
-  font-size: 10px;
-  color: #ffe9c0;
-  white-space: nowrap;
-}
-#acct input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 6px 7px;
-  border: 2px solid #3b2412;
-  background: #fff8e8;
-  color: #222;
-}
-#acid {
-  flex: 1;
-}
-#acct .acb {
-  display: flex;
-  gap: 5px;
-  margin-top: 6px;
-}
-#acin,
-#acnew {
-  flex: 1;
-  padding: 6px 4px;
-  border: 2px solid #3b2412;
-}
-#acin {
-  background: linear-gradient(#ffe08a, #e0a640);
-  color: #3b2412;
-}
-#acnew {
-  background: #e9d3a6;
-  color: #3b2412;
-}
-#acout {
-  margin-top: 6px;
-  padding: 3px 10px;
-  border: 1px solid #b08060;
-  background: transparent;
-  color: #ffd9a8;
-}
-#acct small {
-  display: block;
-  margin-top: 5px;
-  color: #ffe9c0;
-  word-break: keep-all;
-}
-#acct .acin {
-  word-break: break-all;
-}
 /* ===== 공지사항 (js/notice.js) ===== */
 #ntbtn {
   position: absolute;
@@ -4923,12 +4830,6 @@ body.touch #innbtn {
   body.touch #chatwrap {
     top: 120px;
   }
-  #acct {
-    right: 50%;
-    bottom: auto;
-    top: 64px;
-    transform: translateX(50%);
-  }
 }
 /* 천상의 용 (boss-sky.js) */
 #bossbar.sdr #bbi {
@@ -5797,35 +5698,6 @@ body.touch #kbbox {
     13px "DungGeunMo",
     sans-serif;
 }
-#acct {
-  border: 0 solid transparent;
-  border-image: url(../img/u2_panel.png) 29 fill / 18px stretch;
-  border-radius: 0;
-  background: none;
-  padding: 16px 18px;
-  box-sizing: border-box;
-  width: min(290px, 74vw);
-  bottom: 92px;
-}
-#acct .acin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-size: 14px;
-}
-.acok {
-  width: 20px;
-  height: 19px;
-  background: url(../img/u2_ok.png) center / 100% 100% no-repeat;
-}
-#acct #acout {
-  border: 0 solid transparent;
-  border-image: url(../img/u2_in.png) 12 fill / 8px stretch;
-  border-radius: 0;
-  color: #ffe27a;
-  padding: 7px 26px;
-}
 .mutebtn,
 #mute2 {
   width: 54px;
@@ -5888,11 +5760,6 @@ body.touch #kbbox {
 }
 /* 낮은 화면(휴대폰 가로): 로그인 칸이 시작하기 단추를 덮지 않게 */
 @media (max-height: 430px) and (orientation: landscape) {
-  #acct {
-    width: min(236px, 33vw);
-    padding: 12px 13px;
-    bottom: 62px;
-  }
   #tmove {
     bottom: 14px;
   }
@@ -8180,13 +8047,8 @@ body :is(input, textarea) {
   user-select: text;
 }
 /* 16px보다 작은 글자 칸은 누르면 아이폰이 화면을 확대함 */
-body.touch :is(#acct, #chatbox, #party, #nick) input {
+body.touch :is(#lgw, #chatbox, #party, #nick) input {
   font-size: 16px;
-}
-#acct .acb button {
-  padding-left: 4px;
-  padding-right: 4px;
-  white-space: nowrap;
 }
 /* 시작 화면 버튼: 노치 · 아래 막대에 닿지 않게 */
 #treplay,
@@ -8224,6 +8086,7 @@ body.touch #dxtoast {
 #quest,
 #ask .box,
 #acw .box,
+#lgw .box,
 #mcw .box,
 #nick .box {
   box-sizing: border-box;
@@ -8296,6 +8159,7 @@ body.touch #dxtoast {
 #dgrw > .wx,
 #secw > .wx,
 #safew > .wx,
+#lgw .wx,
 #job > .wx,
 #shop > .wx,
 #qlclose,
@@ -8329,6 +8193,7 @@ body.touch #dxtoast {
 #dgrw > .wx:hover,
 #secw > .wx:hover,
 #safew > .wx:hover,
+#lgw .wx:hover,
 #job > .wx:hover,
 #shop > .wx:hover,
 #qlclose:hover,
@@ -8347,6 +8212,7 @@ body.touch #dxtoast {
 #dgrw > .wx:active,
 #secw > .wx:active,
 #safew > .wx:active,
+#lgw .wx:active,
 #job > .wx:active,
 #shop > .wx:active,
 #qlclose:active,
@@ -8371,6 +8237,9 @@ body.touch #dxtoast {
 .qtbtns button,
 #asky,
 #acw .yes,
+#lgw .yes,
+#acct .yes,
+#acct .acb button,
 #acw .no,
 #acw .ca,
 #askn {
@@ -8413,6 +8282,8 @@ body.touch #dxtoast {
 #qtyes,
 #asky,
 #acw .yes,
+#lgw .yes,
+#acct .yes,
 .ibtn[data-a="eq"],
 .ibtn[data-a="peq"] {
   border-image-source: url(../img/u4_bn0.png);
@@ -8433,6 +8304,8 @@ body.touch #dxtoast {
 #qtyes:hover,
 #asky:hover,
 #acw .yes:hover,
+#lgw .yes:hover,
+#acct .yes:hover,
 .ibtn[data-a="eq"]:hover,
 .ibtn[data-a="peq"]:hover {
   border-image-source: url(../img/u4_bn1.png);
@@ -8448,6 +8321,8 @@ body.touch #dxtoast {
 #qtyes:active,
 #asky:active,
 #acw .yes:active,
+#lgw .yes:active,
+#acct .yes:active,
 .ibtn[data-a="eq"]:active,
 .ibtn[data-a="peq"]:active {
   border-image-source: url(../img/u4_bn2.png);
@@ -8815,8 +8690,8 @@ body.touch #dxtoast {
   color: #fff3d2;
 }
 /* 체크 칸 · 막대 */
-:is(#setp, #acw) input[type="checkbox"],
-:is(#setp, #acw) input[type="checkbox"]:checked {
+:is(#setp, #acw, #lgw) input[type="checkbox"],
+:is(#setp, #acw, #lgw) input[type="checkbox"]:checked {
   width: 28px;
   height: 28px;
   border: 0;
@@ -8825,10 +8700,10 @@ body.touch #dxtoast {
   box-shadow: none;
   image-rendering: pixelated;
 }
-:is(#setp, #acw) input[type="checkbox"]:checked {
+:is(#setp, #acw, #lgw) input[type="checkbox"]:checked {
   background-image: url(../img/u4_ck1.png);
 }
-:is(#setp, #acw) input[type="checkbox"]:checked::before {
+:is(#setp, #acw, #lgw) input[type="checkbox"]:checked::before {
   display: none;
 }
 #setp input[type="range"] {
@@ -9992,5 +9867,390 @@ body.touch .chrow:not(.me) {
 @media (max-height: 430px) and (orientation: landscape) {
   #tmsg {
     width: min(44vw, 520px);
+  }
+}
+
+/* ===== 로그인 (js/login.js, 유저 2027.1.1 "구글 계정 로그인창 … 그런식으로") =====
+   #acct = 시작 화면 구석의 작은 칸, #lgw = 계정 고르는 창(왼쪽 큰 제목 · 오른쪽 목록이나 글 칸 · 아래 약관) */
+#acct {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: 74px;
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(290px, 74vw);
+  padding: 14px 16px;
+  border: 0 solid transparent;
+  border-image: url(../img/u2_panel.png) 29 fill / 18px stretch;
+  color: #ffe9c0;
+  font:
+    14px/1.4 "DungGeunMo",
+    sans-serif;
+  text-align: center;
+}
+#acct:empty {
+  display: none;
+}
+#acct small {
+  display: block;
+}
+#acct > small {
+  margin-top: 7px;
+  font-size: 12px;
+}
+#acct > .yes {
+  width: 100%;
+  min-height: 42px;
+  font-size: 16px;
+}
+#acct .acb {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#acct .acb button {
+  flex: 1;
+  padding: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#acct .lgrow {
+  min-height: 52px;
+  padding: 2px 4px;
+  border: 0;
+  color: #fff;
+}
+#acct .lgrow small {
+  color: #e8cf9c;
+}
+#lgw {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 150; /* 시작 화면(100)보다 앞, 약관 동의 · 물음 창(199 · 200)보다 뒤 */
+  box-sizing: border-box;
+  padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 6px
+    max(6px, env(safe-area-inset-left, 0px));
+  background: rgba(8, 6, 16, 0.6);
+  align-items: center;
+  justify-content: center;
+}
+#lgw .box {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / 38% minmax(0, 1fr);
+  column-gap: 26px;
+  width: min(820px, 100%);
+  height: min(500px, 100%);
+  outline: none;
+  padding: 10px 14px 2px;
+  font:
+    16px/1.4 "DungGeunMo",
+    sans-serif;
+}
+#lgw .wx {
+  right: -4px;
+  top: -4px;
+}
+.lgl {
+  min-width: 0;
+}
+.lglogo {
+  display: block;
+  width: 156px;
+  height: 100px;
+  margin: 2px 0 20px -4px;
+  background: url(../img/lg_logo.webp) 0 0 / contain no-repeat;
+  image-rendering: auto;
+}
+.lgl h3 {
+  margin: 0;
+  color: #5a2f12;
+  font:
+    32px/1.25 "DungGeunMo",
+    sans-serif;
+  word-break: keep-all;
+}
+.lgl p {
+  margin: 12px 0 0;
+  color: #6b4a2c;
+  word-break: keep-all;
+}
+.lgr {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding-top: 42px;
+  overflow: auto;
+}
+.lglist {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8a6a4a transparent;
+}
+.lgrow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 62px;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-bottom: 2px solid rgba(90, 47, 18, 0.2);
+  border-radius: 0;
+  background: none;
+  color: #3b2314;
+  font:
+    16px/1.35 "DungGeunMo",
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.lgrow canvas {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: url(../img/u4_paper.png) 0 0 / 128px 96px;
+  box-shadow: inset 0 0 0 2px #6b4425;
+  image-rendering: pixelated;
+}
+.lgrow span {
+  flex: 1;
+  min-width: 0;
+}
+.lgrow b {
+  display: block;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lgrow small {
+  display: block;
+  overflow: hidden;
+  color: #7a5a3a;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lgrow em {
+  flex: none;
+  color: #7a5a3a;
+  font-size: 13px;
+  font-style: normal;
+}
+#lgw .lgrow.on {
+  background: rgba(122, 74, 32, 0.14);
+}
+#lgw .lgrow.on em {
+  color: #2f6b2a;
+}
+#lgw .lgrow:hover,
+#lgw .lgrow:focus-visible {
+  background: rgba(122, 74, 32, 0.24);
+  outline: none;
+}
+#acct .lgrow:hover b,
+#acct .lgrow:focus-visible b {
+  color: #ffe08a;
+}
+#lgw form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#lgw .p-pw .lgrow {
+  border-bottom: 0;
+}
+#lgw .p-pw .lgrow.on em {
+  color: #7a5a3a;
+}
+.lghid {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.lgi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lgi span {
+  flex: none;
+  width: 66px;
+  color: #5a2f12;
+}
+.lgi input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 10px;
+  border: 2px solid #6b4425;
+  border-radius: 0;
+  background: #fff8e8;
+  color: #222;
+  font:
+    16px "DungGeunMo",
+    sans-serif;
+}
+.lgi input:focus {
+  border-color: #2f6b2a;
+  outline: none;
+}
+#lgw .acl {
+  min-height: 32px;
+  padding-left: 74px;
+  color: #5a2f12;
+}
+#lger {
+  min-height: 22px;
+  margin: 0;
+  color: #2f6b2a;
+  word-break: keep-all;
+}
+#lger.bad {
+  color: #b3261e;
+}
+.lgb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+#lgw .yes {
+  min-width: 130px;
+  min-height: 42px;
+  font-size: 16px;
+}
+.lgk {
+  min-height: 42px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: #8a3a12;
+  font:
+    16px "DungGeunMo",
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.lgk:hover,
+.lgk:focus-visible {
+  color: #c2521a;
+  outline: none;
+}
+.lgn {
+  margin: 10px 0 0;
+  color: #7a5a3a;
+  font-size: 13px;
+  word-break: keep-all;
+}
+.lgf {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 34px;
+  border-top: 2px solid rgba(90, 47, 18, 0.2);
+  font-size: 13px;
+}
+.lgf span {
+  flex: 1;
+}
+.lgf a {
+  padding: 6px 0;
+  color: #7a5a3a;
+  text-decoration: none;
+}
+.lgf a:hover {
+  text-decoration: underline;
+}
+/* 낮은 화면 (크롬북 · 휴대폰 가로) */
+@media (max-height: 430px) {
+  #acct {
+    bottom: 62px;
+    width: min(250px, 33vw);
+    padding: 10px 12px;
+  }
+  #acct .lgrow {
+    gap: 8px;
+    min-height: 44px;
+  }
+  #acct .lgrow canvas {
+    width: 40px;
+    height: 40px;
+  }
+  #lgw .box {
+    padding: 0 8px;
+    border-width: 18px;
+    column-gap: 18px;
+  }
+  .lglogo {
+    width: 110px;
+    height: 70px;
+    margin-bottom: 10px;
+  }
+  .lgl h3 {
+    font-size: 24px;
+  }
+  .lgl p {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .lgr {
+    padding-top: 32px;
+  }
+  #lgw .p-in .lgr,
+  #lgw .p-new .lgr {
+    padding-top: 36px;
+  }
+  .lgrow {
+    min-height: 54px;
+  }
+  .lgrow canvas {
+    width: 42px;
+    height: 42px;
+  }
+  #lgw form {
+    gap: 4px;
+  }
+  .lgi input {
+    height: 38px;
+  }
+  #lgw .acl {
+    min-height: 30px;
+  }
+  #lger {
+    min-height: 18px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .lgn {
+    margin-top: 4px;
+  }
+  .lgf {
+    min-height: 28px;
+  }
+}
+/* 세로로 좁은 화면: 제목 아래로 목록 */
+@media (max-width: 560px) {
+  #lgw .box {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    height: min(620px, 100%);
+  }
+  .lgr {
+    padding-top: 10px;
   }
 }
