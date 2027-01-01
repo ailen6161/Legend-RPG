@@ -16,7 +16,31 @@ var SCN_R = { x: 900, y: 2100, r0: 476, r1: 575 }; /* 물 고리 (월드) */
 
 /* ----- 물: 128px 무늬 8장면 ----- */
 var scnW = null;
-function scnWater(cx, cy, vw, vh) {
+/* 물이 보이는 칸(64px)을 옆으로 이어서 [x, y, 너비, 높이]로: 광장 밑까지 다 칠하면 두 배 느림 */
+function scnRuns(cx, cy, vw, vh) {
+  var N = 64,
+    R = [],
+    x0 = Math.floor(Math.max(SCN_R.x - SCN_R.r1, cx) / N),
+    y0 = Math.floor(Math.max(SCN_R.y - SCN_R.r1, cy) / N),
+    x1 = Math.ceil(Math.min(SCN_R.x + SCN_R.r1, cx + vw) / N),
+    y1 = Math.ceil(Math.min(SCN_R.y + SCN_R.r1, cy + vh) / N),
+    i0 = (SCN_R.r0 - 48) * (SCN_R.r0 - 48),
+    i1 = (SCN_R.r1 + 48) * (SCN_R.r1 + 48);
+  for (var y = y0; y < y1; y++)
+    for (var x = x0, from = null; x <= x1; x++) {
+      var dx = (x + 0.5) * N - SCN_R.x,
+        dy = (y + 0.5) * N - SCN_R.y,
+        d = dx * dx + dy * dy,
+        on = x < x1 && d > i0 && d < i1;
+      if (on && from === null) from = x;
+      if (!on && from !== null) {
+        R.push([from * N, y * N, (x - from) * N, N]);
+        from = null;
+      }
+    }
+  return R;
+}
+function scnWater(R) {
   var im = IMG.hub_w;
   if (!im.complete || !im.naturalWidth) return;
   if (!scnW) {
@@ -28,31 +52,14 @@ function scnWater(cx, cy, vw, vh) {
       scnW.push(g.createPattern(c, "repeat"));
     }
   }
-  /* 물이 보이는 칸(64px)만 옆으로 이어서 칠함: 광장 밑까지 다 칠하면 두 배 느림 */
-  var N = 64,
-    x0 = Math.floor(Math.max(SCN_R.x - SCN_R.r1, cx) / N),
-    y0 = Math.floor(Math.max(SCN_R.y - SCN_R.r1, cy) / N),
-    x1 = Math.ceil(Math.min(SCN_R.x + SCN_R.r1, cx + vw) / N),
-    y1 = Math.ceil(Math.min(SCN_R.y + SCN_R.r1, cy + vh) / N),
-    i0 = (SCN_R.r0 - 48) * (SCN_R.r0 - 48),
-    i1 = (SCN_R.r1 + 48) * (SCN_R.r1 + 48);
   g.fillStyle = scnW[Math.floor(performance.now() / 150) & 7];
-  for (var y = y0; y < y1; y++)
-    for (var x = x0, from = null; x <= x1; x++) {
-      var dx = (x + 0.5) * N - SCN_R.x,
-        dy = (y + 0.5) * N - SCN_R.y,
-        d = dx * dx + dy * dy,
-        on = x < x1 && d > i0 && d < i1;
-      if (on && from === null) from = x;
-      if (!on && from !== null) {
-        g.fillRect(from * N, y * N, (x - from) * N, N);
-        from = null;
-      }
-    }
+  R.forEach(function (r) {
+    g.fillRect(r[0], r[1], r[2], r[3]);
+  });
 }
 var scnHub0 = drawHub;
 drawHub = function (z, cx, cy, vw, vh) {
-  if (z.id === "h") scnWater(cx, cy, vw, vh);
+  if (z.id === "h") scnWater(scnRuns(cx, cy, vw, vh));
   scnHub0(z, cx, cy, vw, vh);
 };
 

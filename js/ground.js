@@ -16,8 +16,20 @@ var GS =
   gsT = null /* 그림자 한 조각을 그리는 도화지 */,
   gsPool = [] /* 다 쓴 도화지 (한 장 약 14MB라 돌려 씀) */,
   gsOn = false; /* 이번 장면에 한 장을 썼나 → sunGround · edgeDraw가 또 안 그림 */
+/* 마을 광장도 한 장으로 (2027.1.1): 그늘 · 그림자를 매 장면 겹쳐 칠해서 사냥터보다 네 배 느렸음 */
+var gsHub = {
+  x: HUB.x,
+  y: HUB.y,
+  w: HUB.w,
+  h: HUB.h,
+  hub: 1,
+  get img() {
+    return IMG.hubbg; /* 꺼내는 순간 받기 시작하므로 쓸 때만 */
+  },
+};
 function gsZone(id) {
   if (!started || (typeof DSPEC !== "undefined" && DSPEC.on)) return null;
+  if (id === "h") return gsHub;
   return FDZ[id] || DFZ[id] || (id !== "sd" && SKYZ[id]) || null;
 }
 /* 도화지 하나. alpha = 뚫린 자리가 있는 장 */
@@ -47,8 +59,8 @@ function gsNew(Z, id) {
       Z: Z,
       x: Z.o ? Z.o.x : Z.x,
       y: Z.o ? Z.o.y : Z.y,
-      w: Z.o ? DF_W : NZ_W,
-      h: Z.o ? DF_H : NZ_H,
+      w: Z.w || (Z.o ? DF_W : NZ_W),
+      h: Z.h || (Z.o ? DF_H : NZ_H),
       t0: performance.now(),
       tc: 0,
       rdy: false,
@@ -83,12 +95,14 @@ function gsReady(G) {
   if (t - G.tc < 200) return false;
   G.tc = t;
   if (t - G.t0 > 10000) return true;
+  if (Z.hub && (!IMG.hub_w.complete || !IMG.hub_w.naturalWidth)) return false;
   if (Z.k && TER_Z[Z.k] && TER_Z[Z.k].l && !terPat("ter_caus", 8, 256, 256)) return false;
   return G.im.every(function (i) {
     return !i || !imgOn(i) || i.complete || i.getContext;
   });
 }
 function gsHole(G) {
+  if (G.Z.hub) return true;
   var D = G.Z.k && TER_Z[G.Z.k] && terData(G.Z);
   return !!(D && D.s);
 }
@@ -148,9 +162,11 @@ function gsPiece(G, J) {
       if (i) {
         g.clearRect(x, y, w, h);
         g.drawImage(imgOn(G.Z.img), px, py, w, h, x, y, w, h);
-        g.globalCompositeOperation = "source-atop";
-        terOver(G.Z, x, y, w, h);
-        g.globalCompositeOperation = "source-over";
+        if (!G.Z.hub) {
+          g.globalCompositeOperation = "source-atop";
+          terOver(G.Z, x, y, w, h);
+          g.globalCompositeOperation = "source-over";
+        }
       } else {
         g.fillStyle = "#0b0b10";
         g.fillRect(x, y, w, h);
@@ -266,9 +282,10 @@ function gsDraw(cx, cy, vw, vh) {
   put(G.A.c, 0, 0, W, H);
   g.setTransform(T);
   if (G.B) {
-    var R = terRuns(Z, cx, cy, vw, vh, !!TER_Z[Z.k].c);
+    var R = Z.hub ? scnRuns(cx, cy, vw, vh) : terRuns(Z, cx, cy, vw, vh, !!TER_Z[Z.k].c);
     if (R.length) {
-      terUnder(Z, cx, cy, vw, vh, R);
+      if (Z.hub) scnWater(R);
+      else terUnder(Z, cx, cy, vw, vh, R);
       g.setTransform(1, 0, 0, 1, 0, 0);
       R.forEach(function (r) {
         var X = Math.max(0, Math.round(r[0] * T.a + T.e)),
