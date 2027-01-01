@@ -297,16 +297,19 @@ function cfClient(url) {
     },
   };
   var RPC = { dev_claim: "claim" };
-  function auth(op, o) {
+  function auth(op, a) {
     /* 로그인은 늘 HTTP로 (연결 전이거나 다른 계정으로 바꿀 때) */
-    return http(op, { email: o.email, pw: o.password, agree: o.agree }).then(
+    return http(op, a).then(
       function (r) {
         if (r.error) return { data: {}, error: { message: r.error, code: r.error } };
         /* 다른 계정으로 바꿈: 앞 계정은 서버에서도 로그아웃 (여럿이 쓰는 컴퓨터, login.js) */
         if (sess && sess.user && r.data.user.email !== sess.user.email)
           http("logout", {}, sess.access_token).catch(function () {});
         setSess(r.data);
-        return { data: { session: r.data, user: r.data.user }, error: null };
+        return {
+          data: { session: r.data, user: r.data.user, mail: r.data.mail, pw: r.data.pw, isNew: r.data.isNew },
+          error: null,
+        };
       },
       function (e) {
         return { data: {}, error: { message: String((e && e.message) || e) } };
@@ -316,10 +319,14 @@ function cfClient(url) {
   return {
     auth: {
       signUp: function (o) {
-        return auth("signup", o);
+        return auth("signup", { email: o.email, pw: o.password, agree: o.agree });
       },
       signInWithPassword: function (o) {
-        return auth("login", o);
+        return auth("login", { email: o.email, pw: o.password });
+      },
+      /* 이메일로 받은 코드로 (login.js) */
+      codeIn: function (o) {
+        return auth("code_in", o);
       },
       signOut: function () {
         if (sess) http("logout", {}).catch(function () {});
@@ -339,11 +346,11 @@ function cfClient(url) {
     rpc: function (n, a) {
       return call(RPC[n] || n, a);
     },
-    /* 계정 삭제: 아이디와 비밀번호로 (safety.js safeErase) */
-    erase: function (id, pw) {
-      return http("delete_me", { email: id, pw: pw }).then(
+    /* 늘 HTTP로 부르기: 메일 코드 보내기(code) · 계정 삭제(delete_me) · 메일을 쓸 수 있는지(mail_on) */
+    ask: function (op, a) {
+      return http(op, a || {}).then(
         function (r) {
-          return { error: r.error ? { message: r.error } : null };
+          return { data: r.data, error: r.error ? { message: r.error } : null };
         },
         function (e) {
           return { error: { message: String((e && e.message) || e) } };

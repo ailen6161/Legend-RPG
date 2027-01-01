@@ -1,10 +1,12 @@
 /* ===== Legend RPG 서버 (Cloudflare, 유저 2026.12.23 "cloudflare로 옮길게") =====
    Worker는 전달만 하고, 모든 일은 Durable Object "World" 하나가 함: 로그인 · 기록(SQLite) · 멀티 채널(WebSocket) · 관리 페이지.
    하나로 모은 이유: 무료 한도가 하루 13,000 GB-s라 하루 종일 켜진 것은 한 개까지만 됨(하나 = 11,059).
-   게임 쪽 짝은 js/cf.js. 비밀 값은 ADMIN_KEY(대시보드에서 넣는 Secret) 하나뿐이고 이 저장소에는 없다. */
+   게임 쪽 짝은 js/cf.js. 비밀 값은 모두 대시보드에서 넣는 Secret이고 이 저장소에는 없다: ADMIN_KEY,
+   이메일 로그인용 GMAIL_USER · GMAIL_PASS(둘 다 있어야 켜짐). */
 import { DurableObject } from "cloudflare:workers";
 import bcrypt from "./bcrypt.js";
 import ADMIN from "./admin.js";
+import { gmail } from "./mail.js";
 
 const DOMAIN = "hanilgo.cnehs.kr";
 /* 있을 수 있는 학번 (예전 계정. 로그인만 되고 새 가입은 안 받음) */
@@ -17,6 +19,18 @@ const mail = (v) => {
     .trim()
     .toLowerCase();
   return !s || s.includes("@") ? s : s + "@" + (/^\d/.test(s) ? DOMAIN : "legend");
+};
+/* 이메일 로그인 (유저 2027.1.1 "이메일치고 확인 코드 받아서 로그인"). 보내는 것은 mail.js, 지메일 한도가 하루 500통쯤 */
+const ADDR_OK =
+  /^[a-z0-9][a-z0-9._%+\-]{0,63}@[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9\-]*[a-z0-9])?)*\.[a-z]{2,24}$/;
+const CODE_MS = 6e5 /* 코드는 10분 */,
+  CODE_TRY = 5,
+  MAIL_DAY = 450,
+  MAIL_NEW = 350; /* 처음 보는 주소에는 하루 이만큼만: 장난으로 한도를 다 써도 원래 하던 사람은 로그인되게 */
+/* 화면에 보일 때: ab***@gmail.com */
+const veil = (a) => {
+  const [n, d] = String(a).split("@");
+  return n.slice(0, n.length > 3 ? 2 : 1) + "***@" + d;
 };
 /* 약관 · 개인정보처리방침 · 계정 삭제 쪽 (저장소의 html 파일을 그대로 보여 줌) */
 const PAGE = { "/privacy": "privacy.html", "/terms": "terms.html", "/delete": "delete.html" };
@@ -142,6 +156,8 @@ export class World extends DurableObject {
       create table if not exists cfg(k text primary key, v int) without rowid;
       create table if not exists reports(id integer primary key, by_e text not null, to_e text not null, nick text, kind int, said text, at int, done int not null default 0);
       create table if not exists mutes(email text primary key, until int) without rowid;
+      create table if not exists mails(addr text primary key, email text not null unique, at int) without rowid;
+      create table if not exists codes(addr text primary key, h text not null, why text, acc text, at int, n int, w int, s int) without rowid;
     `);
     /* 맨 처음 만들 때 한 번만 닫힌 채로: 기록을 다 넣은 뒤 관리 페이지에서 연다 (다시 켜질 때마다 하면 저절로 닫힘) */
     if (!this.one("select 1 from cfg where k='min_ver'"))
@@ -150,6 +166,7 @@ export class World extends DurableObject {
     this.said = new Map(); /* 기기 id → 방금 한 채팅 (신고 증거, 메모리에만) */
     this.sql.exec("delete from reports where at<?", Date.now() - 90 * DAY);
     this.sql.exec("delete from mutes where until<?", Date.now());
+    this.sql.exec("delete from codes where at<?", Date.now() - DAY);
     this.lastLog = new Map();
     /* 채널 이름 → 들어온 소켓들. 잠들었다 깨면 소켓에 붙여 둔 메모(attachment)로 되살림 */
     this.ch = new Map();
@@ -265,8 +282,13 @@ export class World extends DurableObject {
         v = b.a || {};
       if (b.op === "signup" || b.op === "login")
         return json({ data: await this.login(b.op === "signup", v, ip) });
-      if (b.op === "delete_me") return json({ data: await this.erase(v, ip) });
+      if (b.op === "mail_on") return json({ data: this.mailOn() ? 1 : 0 });
+      if (b.op === "code_in") return json({ data: await this.codeIn(v, ip) });
       const em = await this.who(b.token);
+      if (b.op === "code") return json({ data: await this.codeSend(v, em, ip) });
+      if (b.op === "delete_me") return json({ data: await this.erase(v, ip, em) });
+      if (b.op === "code_peek" && this.env.TEST && !this.env.SMTP_TEST)
+        return json({ data: this.peek || "" }); /* 시험 서버에서만 */
       return json({ data: await this.op(String(b.op), v, em, b.token) });
     } catch (e) {
       if (!(e instanceof Err)) console.error(e.stack);
@@ -496,6 +518,23 @@ export class World extends DurableObject {
       case "logout":
         if (token) this.sql.exec("delete from sessions where k=?", await sha(token));
         return 1;
+      case "mail_get" /* 내 계정에 연결된 메일(가려서) · 비밀번호가 있는지 · 메일을 쓸 수 있는지 */: {
+        const a = this.addrOf(em);
+        return { mail: a ? veil(a) : "", pw: this.hasPw(em) ? 1 : 0, on: this.mailOn() ? 1 : 0 };
+      }
+      case "mail_link": {
+        const a = this.addr({ to: v.to }),
+          c = await this.codeOk(a, v, "link");
+        if (c.acc !== em) bad("code old");
+        const own = this.one("select email from mails where addr=?", a);
+        this.codeUse(a, c);
+        if (own && own.email !== em) bad("mail used");
+        this.ctx.storage.transactionSync(() => {
+          this.sql.exec("delete from mails where email=?", em);
+          this.sql.exec("insert into mails values(?,?,?)", a, em, Date.now());
+        });
+        return { mail: veil(a) };
+      }
       case "load":
       case "peek": {
         const e = v.email && d ? mail(v.email) : em,
@@ -665,20 +704,191 @@ export class World extends DurableObject {
       if (this.banned(em)) bad("user is banned");
       this.sql.exec("update users set last=? where email=?", Date.now(), em);
     }
+    return this.session(em, u.id);
+  }
+  async session(em, id) {
     const token = rnd(32);
     this.sql.exec("delete from sessions where email=? and at<?", em, Date.now() - 90 * DAY);
     this.sql.exec("insert into sessions values(?,?,?)", await sha(token), em, Date.now());
-    return { access_token: token, user: { id: u.id, email: em } };
+    return { access_token: token, user: { id, email: em } };
+  }
+
+  /* ---------- 이메일 로그인 ----------
+     mails: 메일 주소 → 계정 열쇠 (한 계정에 하나). codes: 보낸 코드(되돌릴 수 없는 값), 무엇에 쓸지(why), 누가 부탁했는지(acc).
+     why = in 로그인·가입 · link 쓰던 계정에 메일 연결 · del 계정 삭제. 다른 일에 받은 코드는 안 맞음 */
+  mailOn() {
+    if (this.env.TEST) return !this.env.NOMAIL;
+    return !!(this.env.GMAIL_USER && this.env.GMAIL_PASS);
+  }
+  addrOf(em) {
+    return (this.one("select addr from mails where email=?", em) || { addr: "" }).addr;
+  }
+  hasPw(em) {
+    const u = this.one("select hash from users where email=?", em);
+    return !!(u && u.hash);
+  }
+  /* to = 적은 메일 주소, 또는 acc = 이 기기 목록에서 고른 계정(주소는 서버만 앎) */
+  addr(v) {
+    const a = v.acc
+      ? this.addrOf(mail(v.acc))
+      : String(v.to || "")
+          .trim()
+          .toLowerCase();
+    if (v.acc && !a) bad("no mail");
+    if (a.length > 100 || !ADDR_OK.test(a) || a.includes("..")) bad("bad mail");
+    return a;
+  }
+  async codeSend(v, em, ip) {
+    if (!this.mailOn()) bad("mail off");
+    if (this.closed()) bad("closed");
+    const why = ["in", "link", "del"].includes(v.why) ? v.why : bad("bad op");
+    this.slow("code:" + ip, 30, 36e5);
+    if (why === "link") {
+      if (!em) bad("login");
+      if (!this.hasPw(em)) bad("denied"); /* 메일로만 들어오는 계정은 그 메일이 열쇠 */
+      await this.check(em, String(v.pw || ""), ip);
+    }
+    const a = why === "del" && em && !v.to ? this.addr({ acc: em }) : this.addr(v),
+      own = this.one("select email from mails where addr=?", a),
+      now = Date.now();
+    if (why === "in" && own && this.banned(own.email)) bad("user is banned");
+    if (why === "del" && !own) return { to: veil(a), wait: 60 }; /* 없는 주소라고 알려 주지 않음 */
+    const c = this.one("select * from codes where addr=?", a);
+    if (c && now - c.at < 60000) bad("wait " + Math.ceil((60000 - (now - c.at)) / 1000));
+    /* 한 주소에 하루 10통까지 */
+    const fresh = !c || now - c.w > DAY;
+    if (!fresh && c.s >= 10) bad("too many mail");
+    const d = Math.floor(now / DAY),
+      day = this.one("select v from cfg where k='mail_day'"),
+      n = day && day.v === d ? this.one("select v from cfg where k='mail_n'").v : 0;
+    if (n >= (own ? MAIL_DAY : MAIL_NEW)) bad("mail full");
+    /* 000000~999999 고르게 */
+    let r;
+    do r = crypto.getRandomValues(new Uint32Array(1))[0];
+    while (r >= 4294000000);
+    const code = String(r % 1000000).padStart(6, "0"),
+      salt = rnd(8);
+    this.sql.exec("insert or replace into cfg values('mail_day',?),('mail_n',?)", d, n + 1);
+    /* 기다리는 사이에 또 누르지 못하게 자리부터 잡음 (h가 비면 어떤 코드도 안 맞음) */
+    this.sql.exec(
+      "insert or replace into codes values(?,?,?,?,?,0,?,?)",
+      a,
+      "",
+      why,
+      why === "link" ? em : "",
+      now,
+      fresh ? now : c.w,
+      fresh ? 1 : c.s + 1,
+    );
+    const h = salt + "$" + (await sha(salt + code + a));
+    if (!(await this.mailGo(a, code, why))) {
+      /* 못 보냈으면 바로 다시 눌러 볼 수 있게 */
+      this.sql.exec("update codes set at=? where addr=? and at=?", now - 55000, a, now);
+      bad("mail fail");
+    }
+    this.sql.exec("update codes set h=? where addr=? and at=?", h, a, now);
+    return { to: veil(a), wait: 60 };
+  }
+  async mailGo(a, code, why) {
+    if (this.env.TEST && !this.env.SMTP_TEST) {
+      this.peek = code;
+      return true;
+    }
+    const what = { in: "로그인", link: "이메일 연결", del: "계정 삭제" }[why],
+      warn =
+        why === "del"
+          ? "이 코드를 적으면 계정과 기록이 모두 지워져요. 부탁한 적이 없으면 아무에게도 알려 주지 마세요."
+          : "부탁한 적이 없으면 이 메일은 무시하세요. 코드는 아무에게도 알려 주지 마세요.";
+    const er = await gmail(
+      this.env,
+      a,
+      "[Legend RPG] " + what + " 코드 " + code,
+      what + " 코드: " + code + "\n\n10분 안에 게임에 적어 주세요.\n" + warn,
+      '<div style="font-family:sans-serif;color:#3b2314;max-width:420px;padding:20px"><p style="font-size:16px;margin:0">Legend RPG ' +
+        what +
+        ' 코드</p><p style="font-size:34px;letter-spacing:8px;font-weight:bold;margin:16px 0">' +
+        code +
+        '</p><p style="margin:0 0 8px">10분 안에 게임에 적어 주세요.</p><p style="margin:0;color:#7a5a3a;font-size:13px">' +
+        warn +
+        "</p></div>",
+    );
+    if (er) console.error("mail", er);
+    return !er;
+  }
+  /* 코드가 맞으면 그 줄, 아니면 오류. 맞춰 본 횟수를 먼저 적어서 한꺼번에 여러 번 보내도 5번까지만 */
+  async codeOk(a, v, why) {
+    const code = String(v.code || "").replace(/\D/g, ""),
+      c = this.one("select * from codes where addr=? and why=?", a, why);
+    if (!c || !c.h || Date.now() - c.at > CODE_MS) bad("code old");
+    if (c.n >= CODE_TRY) bad("code many");
+    this.sql.exec("update codes set n=n+1 where addr=?", a);
+    const [salt, h] = c.h.split("$");
+    if (!same(await sha(salt + code + a), h)) bad(c.n + 1 >= CODE_TRY ? "code many" : "code bad");
+    return c;
+  }
+  /* 한 번 쓴 코드는 버림. 동시에 두 번 쓰면 하나만 됨. 보낸 횟수는 남김 */
+  codeUse(a, c) {
+    const x = this.one("select h from codes where addr=?", a);
+    if (!x || x.h !== c.h) bad("code old");
+    this.sql.exec("update codes set h='' where addr=?", a);
+  }
+  async codeIn(v, ip) {
+    if (!this.mailOn()) bad("mail off");
+    if (this.closed()) bad("closed");
+    this.slow("ip:" + ip, 120, 300000);
+    const a = this.addr(v),
+      c = await this.codeOk(a, v, "in"),
+      own = this.one("select email from mails where addr=?", a);
+    let em = own && own.email,
+      u = em && this.one("select id from users where email=?", em);
+    if (em && this.banned(em)) bad("user is banned");
+    const isNew = !u;
+    if (isNew) {
+      if (v.agree !== 1) {
+        /* 처음 온 주소: 약관 동의를 받고 같은 코드로 다시 옴 */
+        this.sql.exec("update codes set n=n-1 where addr=?", a);
+        bad("agree");
+      }
+      this.slow("new:" + ip, 30, 36e5);
+      this.slow("new", 300, 36e5);
+      this.codeUse(a, c);
+      do em = "m" + rnd(6) + "@legend";
+      while (this.one("select 1 from users where email=?", em) || this.banned(em));
+      u = { id: crypto.randomUUID() };
+      const now = Date.now();
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("insert into users(email,id,hash,at,last,ok) values(?,?,'',?,?,1)", em, u.id, now, now);
+        this.sql.exec("insert or replace into mails values(?,?,?)", a, em, now);
+      });
+    } else {
+      this.codeUse(a, c);
+      this.sql.exec("update users set last=? where email=?", Date.now(), em);
+    }
+    return { ...(await this.session(em, u.id)), mail: veil(a), pw: this.hasPw(em) ? 1 : 0, isNew };
   }
   /* 계정 삭제 (게임 설정 창 · delete.html): 아이디와 비밀번호를 다시 확인하고 그 사람 것을 모두 지움.
      남는 것: 정지한 아이디(다시 가입 막기), 남이 한 신고(90일) → privacy.html에 적어 둠 */
-  async erase(v, ip) {
-    const em = mail(v.email);
-    await this.check(em, String(v.pw || ""), ip);
+  async erase(v, ip, me) {
+    let em = mail(v.email);
+    if (v.code) {
+      /* 이메일로 받은 코드로 (비밀번호가 없는 계정) */
+      this.slow("ip:" + ip, 120, 300000);
+      const a = v.to ? this.addr(v) : me ? this.addr({ acc: me }) : bad("login"),
+        c = await this.codeOk(a, v, "del"),
+        own = this.one("select email from mails where addr=?", a) || bad("code old");
+      this.codeUse(a, c);
+      em = own.email;
+    } else await this.check(em, String(v.pw || ""), ip);
     this.drop(em);
     this.ctx.storage.transactionSync(() => {
       for (const t of ["users", "saves", "devs", "cmds", "log"])
         this.sql.exec("delete from " + t + " where email=?", em);
+      /* 정지한 계정은 메일도 남김 (지우고 같은 메일로 다시 가입하는 것 막기) */
+      if (!this.banned(em)) {
+        const a = this.addrOf(em);
+        this.sql.exec("delete from mails where email=?", em);
+        if (a) this.sql.exec("update codes set acc='', h='' where addr=?", a);
+      }
       this.sql.exec("delete from cmds where by_email=?", em);
       this.sql.exec("delete from reports where by_e=?", em);
       this.sql.exec("delete from boosts where sid=?", em.split("@")[0]);
@@ -786,6 +996,7 @@ export class World extends DurableObject {
         const D = new Set(this.all("select email from devs").map((x) => x.email)),
           B = new Set(this.all("select email from bans").map((x) => x.email)),
           X = new Set(this.all("select k from cfg where k like 'idok:%'").map((x) => x.k.slice(5))),
+          M = new Set(this.all("select email from mails").map((x) => x.email)),
           on = new Set([...this.st.values()].map((a) => a.e));
         const U = new Map(this.all("select email, at, last, ok from users").map((u) => [u.email, u]));
         const S = new Map(
@@ -806,6 +1017,7 @@ export class World extends DurableObject {
             made: u.at || 0,
             ok: u.ok ? 1 : 0,
             acc: U.has(e) ? 1 : 0,
+            mail: M.has(e) ? 1 : 0,
             real: ID_OK.test(e) || NEW_OK.test(e) ? 1 : 0,
             idok: X.has(e) ? 1 : 0,
             dev: D.has(e) ? 1 : 0,
@@ -892,6 +1104,19 @@ export class World extends DurableObject {
           kind: REP_KIND[r.kind] || "",
           ban: r.to_e && this.banned(r.to_e) ? 1 : 0,
         }));
+      case "mailtest" /* 이메일 로그인 켜기 전 시험: 게임용 지메일이 자기 자신에게 */: {
+        if (!this.env.GMAIL_USER || !this.env.GMAIL_PASS)
+          bad("GMAIL_USER와 GMAIL_PASS를 먼저 넣어 주세요 (Cloudflare 설정의 Secret)");
+        const er = await gmail(
+          this.env,
+          String(this.env.GMAIL_USER).trim(),
+          "[Legend RPG] 시험 메일",
+          "잘 왔어요. 이메일 로그인을 쓸 수 있어요.",
+          "<p>잘 왔어요. 이메일 로그인을 쓸 수 있어요.</p>",
+        );
+        if (er) bad("못 보냈어요: " + er);
+        return 1;
+      }
       case "repdone":
         this.sql.exec("update reports set done=1 where id=?", +v.id);
         return 1;

@@ -23,12 +23,57 @@ input,button{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;mar
 <button id="b">계정과 기록 모두 지우기</button>
 </form>
 <p id="m" role="status"></p>
+<h2>이메일로 만든 계정</h2>
+<form id="f2">
+<input id="a" type="email" maxlength="100" placeholder="이메일" autocomplete="email" required>
+<button id="s" type="button">코드 받기</button>
+<input id="c" inputmode="numeric" maxlength="12" placeholder="메일로 받은 코드 6자리" autocomplete="one-time-code" required>
+<button id="b2">계정과 기록 모두 지우기</button>
+</form>
+<p id="m2" role="status"></p>
 <p>비밀번호를 잊었으면 로그인된 기기의 게임 안 설정 → 문의 보내기로 아이디와 함께 알려 주세요.</p>
 <script>
 (function () {
   var t = /[?&]cf=(\d+)/.exec(location.search),
     api = location.hostname === "localhost" && t ? "http://localhost:" + t[1] : "https://legend-server.cheoungwooailen.workers.dev",
     $ = function (i) { return document.getElementById(i); };
+  async function ask(op, a) {
+    try {
+      return await (await fetch(api + "/api", { method: "POST", body: JSON.stringify({ op: op, a: a }) })).json();
+    } catch (x) {
+      return { error: "net" };
+    }
+  }
+  function why(e) {
+    var w = /^wait (\d+)/.exec(e);
+    return w
+      ? "방금 보냈어요. " + w[1] + "초 뒤에 다시 받을 수 있어요."
+      : /code bad/.test(e)
+        ? "코드가 틀렸어요."
+        : /code/.test(e)
+          ? "코드가 지났거나 너무 많이 틀렸어요. 코드를 다시 받아 주세요."
+          : /bad mail/.test(e)
+            ? "이메일을 다시 확인해 주세요."
+            : /too many|mail full/.test(e)
+              ? "너무 여러 번 했어요. 나중에 다시 해 주세요."
+              : "지금은 할 수 없어요. 잠시 뒤에 다시 해 주세요.";
+  }
+  $("s").onclick = async function () {
+    $("s").disabled = true;
+    $("m2").textContent = "보내는 중…";
+    var r = await ask("code", { why: "del", to: $("a").value });
+    $("s").disabled = false;
+    $("m2").textContent = r.error ? why(r.error) : "계정이 있는 이메일이면 코드를 보냈어요. 10분 안에 적어 주세요.";
+  };
+  $("f2").onsubmit = async function (e) {
+    e.preventDefault();
+    if (!confirm($("a").value.trim() + " 계정을 모두 지울까요? 되돌릴 수 없어요.")) return;
+    $("b2").disabled = true;
+    var r = await ask("delete_me", { to: $("a").value, code: $("c").value });
+    $("b2").disabled = false;
+    $("m2").textContent = r.error ? why(r.error) : "지웠어요. 그동안 해 줘서 고마워요.";
+    if (!r.error) $("f2").reset();
+  };
   $("f").onsubmit = async function (e) {
     e.preventDefault();
     var id = $("i").value.trim().toLowerCase();

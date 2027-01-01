@@ -62,3 +62,9 @@
 - 상점 그림: https://partner.steamgames.com/doc/store/assets/standard · https://partner.steamgames.com/doc/store/assets/libraryassets
 - 게임 안에서 파는 것: https://partner.steamgames.com/doc/features/microtransactions
 - 한국 등급분류: https://www.gamevu.co.kr/news/articleView.html?idxno=17190 · https://www.inews24.com/view/1435322 · 면제 https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=17434
+
+## 로그인 (2027.1.1에 정한 것)
+
+- 웹판: 이메일로 확인 코드 받기(게임용 지메일, 돈 안 듦). 예전 아이디 · 학번 + 비밀번호도 계속 됨.
+- 스팀판: 켜면 스팀 계정으로 저절로 로그인. **등록비를 내고 게임 번호가 나와야** 만들 수 있음.
+- 캐릭터 옮기기: 스팀판 첫 실행 때 이메일을 확인하면 쓰던 계정을 스팀에 붙이는 방식으로.

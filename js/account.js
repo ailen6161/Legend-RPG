@@ -53,7 +53,10 @@ function acctSet(sess) {
   } else {
     ACCT.user = u || null;
     ACCT.email = em || "";
-    if (u) lgnNote(em);
+    if (u) {
+      lgnNote(em);
+      lgnMailGet();
+    }
   }
   acctRender();
 }
@@ -187,7 +190,7 @@ async function acctLeave() {
     !ACCT.user ||
     (await acctFlush()) ||
     askYes(
-      ACCT.email.split("@")[0] +
+      lgnTitle() +
         " 계정에 아직 서버로 못 올린 기록이 있어요.\n지금 나가면 그 기록은 사라져요. 그래도 나갈까요?",
       "나가기",
     )

@@ -17,6 +17,7 @@ input,select{font:inherit;padding:7px;border:1px solid #b9a884;border-radius:8px
 <button data-o="ban">정지</button><button data-o="unban">정지 풀기</button><button data-o="ok">멀티 승인</button><button data-o="idok">없는 학번 허용</button><button data-o="idno">허용 취소</button><button id="one">레벨 기록</button><button id="dev1">개발자로</button><button id="dev0">개발자 빼기</button><br>
 <input id="pw" placeholder="새 비밀번호 (6자 이상)" autocomplete="off"> <button id="setpw">비밀번호 바꾸기</button><br>
 경험치 <input id="bx" type="number" value="2" min="1" max="10" step="0.5" style="width:70px">배 <input id="bh" type="number" value="24" min="1" style="width:80px">시간 <button id="bst">이 사람에게</button><button id="bsta">모두에게</button></section>
+<section><h2>이메일 로그인</h2><button id="mt">시험 메일 보내기</button> 게임용 지메일이 자기 자신에게 한 통 보내요</section>
 <section><h2>5. 백업</h2><button id="bak">모든 기록 받기</button> 비밀번호는 안 들어가요. 아이디와 학번이 들어 있으니 다른 사람에게 보내지 마세요.</section>
 <section><h2>6. 신고 · 문의</h2><button id="rep">새 신고 보기</button><button id="repa">끝낸 것까지</button> 줄을 누르면 신고당한 사람이 4번 칸에 들어가요. 채팅 글은 서버가 본 그대로예요.<br>4번 칸 사람: <button id="mu1">채팅 1일 멈춤</button><button id="mu7">7일 멈춤</button><button id="mu0">채팅 풀기</button><div class="t" id="rlist"></div></section>
 </div><script>
@@ -36,7 +37,7 @@ for(var i=0;i<R.length;i++){var n=JSON.stringify(R[i]).length;if(sz+n>1500000||b
 $("open").onclick=async function(){if(!confirm("서버를 열까요?"))return;await call("close",{at:null});await info();say("서버를 열었어요")};
 $("shut").onclick=async function(){if(!confirm("지금 닫을까요? 하던 사람도 멈춰요"))return;await call("close",{at:Date.now()+30000});await info();say("30초 뒤에 닫혀요")};
 $("shutat").onclick=async function(){var t=new Date($("when").value).getTime();if(!t)return say("시각을 골라 주세요",1);await call("close",{at:t});await info();say("정했어요")};
-async function ppl(f,by){var L=(await call("people")).filter(f||function(){return true}).sort(by||function(a,b){return b.lv-a.lv});table(["아이디","이름","레벨","마지막 저장","가입","상태"],L.map(function(p){return[p.sid,p.nick,p.lv,tm(p.at),tm(p.made),[p.on&&"접속 중",p.dev&&"개발자",p.ban&&"정지",!p.acc&&"계정 없음",p.acc&&!p.ok&&"승인 기다림",!p.real&&(p.idok?"허용한 학번":"없는 학번")].filter(Boolean).join(" · ")]}))}
+async function ppl(f,by){var L=(await call("people")).filter(f||function(){return true}).sort(by||function(a,b){return b.lv-a.lv});table(["아이디","이름","레벨","마지막 저장","가입","상태"],L.map(function(p){return[p.sid,p.nick,p.lv,tm(p.at),tm(p.made),[p.on&&"접속 중",p.dev&&"개발자",p.ban&&"정지",p.mail&&"이메일",!p.acc&&"계정 없음",p.acc&&!p.ok&&"승인 기다림",!p.real&&(p.idok?"허용한 학번":"없는 학번")].filter(Boolean).join(" · ")]}))}
 $("ppl").onclick=function(){ppl()};$("fake").onclick=function(){ppl(function(p){return!p.real||p.idok})};
 $("mac").onclick=async function(){var L=(await call("people")).filter(function(p){return p.mc}),n=function(p,k){return p.mc[k]||0};L.sort(function(a,b){return n(b,"u")-n(a,"u")||n(b,"r")-n(a,"r")||n(b,"f")-n(a,"f")||n(b,"b")-n(a,"b")||n(b,"a")-n(a,"a")});table(["아이디","이름","레벨","가짜 키","똑같은 간격","손 안 댐","보스방에 서 있음","오래 사냥","통과","실패","마지막"],L.map(function(p){return[p.sid,p.nick,p.lv].concat("urabtof".split("").map(function(k){return n(p,k)}),[tm(p.mc.d)])}))};
 function logs(L){table(["아이디","이름","언제","전","후","골드","이유"],L.map(function(x){return[x.email,x.nick,tm(x.at),x.lv0,x.lv,x.gold,x.why]}))}
@@ -49,6 +50,7 @@ $("mu0").onclick=async function(){var s=sid();await call("unmute",{sid:s});await
 $("one").onclick=async function(){logs(await call("log",{sid:sid()}))};
 document.querySelectorAll("[data-o]").forEach(function(b){b.onclick=async function(){var s=sid();if(!confirm(s+": "+b.textContent+"할까요?"))return;await call(b.dataset.o,{sid:s});await info();say(s+": "+b.textContent+" 했어요")}});
 $("dev1").onclick=async function(){var s=sid();if(!confirm(s+"에게 개발자 권한을 줄까요?"))return;await call("dev",{sid:s,on:1});say("줬어요")};$("dev0").onclick=async function(){await call("dev",{sid:sid(),on:0});say("뺐어요")};
+$("mt").onclick=async function(){say("보내는 중…");await call("mailtest");say("보냈어요! 게임용 지메일의 받은 편지함을 확인해 주세요")};
 $("setpw").onclick=async function(){var s=sid();if(!confirm(s+" 비밀번호를 바꿀까요?"))return;await call("pw",{sid:s,pw:$("pw").value});$("pw").value="";say(s+" 비밀번호를 바꿨어요")};
 $("bst").onclick=async function(){await call("boost",{sid:sid(),xp:+$("bx").value,h:+$("bh").value});say("버프를 줬어요 (5분 안에 받아요)")};$("bsta").onclick=async function(){if(!confirm("모두에게 줄까요?"))return;await call("boost",{sid:"*",xp:+$("bx").value,h:+$("bh").value});say("모두에게 줬어요")};
 $("bak").onclick=async function(){var L=[],a="";for(;;){var r=await call("backup",{after:a});r.forEach(function(s){L.push({t:"save",r:{email:s.email,nick:s.nick,lv:s.lv,updated_at:s.at,data:JSON.parse(s.data)}})});say("받는 중… "+L.length);if(r.length<40)break;a=r[r.length-1].email}

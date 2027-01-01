@@ -135,6 +135,15 @@ function renderSet() {
     '" target="_blank" rel="noopener">개인정보처리방침</a></small></span></div>' +
     '<div class="row"><span>프롤로그</span><button class="sbtn" id="o_story">다시 보기</button></div>' +
     '<div class="row"><span>저장 데이터 초기화<small>레벨·아이템·능력치가 모두 지워져요</small></span><button class="sbtn danger" id="o_wipe">초기화</button></div>' +
+    (ACCT.user && (LGN.me.mail || LGN.me.on)
+      ? '<div class="row"><span>이메일<small>' +
+        (LGN.me.mail ? ptEsc(LGN.me.mail) : "연결하면 비밀번호를 잊어도 들어올 수 있어요") +
+        "</small></span>" +
+        (LGN.me.on && LGN.me.pw
+          ? '<button class="sbtn" id="o_mail">' + (LGN.me.mail ? "바꾸기" : "연결") + "</button>"
+          : "") +
+        "</div>"
+      : "") +
     (ACCT.user
       ? '<div class="row"><span>계정 삭제<small>아이디와 기록이 서버에서 모두 지워져요</small></span><button class="sbtn danger" id="o_erase">삭제</button></div>'
       : "");
@@ -201,6 +210,9 @@ $("setbody").addEventListener("click", function (e) {
   } else if (t.id === "o_ask") {
     $("setp").style.display = "none";
     safeAsk();
+  } else if (t.id === "o_mail") {
+    $("setp").style.display = "none";
+    safeMail();
   } else if (t.id === "o_erase") {
     $("setp").style.display = "none";
     safeErase();

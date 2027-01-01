@@ -9791,6 +9791,8 @@ body.touch #setp .row {
   color: #b3261e;
 }
 #acw input[type="password"],
+#acw input[type="email"],
+#acw input[inputmode="numeric"],
 #acw textarea {
   box-sizing: border-box;
   width: 100%;
@@ -10176,6 +10178,19 @@ body.touch .chrow:not(.me) {
 }
 .lgf a:hover {
   text-decoration: underline;
+}
+.lgk:disabled {
+  color: #9a826a;
+  text-decoration: none;
+  cursor: default;
+}
+#lgcd {
+  font-size: 22px;
+  letter-spacing: 6px;
+}
+#lgcd::placeholder {
+  font-size: 16px;
+  letter-spacing: 0;
 }
 /* 낮은 화면 (크롬북 · 휴대폰 가로) */
 @media (max-height: 430px) {

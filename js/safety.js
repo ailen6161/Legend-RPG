@@ -262,7 +262,9 @@ function acctAgree(isNew) {
       '" target="_blank" rel="noopener">이용 약관 보기</a><a href="' +
       safePage("privacy") +
       '" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>' +
-      (isNew ? '<p class="mt">비밀번호를 잊으면 찾을 수 없어요. 꼭 적어 두세요.</p>' : ""),
+      (isNew && LGN.pg !== "code"
+        ? '<p class="mt">비밀번호를 잊으면 찾을 수 없어요. 꼭 적어 두세요.</p>'
+        : ""),
     isNew ? "가입하기" : "시작하기",
     function () {
       if (!$("ag1").checked) return "만 14세 이상만 할 수 있어요.";
@@ -272,24 +274,36 @@ function acctAgree(isNew) {
     },
   );
 }
-/* 계정 삭제 (설정 창). 서버의 delete_me가 비밀번호를 다시 확인함 */
-function safeErase() {
-  var id = ACCT.email.split("@")[0];
+/* 계정 삭제 (설정 창). 서버의 delete_me가 비밀번호를 다시 확인함. 비밀번호가 없는 이메일 계정은 메일로 받은 코드로 */
+async function safeErase() {
+  var id = ACCT.email.split("@")[0],
+    info = await sbClient().rpc("mail_get", {}),
+    byCode = !info.error && info.data && !info.data.pw;
+  if (byCode) {
+    if (
+      !(await askYes(
+        "계정을 지우려면 확인 코드가 필요해요.\n" + info.data.mail + "로 보낼까요?",
+        "코드 보내기",
+      ))
+    )
+      return;
+    var sent = await sbClient().ask("code", { why: "del" });
+    if (sent.error && !/^wait/.test(sent.error.message))
+      return void askYes(lgnErr(sent.error.message), "확인", null);
+  }
   safeForm(
     '<div class="qban"><b>계정 삭제</b></div><p>' +
-      ptEsc(id) +
-      ' 계정의 아이디 · 레벨 · 장비가 서버에서 모두 지워져요. <b>되돌릴 수 없어요.</b></p><input id="erpw" type="password" maxlength="72" placeholder="비밀번호" autocomplete="current-password">',
+      ptEsc(lgnTitle()) +
+      " 계정과 레벨 · 장비가 서버에서 모두 지워져요. <b>되돌릴 수 없어요.</b></p>" +
+      (byCode
+        ? '<input id="erpw" inputmode="numeric" maxlength="12" placeholder="메일로 받은 코드 6자리" autocomplete="one-time-code">'
+        : '<input id="erpw" type="password" maxlength="72" placeholder="비밀번호" autocomplete="current-password">'),
     "모두 지우기",
     async function () {
-      var pw = $("erpw").value;
-      if (!pw) return "비밀번호를 적어 주세요.";
-      var r = await sbClient().erase(id, pw);
-      if (!r.error) return true;
-      return /invalid/.test(r.error.message)
-        ? "비밀번호가 틀렸어요."
-        : /too many/.test(r.error.message)
-          ? "너무 많이 틀렸어요. 5분 뒤에 다시 해 주세요."
-          : "서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.";
+      var v = $("erpw").value;
+      if (!v) return byCode ? "코드를 적어 주세요." : "비밀번호를 적어 주세요.";
+      var r = await sbClient().ask("delete_me", byCode ? { code: v } : { email: id, pw: v });
+      return r.error ? lgnErr(r.error.message) : true;
     },
     true,
   ).then(async function (ok) {
@@ -305,6 +319,36 @@ function safeErase() {
     await askYes("계정을 지웠어요. 그동안 해 줘서 고마워요.", "확인", null);
     location.reload();
   });
+}
+/* 쓰던 계정에 이메일 연결 (설정 창): 비밀번호 확인 → 코드 → 연결. 다음부터 이메일로도 들어옴 */
+async function safeMail() {
+  var to = "";
+  var ok = await safeForm(
+    '<div class="qban"><b>이메일 연결</b></div><p>연결하면 비밀번호를 잊어도 이메일로 들어올 수 있어요. 캐릭터는 그대로예요.</p>' +
+      '<input id="mlto" type="email" maxlength="100" placeholder="이메일" autocomplete="email"><input id="mlpw" type="password" maxlength="72" placeholder="지금 비밀번호" autocomplete="current-password">',
+    "코드 받기",
+    async function () {
+      to = $("mlto").value.trim().toLowerCase();
+      if (!LGN_MAIL.test(to)) return "이메일을 다시 확인해 주세요.";
+      if (!$("mlpw").value) return "비밀번호를 적어 주세요.";
+      var r = await sbClient().ask("code", { why: "link", to: to, pw: $("mlpw").value });
+      return r.error ? lgnErr(r.error.message) : true;
+    },
+  );
+  if (!ok) return;
+  ok = await safeForm(
+    '<div class="qban"><b>이메일 연결</b></div><p>' +
+      ptEsc(to) +
+      '로 코드를 보냈어요. 안 보이면 스팸함도 봐 주세요.</p><input id="mlcd" inputmode="numeric" maxlength="12" placeholder="코드 6자리" autocomplete="one-time-code">',
+    "연결하기",
+    async function () {
+      var r = await sbClient().rpc("mail_link", { to: to, code: $("mlcd").value });
+      return r.error ? lgnErr(r.error.message) : true;
+    },
+  );
+  if (!ok) return;
+  lgnMailGet(true);
+  askYes("이메일을 연결했어요. 다음부터 이메일로도 로그인할 수 있어요.", "확인", null);
 }
 /* 문의 보내기 (관리 페이지 6번에 보임) */
 function safeAsk() {
