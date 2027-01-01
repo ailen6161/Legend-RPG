@@ -84,7 +84,7 @@ function acctLogin(isNew, agreed) {
   if (!c || ACCT.busy) return;
   if (isNew && /^\d/.test(id)) return lgnSay("학번으로는 가입할 수 없어요. 새 아이디를 적어 주세요.", true);
   if (!ACCT_ID_RE.test(id) && (isNew || !ACCT_OLD_RE.test(id)))
-    return lgnSay("아이디는 영문으로 시작하는 4~16자예요 (영문 · 숫자 · _).", true);
+    return lgnSay("아이디는 영문으로 시작하는 4~16자로 적어 주세요.", true);
   if (pw.length < 6) return lgnSay("비밀번호는 6자 이상이어야 해요.", true);
   if (isNew && agreed !== true)
     return acctAgree(true).then(function (ok) {
