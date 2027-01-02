@@ -6732,6 +6732,11 @@ function toggleInv() {
   }
 }
 $("invbtn").addEventListener("click", toggleInv);
+/* 여관 단추: F키만 되고 손가락으로는 안 눌렸음 (유저 2027.1.2 "아이폰에서 여관이랑 상호작용하는 키가 안눌림") */
+$("innbtn").addEventListener("click", function () {
+  this.blur();
+  toggleInv();
+});
 $("iclose").addEventListener("click", function () {
   invEl.style.display = "none";
 });
